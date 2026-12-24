@@ -51,3 +51,7 @@ mobile viewports. No publication or actual legal acceptance is tested.
 Reader privacy regression:
 - `npm --prefix scripts/nova-queue-qa run test:offline` exercises the TS snapshot policy in Node 22+ (46 assertions).
 - For browser checks, build with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3105` and a synthetic key, then run `npm --prefix scripts/nova-queue-qa run test:offline-reader` with Chromium installed. This starts the app on 3104 and a local stub on 3105. It checks actual reader local storage and fallback (13 assertions), not full airplane-mode navigation.
+
+Document import:
+- `npm --prefix scripts/nova-queue-qa run test:import-guard` tests the real body stream cap (including missing or false length), multipart parsing, DOCX entry limits and malformed archive rejection.
+- Build with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3107` and synthetic key, then run `npm --prefix scripts/nova-queue-qa run test:import-api`. The local stub at 3107 returns a synthetic user and rate-limit results; Next runs on 3106. It verifies same-origin/unauthenticated rejection, valid TXT/HTML/DOCX/PDF conversions, signature/size rejection, no-store, and 429. No actual Supabase or real documents are used.

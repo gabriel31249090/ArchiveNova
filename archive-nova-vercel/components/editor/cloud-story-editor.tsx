@@ -1,5 +1,7 @@
 'use client'
 
+import { MAX_IMPORT_FILE_BYTES, IMPORT_FILE_LIMIT_MESSAGE } from '@/lib/import-limits'
+
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
@@ -401,6 +403,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
   const processImport = useCallback(async (file: File) => {
     setImportOpen(true); setImportLoading(true); setImportError(''); setImportResult(null); setImportMode('replace')
     try {
+      if (file.size > MAX_IMPORT_FILE_BYTES) throw new Error(IMPORT_FILE_LIMIT_MESSAGE)
       const body = new FormData(); body.set('file', file)
       const response = await fetch('/api/import-document', { method: 'POST', body })
       const data = await response.json() as ImportResult & { error?: string }

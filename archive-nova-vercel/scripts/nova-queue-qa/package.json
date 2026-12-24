@@ -8,7 +8,9 @@
     "test:ui": "node ui.cjs",
     "test:legal": "node legal.cjs",
     "test:offline": "node --experimental-strip-types offline-work.mjs",
-    "test:offline-reader": "node offline-reader.cjs"
+    "test:offline-reader": "node offline-reader.cjs",
+    "test:import-guard": "node --experimental-strip-types import-guard.mjs",
+    "test:import-api": "node import-api.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",

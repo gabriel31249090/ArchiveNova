@@ -1,5 +1,7 @@
 'use client'
 
+import { MAX_IMPORT_FILE_BYTES, IMPORT_FILE_LIMIT_MESSAGE } from '@/lib/import-limits'
+
 import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { WriterExperienceView } from '@/components/editor/writer-experience-view'
@@ -228,6 +230,7 @@ export function WriterExperienceDock({ draftId }: { draftId: string }) {
   async function importAsChapters(file: File) {
     setImporting(true)
     try {
+      if (file.size > MAX_IMPORT_FILE_BYTES) throw new Error(IMPORT_FILE_LIMIT_MESSAGE)
       const body = new FormData(); body.set('file', file)
       const response = await fetch('/api/import-document', { method: 'POST', body })
       const imported = await response.json() as { html?: string; title?: string; error?: string }

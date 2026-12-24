@@ -19,6 +19,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The PDF parser loads a relative worker file at runtime. Preserve its native package.
+  serverExternalPackages: ['pdf-parse', '@napi-rs/canvas'],
   async headers() {
     return [
       {
