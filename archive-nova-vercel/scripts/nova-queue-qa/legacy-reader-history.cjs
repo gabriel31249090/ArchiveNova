@@ -7,7 +7,7 @@ const cookie='base64-'+Buffer.from(JSON.stringify({access_token:token,refresh_to
 const chapter=(id,n)=>({id,work_id:workId,chapter_number:n,title:'Capítulo QA '+n,content:'<p>Conteúdo fictício '+n+'</p>',status:'PUBLISHED',word_count:4})
 const work={id:workId,creator_id:'eeeeeeee-eeee-4eee-aeee-eeeeeeeeeeee',title:'Obra QA legado',summary:'Amostra',visibility:'PUBLIC',status:'COMPLETE',rating:'GENERAL',published_at:'2026-01-01',author_username:'qa_author',author_display_name:'QA Author',fandoms:[],tags:[],chapter_count:2,word_count:8,total_count:1}
 const payload={work,chapters:[chapter(first,1),chapter(second,2)]}
-let ops=[],checks=0,activeWrites=0,maxConcurrent=0,history=[],resume=null,invalid=false
+let ops=[],checks=0,activeWrites=0,maxConcurrent=0,history=[],resume=null,invalid=false,kudosCalls=0,kudosMode='on'
 const eq=(a,b)=>{assert.equal(a,b);checks++}
 const stub=createServer(async(req,res)=>{
  const p=new URL(req.url,db).pathname
@@ -15,6 +15,7 @@ const stub=createServer(async(req,res)=>{
  if(req.method==='OPTIONS'){res.end();return}
  if(p==='/auth/v1/user'){res.end(JSON.stringify(user));return}
  if(p.endsWith('/profiles')){res.end(JSON.stringify({id:reader,username:'qa_reader',display_name:'QA Reader',role:'USER',status:'ACTIVE'}));return}
+ if(p.endsWith('/toggle_kudos')){kudosCalls++;await new Promise(r=>setTimeout(r,250));work.kudosed=kudosMode==='on';res.end(JSON.stringify(work.kudosed));return}
  if(p.endsWith('/get_work_detail')){res.end(JSON.stringify(invalid?[]:payload));return}
  if(p.endsWith('/get_reading_progress')){res.end(JSON.stringify(resume?{chapter_id:resume}:{}));return}
  if(p.endsWith('/search_works')){res.end(JSON.stringify([work]));return}
@@ -47,6 +48,12 @@ const stub=createServer(async(req,res)=>{
    await page.getByRole('button',{name:'Abrir Obra QA legado'}).first().click()
    const modal=page.locator('.reader-dialog[open]');await modal.waitFor()
    await modal.getByText('Conteúdo fictício 1',{exact:true}).waitFor()
+   kudosCalls=0;kudosMode='on';const kudos=modal.getByRole('button',{name:'Dar kudos'})
+   await kudos.evaluate(el=>{el.click();el.click()})
+   await page.getByText('Kudos enviado.',{exact:true}).waitFor();await page.waitForTimeout(400)
+   eq(kudosCalls,1);eq(await kudos.getAttribute('aria-pressed'),'true')
+   kudosMode='off';await kudos.click();await page.getByText('Kudos removido.',{exact:true}).waitFor();await page.waitForTimeout(400)
+   eq(kudosCalls,2);eq(await kudos.getAttribute('aria-pressed'),'false')
    await modal.locator('.chapter-nav select').selectOption(second)
    await modal.getByText('Conteúdo fictício 2',{exact:true}).waitFor()
    await page.waitForTimeout(1100)

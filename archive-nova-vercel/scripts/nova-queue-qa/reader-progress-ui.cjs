@@ -6,13 +6,14 @@ const token=[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base
 const cookie='base64-'+Buffer.from(JSON.stringify({access_token:token,refresh_token:'qa-only',expires_at:claims.exp,expires_in:3600,token_type:'bearer',user})).toString('base64url')
 const chapter=(id,n)=>({id,work_id:workId,chapter_number:n,title:'QA capítulo '+n,content:Array.from({length:45},(_,i)=>'<p>Ficção de teste '+n+' parágrafo '+i+'. Texto longo para exercitar a rolagem do leitor.</p>').join(''),status:'PUBLISHED',word_count:500})
 const payload={work:{id:workId,creator_id:'eeeeeeee-eeee-4eee-aeee-eeeeeeeeeeee',title:'Obra fictícia QA',summary:'Amostra',visibility:'PUBLIC',status:'COMPLETE',rating:'GENERAL',published_at:'2026-01-01',author_username:'qa',author_display_name:'QA',fandoms:[],tags:[],chapter_count:2},chapters:[chapter(first,1),chapter(second,2)]}
-let ops=[],checks=0,activeWrites=0,maxConcurrent=0,progressChapter=second
+let ops=[],checks=0,activeWrites=0,maxConcurrent=0,progressChapter=second,kudosCalls=0,kudosMode='on'
 const eq=(a,b)=>{assert.equal(a,b);checks++}
 const stub=createServer(async(req,res)=>{
  const p=new URL(req.url,db).pathname
  res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS,HEAD');res.setHeader('Content-Type','application/json')
  if(req.method==='OPTIONS'){res.end();return}
  if(p==='/auth/v1/user'){res.end(JSON.stringify(user));return}
+ if(p.endsWith('/toggle_kudos')){kudosCalls++;await new Promise(r=>setTimeout(r,250));if(kudosMode==='limit'){res.statusCode=400;res.end('{"message":"RATE_LIMITED","code":"P0001"}');return}res.end(kudosMode==='on'?'true':'false');return}
  if(p.endsWith('/get_work_detail')){res.end(JSON.stringify(payload));return}
  if(p.endsWith('/get_reading_progress')){await new Promise(r=>setTimeout(r,450));res.end(JSON.stringify({chapter_id:progressChapter,scroll_offset:900,progress:35}));return}
  if(p.endsWith('/record_history')||p.endsWith('/save_reading_progress')){
@@ -66,6 +67,13 @@ const stub=createServer(async(req,res)=>{
    await page.getByRole('heading',{name:'QA capítulo 1',exact:true}).waitFor()
    await page.waitForTimeout(800)
    eq(await page.evaluate(()=>scrollY<800),true)
+   // Simulate duplicate input and the authoritative server state from a second tab.
+   kudosCalls=0;kudosMode='on'
+   const kudos=page.locator('.reader-social-primary.kudos')
+   await kudos.evaluate(el=>{el.click();el.click()})
+   await page.getByText('Kudos enviado ♥',{exact:true}).waitFor();eq(kudosCalls,1);eq(await kudos.getAttribute('aria-pressed'),'true')
+   kudosMode='limit';await kudos.click();await page.getByText('Muitos kudos em pouco tempo.',{exact:false}).waitFor();eq(await kudos.getAttribute('aria-pressed'),'true')
+   kudosMode='off';await kudos.click();await page.getByText('Kudos removido.',{exact:true}).waitFor();eq(await kudos.getAttribute('aria-pressed'),'false');eq(kudosCalls,3)
    await page.goto(origin+'/library')
    const bar=page.getByRole('progressbar',{name:'Progresso do capítulo'});await bar.waitFor()
    eq(await bar.getAttribute('aria-valuenow'),'35')

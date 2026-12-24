@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T17:04:53.514Z",
-  "tested_commit": "83207d22a0648c521a44268647fb54fb839d390d",
+  "as_of": "2026-12-24T17:35:14.771Z",
+  "tested_commit": "7c17d381cdba926433696c30a4685692fd048b7c",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -74,7 +74,7 @@
       "queue_claim_v3": true
     },
     "full_schema": {
-      "local_migrations": 56,
+      "local_migrations": 57,
       "public_tables": 67,
       "public_policies": 160,
       "public_tables_missing_rls": 0,
@@ -229,7 +229,7 @@
       "status_probe_written": true,
       "previous_protected_preview_ready": true
     },
-    "preview_qa_probe": "83207d22a0648c521a44268647fb54fb839d390d READY; HTTP 200; isolated; signup/recovery disabled",
+    "preview_qa_probe": "7c17d381cdba926433696c30a4685692fd048b7c READY; HTTP 200; isolated; signup/recovery disabled",
     "legal_native_schema_assertions": 32,
     "real_local_gotrue_assertions": 849,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
@@ -935,6 +935,20 @@
       ],
       "desktop_viewport": 1366,
       "native_modal": true,
+      "typecheck": true,
+      "build": true,
+      "hosted_applied": false,
+      "production": false
+    },
+    "work_engagement_integrity": {
+      "native_migrations": 57,
+      "legacy_defects_reproduced": true,
+      "sql_transaction": true,
+      "parallel_toggles": 4,
+      "distinct_readers_parallel_comments": 4,
+      "chapter_cascade_count_correct": true,
+      "reader_browser_mock_assertions": 85,
+      "legacy_browser_mock_assertions": 24,
       "typecheck": true,
       "build": true,
       "hosted_applied": false,

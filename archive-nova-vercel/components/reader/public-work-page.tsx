@@ -56,6 +56,7 @@ export function PublicWorkPage({ workId }: { workId: string }) {
   const [offlineReading, setOfflineReading] = useState(false)
   const pendingScroll = useRef<{chapterId:string;top:number}|null>(null)
   const progressWrites = useRef<Promise<void>>(Promise.resolve())
+  const kudosPending=useRef(false)
   const queueProgressWrite = useCallback((accountId:string,method:'record_history'|'save_reading_progress',args:{target_work:string;target_chapter:string;progress?:number;scroll_y?:number}) => {
     if (!supabase) return
     // Supabase builders are lazy: awaiting them actually sends the request.
@@ -230,14 +231,20 @@ export function PublicWorkPage({ workId }: { workId: string }) {
   }
 
   async function toggleKudos() {
-    if (!detail || !supabase || !requireLogin()) return
+    if (!detail || !supabase || busy || kudosPending.current || !requireLogin() || !user) return
+    const target=detail.work.id,account=user.id
+    kudosPending.current=true
     setBusy(true)
-    const before = detail.work.kudosed
-    const { error: actionError } = await supabase.rpc('toggle_kudos', { target_work: detail.work.id })
-    setBusy(false)
-    if (actionError) return notify('Não foi possível alterar o kudos.')
-    setDetail((current) => current ? { ...current, work: { ...current.work, kudosed: !before, kudos_count: Math.max(0, current.work.kudos_count + (before ? -1 : 1)) } } : current)
-    notify(before ? 'Kudos removido.' : 'Kudos enviado ♥')
+    try{
+      const {data,error:actionError}=await supabase.rpc('toggle_kudos',{target_work:target})
+      const current=(await supabase.auth.getSession()).data.session
+      if(current?.user.id!==account)return
+      if(actionError||typeof data!=='boolean')return notify(actionError?.message==='RATE_LIMITED'?'Muitos kudos em pouco tempo. Tente novamente em instantes.':'Não foi possível alterar o kudos.')
+      // The database returns the authoritative resulting state, including when
+      // the user has changed the same kudos in another browser tab.
+      setDetail(previous=>previous?.work.id===target?{...previous,work:{...previous.work,kudosed:data,kudos_count:Math.max(0,previous.work.kudos_count+(previous.work.kudosed===data?0:data?1:-1))}}:previous)
+      notify(data?'Kudos enviado ♥':'Kudos removido.')
+    }finally{kudosPending.current=false;setBusy(false)}
   }
 
   async function toggleBookmark() {

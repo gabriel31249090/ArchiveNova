@@ -100,6 +100,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   const readerRequest = useRef<AbortController|null>(null)
   const readerViewer = useRef<string|null>(null)
   const readerWrites = useRef<Promise<void>>(Promise.resolve())
+  const readerKudosPending=useRef(false)
+  const [readerKudosBusy,setReaderKudosBusy]=useState(false)
   const commentRequest = useRef<AbortController|null>(null)
   const authDialog = useRef<HTMLDialogElement>(null)
   const queueAbort = useRef<AbortController | null>(null)
@@ -563,17 +565,20 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   }
 
   async function toggleReaderKudos() {
-    if (!reader || !requireUser() || !supabase) return
+    if (!reader || !requireUser() || !supabase || readerKudosPending.current) return
+    const request=readerRequest.current,account=readerViewer.current
+    if(!request||request.signal.aborted||!account)return
+    readerKudosPending.current=true;setReaderKudosBusy(true)
     try {
-      const before = reader.work.kudosed
-      const { error } = await supabase.rpc('toggle_kudos', { target_work: reader.work.id })
-      if (error) throw error
-      notify(before ? 'Kudos removido.' : 'Kudos enviado.')
-      await Promise.all([refreshReader(), refreshPublic()])
-    } catch (error) {
-      console.error(error)
-      notify('Não foi possível alterar seu kudos.')
-    }
+      const {data,error}=await supabase.rpc('toggle_kudos',{target_work:reader.work.id})
+      if(request.signal.aborted||readerRequest.current!==request||readerViewer.current!==account)return
+      if(error||typeof data!=='boolean'){
+        notify(error?.message==='RATE_LIMITED'?'Muitos kudos em pouco tempo. Tente novamente em instantes.':'Não foi possível alterar seu kudos.')
+        return
+      }
+      notify(data?'Kudos enviado.':'Kudos removido.')
+      await Promise.all([refreshReader(),refreshPublic()])
+    } finally{readerKudosPending.current=false;setReaderKudosBusy(false)}
   }
 
   async function submitComment(event: FormEvent<HTMLFormElement>) {
@@ -1164,7 +1169,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
           <div className="reader-actions">
             <button className="icon-button" onClick={() => setReaderFont((value) => Math.max(14, value - 1))} aria-label="Diminuir fonte">A−</button>
             <button className="icon-button" onClick={() => setReaderFont((value) => Math.min(30, value + 1))} aria-label="Aumentar fonte">A＋</button>
-            <button className={`icon-button ${reader?.work.kudosed ? 'active' : ''}`} onClick={toggleReaderKudos} aria-label="Dar kudos">{reader?.work.kudosed ? '♥' : '♡'}</button>
+            <button className={`icon-button ${reader?.work.kudosed ? 'active' : ''}`} onClick={toggleReaderKudos} disabled={readerKudosBusy} aria-pressed={Boolean(reader?.work.kudosed)} aria-label="Dar kudos">{reader?.work.kudosed ? '♥' : '♡'}</button>
             <button className={`icon-button ${reader?.work.bookmarked ? 'active' : ''}`} onClick={toggleReaderBookmark} aria-label="Adicionar bookmark">{reader?.work.bookmarked ? '★' : '☆'}</button>
           </div>
         </div>

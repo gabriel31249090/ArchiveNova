@@ -91,6 +91,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-support-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy support false duplicate rejection reproduced locally; rolled back')
    }
+   if(f==='20261224173000_nova_work_engagement_integrity.sql'){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-work-engagement-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy work counter/notification defects reproduced locally; rolled back')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -171,6 +175,32 @@ try {
  console.log('Ad request fixture: successful rollback')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-support.sql',import.meta.url)),'utf8'))
  console.log('Support integrity fixture: successful rollback')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-work-engagement.sql',import.meta.url)),'utf8'))
+ console.log('Work engagement fixture: successful rollback')
+ const engagementAuthor=randomUUID(),engagementReader=randomUUID(),engagementWork=randomUUID(),engagementChapter=randomUUID()
+ await c.query("insert into auth.users(id,email) values($1,'qa-counter-author@example.invalid'),($2,'qa-counter-reader@example.invalid')",[engagementAuthor,engagementReader])
+ await c.query("insert into public.works(id,creator_id,title,rating,status,visibility) values($1,$2,'Concurrent QA work','GENERAL','ONGOING','PUBLIC')",[engagementWork,engagementAuthor])
+ await c.query("insert into public.chapters(id,work_id,chapter_number,content,status) values($1,$2,1,'Fictional QA text','PUBLISHED')",[engagementChapter,engagementWork])
+ const engagementClients=Array.from({length:4},()=>pg.getPgClient()),commentActors=[engagementReader,randomUUID(),randomUUID(),randomUUID()]
+ for(const [i,id] of commentActors.slice(1).entries())await c.query('insert into auth.users(id,email) values($1,$2)',[id,'qa-counter-extra-'+i+'@example.invalid'])
+ try{
+   await Promise.all(engagementClients.map(async client=>{await client.connect();await client.query("select set_config('request.jwt.claim.sub',$1,false)",[engagementReader]);await client.query('set role authenticated')}))
+   const toggles=await Promise.all(engagementClients.map(client=>client.query('select public.toggle_kudos($1) ok',[engagementWork])))
+   assert.equal(toggles.filter(r=>r.rows[0].ok===true).length,2)
+   assert.equal(Number((await c.query('select kudos_count from public.works where id=$1',[engagementWork])).rows[0].kudos_count),0)
+   assert.equal(Number((await c.query("select count(*) from public.notifications where type='KUDOS' and work_id=$1",[engagementWork])).rows[0].count),1)
+   await Promise.all(engagementClients.map((client,i)=>client.query("select set_config('request.jwt.claim.sub',$1,false)",[commentActors[i]])))
+   await Promise.all(engagementClients.map((client,i)=>client.query("insert into public.comments(chapter_id,user_id,body) values($1,$2,$3)",[engagementChapter,commentActors[i],'QA parallel reader remark '+i])))
+   assert.equal(Number((await c.query('select comments_count from public.works where id=$1',[engagementWork])).rows[0].comments_count),4)
+   await c.query('delete from public.chapters where id=$1',[engagementChapter])
+   const {rows:[finalCounts]}=await c.query('select comments_count,chapter_count,word_count from public.works where id=$1',[engagementWork])
+   assert.equal(Number(finalCounts.comments_count),0);assert.equal(Number(finalCounts.chapter_count),0);assert.equal(Number(finalCounts.word_count),0)
+   console.log('Work engagement concurrency: 4 toggles with one notice, 4 comments counted, chapter cascade removes all 4')
+ }finally{
+   await Promise.all(engagementClients.map(client=>client.end()))
+   await c.query('delete from public.works where id=$1',[engagementWork]);await c.query('delete from auth.users where id=any($1::uuid[])',[[engagementAuthor,...commentActors]])
+ }
+
  const supportActor=randomUUID(),supportAdmin=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-support-race@example.invalid'),($2,'qa-support-race-admin@example.invalid')",[supportActor,supportAdmin])
  await c.query("update public.profiles set role='ADMIN' where id=$1",[supportAdmin])
@@ -329,7 +359,7 @@ try {
  try {
    assert.equal((await c.query('select count(*)::int n from public.works where id=$1',[privateWork])).rows[0].n,0);securityChecks++
    await assert.rejects(c.query('select public.get_work_detail($1)',[privateWork]),/WORK_NOT_FOUND/);securityChecks++
-   assert.equal((await c.query("update public.works set title='Unauthorized change' where id=$1",[privateWork])).rowCount,0);securityChecks++
+   await assert.rejects(c.query("update public.works set title='Unauthorized change' where id=$1",[privateWork]),e=>e.code==='42501');securityChecks++
    await assert.rejects(c.query("insert into public.works(creator_id,title,rating) values($1,'Impersonation','GENERAL')",[author]),e=>e.code==='42501');securityChecks++
    assert.equal((await c.query('select count(*)::int n from public.drafts where id=$1',[draftId])).rows[0].n,0);securityChecks++
    assert.equal((await c.query('select count(*)::int n from public.draft_chapters where draft_id=$1',[draftId])).rows[0].n,0);securityChecks++
