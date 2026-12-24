@@ -8,7 +8,7 @@ const db=new PGlite()
 await db.waitReady
 await db.exec("create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key, raw_app_meta_data jsonb, raw_user_meta_data jsonb);")
 const root=fileURLToPath(new URL('../../', import.meta.url))
-for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql','20261224035500_nova_queue_expired_claim_recovery.sql'])await db.exec(readFileSync(root+'/supabase/migrations/'+f,'utf8'))
+for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql','20261224035500_nova_queue_expired_claim_recovery.sql','20261224040200_nova_queue_bind_auth_user_id.sql'])await db.exec(readFileSync(root+'/supabase/migrations/'+f,'utf8'))
 await db.exec('update nova_queue.settings set enabled=true,capacity=1')
 let calls=0; let fail=false; let creations=0; let createdPayload=null
 const stub=createServer(async(req,res)=>{
@@ -18,15 +18,15 @@ const stub=createServer(async(req,res)=>{
   const input=JSON.parse(raw);calls++
   if(name==='users' && req.method==='POST') {
     creations++; createdPayload=input
-    const stored=await db.query('insert into auth.users(id,raw_app_meta_data,raw_user_meta_data) values($1,$2,$3) returning raw_app_meta_data',['00000000-0000-4000-8000-000000000001',JSON.stringify(input.app_metadata),JSON.stringify(input.user_metadata)])
-    res.setHeader('content-type','application/json');res.end(JSON.stringify({id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:input.email,app_metadata:stored.rows[0].raw_app_meta_data,user_metadata:input.user_metadata,created_at:new Date().toISOString()}));return
+    const stored=await db.query('insert into auth.users(id,raw_app_meta_data,raw_user_meta_data) values($1,$2,$3) returning raw_app_meta_data',[input.id,JSON.stringify(input.app_metadata),JSON.stringify(input.user_metadata)])
+    res.setHeader('content-type','application/json');res.end(JSON.stringify({id:input.id,aud:'authenticated',role:'authenticated',email:input.email,app_metadata:stored.rows[0].raw_app_meta_data,user_metadata:input.user_metadata,created_at:new Date().toISOString()}));return
   }
   if(name==='is_username_available') {
     res.setHeader('content-type','application/json');res.end(JSON.stringify(input.candidate!=='taken'));return
   }
-  if(!['nova_queue_allow_identity','nova_queue_poll','nova_queue_claim_signup_v2','nova_queue_finish_signup_v2'].includes(name)){res.writeHead(404);res.end();return}
+  if(!['nova_queue_allow_identity','nova_queue_poll','nova_queue_claim_signup_v3','nova_queue_finish_signup_v2'].includes(name)){res.writeHead(404);res.end();return}
   if(fail){res.writeHead(503);res.end('{"message":"test failure"}');return}
-  const args=name==='nova_queue_allow_identity'?[input.network_key]:name==='nova_queue_poll'?[input.ticket_id]:[input.ticket_id,input.execution_id]
+  const args=name==='nova_queue_allow_identity'?[input.network_key]:name==='nova_queue_poll'?[input.ticket_id]:name==='nova_queue_claim_signup_v3'?[input.ticket_id,input.execution_id,input.auth_user_id]:[input.ticket_id,input.execution_id]
   const {rows}=await db.query('select public.'+name+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as result',args)
   res.setHeader('content-type','application/json');res.end(JSON.stringify(rows[0].result))
  }catch(e){res.writeHead(500);res.end(JSON.stringify({message:String(e)}))}
@@ -76,6 +76,8 @@ const signup=origin+'/api/nova-signup'
  const created=await post(input,jar,{},signup)
  eq(created.status,201);eq(created.data.state,'created');eq(creations,1)
  eq(createdPayload.email_confirm,true)
+ eq(typeof createdPayload.id,'string')
+ eq('nova_queue_claim' in createdPayload.app_metadata,false)
  eq(createdPayload.app_metadata.nova_legal.terms_version,'qa-draft-only')
  eq(createdPayload.app_metadata.nova_legal.email_ownership_verified,false)
  const stored=(await db.query('select raw_app_meta_data from auth.users')).rows[0].raw_app_meta_data

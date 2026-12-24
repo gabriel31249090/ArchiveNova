@@ -4,6 +4,7 @@ declare
  actor uuid:=gen_random_uuid();
  old_ticket uuid:=gen_random_uuid();
  old_execution uuid:=gen_random_uuid();
+ old_auth_id uuid:=gen_random_uuid();
  waiting_ticket uuid:=gen_random_uuid();
  spare_ticket uuid:=gen_random_uuid();
  marker jsonb;
@@ -28,7 +29,7 @@ begin
 
    update nova_queue.settings set enabled=true,capacity=1 where singleton;
    if public.nova_queue_poll(old_ticket)->>'state'<>'admitted'
-      or not public.nova_queue_claim_signup_v2(old_ticket,old_execution) then raise exception 'QA_CLAIM_FAILED'; end if;
+      or not public.nova_queue_claim_signup_v3(old_ticket,old_execution,old_auth_id) then raise exception 'QA_CLAIM_FAILED'; end if;
    checks:=checks+1;
    update nova_queue.tickets set claimed_at=clock_timestamp()-interval '9 minutes' where id=old_ticket;
    status:=public.nova_queue_poll(waiting_ticket);
@@ -38,7 +39,7 @@ begin
    marker:=jsonb_build_object('ticket_id',old_ticket,'execution_id',old_execution);
    begin
      insert into auth.users(id,email,raw_app_meta_data,raw_user_meta_data)
-       values(gen_random_uuid(),'nova-qa-late@example.invalid',jsonb_build_object('nova_queue_claim',marker),'{}');
+       values(old_auth_id,'nova-qa-late@example.invalid',jsonb_build_object('nova_queue_claim',marker),'{}');
      raise exception 'QA_STALE_CLAIM_ACCEPTED';
    exception when insufficient_privilege then
      if position('Cadastro disponível' in sqlerrm)=0 then raise; end if;

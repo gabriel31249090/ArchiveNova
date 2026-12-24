@@ -15,21 +15,21 @@ try{
  await pg.initialise();await pg.start()
  pool=new pgPkg.Pool({host:'127.0.0.1',port,user:'postgres',password,database:'postgres',max:8,statement_timeout:5000})
  await pool.query("create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,raw_app_meta_data jsonb,raw_user_meta_data jsonb);")
- for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql','20261224035500_nova_queue_expired_claim_recovery.sql']) await pool.query(readFileSync(dir+f,'utf8'))
+ for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql','20261224035500_nova_queue_expired_claim_recovery.sql','20261224040200_nova_queue_bind_auth_user_id.sql']) await pool.query(readFileSync(dir+f,'utf8'))
  const call=async(name,args)=>(await pool.query('select public.'+name+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as result',args)).rows[0].result
  const poll=id=>call('nova_queue_poll',[id])
- const claim=(id,exec)=>call('nova_queue_claim_signup_v2',[id,exec])
+ const claim=(id,exec,authId)=>call('nova_queue_claim_signup_v3',[id,exec,authId])
  const finish=(id,exec)=>call('nova_queue_finish_signup_v2',[id,exec])
- const createAuth=(id,exec)=>pool.query('insert into auth.users(id,raw_app_meta_data,raw_user_meta_data) values($1,$2,$3)',[randomUUID(),JSON.stringify({nova_queue_claim:{ticket_id:id,execution_id:exec}}),'{}'])
+ const createAuth=authId=>pool.query('insert into auth.users(id,raw_app_meta_data,raw_user_meta_data) values($1,$2,$3)',[authId,'{}','{}'])
  const repoll=id=>pool.query("update nova_queue.tickets set last_polled_at=clock_timestamp()-interval '9 sec' where id=$1",[id])
  await pool.query('update nova_queue.settings set enabled=true,capacity=1')
- const old=randomUUID(),execution=randomUUID(),next=randomUUID()
- eq((await poll(old)).state,'admitted');eq(await claim(old,execution),true)
+ const old=randomUUID(),execution=randomUUID(),oldAuth=randomUUID(),next=randomUUID()
+ eq((await poll(old)).state,'admitted');eq(await claim(old,execution,oldAuth),true)
  await pool.query("update nova_queue.tickets set claimed_at=clock_timestamp()-interval '9 minutes' where id=$1",[old])
  const waiting=await poll(next)
  eq(waiting.state,'waiting');eq(waiting.eta_seconds,undefined)
  await pool.query("update nova_queue.tickets set claimed_at=clock_timestamp()-interval '11 minutes' where id=$1",[old])
- await assert.rejects(createAuth(old,execution),e=>e.code==='42501');checks++
+ await assert.rejects(createAuth(oldAuth),e=>e.code==='42501');checks++
  // A provider transaction holding the ticket row cannot be reclaimed, even when old.
  const locked=await pool.connect()
  try{
@@ -44,10 +44,10 @@ try{
  eq((await poll(old)).state,'finished')
  eq((await pool.query('select recovered_at is not null ok from nova_queue.tickets where id=$1',[old])).rows[0].ok,true)
  eq(await finish(old,execution),false)
- await assert.rejects(createAuth(old,execution),e=>e.code==='42501');checks++
- const exec2=randomUUID()
- eq(await claim(next,exec2),true)
- await createAuth(next,exec2);checks++
+ await assert.rejects(createAuth(oldAuth),e=>e.code==='42501');checks++
+ const exec2=randomUUID(),auth2=randomUUID()
+ eq(await claim(next,exec2,auth2),true)
+ await createAuth(auth2);checks++
  eq(await finish(next,exec2),true)
  // Completed synthetic account stays intact while queue capacity is recovered.
  eq((await pool.query('select count(*)::int n from auth.users')).rows[0].n,1)

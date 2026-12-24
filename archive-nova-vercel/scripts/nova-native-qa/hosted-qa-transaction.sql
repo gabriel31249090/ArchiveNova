@@ -39,9 +39,9 @@ begin
     result:=public.nova_queue_poll(ticket);
     if result->>'state' is distinct from 'admitted' then raise exception 'QA_TICKET_NOT_ADMITTED'; end if;
     assertions:=assertions+1;
-    if not public.nova_queue_claim_signup_v2(ticket,execution_id) then raise exception 'QA_CLAIM_FAILED'; end if;
+    if not public.nova_queue_claim_signup_v3(ticket,execution_id,admitted_id) then raise exception 'QA_CLAIM_FAILED'; end if;
     assertions:=assertions+1;
-    if public.nova_queue_claim_signup_v2(ticket,gen_random_uuid()) then raise exception 'QA_DOUBLE_CLAIM'; end if;
+    if public.nova_queue_claim_signup_v3(ticket,gen_random_uuid(),gen_random_uuid()) then raise exception 'QA_DOUBLE_CLAIM'; end if;
     assertions:=assertions+1;
     if public.nova_queue_poll(ticket_two)->>'state' is distinct from 'admitted' then raise exception 'QA_SECOND_SLOT'; end if;
     assertions:=assertions+1;
@@ -60,7 +60,7 @@ begin
 
     insert into auth.users(id,email,raw_app_meta_data,raw_user_meta_data)
       values(admitted_id,'nova-qa-admitted@example.invalid',
-        jsonb_build_object('nova_queue_claim',marker,'nova_legal',jsonb_build_object('terms_version','qa-only','accepted_at','2026-12-24T00:00:00Z')),
+        jsonb_build_object('nova_legal',jsonb_build_object('terms_version','qa-only','accepted_at','2026-12-24T00:00:00Z')),
         '{"username":"nova_qa_admitted","role":"ADMIN"}');
     if (select role from public.profiles where id=admitted_id) is distinct from 'USER' then raise exception 'QA_ROLE_ESCALATION'; end if;
     assertions:=assertions+1;

@@ -23,12 +23,12 @@ try{
  pool=new Pool({host:'127.0.0.1',port:DB_PORT,user:'postgres',password,database:'postgres',max:connections,statement_timeout:30000})
  pool.on('error',error=>{ if(!shuttingDown){ console.error('Unexpected pool error:',error.message);process.exitCode=1 } })
  await pool.query("create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key, raw_app_meta_data jsonb, raw_user_meta_data jsonb);")
- for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql','20261224035500_nova_queue_expired_claim_recovery.sql'])await pool.query(readFileSync(root+'/'+f,'utf8'))
+ for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql','20261224035500_nova_queue_expired_claim_recovery.sql','20261224040200_nova_queue_bind_auth_user_id.sql'])await pool.query(readFileSync(root+'/'+f,'utf8'))
  const call=async(name,args)=> (await pool.query('select public.'+name+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as result',args)).rows[0].result
  const poll=async(id)=>{const start=performance.now();const result=await call('nova_queue_poll',[id]);latency.push(performance.now()-start);return result}
- const claim=(id,exec)=>call('nova_queue_claim_signup_v2',[id,exec])
+ const claim=(id,exec,authId)=>call('nova_queue_claim_signup_v3',[id,exec,authId])
  const finish=(id,exec)=>call('nova_queue_finish_signup_v2',[id,exec])
- const createAuth=(id,exec,userId=rand())=>pool.query('insert into auth.users(id,raw_app_meta_data,raw_user_meta_data) values ($1,$2,$3) returning raw_app_meta_data',[userId,JSON.stringify({nova_queue_claim:{ticket_id:id,execution_id:exec},nova_legal:{terms_version:'qa'}}),'{}'])
+ const createAuth=authId=>pool.query('insert into auth.users(id,raw_app_meta_data,raw_user_meta_data) values ($1,$2,$3) returning raw_app_meta_data',[authId,JSON.stringify({nova_legal:{terms_version:'qa'}}),'{}'])
  const active=async()=>{const n=(await pool.query('select count(*)::int n from nova_queue.tickets where finished_at is null and (claimed_at is not null or admitted_until>clock_timestamp())')).rows[0].n;maxActive=Math.max(maxActive,n);yes(n<=capacity);return n}
  eq((await poll(rand())).state,'disabled')
  const existing=rand();await pool.query('insert into auth.users(id,raw_app_meta_data,raw_user_meta_data) values($1,$2,$3)',[existing,'{}','{}'])
@@ -44,10 +44,10 @@ try{
  let current=first.filter(x=>x.state==='admitted').map(x=>x.id)
  for(let wave=1;wave<=count/capacity;wave++){
    const pairs=await Promise.all(current.map(async id=>{
-     const a=rand(),b=rand()
-     const both=await Promise.all([claim(id,a),claim(id,b)])
+     const a=rand(),b=rand(),authA=rand(),authB=rand()
+     const both=await Promise.all([claim(id,a,authA),claim(id,b,authB)])
      eq(both.filter(Boolean).length,1)
-     return {id,execution:both[0]?a:b}
+     return {id,execution:both[0]?a:b,authId:both[0]?authA:authB}
    }))
    eq(await active(),capacity)
    // The claim stays counted even after its original admission TTL lapses.
@@ -55,11 +55,11 @@ try{
    const tail=(await pool.query('select id from nova_queue.tickets where admitted_until is null and finished_at is null order by sequence_id desc limit 1')).rows[0]?.id
    if(tail){await pool.query("update nova_queue.tickets set last_polled_at=clock_timestamp()-interval '9 sec' where id=$1",[tail]);eq((await poll(tail)).state,'waiting')}
    // Two simultaneous inserts using the same claim must yield one success.
-   const race=await Promise.allSettled([createAuth(pairs[0].id,pairs[0].execution),createAuth(pairs[0].id,pairs[0].execution)])
+   const race=await Promise.allSettled([createAuth(pairs[0].authId),createAuth(pairs[0].authId)])
    eq(race.filter(x=>x.status==='fulfilled').length,1);eq(race.filter(x=>x.status==='rejected').length,1)
    const marker=race.find(x=>x.status==='fulfilled').value.rows[0].raw_app_meta_data
    eq('nova_queue_claim' in marker,false)
-   const rest=await Promise.all(pairs.slice(1).map(x=>createAuth(x.id,x.execution)))
+   const rest=await Promise.all(pairs.slice(1).map(x=>createAuth(x.authId)))
    for(const res of rest){eq('nova_queue_claim' in res.rows[0].raw_app_meta_data,false)}
    processed+=pairs.length;eq(await active(),capacity)
    // Wrong execution does not release a slot.

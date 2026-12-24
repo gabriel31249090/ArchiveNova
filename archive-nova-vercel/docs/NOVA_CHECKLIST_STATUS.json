@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T03:58:30.707Z",
-  "tested_commit": "6d52514dc5e2d28fae42d5e040a8d9d4d3d9c518",
+  "as_of": "2026-12-24T04:05:12.758Z",
+  "tested_commit": "dd3622a63766563a8d020a67f6fffc5cbd3cdc72",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,10 +9,10 @@
   },
   "counts": {
     "total": 155,
-    "T": 27,
-    "E": 26,
-    "P": 62,
-    "N": 40
+    "T": 35,
+    "E": 25,
+    "P": 56,
+    "N": 39
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -31,10 +31,10 @@
       "max_active_reservations": 300,
       "initial_admitted": 300,
       "initial_waiting": 2700,
-      "initial_elapsed_ms": 2091,
-      "initial_p50_ms": 836,
-      "initial_p95_ms": 1912,
-      "total_elapsed_ms": 4873,
+      "initial_elapsed_ms": 2099,
+      "initial_p50_ms": 829,
+      "initial_p95_ms": 1930,
+      "total_elapsed_ms": 4828,
       "full_auth": false,
       "production": false
     },
@@ -72,7 +72,7 @@
       "total_source_migrations_applied": 29
     },
     "full_schema": {
-      "local_migrations": 31,
+      "local_migrations": 32,
       "public_tables": 67,
       "public_policies": 157,
       "public_tables_missing_rls": 0,
@@ -127,7 +127,9 @@
       "build": true,
       "typecheck": true,
       "real_smtp": false,
-      "enabled": false
+      "enabled": false,
+      "real_local_auth_and_smtp_sink": true,
+      "real_hosted_smtp": false
     },
     "qa_public_rest": {
       "public_cards_http": 200,
@@ -164,6 +166,18 @@
       "qa_missing_series_slug_verified": true,
       "native_reader_fix_tested": true,
       "hosted_applied": false
+    },
+    "real_auth_local": {
+      "engine": "GoTrue v2.200.0 official binary verified SHA256; QA health same version",
+      "assertions": 63,
+      "nextjs_routes": true,
+      "postgresql": true,
+      "local_smtp_sink": true,
+      "postgrest": "local restricted RPC adapter, not real PostgREST",
+      "hosted": false,
+      "production": false,
+      "prior_marker_failed_real_auth": true,
+      "claim_v3_user_uuid_fix": true
     }
   },
   "groups": [
@@ -421,7 +435,7 @@
           "task": "Preservar posição ao atualizar a página"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Impedir que cadastros diretos ignorem a fila"
         },
         {
@@ -457,7 +471,7 @@
           "task": "Garantir navegação livre sem fila"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Garantir cadastro sem aprovação humana"
         },
         {
@@ -518,7 +532,7 @@
           "task": "Registrar versão dos termos aceitos"
         },
         {
-          "status": "E",
+          "status": "T",
           "task": "Registrar data e horário do consentimento"
         },
         {
@@ -530,7 +544,7 @@
           "task": "Desativar confirmação obrigatória por e-mail"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Permitir entrada imediata após cadastro"
         },
         {
@@ -705,15 +719,15 @@
           "task": "Testar concorrência das funções SQL"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Testar cadastro individual"
         },
         {
-          "status": "N",
+          "status": "T",
           "task": "Testar login imediato"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Testar cadastro duplicado"
         },
         {
@@ -725,7 +739,7 @@
           "task": "Testar recuperação de vagas"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Testar tentativas de contornar a fila"
         },
         {

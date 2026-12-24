@@ -27,3 +27,5 @@ A recuperação foi implementada como funcionalidade opcional, com flags desliga
 - [Supabase: testes de autenticação](https://supabase.com/docs/guides/auth/testing-auth-flows)
 
 Ensaios locais: 11 verificações de prova, 18 verificações HTTP de alteração e 18 de interface desktop/mobile; regressão do callback 31, build e TypeScript aprovados. Provedor de Auth e e-mails simulados; não há evidência de entrega real, nem mudança na produção.
+
+**Atualização:** integração com GoTrue v2.200.0 real instalado localmente, mesma versão identificada no QA, passou com uma caixa SMTP exclusivamente local. O fluxo real gera o token_hash, valida o link, altera a senha, encerra a sessão e rejeita reaproveitamento. Nenhum e-mail foi enviado externamente. A entrega por um provedor de SMTP público e a validação hospedada continuam pendentes.
