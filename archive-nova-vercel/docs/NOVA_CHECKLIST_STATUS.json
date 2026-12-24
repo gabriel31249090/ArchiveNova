@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T20:42:00Z",
-  "tested_commit": "27b0aab600ed0a0b4b5385bc14acd77244334a5c",
+  "as_of": "2026-12-24T20:51:20Z",
+  "tested_commit": "9ab5f918a3ad179e8fa1cb1ad5fa28d6ab5657ba",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1196,6 +1196,30 @@
       "scope": "local mock; no hosted or production changes",
       "cover": "typographic from existing title/author; fiction cover uploads not implemented",
       "no_new_dependencies": true
+    },
+    "physical_bookshelf": {
+      "shelf_checks": 179,
+      "shelf_axe": 3,
+      "appearance_checks": 572,
+      "appearance_axe": 17,
+      "scope": "local synthetic Chromium",
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "spines": true,
+      "front_back": true,
+      "touch_and_drag": true,
+      "order": "private local only; public account sync pending",
+      "extra_checklist": {
+        "total": 48,
+        "local_tested": 12,
+        "partial": 8,
+        "pending": 28
+      },
+      "no_dependencies": true,
+      "production_changes": false
     }
   },
   "groups": [

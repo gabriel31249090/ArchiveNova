@@ -12,11 +12,12 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [ ] A08 Controle gratuito para eventos/efeitos; frequência limitada, sem áudio, sem conteúdo essencial e sem distração em leitura/escrita.
 - [ ] A09 As melhorias não podem deslocar controles, bloquear cliques ou movimentar conteúdo durante a leitura.
 - [x] A10 Remover seletor de prévia e alternar objetos literários 3D a cada cinco segundos, com pausa e fallback estático.
+- [x] A11 Aumentar profundidade do modelo dos livros, folhas e objetos da landing através de faces 3D adicionais, iluminação e sombras, sem adicionar engine pesado.
 
 ## B. Estante 3D
 - [~] B01 Componente reutilizável de estante CSS 3D com capas reais das obras e título acessível. (Capas tipográficas com título real testadas; obras de ficção não possuem campo de capa no modelo atual.)
 - [x] B02 Espessura pelo número de palavras ou capítulos reais; limitar visualmente, nunca inventar métricas. Fallback neutro se não houver dados.
-- [~] B03 Ao selecionar/focar, o livro se destaca suavemente; opções de teclado e toque; links originais continuam funcionais. (Hover e fallback testados; teclado/toque físico pendentes.)
+- [~] B03 Ao selecionar/focar, o livro se destaca suavemente; opções de teclado e toque; links originais continuam funcionais. (Versão 24/12: lombadas, retirada, prévia com capa/contracapa, toque e teclado em bancada; aparelhos físicos pendentes.)
 - [x] B04 Alternar entre estante e lista/cartões: preferência local, lista como fallback de desempenho.
 - [x] B05 Aplicar no perfil de autor; apenas obras que o visitante pode ver.
 - [~] B06 Aplicar na home, descoberta e vitrine, sem incluir histórias não autorizadas. (Home usa payload existente; descoberta e vitrine pendentes.)
@@ -24,6 +25,10 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [ ] B08 Aplicar na página de obra como visual de capa e possíveis outras obras do autor, sem interferir no leitor.
 - [ ] B09 Carregar capas visíveis sob demanda; reservar tamanho, evitar downloads de obras invisíveis e manter responsividade.
 - [~] B10 Testar com 0, 1, 10 e muitas obras, dados longos, teclado, toque, 320/390/1366 px, sem overflow ou vazamento de conteúdo privado. (0, 1 e 16 obras fictícias, 320/390/1366; validação de papéis reais e dispositivos físicos pendente.)
+
+- [x] B11 Prateleiras com volume e madeira, lombadas lado a lado; retirada e giro para revelar capa/contracapa, retorno e abertura da obra. Teste em bancada; aparência real a validar com Gabriel.
+- [~] B12 Organizar por arrastar e setas na biblioteca própria e no próprio perfil, com animação de assentamento. Ordem no navegador apenas; sincronização pública/autorizada por servidor ainda pendente.
+- [ ] B13 Adicionar modelo seguro de capa enviada pelo autor e ordem de estante por conta, com RLS, quotas, validação, rollback e teste de concorrência.
 
 ## C. Personalização inspirada no Root
 - [ ] C01 Papel de parede próprio (foto local), ajuste de opacidade/enquadramento e reset.

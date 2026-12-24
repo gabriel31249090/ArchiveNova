@@ -165,33 +165,6 @@
 .landing-astral-art{align-self:start}
 .landing-astral-caption{bottom:1.5%}
 
-/* Optional shelves are an extra view of already authorized work data; no network
-   or art assets. Original card actions remain available below the shelf. */
-.nova-bookshelf{margin:20px 0 26px;padding:clamp(12px,2.2vw,24px);border:1px solid var(--border);border-radius:18px;background:linear-gradient(150deg,var(--surface),var(--surface-2));min-width:0}
-.nova-bookshelf>header{display:flex;justify-content:space-between;gap:18px;align-items:center;margin:0 0 14px}
-.nova-bookshelf>header h3{font:600 clamp(24px,3vw,34px)/1.15 Georgia,serif;margin:4px 0;color:var(--text)}
-.nova-bookshelf>header p:not(.eyebrow){margin:4px 0;color:var(--muted);font-size:13px;line-height:1.5}
-.nova-bookshelf .nova-shelf-toggle{flex:0 0 auto;min-height:44px}
-.nova-bookshelf-grid{list-style:none;margin:0;padding:16px 10px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:18px 14px;align-items:stretch;background:color-mix(in srgb,var(--surface-2) 80%,var(--text) 5%);border-radius:12px;border:1px solid var(--border)}
-.nova-shelf-slot{min-width:0;text-align:center;display:flex;align-items:stretch;padding:6px 6px 8px;border-bottom:5px solid color-mix(in srgb,var(--muted) 36%,var(--surface));border-radius:0 0 6px 6px}
-.nova-shelf-link{min-width:0;width:100%;display:flex;align-items:center;flex-direction:column;gap:8px;text-decoration:none;padding:6px 2px;border-radius:9px;color:var(--text);justify-content:flex-start}
-.nova-shelf-link:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
-.nova-shelf-book{height:145px;width:100px;max-width:85%;position:relative;transform:perspective(650px) rotateY(-13deg) rotateZ(-2deg);transform-style:preserve-3d;margin:3px auto 4px}
-.nova-shelf-pages{position:absolute;inset:4px 0 4px 5px;background:repeating-linear-gradient(0deg,#deceb0 0 2px,#baaa91 2px 3px);border-radius:4px 7px 7px 4px;box-shadow:calc(var(--book-depth)*.54) 2px 0 #d0bd9d,calc(var(--book-depth)*.65) 3px 0 #8b7766;transform:translateZ(-4px)}
-.nova-shelf-cover{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;border-radius:4px 7px 7px 4px;padding:12px 9px;color:#fff0dd;background:linear-gradient(140deg,#743b5a,#49283f);box-shadow:inset 0 0 0 1px #e3afbf77,inset 4px 0 0 #0002,0 12px 14px #0003;transform:translateZ(3px)}
-.shelf-tone-1 .nova-shelf-cover{background:linear-gradient(140deg,#405c72,#233a52)}.shelf-tone-2 .nova-shelf-cover{background:linear-gradient(140deg,#496b5b,#28493d)}.shelf-tone-3 .nova-shelf-cover{background:linear-gradient(140deg,#805b38,#513b27)}.shelf-tone-4 .nova-shelf-cover{background:linear-gradient(140deg,#635075,#40304e)}
-.nova-shelf-cover:before{content:"";position:absolute;inset:7px;border:1px solid #f3ddc454;border-radius:2px;pointer-events:none}
-.nova-shelf-emblem{font-size:19px;line-height:1}.nova-shelf-cover strong{font:600 13px/1.2 Georgia,serif;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.nova-shelf-cover small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:8px}
-.nova-shelf-label{display:grid;gap:3px;width:100%;min-width:0}
-.nova-shelf-label strong{font-size:13px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;color:var(--text)}
-.nova-shelf-label small,.nova-shelf-count{font-size:12px;line-height:1.4;color:var(--muted)}
-.nova-shelf-count{margin:12px 0 8px}
-@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){:root[data-nova-effects="full"] .nova-shelf-book{transition:transform 180ms ease}:root[data-nova-effects="full"] .nova-shelf-link:is(:hover,:focus-visible) .nova-shelf-book{transform:perspective(650px) rotateY(-4deg) translateY(-8px)}}
-:root[data-nova-effects="off"] .nova-shelf-book,:root[data-nova-effects="reduced"] .nova-shelf-book{transform:none;transition:none}
-@media(prefers-reduced-motion:reduce){.nova-shelf-book{transform:none;transition:none}}
-@media(max-width:600px){.nova-bookshelf>header{flex-direction:column;align-items:stretch;gap:8px}.nova-bookshelf-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 7px;padding:9px 5px}.nova-shelf-book{width:84px;height:117px}.nova-shelf-slot{padding:4px}.nova-shelf-cover{padding:9px 6px;gap:5px}.nova-shelf-cover strong{font-size:11px}.nova-shelf-cover small{font-size:7px}}
-
 /* Rotating literary objects, five seconds per scene. Pause or reduce motion
    retains a fully readable static illustration. No WebGL or remote assets. */
 .landing-astral-scene{position:absolute;inset:0;display:grid;place-items:center;perspective:1000px}
@@ -229,3 +202,95 @@
 @media(max-width:720px){.landing-astral-pause{right:0;bottom:0}.landing-writing-scene{width:88%;height:82%}.landing-paper.paper-top{gap:8px;padding:19px 9%}.landing-paper.paper-top>span{font-size:8px}.landing-paper.paper-top>strong{font-size:19px}.landing-paper.paper-top>em{font-size:9px}.landing-inkwell{width:36px;height:40px}.landing-fountain-pen{width:13px}.landing-fountain-pen>b{width:8px;height:19px;bottom:-16px;left:1px}.landing-pencil{width:8px}.landing-stack-volume{height:45px;font-size:10px}.landing-stack-volume>i{width:14px;right:-5px}.landing-stack-tiny{font-size:39px}}
 @media(prefers-reduced-motion:reduce){.landing-astral-scene{animation:none!important}}
 @media(max-width:720px){.landing-pencil{left:9%;height:47%;bottom:17%;transform:rotate(-15deg)}}
+
+/* Physical-looking shelf: spines share a continuous wooden rail. Models consist
+   of actual CSS front, back, spine, page-edge and top planes. */
+.nova-bookshelf{margin:20px 0 26px;padding:clamp(12px,2.2vw,24px);border:1px solid var(--border);border-radius:18px;background:linear-gradient(150deg,var(--surface),var(--surface-2));min-width:0}
+.nova-bookshelf>header{display:flex;justify-content:space-between;gap:18px;align-items:center;margin:0 0 14px}
+.nova-bookshelf>header h3{font:600 clamp(24px,3vw,34px)/1.15 Georgia,serif;margin:4px 0;color:var(--text)}
+.nova-bookshelf>header p:not(.eyebrow),.nova-shelf-organize p{margin:4px 0;color:var(--muted);font-size:13px;line-height:1.5}
+.nova-bookshelf .nova-shelf-toggle{flex:0 0 auto;min-height:44px}
+.nova-shelf-organize{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.nova-physical-shelf-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,240px);gap:14px;align-items:start;min-width:0}
+.nova-bookshelf-grid{list-style:none;margin:0;padding:0 10px;display:flex;flex-wrap:wrap;align-items:flex-start;align-content:start;gap:0 3px;min-height:184px;border:8px solid #755337;border-radius:8px;min-width:0;background:repeating-linear-gradient(0deg,transparent 0 2px,#31221920 2px 3px,transparent 3px 5px),repeating-linear-gradient(to bottom,#35251d 0,#2b1d17 138px,#523825 139px,#946d48 150px,#6d492e 155px,#37251a 162px,#34231b 168px);box-shadow:inset 7px 0 12px #1b100b88,inset -7px 0 12px #1b100b88,0 8px 18px #0003;overflow:visible}
+.nova-shelf-slot{position:relative;min-width:0;width:var(--spine-width);height:168px;flex:0 0 var(--spine-width);padding:8px 0 0;display:flex;align-items:flex-start;justify-content:center;isolation:isolate}
+.nova-shelf-link{position:relative;display:block;width:100%;height:136px;border-radius:4px;text-decoration:none;outline-offset:3px;color:#fff0df;z-index:1}
+.nova-shelf-link:focus-visible{outline:3px solid #fff2d5}
+.nova-shelf-book{--cover-start:#79405b;--cover-end:#492b40;--spine:#5c354b;position:absolute;width:106px;height:136px;left:50%;top:0;transform-origin:0 center;transform:perspective(850px) rotateY(90deg);transform-style:preserve-3d;pointer-events:none}
+.shelf-tone-1{--cover-start:#48667c;--cover-end:#263b50;--spine:#36566f}
+.shelf-tone-2{--cover-start:#577565;--cover-end:#2b4c3e;--spine:#3d5d4f}
+.shelf-tone-3{--cover-start:#865d3b;--cover-end:#533a28;--spine:#6d492e}
+.shelf-tone-4{--cover-start:#675079;--cover-end:#3d2c50;--spine:#514063}
+.nova-shelf-cover,.nova-shelf-back,.nova-shelf-spine,.nova-shelf-pages,.nova-shelf-top{position:absolute;backface-visibility:hidden;box-sizing:border-box}
+.nova-shelf-cover,.nova-shelf-back{inset:0;border:1px solid #e2baab80;border-radius:3px 7px 7px 3px;background:linear-gradient(145deg,var(--cover-start),var(--cover-end));color:#fff0dd;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;text-align:center;padding:11px 9px;box-shadow:inset 4px 0 0 #0002,inset 0 0 0 4px #ffeac911}
+.nova-shelf-cover{transform:translateZ(calc(var(--book-depth)/2))}
+.nova-shelf-back{transform:rotateY(180deg) translateZ(calc(var(--book-depth)/2));gap:5px;overflow:hidden}
+.nova-shelf-back>span{font:700 8px/1.2 system-ui,sans-serif;letter-spacing:.08em}.nova-shelf-back>strong{font:600 12px/1.2 Georgia,serif}
+.nova-shelf-back>p{font:9px/1.3 Georgia,serif;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;margin:0}
+.nova-shelf-spine{height:100%;width:var(--book-depth);left:calc(var(--book-depth)/-2);top:0;transform:rotateY(-90deg);background:linear-gradient(90deg,#0003,transparent 18%,#ffffff10 75%,#0004),var(--spine);color:#fff0df;border:1px solid #eacdb066;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:9px 2px;gap:5px;box-shadow:inset 0 3px 0 #edd5ac44,inset 0 -3px 0 #edd5ac44}
+.nova-shelf-spine>span{font-size:10px;line-height:1}
+.nova-shelf-spine>strong{writing-mode:vertical-rl;text-orientation:mixed;font:600 11px/1.1 Georgia,serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-height:90px;max-width:100%}
+.nova-shelf-pages{width:var(--book-depth);height:calc(100% - 6px);right:calc(var(--book-depth)/-2);top:3px;transform:rotateY(90deg);background:repeating-linear-gradient(90deg,#cdbb9b 0 1px,#efe0c4 1px 3px);border:1px solid #9a876d}
+.nova-shelf-top{width:100%;height:var(--book-depth);top:calc(var(--book-depth)/-2);left:0;transform:rotateX(90deg);background:repeating-linear-gradient(0deg,#d8c6a6 0 1px,#ecddbf 1px 3px);border:1px solid #a88e72}
+.nova-shelf-emblem{font-size:20px;line-height:1}.nova-shelf-cover strong{font:600 14px/1.2 Georgia,serif;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.nova-shelf-cover small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px}
+.nova-shelf-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.nova-shelf-preview{min-width:0;min-height:252px;padding:13px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.nova-shelf-preview>p,.nova-shelf-preview>small{color:var(--muted);font-size:13px;line-height:1.45;margin:0}.nova-shelf-preview-title{overflow-wrap:anywhere;line-height:1.3;color:var(--text)}
+.nova-shelf-preview-stand{height:169px;width:100%;display:grid;place-items:center;position:relative;perspective:750px}
+.nova-shelf-preview-stand .nova-shelf-preview-model{height:143px;width:110px;left:calc(50% - 55px);top:7px;transform-origin:center center;transform:rotateY(-17deg) rotateX(4deg);filter:drop-shadow(7px 12px 8px #0004)}
+.nova-shelf-preview-stand .nova-shelf-preview-model.showing-back{transform:rotateY(160deg) rotateX(4deg)}
+.nova-shelf-preview-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+.nova-shelf-preview-actions>*{min-height:44px;font-size:12px}
+.nova-shelf-synopsis{max-height:100px;overflow:auto;overflow-wrap:anywhere;text-align:left}
+.nova-shelf-placeholder{display:grid;place-items:center;width:110px;height:145px;margin:4px 0 8px;font:50px Georgia,serif;color:var(--accent);border:1px dashed var(--border);border-radius:7px}
+.nova-shelf-count{font-size:12px;color:var(--muted);margin:12px 0 8px}
+.nova-shelf-reorder{position:absolute;bottom:0;left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:2px}
+.nova-shelf-reorder button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:4px;min-width:29px;height:32px;cursor:pointer}
+.nova-shelf-reorder button:disabled{opacity:.45;cursor:default}
+.nova-bookshelf-grid[data-organizing=true]{gap:0 13px}.nova-bookshelf-grid[data-organizing=true] .nova-shelf-slot{min-width:66px;flex-basis:max(66px,var(--spine-width));cursor:grab}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ :root[data-nova-effects=full] .nova-shelf-book{transition:transform 260ms cubic-bezier(.23,.8,.35,1)}
+ :root[data-nova-effects=full] .nova-bookshelf-grid:not([data-organizing=true]) .nova-shelf-slot:is(:hover,:focus-within){z-index:5}
+ :root[data-nova-effects=full] .nova-bookshelf-grid:not([data-organizing=true]) .nova-shelf-link:is(:hover,:focus-visible) .nova-shelf-book{transform:perspective(850px) translateY(-8px) translateZ(15px) rotateY(65deg)}
+ :root[data-nova-effects=full] .nova-shelf-preview-model{animation:nova-extract-book 360ms cubic-bezier(.21,.7,.38,1) both}
+ @keyframes nova-extract-book{from{transform:rotateY(78deg) translateY(-12px)}to{transform:rotateY(-17deg) rotateX(4deg)}}
+ :root[data-nova-effects=full] .nova-shelf-preview-model.showing-back{animation:none;transform:rotateY(160deg) rotateX(4deg)}
+}
+@media(prefers-reduced-motion:reduce){.nova-shelf-book{transition:none!important;animation:none!important}}
+:root[data-nova-effects=off] .nova-shelf-book,:root[data-nova-effects=reduced] .nova-shelf-book{transition:none!important;animation:none!important}
+@media(max-width:720px){.nova-bookshelf>header{flex-direction:column;align-items:stretch;gap:8px}.nova-physical-shelf-layout{grid-template-columns:1fr}.nova-bookshelf-grid{border-width:6px;padding:0 7px}.nova-shelf-preview{min-height:220px}.nova-shelf-spine>strong{font-size:11px}.nova-shelf-reorder button{min-width:34px;height:44px}}
+
+/* Extra physical faces on the hero objects: edges have a separate plane rather
+   than a flat drop shadow. Keep the approved silhouettes and muted lighting. */
+.landing-book-page-edge,.landing-book-page-top{position:absolute;transform-style:preserve-3d;backface-visibility:hidden;border:1px solid #a68f6e;pointer-events:none}
+.landing-book-page-edge{top:7px;bottom:7px;right:-13px;width:27px;transform:rotateY(90deg) translateX(4px);background:repeating-linear-gradient(90deg,#d4c2a3 0 1px,#f1dec0 1px 3px);border-radius:2px}
+.landing-book-page-top{top:-11px;height:25px;left:7px;right:5px;transform:rotateX(90deg) translateY(-3px);background:repeating-linear-gradient(0deg,#bba586 0 1px,#efddbd 1px 3px);border-radius:2px}
+.landing-book-pages{box-shadow:none}
+.landing-astral-book{transform:rotateX(13deg) rotateY(-26deg) rotateZ(-9deg)}
+@keyframes nova-astral-book-drift{0%,100%{transform:translateY(0) rotateX(13deg) rotateY(-26deg) rotateZ(-9deg)}50%{transform:translateY(-9px) rotateX(15deg) rotateY(-20deg) rotateZ(-8deg)}}
+.landing-mini-book{transform-style:preserve-3d}
+.landing-mini-book::before{content:"";position:absolute;left:3px;right:4px;height:8px;top:-4px;transform:rotateX(90deg);background:repeating-linear-gradient(0deg,#c4af91 0 1px,#e9dace 1px 2px);border:1px solid #b09a85;border-radius:1px}
+.landing-mini-book::after{content:"";position:absolute;width:7px;top:3px;bottom:3px;right:-4px;transform:rotateY(90deg);background:repeating-linear-gradient(90deg,#c4af91 0 1px,#e9dace 1px 2px);border:1px solid #9a866f}
+.landing-paper{transform-style:preserve-3d}
+.landing-paper::after{content:"";position:absolute;left:2px;right:0;bottom:-4px;height:8px;transform:rotateX(-90deg);background:repeating-linear-gradient(0deg,#c4af91 0 1px,#efe0c0 1px 2px);border:1px solid #b8a481}
+.landing-inkwell{transform:rotateX(7deg) rotateZ(7deg);border-radius:38% 38% 26% 26%;background:linear-gradient(90deg,#141a2d 0%,#3e4b6c 20%,#8c9cbd 42%,#475473 57%,#141a2d 90%);box-shadow:inset 0 -5px 5px #090e2077,0 7px 0 #12172a,4px 15px 18px #0007}
+.landing-inkwell::after{content:"";position:absolute;height:16px;bottom:-3px;left:0;right:0;background:linear-gradient(90deg,#181e2d,#5b6c8d 45%,#181e2d);border-radius:50%;border:1px solid #657491;border-top-color:#182234}
+.landing-fountain-pen{background:linear-gradient(90deg,#1a1227 0%,#4d3b64 22%,#a18abc 41%,#5b4474 57%,#21172f 90%);box-shadow:inset 0 -2px 2px #0004,4px 8px 12px #0006}
+.landing-stack-volume{transform-style:preserve-3d;perspective:650px}
+.landing-stack-volume::before{content:"";position:absolute;left:4px;right:4px;top:-15px;height:31px;transform:rotateX(63deg);transform-origin:bottom center;background:linear-gradient(150deg,#b89a7955,#0f0b1777),inherit;border:1px solid #cbb49b80;border-radius:3px 7px 0 0;z-index:-1}
+.landing-stack-volume>i{transform:rotateY(30deg) skewY(-8deg);transform-origin:left center}
+@media(max-width:720px){.landing-book-page-edge{width:18px;right:-9px}.landing-book-page-top{height:17px;top:-8px}.landing-stack-volume::before{height:18px;top:-9px}}
+@media(prefers-reduced-motion:no-preference){:root[data-nova-effects=full] .nova-shelf-slot.settling .nova-shelf-book{animation:nova-shelf-settle .42s cubic-bezier(.22,.71,.48,1) both}@keyframes nova-shelf-settle{0%{transform:perspective(850px) translateY(-17px) rotateY(90deg)}68%{transform:perspective(850px) translateY(1px) rotateY(90deg)}82%{transform:perspective(850px) translateY(-3px) rotateY(90deg)}100%{transform:perspective(850px) rotateY(90deg)}}}
+/* CSS filters flatten 3D descendants; keep shadows on model faces instead. */
+.nova-shelf-preview-stand .nova-shelf-preview-model,.landing-astral-book,.landing-writing-scene,.landing-book-stack{filter:none}
+.nova-shelf-preview-model .nova-shelf-cover,.nova-shelf-preview-model .nova-shelf-back{box-shadow:inset 4px 0 0 #0002,inset 0 0 0 4px #ffeac911,6px 10px 18px #0003}
+.landing-book-cover{box-shadow:inset 7px 0 12px rgba(30,10,18,.25),inset 0 0 0 9px #763c5966,inset 0 0 0 10px #cb9eb088,12px 23px 32px #0c071d55}
+.landing-stack-volume.stack-bottom::before{background:linear-gradient(150deg,#b18d61,#684a30)}
+.landing-stack-volume.stack-middle::before{background:linear-gradient(150deg,#6785a1,#3b5268)}
+.landing-stack-volume.stack-top::before{background:linear-gradient(150deg,#a17191,#5a3a57)}
+@media(min-width:721px){.nova-physical-shelf-layout{align-items:stretch}}
+/* Stack volumes: show a top cover and the exposed paper block from the camera. */
+.landing-stack-volume::before{top:-16px;height:18px;left:8px;right:-2px;transform:skewX(-25deg);transform-origin:bottom center;border-radius:4px 6px 0 0;z-index:0;box-shadow:inset 0 1px 0 #f5e1c855;pointer-events:none}
+.landing-stack-volume>span{z-index:1;position:relative}
+.landing-stack-volume>i{right:-10px;top:4px;transform:skewY(-8deg);transform-origin:left center;z-index:2}
+@media(max-width:720px){.landing-stack-volume::before{top:-10px;height:11px;left:5px;right:-1px}.landing-stack-volume>i{right:-5px;top:3px;height:calc(100% - 6px)}}

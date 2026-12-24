@@ -37,11 +37,14 @@ const stub=createServer((req,res)=>{
     await p.goto(origin+route);const shelf=p.locator('.nova-bookshelf');await shelf.waitFor();const links=shelf.locator('.nova-shelf-link')
     eq(await links.count(),12);const depths=await links.evaluateAll(els=>els.map(x=>Number(x.dataset.bookDepth)));assert(depths[0]<depths[10]);checks++
     eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
-    eq(await shelf.locator('.nova-shelf-book').first().evaluate(e=>getComputedStyle(e).transform),'none')
+    eq(await shelf.locator('.nova-shelf-book').first().evaluate(e=>parseFloat(getComputedStyle(e).transitionDuration)<.01),true)
     await shelf.getByRole('button',{name:'Ver mais livros'}).click();eq(await links.count(),16)
     eq(await links.nth(13).getAttribute('data-book-depth'),'7')
-    eq(await links.nth(13).locator('.nova-shelf-label small').innerText(),'Tamanho não informado')
+    eq(await links.nth(13).locator('.nova-shelf-label small').textContent(),'Tamanho não informado')
     eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+    await p.mouse.move(0,0);await links.first().focus();await p.waitForFunction(title=>document.querySelector('.nova-shelf-preview-title')?.textContent===title,books[0].title);eq(await shelf.locator('.nova-shelf-preview-title').textContent(),books[0].title)
+    await shelf.getByRole('button',{name:'Ver contracapa'}).click();eq(await shelf.locator('.showing-back').count(),1)
+    await shelf.getByRole('button',{name:'Mostrar capa'}).click();eq(await shelf.locator('.showing-back').count(),0)
     await shelf.getByRole('button',{name:'Ocultar estante'}).click();eq(await links.count(),0)
     if(label==='library')eq(await p.getByRole('button',{name:'Remover',exact:true}).count(),16)
     if(label==='home')eq(await p.locator('.work-card').count(),3)
@@ -53,15 +56,40 @@ const stub=createServer((req,res)=>{
      await p.getByRole('button',{name:'Favoritas',exact:true}).click();eq(await links.count(),8)
      await p.getByRole('button',{name:'Quero ler',exact:true}).click();eq(await links.count(),8)
      await p.getByRole('button',{name:'Todas',exact:true}).click();eq(await links.count(),12)
+     await shelf.getByRole('button',{name:'Organizar estante'}).click()
+     await shelf.getByRole('button',{name:'Mover '+books[0].title+' para frente'}).click()
+     eq(await links.first().getAttribute('href'),'/works/'+books[1].id)
+     await shelf.getByRole('button',{name:'Mover '+books[0].title+' para trás'}).click()
+     eq(await links.first().getAttribute('href'),'/works/'+books[0].id+'?chapter='+books[0].last_chapter_id)
+     if(width===1366){
+      const slots=shelf.locator('.nova-shelf-slot');await slots.nth(0).dragTo(slots.nth(1));eq(await links.first().getAttribute('href'),'/works/'+books[1].id)
+      await p.reload();await links.first().waitFor();eq(await links.first().getAttribute('href'),'/works/'+books[1].id)
+      await shelf.getByRole('button',{name:'Organizar estante'}).click()
+      await shelf.getByRole('button',{name:'Mover '+books[0].title+' para trás'}).click()
+     }
+     await shelf.getByRole('button',{name:'Concluir organização'}).click()
+
     }
     if(width===390){await p.addScriptTag({content:axe.source});const a=await p.evaluate(async()=>await axe.run('.nova-bookshelf',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));if(a.violations.length)console.error(JSON.stringify(a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))));eq(a.violations.length,0)}
+    await links.first().focus()
     if(process.env.NOVA_QA_SCREENSHOTS){mkdirSync(process.env.NOVA_QA_SCREENSHOTS,{recursive:true});await shelf.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/shelf-'+label+'-'+width+'.png'})}
     eq(errors.length,0)
    }
-   if(width===1366){await p.emulateMedia({reducedMotion:'no-preference'});await p.goto(origin+'/home');const mark=p.locator('.nova-shelf-book').first();await mark.waitFor();const before=await mark.evaluate(el=>getComputedStyle(el).transform);await p.locator('.nova-shelf-link').first().hover();await p.waitForTimeout(240);assert.notEqual(await mark.evaluate(el=>getComputedStyle(el).transform),before);checks++}
+   if(width===1366){await p.emulateMedia({reducedMotion:'no-preference'});await p.goto(origin+'/home');const mark=p.locator('.nova-shelf-book').first();await p.locator('.nova-shelf-link').first().waitFor();const before=await mark.evaluate(el=>getComputedStyle(el).transform);await p.locator('.nova-shelf-link').first().hover();await p.waitForTimeout(240);assert.notEqual(await mark.evaluate(el=>getComputedStyle(el).transform),before);checks++;eq(await p.locator('.nova-shelf-preview-title').textContent(),books[0].title)}
    for(const m of ['empty','one']){mode=m;await p.goto(origin+'/library');if(m==='empty'){await p.getByRole('heading',{name:'Nada aqui ainda.'}).waitFor();eq(await p.locator('.nova-bookshelf').count(),0)}else{await p.locator('.nova-shelf-link').waitFor();eq(await p.locator('.nova-shelf-link').count(),1)}}
    await ctx.close()
   }
+  mode='full';const touchContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block',reducedMotion:'reduce'})
+  await touchContext.addCookies([{name:'sb-127-auth-token',value:cookie,url:origin,sameSite:'Lax'}]);await touchContext.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+  const touchPage=await touchContext.newPage();await touchPage.goto(origin+'/library');const touchShelf=touchPage.locator('.nova-bookshelf')
+  await touchShelf.locator('.nova-shelf-link').first().tap()
+  eq(new URL(touchPage.url()).pathname,'/library')
+  await touchPage.waitForFunction(title=>document.querySelector('.nova-shelf-preview-title')?.textContent===title,books[0].title)
+  eq(await touchShelf.locator('.nova-shelf-preview-title').textContent(),books[0].title)
+  await touchShelf.getByRole('button',{name:'Ver contracapa'}).tap();eq(await touchShelf.locator('.showing-back').count(),1)
+  await Promise.all([touchPage.waitForURL('**/works/'+books[0].id+'?chapter='+books[0].last_chapter_id),touchShelf.getByRole('link',{name:'Abrir obra'}).tap()])
+  eq(new URL(touchPage.url()).pathname,'/works/'+books[0].id)
+  await touchContext.close()
   console.log('Nova Bookshelf assertions:',checks)
  }finally{await browser?.close();app.kill();stub.close()}
 })().catch(e=>{console.error(e.stack);process.exitCode=1})

@@ -36,7 +36,7 @@ export function AstralIllustration(){
       <div className="landing-mini-book mini-three"><span>✦</span><small>CLÁSSICOS</small></div>
             <div className="landing-astral-book">
               <div className="landing-book-back" />
-              <div className="landing-book-pages" />
+              <div className="landing-book-pages" /><div className="landing-book-page-edge" /><div className="landing-book-page-top" />
               <div className="landing-book-spine" />
               <div className="landing-book-cover">
                 <span className="landing-book-corner corner-tl">✧</span><span className="landing-book-corner corner-tr">✧</span><span className="landing-book-corner corner-bl">✧</span><span className="landing-book-corner corner-br">✧</span>
