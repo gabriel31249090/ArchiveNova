@@ -1,0 +1,12 @@
+# Native PostgreSQL queue QA
+
+Run on a development machine with Node.js 22+ and sufficient temporary disk and memory:
+
+    npm --prefix scripts/nova-native-qa ci
+    npm --prefix scripts/nova-native-qa run test:concurrency
+
+This downloads a pinned embedded PostgreSQL 17 package, starts a new disposable database bound only to 127.0.0.1:55434, creates synthetic roles and a minimal auth.users fixture, applies the four queue migrations, and queues 3,000 synthetic ticket requests over 32 independent PostgreSQL connections. No Supabase credentials, production endpoints, actual users, emails, or passwords are used. It exercises ten batches of 300 reservations, duplicate claim and Auth insert races, expiration while processing, wrong-execution release, FIFO admission, and preservation of a preexisting synthetic row. The poll interval is accelerated between batches by moving synthetic timestamps in the disposable database.
+
+Results on the cloud development environment (Postgres 17.12): 6,175 assertions passed; maximum observed active reservations 300; 300 admitted and 2,700 waiting initially; initial 3,000 queued polls completed in 1.911 s, p50 764 ms/p95 1,741 ms (including pool wait); ten batches completed in 4.555 s. This measures local SQL, not 3,000 concurrent HTTP connections or real Supabase Auth, and does not establish production capacity or free-tier performance. Hosted Auth deployment, realistic network latency, provider quota and end-to-end login tests remain pending.
+
+The platform package needs to hydrate its bundled PostgreSQL library symlinks. The test uses its documented autoRehydrateSymlinks option; no elevated privileges or externally exposed database are needed. Ensure port 55434 is free. The isolated cluster is stopped and its temporary data is disposable.
