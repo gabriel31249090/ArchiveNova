@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T04:26:55.516Z",
-  "tested_commit": "a84108bcd4d62127aff658616519566f83f6f63a",
+  "as_of": "2026-12-24T04:31:08.809Z",
+  "tested_commit": "cbe0d9106fff99b4c9432a1fd7ffe7897241df8b",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -231,7 +231,7 @@
     },
     "preview_qa_probe": "HTTP 200; isolated; signup/recovery disabled",
     "legal_native_schema_assertions": 32,
-    "real_local_gotrue_assertions": 78,
+    "real_local_gotrue_assertions": 143,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
     "hosted_qa_legal_assertions": 16,
     "qa_migrations_applied": 33,
@@ -254,7 +254,22 @@
       "import": 23,
       "offline_reader": 17,
       "legal_preview": 14
-    }
+    },
+    "semgrep_static_analysis": {
+      "version": "1.190.0",
+      "rules": 39,
+      "files": 182,
+      "findings_reviewed": 7,
+      "partial_parse_warnings": 9,
+      "rules_commit": "bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3"
+    },
+    "local_auth_throttle_fixture": {
+      "requests_until_429": 31,
+      "valid_separate_client": true
+    },
+    "login_ui_assertions": 18,
+    "login_message_assertions": 9,
+    "import_api_assertions": 31
   },
   "groups": [
     {

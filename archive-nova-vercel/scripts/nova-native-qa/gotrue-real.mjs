@@ -18,7 +18,7 @@ const pg=new EmbeddedPostgres({databaseDir:mkdtempSync(join(tmpdir(),'nova-real-
 let c,auth,gateway,nextApp,rpcPool,smtp,checks=0
 const capturedMail=[]
 const base='http://127.0.0.1:'+httpPort
-const env={...process.env,GOTRUE_JWT_SECRET:jwtSecret,GOTRUE_JWT_EXP:'3600',GOTRUE_JWT_AUD:'authenticated',GOTRUE_JWT_DEFAULT_GROUP_NAME:'authenticated',GOTRUE_JWT_ADMIN_ROLES:'supabase_admin,service_role',GOTRUE_DB_DRIVER:'postgres',DB_NAMESPACE:'auth',DATABASE_URL:'postgres://postgres:'+password+'@127.0.0.1:'+port+'/postgres?sslmode=disable&search_path=auth%2Cpublic',API_EXTERNAL_URL:base,GOTRUE_API_HOST:'127.0.0.1',PORT:String(httpPort),GOTRUE_SITE_URL:'http://127.0.0.1:3100',GOTRUE_EXTERNAL_EMAIL_ENABLED:'true',GOTRUE_MAILER_AUTOCONFIRM:'true',GOTRUE_DISABLE_SIGNUP:'false',GOTRUE_SMTP_HOST:'127.0.0.1',GOTRUE_SMTP_PORT:'55441',GOTRUE_SMTP_ADMIN_EMAIL:'qa@example.invalid',GOTRUE_MAILER_NOTIFICATIONS_PASSWORD_CHANGED_ENABLED:'false',GOTRUE_SMTP_MAX_FREQUENCY:'0s',GOTRUE_MAILER_TEMPLATES_RECOVERY:'http://127.0.0.1:3101/recovery-template',GOTRUE_RATE_LIMIT_EMAIL_SENT:'1000'}
+const env={...process.env,GOTRUE_JWT_SECRET:jwtSecret,GOTRUE_JWT_EXP:'3600',GOTRUE_JWT_AUD:'authenticated',GOTRUE_JWT_DEFAULT_GROUP_NAME:'authenticated',GOTRUE_JWT_ADMIN_ROLES:'supabase_admin,service_role',GOTRUE_DB_DRIVER:'postgres',DB_NAMESPACE:'auth',DATABASE_URL:'postgres://postgres:'+password+'@127.0.0.1:'+port+'/postgres?sslmode=disable&search_path=auth%2Cpublic',API_EXTERNAL_URL:base,GOTRUE_API_HOST:'127.0.0.1',PORT:String(httpPort),GOTRUE_SITE_URL:'http://127.0.0.1:3100',GOTRUE_EXTERNAL_EMAIL_ENABLED:'true',GOTRUE_MAILER_AUTOCONFIRM:'true',GOTRUE_DISABLE_SIGNUP:'false',GOTRUE_SMTP_HOST:'127.0.0.1',GOTRUE_SMTP_PORT:'55441',GOTRUE_SMTP_ADMIN_EMAIL:'qa@example.invalid',GOTRUE_MAILER_NOTIFICATIONS_PASSWORD_CHANGED_ENABLED:'false',GOTRUE_SMTP_MAX_FREQUENCY:'0s',GOTRUE_MAILER_TEMPLATES_RECOVERY:'http://127.0.0.1:3101/recovery-template',GOTRUE_RATE_LIMIT_EMAIL_SENT:'1000',GOTRUE_RATE_LIMIT_HEADER:'X-Nova-QA-Client',GOTRUE_RATE_LIMIT_TOKEN_REFRESH:'1'}
 function serviceToken(){const h=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url');const p=Buffer.from(JSON.stringify({role:'service_role',aud:'authenticated',iss:'supabase',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url');return h+'.'+p+'.'+createHmac('sha256',jwtSecret).update(h+'.'+p).digest('base64url')}
 const eq=(a,b)=>{assert.equal(a,b);checks++}
 async function call(path,body,admin=false,token){
@@ -242,6 +242,27 @@ try{
  const tokenReuse=await fetch(appOrigin+'/auth/confirm?type=recovery&token_hash='+encodeURIComponent(hash),{redirect:'manual'})
  eq(new URL(tokenReuse.headers.get('location'),appOrigin).pathname,'/auth/error')
 
+ // Bounded defensive rate-limit regression: one already-known invalid fixture password;
+ // no credential guessing or target configurable by caller. No requests to hosted services.
+ async function loginLimit(email,password,fixtureClient){
+  const r=await fetch(base+'/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json','X-Nova-QA-Client':fixtureClient},body:JSON.stringify({email,password})})
+  const data=await r.json();return {status:r.status,code:data.error_code,authenticated:!!data.access_token}
+ }
+ const fixtureClient='192.0.2.10',knownWrong='synthetic-invalid-not-a-password-guess'
+ const unknown=await loginLimit('qa-nonexistent@example.invalid',knownWrong,fixtureClient)
+ const known=await loginLimit(signupInput.email,knownWrong,fixtureClient)
+ eq(unknown.status,known.status);eq(unknown.code,known.code);eq(known.authenticated,false);eq(unknown.authenticated,false)
+ let deniedRate=false,attempted=2
+ for(let i=0;i<32;i++){
+  const result=await loginLimit(signupInput.email,knownWrong,fixtureClient);attempted++
+  eq(result.authenticated,false)
+  if(result.status===429){deniedRate=true;break}
+  eq(result.status<500,true)
+ }
+ eq(deniedRate,true);eq(attempted<=34,true)
+ const legitimate=await loginLimit(signupInput.email,newPassword,'192.0.2.11')
+ eq(legitimate.status,200);eq(legitimate.authenticated,true)
+ console.log('Local Auth throttling: fixed wrong fixture; requests before 429:',attempted,'; separate legitimate fixture allowed')
  console.log('Real local GoTrue v2.200.0 assertions:',checks,'; actual Next signup + recovery, local SMTP sink only, no hosted Auth credentials')
 
 }catch(e){console.error('REAL_AUTH_TEST_FAILED at checks',checks,e.message,e.stack?.split('\n').slice(1,3).join('\n'));process.exitCode=1}

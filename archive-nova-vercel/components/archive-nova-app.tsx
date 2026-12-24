@@ -1,5 +1,7 @@
 'use client'
 
+import { publicLoginError } from '@/lib/auth-public-error'
+
 import Link from 'next/link'
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { User } from '@supabase/supabase-js'
@@ -527,14 +529,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       })
 
       if (error) {
-        console.error('Erro de login:', error)
-        if (error.code === 'email_not_confirmed') {
-          setAuthError('Seu e-mail ainda não foi confirmado. Abra o e-mail enviado pelo ArchiveNova e confirme sua conta.')
-        } else if (error.code === 'invalid_credentials') {
-          setAuthError('E-mail ou senha incorretos.')
-        } else {
-          setAuthError(error.message || 'Não foi possível entrar na sua conta.')
-        }
+        setAuthError(publicLoginError(error))
         return
       }
 
@@ -544,9 +539,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       const returnTo = new URLSearchParams(window.location.search).get('return')
       const safeReturn = safeReturnPath(returnTo)
       if (safeReturn) window.location.href = safeReturn
-    } catch (error) {
-      console.error('Erro inesperado no login:', error)
-      setAuthError('Ocorreu um erro inesperado ao entrar.')
+    } catch {
+      setAuthError('O acesso está temporariamente indisponível. Tente novamente mais tarde.')
     } finally {
       setBusy(false)
     }

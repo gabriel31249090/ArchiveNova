@@ -16,8 +16,8 @@ Legenda: [L] verificações locais passaram (escopo declarado); [H] verificaçã
 | 6 | Escalada de privilégios e apropriação de função administrativa | H | RLS e RPC negam chamadas não autorizadas; cadastro nunca gera ADMIN. |
 | 7 | Contornar fila de cadastro diretamente no Auth | L | GoTrue real local rejeita cadastro direto/forjado e aceita apenas reserva vinculada ao UUID privado. Migração v3 aplicada no QA; fluxo GoTrue hospedado ainda pendente. |
 | 8 | Reutilização de reserva, token ou cookie | L | Reserva de uso único; cookie adulterado e tentativa repetida rejeitados. |
-| 9 | Força bruta e credential stuffing | ~ | Simulação limitada apenas de contas fictícias; verificar limitação progressiva, mensagens genéricas e impacto em login legítimo. |
-| 10 | Enumeração de usuários e e-mails | ~ | Não revelar contas particulares; recuperar senha gera mensagem genérica. Perfil deliberadamente público é distinto. |
+| 9 | Força bruta e credential stuffing | ~ | GoTrue local com configuração de fixture: 31 solicitações até 429, login válido separado permitido; regras hospedadas e mitigação de abuso distribuído pendentes. |
+| 10 | Enumeração de usuários e e-mails | ~ | Mensagens genéricas para login e recuperação; 9 testes unitários e 18 no Chromium. Comparação de conta fictícia existente/inexistente retornou a mesma classificação. Restante da superfície pendente. |
 | 11 | Sessão forjada, expirada ou revogada | ~ | Token inválido rejeitado, sessão nova isolada; verificar revogação e JWT residual no ambiente hospedado. |
 | 12 | Vazamento de cache/SSR e PWA | L | Sessão e exportações privadas nunca cacheadas pelo app; refresh com no-store; CDN hospedada e offline completo pendentes. |
 | 13 | Redirecionamento para domínio externo e callback adulterado | L | Destino relativo seguro; parâmetros de credencial removidos; tipos OTP validados. |
@@ -30,7 +30,7 @@ Legenda: [L] verificações locais passaram (escopo declarado); [H] verificaçã
 | 20 | Falha do backend, reserva abandonada e repetição | H | Liberação segura, expiração, não duplicar cadastro, estimativa só com amostra; testar falhas real hospedadas. |
 | 21 | Bots, Turnstile e automação abusiva | ~ | Desafio seletivo, rate limiting e proteção contra replay; não exigir CAPTCHA na navegação normal. |
 | 22 | Segurança do armazenamento, RLS e URLs públicas | ~ | Permissões por pasta/objeto, arquivos privados inacessíveis, revisão de 157 políticas no QA e 167 no ambiente original. |
-| 23 | Dependências vulneráveis, segredos e configuração | ~ | Auditar lockfiles, não expor chaves no frontend/repositório; manter as correções de dependências testadas. |
+| 23 | Dependências vulneráveis, segredos e configuração | ~ | npm audit completo sem alertas conhecidos após atualização de quatro dependências; 251 regressões passaram, prévia isolada 200. Revisão de segredos e demais configurações pendente. |
 | 24 | Proteção etária e acesso a conteúdo restrito | ~ | Regra server-side inicial sem autodeclaração, revisão de todos os caminhos e política de proteção; guardião ainda desligado. |
 | 25 | Recuperação de conta, link expirado/reutilizado e abuso de SMTP | L | GoTrue real local e SMTP sink: troca de senha correta, link reutilizado recusado, sessão encerrada; provedor real pendente. |
 
@@ -52,3 +52,7 @@ A cobertura deve ser recalculada após cada rodada; L/H significam evidência pa
 A configuração ativa do projeto Archive Nova está usando firewall padrão (sem regras customizadas). A documentação Vercel informa mitigação DDoS e regras customizadas gratuitas nos planos; Hobby permite 3 regras customizadas e uma regra de rate limit com 1 milhão de requisições permitidas incluídas, com preço sob demanda publicado além das condições do plano. Não ativar recurso cobrado. Avaliar modo de emergência seletivo e regras gratuitas somente após teste/consentimento quando necessário. Não colocar desafio em toda a navegação, nem desligar proteções para testar tráfego malicioso real.
 
 A branch de segurança tem 12 variáveis de ambiente exclusivamente Preview/branch, apontando para banco QA, com credenciais privilegiadas indisponíveis e flags de cadastro/recuperação desligadas. Guard de build falha antes de publicar a branch caso a URL do banco ou flags não correspondam a essa configuração isolada. Produção e demais branches não recebem essas regras de build.
+
+### Ferramentas abertas e verificações adicionais
+
+Ver [Nova Security Toolkit](NOVA_SECURITY_TOOLKIT.md): Semgrep 1.190.0 com 39 regras, 182 arquivos, sete alertas de template HTML revisados e nove avisos de análise parcial. 31 verificações HTTP de importação e 143 verificações GoTrue real local, incluindo limitação de login controlada. Nenhum teste ativo contra produção.

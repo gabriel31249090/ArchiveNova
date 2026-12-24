@@ -203,6 +203,8 @@ export async function POST(request: NextRequest) {
           // Images are discarded by the importer. Never call Mammoth's image reader,
           // which in this pinned version can resolve linked absolute files.
           convertImage: mammoth.images.imgElement(async () => ({ src: '' })),
+          includeEmbeddedStyleMap: false,
+          externalFileAccess: false,
           styleMap: [
             "p[style-name='Title'] => h1:fresh",
             "p[style-name='Subtitle'] => h2:fresh",

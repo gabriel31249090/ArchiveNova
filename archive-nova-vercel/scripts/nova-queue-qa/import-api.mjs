@@ -44,6 +44,10 @@ try{
  eq(rateCalls,0)
  const valid=await post(form('a.txt','Texto QA'))
  eq(valid.status,200);yes(valid.data.html.includes('Texto QA'));yes(valid.headers.get('cache-control').includes('no-store'))
+ const literal=await post(form('literal.txt','<img src=x onerror=qa> & "literal"'))
+ eq(literal.status,200);yes(literal.data.html.includes('&lt;img'));yes(!literal.data.html.includes('<img'));
+ const md=await post(form('literal.md','# Title QA\n\n**Bold QA**\n\n<img src=x onerror=qa>\n\n[link](https://example.invalid)'))
+ eq(md.status,200);yes(md.data.html.includes('<h1>Title QA</h1>'));yes(md.data.html.includes('<strong>Bold QA</strong>'));yes(md.data.html.includes('&lt;img'));yes(!md.data.html.includes('<img'));
  const html=await post(form('a.html','<script>bad</script><p>safe QA</p><img src="x" onerror="bad()">'))
  eq(html.status,200);yes(html.data.html.includes('safe QA'));yes(!html.data.html.includes('<script'));yes(!html.data.html.includes('onerror'))
  eq((await post(form('wrong.docx','not docx'))).status,415)
