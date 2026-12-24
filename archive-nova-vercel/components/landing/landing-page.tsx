@@ -336,7 +336,7 @@ export function LandingPage() {
         <div className="landing-directory-brand"><Link className="landing-brand compact" href="/"><span className="landing-brand-mark" aria-hidden="true">✦</span><strong>Archive Nova</strong></Link><p>Where stories live on.</p></div>
         <nav aria-label="Diretório do Archive Nova">
           <div><h3>Descobrir</h3><Link href="/explore">Explorar obras</Link><Link href="/feed">Feed</Link><Link href="/classics">Clássicos</Link><Link href="/library">Minha biblioteca</Link></div>
-          <div><h3>Criar</h3><Link href="/write">Writer Cloud</Link><Link href="/dashboard">Creator Studio</Link><Link href="/publish">Publicar</Link><Link href="/collaboration">Colaboração</Link></div>
+          <div><h3>Criar</h3><Link href="/write">Writer Cloud</Link><Link href="/cover-studio">Cover Studio</Link><Link href="/dashboard">Creator Studio</Link><Link href="/publish">Publicar</Link><Link href="/collaboration">Colaboração</Link></div>
           <div><h3>Comunidade</h3><Link href="/posts">Posts</Link><Link href="/settings/profile">Meu perfil</Link><Link href="/settings/appearance">Aparência</Link><Link href="/settings/privacy">Privacidade da conta</Link></div>
           <div><h3>Archive Nova</h3><Link href="/faq">FAQ</Link><Link href="/trust">Trust & Safety</Link><Link href="/sac">NovaCare</Link><Link href="/support">Apoiar</Link><Link href="/advertise">Publicidade</Link></div>
         </nav>

@@ -122,7 +122,7 @@ export function WriterStart() {
     <main className="writer-home-v49">
       <header className="writer-home-topbar">
         <Link className="writer-brand" href="/"><span>✦</span><strong>Archive Nova</strong></Link>
-        <nav><Link href="/dashboard">Creator Studio</Link><Link href="/dashboard/analytics">Analytics</Link><Link href="/dashboard/comments">Comentários</Link></nav>
+        <nav><Link href="/dashboard">Creator Studio</Link><Link href="/dashboard/analytics">Analytics</Link><Link href="/dashboard/comments">Comentários</Link><Link href="/cover-studio">Capas</Link></nav>
         <button className="primary-button" type="button" disabled={creating} onClick={() => void createDraft()}>{creating ? 'Criando…' : '+ Novo rascunho'}</button>
       </header>
 

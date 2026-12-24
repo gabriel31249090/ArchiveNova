@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T20:59:20Z",
-  "tested_commit": "1ace399db447e0bc67c97d42aa9c5c5ddc3ab9bc",
+  "as_of": "2026-12-24T21:06:30Z",
+  "tested_commit": "099338da66171e45a89e7e679bfc98252bc835f6",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1243,6 +1243,30 @@
         "pending": 28
       },
       "dependencies_added": 0
+    },
+    "cover_studio": {
+      "checks": 36,
+      "axe_scans": 1,
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "export_sizes": [
+        "1600x2400",
+        "200x2400",
+        "3400x2400",
+        "2400x3600"
+      ],
+      "scope": "local with synthetic fixtures; no remote upload",
+      "extra_checklist": {
+        "total": 56,
+        "local_tested": 17,
+        "partial": 10,
+        "pending": 29
+      },
+      "production_changes": false,
+      "public_work_binding": false
     }
   },
   "groups": [

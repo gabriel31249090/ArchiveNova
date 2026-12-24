@@ -37,6 +37,10 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [x] B14 Biblioteca visual coerente em toda a aba, tema de sala de leitura, madeira/papel, índice de autores das obras favoritas, controles tradicionais preservados.
 - [x] B15 Livro aproxima-se e permite rotação manual 360° (slider e arrastar), com capa/contracapa e movimento reduzido.
 
+- [x] B16 Nova Cover Studio: criação manual de capa, lombada e contracapa com medidas e prévia 3D, exportação PNG em alta resolução.
+- [x] B17 Importar imagens próprias/autorizadas de frente e verso, enquadrar, alertar sobre baixa resolução, ajustar revestimento e tipografia.
+- [ ] B18 Vincular as capas à obra do autor, armazenar e servir miniaturas seguras com RLS e regras de visibilidade. Atualizar estante e página da obra sem expor rascunhos.
+
 ## C. Personalização inspirada no Root
 - [ ] C01 Papel de parede próprio (foto local), ajuste de opacidade/enquadramento e reset.
 - [ ] C02 Vídeo curto em loop opcional, mudo, com poster leve e nenhuma reprodução antes da interface.
