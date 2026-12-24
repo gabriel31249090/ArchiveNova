@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T03:07:00Z",
-  "tested_commit": "f640b9d55b1a2049f756ce3053b775abe711a167",
+  "as_of": "2026-12-24T03:13:00Z",
+  "tested_commit": "129d553eab18077c07895dcb045bd896467a8638",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,10 +9,10 @@
   },
   "counts": {
     "total": 155,
-    "T": 21,
+    "T": 22,
     "E": 27,
-    "P": 50,
-    "N": 57
+    "P": 53,
+    "N": 53
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -23,7 +23,21 @@
     "legal_preview_assertions": 10,
     "offline_snapshot_assertions": 46,
     "offline_reader_browser_assertions": 13,
-    "offline_scope": "Snapshot privacy and network fallback tested with local stub; full airplane-mode navigation still pending."
+    "offline_scope": "Snapshot privacy and network fallback tested with local stub; full airplane-mode navigation still pending.",
+    "native_postgres": {
+      "assertions": 6175,
+      "synthetic_demand": 3000,
+      "pool_connections": 32,
+      "max_active_reservations": 300,
+      "initial_admitted": 300,
+      "initial_waiting": 2700,
+      "initial_elapsed_ms": 1911,
+      "initial_p50_ms": 764,
+      "initial_p95_ms": 1741,
+      "total_elapsed_ms": 4555,
+      "full_auth": false,
+      "production": false
+    }
   },
   "groups": [
     {
@@ -426,7 +440,7 @@
           "task": "Analisar consultas SQL"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Verificar cotas atuais dos planos gratuitos"
         },
         {
@@ -560,7 +574,7 @@
           "task": "Testar tokens e cookies"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Testar concorrência das funções SQL"
         },
         {
@@ -600,7 +614,7 @@
           "task": "Testar 100 cadastros simultâneos"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Testar 300 cadastros simultâneos"
         },
         {
@@ -616,7 +630,7 @@
           "task": "Testar 2.000 cadastros simultâneos"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Testar 3.000 cadastros simultâneos"
         },
         {
@@ -628,7 +642,7 @@
           "task": "Testar navegação durante cadastros em massa"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Medir latência e taxa de erros"
         },
         {
