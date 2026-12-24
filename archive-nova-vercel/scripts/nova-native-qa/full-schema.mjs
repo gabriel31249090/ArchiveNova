@@ -71,6 +71,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-social-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy social defects reproduced locally: 2; rolled back')
    }
+   if(f==='20261224150500_nova_chapter_notification_privacy.sql'){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-chapter-notices-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy chapter notice privacy defect reproduced locally; rolled back')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -141,6 +145,8 @@ try {
  console.log('Hit integrity fixture: successful rollback')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-social-integrity.sql',import.meta.url)),'utf8'))
  console.log('Social integrity fixture: successful rollback')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-chapter-notices.sql',import.meta.url)),'utf8'))
+ console.log('Chapter notification privacy fixture: successful rollback')
  // Concurrent reversed-direction follow/block with independent DB sessions.
  // Synthetic accounts in the disposable local database only.
  const socialA=randomUUID(),socialB=randomUUID()

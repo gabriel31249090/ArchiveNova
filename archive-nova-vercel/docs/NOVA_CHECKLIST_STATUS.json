@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T15:02:12.544Z",
-  "tested_commit": "1f5f791dac07a788c5deeb10b868d40bd3fc5f5f",
+  "as_of": "2026-12-24T15:07:07.951Z",
+  "tested_commit": "cf757032819bb38355da66502d8832cee2591ee5",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -74,7 +74,7 @@
       "queue_claim_v3": true
     },
     "full_schema": {
-      "local_migrations": 51,
+      "local_migrations": 52,
       "public_tables": 67,
       "public_policies": 157,
       "public_tables_missing_rls": 0,
@@ -809,6 +809,18 @@
       "hosted": false,
       "production": false,
       "scope": "local synthetic native PostgreSQL; UI/Auth hosted pending; migration aborts on historic block conflicts"
+    },
+    "chapter_notice_privacy": {
+      "legacy_defects_reproduced": 1,
+      "local_migrations": 52,
+      "public_tables": 67,
+      "public_policies": 157,
+      "public_tables_missing_rls": 0,
+      "synthetic_transaction_regression_passed": true,
+      "typecheck": true,
+      "hosted": false,
+      "production": false,
+      "scope": "local synthetic native PostgreSQL; current chapter/work visibility, block and age guard; collaboration alerts unaffected; hosted Auth/PostgREST pending"
     }
   },
   "groups": [
