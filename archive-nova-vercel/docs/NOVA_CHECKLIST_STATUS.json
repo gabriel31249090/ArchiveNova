@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T15:34:35.543Z",
-  "tested_commit": "8f1fbc281b72f9cd0747da72c2d14d0f74eab666",
+  "as_of": "2026-12-24T16:06:47.438Z",
+  "tested_commit": "7eaabcdd732b880e0653254759a64fdd9055bcc9",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -858,6 +858,22 @@
       "hosted": false,
       "production": false,
       "scope": "native isolated synthetic SQL; work title already protected; old rows preserved; hosted UI/Auth pending"
+    },
+    "reader_resume_mobile": {
+      "legacy_no_history_writes_reproduced": true,
+      "chromium_assertions": 65,
+      "offline_regressions": 17,
+      "viewports": [
+        320,
+        390,
+        430,
+        1366
+      ],
+      "screenshots": 8,
+      "build": true,
+      "typecheck": true,
+      "scope": "local browser with synthetic mocked account and data; no hosted QA, physical devices or full legacy reader validation",
+      "production": false
     }
   },
   "groups": [

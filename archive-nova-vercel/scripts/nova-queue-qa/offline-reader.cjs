@@ -3,7 +3,7 @@ const {spawn}=require('node:child_process')
 const assert=require('node:assert/strict')
 const {createServer}=require('node:http')
 const root=require('node:path').resolve(__dirname,'../..')
-const port=3104, origin='http://127.0.0.1:'+port, dbOrigin='http://127.0.0.1:3105'
+const port=3104, origin='http://127.0.0.1:'+port, dbPort=Number(process.env.NOVA_QA_DB_PORT||3105), dbOrigin='http://127.0.0.1:'+dbPort
 const id='00000000-0000-4000-8000-000000000001',chapter='00000000-0000-4000-8000-000000000002'
 const published={id:chapter,work_id:id,chapter_number:1,title:'Published chapter',content:'<p>PUBLIC-FIXTURE</p><img src=x onerror="window.__qaXss=1"><script>window.__qaXss=1</script>',status:'PUBLISHED',word_count:1}
 const draft={...published,id:'00000000-0000-4000-8000-000000000003',chapter_number:2,title:'Private draft',content:'<p>PRIVATE-FIXTURE</p>',status:'DRAFT'}
@@ -22,7 +22,7 @@ const server=createServer((request,response)=>{
  response.end(JSON.stringify([]))
 })
 ;(async()=>{
- await new Promise(ok=>server.listen(3105,'127.0.0.1',ok))
+ await new Promise(ok=>server.listen(dbPort,'127.0.0.1',ok))
  const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(port)],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1',NEXT_PUBLIC_SUPABASE_URL:dbOrigin,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_qa_placeholder'},stdio:'inherit'})
  let browser
  try{

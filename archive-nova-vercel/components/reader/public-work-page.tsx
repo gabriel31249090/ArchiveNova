@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { FormEvent, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
@@ -54,12 +54,26 @@ export function PublicWorkPage({ workId }: { workId: string }) {
   const [offlineSaved, setOfflineSaved] = useState(false)
   const [offlineCandidate, setOfflineCandidate] = useState<WorkDetail | null>(null)
   const [offlineReading, setOfflineReading] = useState(false)
+  const pendingScroll = useRef<{chapterId:string;top:number}|null>(null)
+  const progressWrites = useRef<Promise<void>>(Promise.resolve())
+  const queueProgressWrite = useCallback((accountId:string,method:'record_history'|'save_reading_progress',args:{target_work:string;target_chapter:string;progress?:number;scroll_y?:number}) => {
+    if (!supabase) return
+    // Supabase builders are lazy: awaiting them actually sends the request.
+    // Serialize the outgoing writes so an older chapter cannot overwrite a newer selection.
+    progressWrites.current = progressWrites.current.catch(() => undefined).then(async () => {
+      const session = (await supabase.auth.getSession()).data.session
+      if (session?.user.id !== accountId) return
+      await supabase.rpc(method,args)
+    }).catch(() => undefined)
+  }, [supabase])
 
   const currentChapter = detail?.chapters.find((chapter) => chapter.id === chapterId) || detail?.chapters[0] || null
   const isOwner = Boolean(user && detail?.work.creator_id === user.id)
 
   const loadWork = useCallback(async () => {
     if (!supabase) { setLoading(false); setError('Supabase não configurado.'); return }
+    setLoading(true)
+    pendingScroll.current = null
     const currentUser = (await supabase.auth.getUser()).data.user || null
     setUser(currentUser)
     setOfflineCandidate(null)
@@ -123,9 +137,9 @@ export function PublicWorkPage({ workId }: { workId: string }) {
       : progress.chapter_id && next.chapters.some(ch => ch.id === progress.chapter_id)
         ? progress.chapter_id
         : next.chapters[0]?.id || ''
-    setChapterId((current) => current && next.chapters.some((chapter) => chapter.id === current) ? current : initialChapter)
-    if (progress.scroll_offset && typeof window !== 'undefined' && !requested) {
-      window.setTimeout(() => window.scrollTo({ top: Number(progress.scroll_offset) || 0, behavior: 'auto' }), 180)
+    setChapterId(initialChapter)
+    if (progress.chapter_id === initialChapter && Number.isFinite(Number(progress.scroll_offset)) && Number(progress.scroll_offset)>0) {
+      pendingScroll.current = {chapterId:initialChapter,top:Number(progress.scroll_offset)}
     }
     setLoading(false)
   }, [supabase, workId])
@@ -140,40 +154,61 @@ export function PublicWorkPage({ workId }: { workId: string }) {
   useEffect(() => { void loadWork() }, [loadWork])
   useEffect(() => { if (currentChapter) void loadComments() }, [currentChapter, loadComments])
   useEffect(() => {
-    if (!detail || !currentChapter || offlineReading) return
+    if (loading || !detail || !currentChapter || offlineReading || currentChapter.status !== 'PUBLISHED') return
     // The chapter route records both work and chapter metrics atomically.
-    void fetch(`/api/works/${detail.work.id}/chapters/${currentChapter.id}/hit`, { method: 'POST' })
-    if (user && supabase) void supabase.rpc('record_history', { target_work: detail.work.id, target_chapter: currentChapter.id })
-  }, [detail?.work.id, currentChapter?.id, user, supabase, offlineReading])
+    void fetch(`/api/works/${detail.work.id}/chapters/${currentChapter.id}/hit`, { method: 'POST' }).catch(() => undefined)
+    if (user) queueProgressWrite(user.id,'record_history',{target_work:detail.work.id,target_chapter:currentChapter.id})
+  }, [loading, detail?.work.id, currentChapter?.id, currentChapter?.status, user?.id, queueProgressWrite, offlineReading])
 
   useEffect(() => {
-    if (!detail || !currentChapter || !user || !supabase) return
+    if (loading || !currentChapter || pendingScroll.current?.chapterId !== currentChapter.id) return
+    const position = pendingScroll.current
+    const frame = window.requestAnimationFrame(() => {
+      if (pendingScroll.current !== position) return
+      pendingScroll.current = null
+      window.scrollTo({top:position.top,behavior:'instant'})
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [loading,currentChapter?.id])
+
+  useEffect(() => {
+    if (loading || offlineReading || !detail || !currentChapter || !user || currentChapter.status !== 'PUBLISHED') return
+    const article = document.querySelector('.public-chapter-paper') as HTMLElement|null
+    if (!article) return
+    const accountId=user.id, target_work=detail.work.id, target_chapter=currentChapter.id
     let timer: number | undefined
-    const save = () => {
-      const article = document.querySelector('.public-chapter-paper') as HTMLElement | null
-      if (!article) return
-      const rect = article.getBoundingClientRect()
-      const articleTop = window.scrollY + rect.top
-      const travelled = Math.max(0, window.scrollY + window.innerHeight * 0.45 - articleTop)
-      const pct = Math.max(0, Math.min(100, (travelled / Math.max(article.offsetHeight, 1)) * 100))
-      void supabase.rpc('save_reading_progress', {
-        target_work: detail.work.id,
-        target_chapter: currentChapter.id,
-        progress: pct,
-        scroll_y: Math.max(0, Math.round(window.scrollY)),
-      })
+    let pending: {target_work:string;target_chapter:string;progress:number;scroll_y:number}|null=null
+    const flush = () => {
+      if (timer !== undefined) window.clearTimeout(timer)
+      timer=undefined
+      if (!pending) return
+      const snapshot=pending;pending=null
+      queueProgressWrite(accountId,'save_reading_progress',snapshot)
     }
     const onScroll = () => {
-      if (timer) window.clearTimeout(timer)
-      timer = window.setTimeout(save, 900)
+      // Capture the position while this exact chapter is still mounted.
+      // Never measure the new chapter from the cleanup of the old chapter.
+      if (!article.isConnected || article.dataset.readerChapter !== target_chapter) return
+      const rect=article.getBoundingClientRect()
+      const articleTop=window.scrollY+rect.top
+      const travelled=Math.max(0,window.scrollY+window.innerHeight*0.45-articleTop)
+      pending={target_work,target_chapter,progress:Math.max(0,Math.min(100,travelled/Math.max(article.offsetHeight,1)*100)),scroll_y:Math.max(0,Math.round(window.scrollY))}
+      if (timer !== undefined) window.clearTimeout(timer)
+      timer=window.setTimeout(flush,900)
     }
-    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('scroll',onScroll,{passive:true})
     return () => {
-      window.removeEventListener('scroll', onScroll)
-      if (timer) window.clearTimeout(timer)
-      save()
+      window.removeEventListener('scroll',onScroll)
+      flush()
     }
-  }, [detail?.work.id, currentChapter?.id, user, supabase, offlineReading])
+  }, [loading, detail?.work.id, currentChapter?.id, currentChapter?.status, user?.id, queueProgressWrite, offlineReading])
+
+  function selectChapter(id:string) {
+    if (id===currentChapter?.id) return
+    pendingScroll.current={chapterId:id,top:340}
+    setReplyTo(null)
+    setChapterId(id)
+  }
 
   function notify(value: string) {
     setMessage(value)
@@ -360,7 +395,7 @@ export function PublicWorkPage({ workId }: { workId: string }) {
         <div className="public-reader-layout">
           <aside className="public-chapter-sidebar">
             <div className="public-chapter-sidebar-head"><span>CAPÍTULOS</span><b>{detail.chapters.length}</b></div>
-            <nav>{detail.chapters.map((chapter) => <button key={chapter.id} className={chapter.id === currentChapter?.id ? 'active' : ''} onClick={() => { setChapterId(chapter.id); if (user && supabase) void supabase.rpc('record_history', { target_work: work.id, target_chapter: chapter.id }); window.scrollTo({ top: 340, behavior: 'smooth' }) }}><strong>{String(chapter.chapter_number).padStart(2, '0')}</strong><span>{chapter.title || `Capítulo ${chapter.chapter_number}`}</span><small>{fmt(chapter.word_count)} palavras</small></button>)}</nav>
+            <nav>{detail.chapters.map((chapter) => <button key={chapter.id} className={chapter.id === currentChapter?.id ? 'active' : ''} onClick={() => selectChapter(chapter.id)}><strong>{String(chapter.chapter_number).padStart(2, '0')}</strong><span>{chapter.title || `Capítulo ${chapter.chapter_number}`}</span><small>{fmt(chapter.word_count)} palavras</small></button>)}</nav>
           </aside>
 
           <section className="public-reader-main">
@@ -372,11 +407,11 @@ export function PublicWorkPage({ workId }: { workId: string }) {
               <label>Largura<input type="range" min="560" max="1050" step="20" value={readerWidth} onChange={(event) => { const next=Number(event.target.value);setReaderWidth(next);void saveReaderPreferences({width:next}) }} /><span>{readerWidth}px</span></label>
               <label className="reader-focus-toggle"><input type="checkbox" checked={focusMode} onChange={(event) => { const next=event.target.checked;setFocusMode(next);void saveReaderPreferences({focus:next}) }} /><span>Modo foco</span></label>
             </div> : null}
-            {currentChapter ? <article className="public-chapter-paper">
+            {currentChapter ? <article key={currentChapter.id} data-reader-chapter={currentChapter.id} className="public-chapter-paper">
               <header><p className="eyebrow">Capítulo {String(currentChapter.chapter_number).padStart(2, '0')}</p><h2>{currentChapter.title || `Capítulo ${currentChapter.chapter_number}`}</h2>{currentChapter.notes_before ? <div className="chapter-note before"><strong>Nota do autor</strong><p>{currentChapter.notes_before}</p></div> : null}</header>
               <div className="reader-rich-text public-reader-rich" dangerouslySetInnerHTML={{ __html: sanitizeStoryHtml(currentChapter.content) }} />
               {currentChapter.notes_after ? <div className="chapter-note after"><strong>Nota final</strong><p>{currentChapter.notes_after}</p></div> : null}
-              <footer className="public-chapter-footer"><button disabled={!detail.chapters.some((chapter) => chapter.chapter_number < currentChapter.chapter_number)} onClick={() => { const index = detail.chapters.findIndex((chapter) => chapter.id === currentChapter.id); const prev = detail.chapters[index - 1]; if (prev) setChapterId(prev.id) }}>← Anterior</button><span>✦</span><button disabled={!detail.chapters.some((chapter) => chapter.chapter_number > currentChapter.chapter_number)} onClick={() => { const index = detail.chapters.findIndex((chapter) => chapter.id === currentChapter.id); const next = detail.chapters[index + 1]; if (next) setChapterId(next.id) }}>Próximo →</button></footer>
+              <footer className="public-chapter-footer"><button disabled={!detail.chapters.some((chapter) => chapter.chapter_number < currentChapter.chapter_number)} onClick={() => { const index = detail.chapters.findIndex((chapter) => chapter.id === currentChapter.id); const prev = detail.chapters[index - 1]; if (prev) selectChapter(prev.id) }}>← Anterior</button><span>✦</span><button disabled={!detail.chapters.some((chapter) => chapter.chapter_number > currentChapter.chapter_number)} onClick={() => { const index = detail.chapters.findIndex((chapter) => chapter.id === currentChapter.id); const next = detail.chapters[index + 1]; if (next) selectChapter(next.id) }}>Próximo →</button></footer>
             </article> : <div className="studio-empty"><p>Esta obra ainda não possui capítulos disponíveis.</p></div>}
 
             {currentChapter ? <section className="public-comments">

@@ -89,10 +89,10 @@ export function NovaHeader({ title }: { title?: string }) {
           {user ? (
             <>
               {profile?.role === 'ADMIN' ? <Link className="nova-role-chip admin" href="/admin" title="Administrador do Archive Nova">✦ ADM</Link> : profile?.role === 'MODERATOR' ? <Link className="nova-role-chip moderator" href="/moderation" title="Moderador do Archive Nova">MOD</Link> : null}
-              <Link className="nova-write-button" href="/write"><NovaIcon name="write" size={17} />Escrever</Link>
+              <Link className="nova-write-button" href="/write" aria-label="Escrever"><NovaIcon name="write" size={17} />Escrever</Link>
               <button className="nova-account-button" type="button" onClick={signOut} aria-label="Sair da conta" title="Sair da conta">{(profile?.display_name || profile?.username || user.email || 'U').slice(0, 1).toUpperCase()}</button>
             </>
-          ) : <Link className="nova-write-button" href={`/explore?auth=login&return=${encodeURIComponent(returnPath)}`}>Entrar</Link>}
+          ) : <Link className="nova-write-button" href={`/explore?auth=login&return=${encodeURIComponent(returnPath)}`} aria-label="Entrar"><NovaIcon name="user" size={17} />Entrar</Link>}
           <button className="nova-menu-button" type="button" aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}>
             <NovaIcon name="menu" size={21} />
           </button>

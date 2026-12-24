@@ -107,7 +107,7 @@ export function LibraryPage() {
               </div>
               <h2><Link href={'/works/' + item.id}>{item.title}</Link></h2>
               <p>por <Link href={'/users/' + encodeURIComponent(item.author_username)}>@{item.author_username}</Link></p>
-              <div className="library-progress"><span style={{width: Math.max(2,Math.min(progress,100)) + '%'}} /><b>{Math.round(progress)}%</b></div>
+              <div className="library-progress" role="progressbar" aria-label="Progresso do capítulo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(progress,100))}><span style={{width: Math.max(2,Math.min(progress,100)) + '%'}} /><b>{Math.round(progress)}% do capítulo</b></div>
               <div className="library-card-meta"><span>{item.chapter_count} cap.</span><span>{item.word_count.toLocaleString('pt-BR')} palavras</span></div>
               <footer>
                 <Link className="primary-button" href={workHref}>{progress>0?'Continuar':'Ler'}</Link>
