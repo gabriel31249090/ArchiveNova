@@ -96,6 +96,8 @@ try {
  console.log('QA queue resume assertions: 11; all synthetic changes rolled back')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-admin-queue-controls.sql',import.meta.url)),'utf8'))
  console.log('QA queue admin and pause assertions: 20; all synthetic changes rolled back')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-adaptive-queue.sql',import.meta.url)),'utf8'))
+ console.log('QA adaptive capacity assertions: 14; all synthetic changes rolled back')
  // Real views and RLS on synthetic works, not a mock REST response.
  const author=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-seo@example.invalid')",[author])

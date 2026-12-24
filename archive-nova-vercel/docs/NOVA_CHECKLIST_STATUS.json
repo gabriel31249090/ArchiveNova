@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T05:04:43.547Z",
-  "tested_commit": "92bb22414a30aa50c1041d682f1e7819986d608c",
+  "as_of": "2026-12-24T05:07:49.242Z",
+  "tested_commit": "e3da23689dbffd3c1341c0a97cf00ebd7a39feb1",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,8 +11,8 @@
     "total": 155,
     "T": 43,
     "E": 29,
-    "P": 58,
-    "N": 25
+    "P": 60,
+    "N": 23
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -234,7 +234,7 @@
     "real_local_gotrue_assertions": 155,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
     "hosted_qa_legal_assertions": 16,
-    "qa_migrations_applied": 40,
+    "qa_migrations_applied": 41,
     "npm_audit_before": {
       "critical": 1,
       "high": 1,
@@ -314,7 +314,9 @@
     "turnstile_verifier_mock": 41,
     "turnstile_fail_closed_http": 13,
     "hosted_qa_admin_queue_assertions": 20,
-    "queue_admin_ui_checks": 19
+    "queue_admin_ui_checks": 21,
+    "hosted_qa_adaptive_capacity_checks": 14,
+    "adaptive_capacity_note": "controller disabled, no cron installed, hysteresis tested with synthetic data; actual threshold calibration and schedule pending"
   },
   "groups": [
     {
@@ -583,11 +585,11 @@
           "task": "Liberar lotes automaticamente de forma integrada"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Implementar ativação automática por sobrecarga"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Implementar redução dinâmica da concorrência"
         },
         {
