@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T08:31:00Z",
-  "tested_commit": "4ca4cec23ec6753e29cea6f14889d5d8515b633a",
+  "as_of": "2026-12-24T09:03:00Z",
+  "tested_commit": "c3c492a1e3db7d12e4a49009e0cbc6505330c468",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -229,7 +229,7 @@
       "status_probe_written": true,
       "previous_protected_preview_ready": true
     },
-    "preview_qa_probe": "4ca4cec23ec6753e29cea6f14889d5d8515b633a READY; HTTP 200; isolated; signup/recovery disabled",
+    "preview_qa_probe": "c3c492a1e3db7d12e4a49009e0cbc6505330c468 READY; HTTP 200; isolated; signup/recovery disabled",
     "legal_native_schema_assertions": 32,
     "real_local_gotrue_assertions": 849,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
@@ -532,6 +532,31 @@
       "private_media_ui_regression": 16,
       "scope": "Local Chromium; lazy loading and reserved feed geometry, not bytes or hosted capacity; source compression pending",
       "production": false
+    },
+    "public_stats_performance": {
+      "syntheticWorks": 12000,
+      "fandoms": 80,
+      "links": 36000,
+      "checks": 57,
+      "local_migrations": 46,
+      "platform_stats": {
+        "beforeMedianMs": 6.73,
+        "afterMedianMs": 6.17,
+        "worksScansBefore": 3,
+        "worksScansAfter": 2,
+        "sharedHitsBefore": 1265,
+        "sharedHitsAfter": 932
+      },
+      "active_fandoms": {
+        "beforeMedianMs": 18.86,
+        "afterMedianMs": 7.94,
+        "sortsBefore": 2,
+        "sortsAfter": 1
+      },
+      "samplesPerFunction": 9,
+      "hostedApplied": false,
+      "production": false,
+      "scope": "real native local PostgreSQL fixture; no hosted capacity claim"
     }
   },
   "groups": [
