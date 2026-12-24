@@ -14,7 +14,7 @@ begin
  for rec in select * from (values
  ('chapter_hits','select'),('chapter_versions','select'),('draft_collaborators','select'),
  ('contribution_reviews','select'),('contribution_reviews','insert'),('kudos','insert'),('kudos','delete'),
- ('post_likes','insert'),('post_likes','delete'),('post_poll_votes','insert'),('post_poll_votes','delete'),
+ ('post_likes','insert'),('post_likes','delete'),('post_poll_votes','select'),('post_poll_options','select'),
  ('post_comments','insert'),('post_comments','update'),('reports','insert'),('work_contributions','insert')) v(tbl,op)
  loop
   if not has_table_privilege('authenticated','public.'||rec.tbl,rec.op) then raise exception 'Authorized feature grant removed: % %',rec.tbl,rec.op;end if;
