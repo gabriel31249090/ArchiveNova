@@ -47,6 +47,8 @@ const sections = [
 export default function LegalDraftPage() {
   // No publication by accident: this is a local/staging preview, not the approved legal document.
   if (process.env.NOVA_LEGAL_DRAFT_PREVIEW !== 'true') notFound()
+  const contact = process.env.NOVA_LEGAL_CONTACT_EMAIL?.trim() || ''
+  const contactEmail = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(contact) ? contact : null
   return <>
     <NovaHeader title="Nova Legal" />
     <main className="trust-page nova-legal-page">
@@ -55,7 +57,7 @@ export default function LegalDraftPage() {
           <p className="eyebrow">Archive Nova · Nova Legal</p>
           <h1>Seu espaço criativo.<br /><em>Seus direitos.</em></h1>
           <p>Conheça as regras de convivência, o uso de dados e as medidas de proteção da comunidade.</p>
-          <p className="nova-legal-draft" role="status">Minuta para revisão · ainda não vigente. Identidade do responsável, canal público, retenção, regras de menores e validação jurídica pendentes.</p>
+          <p className="nova-legal-draft" role="status">Minuta para revisão · ainda não vigente. Identidade do responsável, retenção, regras de menores e validação jurídica pendentes. O endereço público será exibido quando configurado.</p>
         </div>
         <div className="trust-orbit" aria-hidden="true"><span className="trust-core"><NovaIcon name="shield" size={38} /></span><i className="ring r1" /><i className="ring r2" /></div>
       </section>
@@ -68,7 +70,8 @@ export default function LegalDraftPage() {
       </section>)}
       <section className="trust-section nova-legal-card">
         <h2>Ajuda e referências</h2>
-        <p>Se você já possui conta, pode consultar os canais de suporte e moderação existentes. A versão vigente precisará informar um canal público funcional para quem não tem conta.</p>
+        <p>Se você já possui conta, pode consultar os canais de suporte e moderação existentes. Para denúncias e solicitações de privacidade, inclusive de visitantes sem conta, utilize o canal público indicado abaixo.</p>
+        {contactEmail ? <p><strong>E-mail de denúncias e privacidade: </strong><a href={'mailto:'+contactEmail}>{contactEmail}</a>. Evite enviar senhas, documentos de identidade ou dados sensíveis sem orientação.</p> : <p>Canal público ainda não configurado neste ambiente de prévia.</p>}
         <div className="trust-hero-actions"><Link className="primary-button" href="/sac">NovaCare</Link><Link className="secondary-button" href="/trust">Trust &amp; Safety</Link></div>
         <ul>
           <li><a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm">Lei Geral de Proteção de Dados</a></li>

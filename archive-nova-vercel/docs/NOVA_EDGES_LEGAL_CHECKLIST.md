@@ -66,3 +66,5 @@ No live Auth or production database requests were used during these tests.
 - [x] Compile and test draft route in local Chromium (desktop, mobile); production-default route returns 404. 8 draft-preview assertions.
 - [ ] Confirm responsible legal/controller identity, public reporting/privacy contact for visitors, real vendors/region/retention, legal bases, recovery process, notices and deletion rights. Do not publish incomplete text as an effective legal policy.
 - [ ] Audit age-appropriate protections before launch: current profiles have no verified age field and hide_explicit is a preference, not access control. Adult content protection requires actual server-side enforcement; review scope and obligations under LGPD, Law 15.211/2025, and Decree 12.880/2026. Avoid claiming compliance based only on a checkbox or draft.
+
+- [~] Owner chose the public report/privacy contact. The draft supports NOVA_LEGAL_CONTACT_EMAIL; configure the agreed address only in the intended environment. Confirm controller identity and validate that visitors can reach the contact before launch.
