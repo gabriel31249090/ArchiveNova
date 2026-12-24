@@ -1,4 +1,4 @@
-const {chromium}=require('playwright')
+const engine=require('./browser-engine.cjs')
 const {spawn}=require('child_process')
 const assert=require('node:assert/strict')
 const root=require('node:path').resolve(__dirname,'../..')
@@ -10,26 +10,27 @@ async function start(preview){
 }
 async function stop(p){p.kill();await new Promise(r=>p.once('exit',r))}
 ;(async()=>{
- let app=await start(false),browser
+ let app=await start(false),browser,fixture
  let checks=0;const yes=x=>{assert.ok(x);checks++}
  try{
   yes((await fetch(origin+'/legal')).status===404)
   await stop(app);app=await start(true)
   yes((await fetch(origin+'/legal')).status===200)
-  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
+  fixture=await engine.fixture(port)
+  browser=await engine.launch()
   for(const size of [{width:1280,height:800},{width:390,height:844}]){
-    const page=await browser.newPage({viewport:size})
-    await page.route('https://example.supabase.co/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}))
-    await page.goto(origin+'/legal')
+    const page=await browser.newPage({...fixture.context,viewport:size})
+    await page.route('**/*',r=>new URL(r.request().url()).origin===fixture.origin?r.continue():r.abort())
+    await page.goto(fixture.origin+'/legal')
     yes(await page.getByText('Minuta para revisão', {exact:false}).isVisible())
     yes(await page.locator('section.nova-legal-card').count()===7)
     yes(await page.getByRole('checkbox',{name:/Li os termos/}).isDisabled())
     yes(await page.getByRole('button',{name:'Registrar aceite'}).isDisabled())
     yes(await page.locator('a[href="mailto:privacy-qa@example.invalid"]').isVisible())
     yes(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
-    if(process.env.NOVA_QA_SCREENSHOTS)await page.screenshot({path:require('node:path').join(process.env.NOVA_QA_SCREENSHOTS,'nova-legal-'+size.width+'.png')})
+    if(process.env.NOVA_QA_SCREENSHOTS)await page.screenshot({path:require('node:path').join(process.env.NOVA_QA_SCREENSHOTS,engine.name+'-nova-legal-'+size.width+'.png')})
     await page.close()
   }
-  console.log('Legal preview checks:',checks)
- }finally{await browser?.close();await stop(app)}
+  console.log(engine.name+' legal preview checks:',checks)
+ }finally{await browser?.close();await fixture?.close();await stop(app)}
 })().catch(e=>{console.error(e);process.exitCode=1})

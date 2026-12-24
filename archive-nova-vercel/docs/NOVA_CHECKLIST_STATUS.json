@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T11:32:55.848Z",
-  "tested_commit": "5168a3885ce6d575b4da5248831ea13b53871263",
+  "as_of": "2026-12-24T12:07:35.312Z",
+  "tested_commit": "4e65f6edea86851463487edf1d14ca2556103e0c",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -669,6 +669,28 @@
       "browserRetryAssertions": 26,
       "browserRegressions": 36,
       "scope": "38 bounded batches with actual Auth/Next/local database; unchanged 180/min shared-network quota; real wait, retry only refused requests; browser mocked clock/HTTP; no 300 simultaneous or hosted capacity claim"
+    },
+    "browser_engine_compatibility": {
+      "chromium": {
+        "signupAccessibility": 108,
+        "legal": 14,
+        "queue": 36,
+        "queueRetry": 26
+      },
+      "webkitWpeLinux": {
+        "version": "26.5",
+        "signupAccessibility": 108,
+        "legal": 14,
+        "queue": 36,
+        "queueRetry": 26
+      },
+      "firefox": {
+        "version": "153",
+        "launch": "blocked by SWGL framebuffer in local host"
+      },
+      "scope": "actual local Chromium and WebKit engine, mocked network APIs, ephemeral loopback TLS for WebKit, production CSP unchanged; no physical iOS/macOS/Android/Windows, real Safari/Edge/Firefox, full site compatibility or hosted auth verified",
+      "typecheck": true,
+      "build": true
     }
   },
   "groups": [

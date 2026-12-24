@@ -1,4 +1,4 @@
-const {chromium}=require('playwright')
+const engine=require('./browser-engine.cjs')
 const {spawn}=require('child_process')
 const assert=require('node:assert/strict')
 const root=require('node:path').resolve(__dirname,'../..')
@@ -6,24 +6,28 @@ const origin='http://127.0.0.1:3104'
 const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3104'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1',NOVA_LEGAL_DRAFT_PREVIEW:'true',NOVA_LEGAL_CONTACT_EMAIL:'qa@example.invalid'},stdio:'ignore'})
 let checks=0;const check=(x,label)=>{assert.ok(x,label);checks++}
 ;(async()=>{
- let browser
+ let browser,fixture
  try{
   for(let i=0;i<40;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
-  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
+  fixture=await engine.fixture(3104)
+  browser=await engine.launch()
   for(const theme of ['light','dark'])for(const viewport of [{width:320,height:640},{width:768,height:1024},{width:1366,height:768}]){
-   const ctx=await browser.newContext({viewport,colorScheme:theme,reducedMotion:'reduce'})
+   const ctx=await browser.newContext({...fixture.context,viewport,colorScheme:theme,reducedMotion:'reduce'})
    await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme)
    // All network calls in the test are local or explicitly mocked/blocked.
    await ctx.route('**/*',route=>{
     const url=new URL(route.request().url())
-    if(url.origin===origin)return route.continue()
-    if(url.hostname==='example.supabase.co')return route.fulfill({status:200,contentType:'application/json',body:'[]'})
+    if(url.origin===fixture.origin)return route.continue()
+    if(url.hostname==='example.supabase.co')return route.fulfill({status:200,headers:{'access-control-allow-origin':fixture.origin,'access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'},contentType:'application/json',body:'[]'})
     return route.abort()
    })
    let polls=0
    await ctx.route('**/api/nova-queue',route=>{polls++;return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({state:'waiting',position:7})})})
+   await engine.isolateMockNetwork(ctx)
    const page=await ctx.newPage()
-   await page.goto(origin+'/explore?auth=register',{waitUntil:'domcontentloaded'})
+   page.on('requestfailed',r=>{if(r.url().startsWith(fixture.origin))console.error('Local request failed',r.url(),r.failure())})
+   page.on('pageerror',e=>console.error('Page error',e.message))
+   await page.goto(fixture.origin+'/explore?auth=register',{waitUntil:'domcontentloaded'})
    const dialog=page.locator('dialog.auth-dialog')
    await dialog.waitFor({state:'visible'})
    await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme)
@@ -45,7 +49,9 @@ let checks=0;const check=(x,label)=>{assert.ok(x,label);checks++}
     const input=dialog.getByLabel(name,{exact:true})
     check(await input.count()===1,'field name: '+name)
     await input.focus()
-    check(await input.evaluate(x=>{const c=getComputedStyle(x);return c.outlineStyle!=='none'&&parseFloat(c.outlineWidth)>=2}),'keyboard focus ring '+name)
+    await page.waitForTimeout(250)
+    const focused=await input.evaluate(x=>{const c=getComputedStyle(x);return {outline:c.outlineStyle,width:c.outlineWidth,focus:x.matches(':focus'),focusVisible:x.matches(':focus-visible'),active:document.activeElement===x,activeTag:document.activeElement?.tagName,activeName:document.activeElement?.getAttribute('name')}})
+    check(focused.outline!=='none'&&parseFloat(focused.width)>=2,'keyboard focus ring '+name+' '+JSON.stringify(focused))
    }
    const consent=dialog.getByRole('checkbox',{name:/Li a política de privacidade/})
    check(await consent.count()===1,'named checkbox')
@@ -56,7 +62,11 @@ let checks=0;const check=(x,label)=>{assert.ok(x,label);checks++}
    await dialog.getByLabel('E-mail',{exact:true}).fill('qa@example.invalid')
    await dialog.getByLabel('Senha',{exact:true}).fill('qa-only-password')
    await dialog.locator('button[type=submit]').click()
-   await dialog.getByRole('status').filter({hasText:'Posição na fila'}).waitFor()
+   try{await dialog.getByRole('status').filter({hasText:'Posição na fila'}).waitFor({timeout:8000})}catch(e){
+    console.error('queue UI did not advance; polls',polls,'dialog',await dialog.innerText())
+    if(process.env.NOVA_QA_SCREENSHOTS)await page.screenshot({path:require('node:path').join(process.env.NOVA_QA_SCREENSHOTS,'failed-'+engine.name+'.png')})
+    throw e
+   }
    check(polls===1,'one queue poll on submit')
    check(await dialog.getByRole('status').filter({hasText:'Posição na fila'}).getAttribute('aria-live')==='polite','announced queue state')
    const cancel=dialog.getByRole('button',{name:'Cancelar espera'})
@@ -64,11 +74,11 @@ let checks=0;const check=(x,label)=>{assert.ok(x,label);checks++}
    await page.waitForFunction(()=>!document.querySelector('dialog.auth-dialog button[type=submit]').disabled)
    check(await dialog.locator('button[type=submit]').isEnabled(),'keyboard cancels waiting')
    await dialog.evaluate(d=>d.scrollTop=0)
-   if(process.env.NOVA_QA_SCREENSHOTS)await page.screenshot({path:require('node:path').join(process.env.NOVA_QA_SCREENSHOTS,'signup-'+theme+'-'+viewport.width+'.png')})
+   if(process.env.NOVA_QA_SCREENSHOTS)await page.screenshot({path:require('node:path').join(process.env.NOVA_QA_SCREENSHOTS,engine.name+'-signup-'+theme+'-'+viewport.width+'.png')})
    await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'})
    check(!(await dialog.isVisible()),'escape closes modal')
    await ctx.close()
   }
-  console.log('Signup accessibility and viewport checks:',checks,'; Chromium only; no screen-reader certification')
- }finally{await browser?.close();app.kill()}
+  console.log('Signup accessibility and viewport checks:',checks,'; '+engine.name+'; no screen-reader certification')
+ }finally{await browser?.close();await fixture?.close();app.kill()}
 })().catch(e=>{console.error(e.message);process.exitCode=1})

@@ -1,20 +1,22 @@
-const {chromium}=require('playwright'),{spawn}=require('node:child_process'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
+const engine=require('./browser-engine.cjs'),{spawn}=require('node:child_process'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
 const origin='http://127.0.0.1:3102'
 let checks=0
 const eq=(a,b)=>{assert.deepEqual(a,b);checks++}
 const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3102'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
 ;(async()=>{
- let browser
+ let browser,fixture
  try{
   for(let i=0;i<40;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
-  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
+  fixture=await engine.fixture(3102)
+  browser=await engine.launch()
   for(const width of [390,1280]){
-   const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'})
+   const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block'})
+   await engine.isolateMockNetwork(ctx)
    const page=await ctx.newPage()
    await page.clock.install()
    let polls=0,signups=0,mode='retry'
-   await page.route('**/*',r=>[origin,'https://example.supabase.co'].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
-   await page.route('https://example.supabase.co/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}))
+   await page.route('**/*',r=>[fixture.origin,'https://example.supabase.co'].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+   await page.route('https://example.supabase.co/**',r=>r.fulfill({status:200,headers:{'access-control-allow-origin':fixture.origin,'access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'},contentType:'application/json',body:'[]'}))
    await page.route('**/api/nova-queue',async r=>{
     eq(r.request().postData(),'{}')
     polls++
@@ -22,7 +24,7 @@ const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start
     return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({state:'waiting',position:9,etaSeconds:20})})
    })
    await page.route('**/api/nova-signup',r=>{signups++;return r.fulfill({status:500,body:'{}'})})
-   await page.goto(origin+'/explore?auth=register')
+   await page.goto(fixture.origin+'/explore?auth=register')
    const dialog=page.locator('dialog.auth-dialog')
    const fill=async()=>{
     await dialog.locator('input[name=username]').fill('qa_retry_user');await dialog.locator('input[name=email]').fill('qa-retry@example.invalid');await dialog.locator('input[name=password]').fill('synthetic-test-password');await dialog.locator('input[name=acceptedTerms]').check();await dialog.locator('button[type=submit]').click()
@@ -44,6 +46,6 @@ const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start
    eq(await page.evaluate(()=>sessionStorage.getItem('nova-queue-resume')),null)
    await ctx.close()
   }
-  console.log('Queue shared-network retry browser assertions:',checks)
- }finally{await browser?.close();app.kill()}
+  console.log(engine.name+' queue shared-network retry browser assertions:',checks)
+ }finally{await browser?.close();await fixture?.close();app.kill()}
 })().catch(e=>{console.error(e.message);process.exitCode=1})
