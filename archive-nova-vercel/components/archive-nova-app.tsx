@@ -1,6 +1,6 @@
 'use client'
 
-import { publicLoginError } from '@/lib/auth-public-error'
+import { publicLoginError, publicLoginRetrySeconds } from '@/lib/auth-public-error'
 import { NovaQueueChallenge } from '@/components/shared/nova-queue-challenge'
 
 import Link from 'next/link'
@@ -130,6 +130,23 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   const [readerFont, setReaderFont] = useState(19)
   const [authMode, setAuthMode] = useState<AuthMode>('login')
   const [authError, setAuthError] = useState('')
+  const [loginRetryUntil,setLoginRetryUntil]=useState(0)
+  const loginRetryRef=useRef(0)
+  const loginInFlight=useRef(false)
+  useEffect(()=>{
+    if(!loginRetryUntil)return
+    const timer=window.setTimeout(()=>{
+      loginRetryRef.current=0
+      setLoginRetryUntil(0)
+    },Math.max(0,loginRetryUntil-Date.now()))
+    return()=>window.clearTimeout(timer)
+  },[loginRetryUntil])
+  function delayManualLoginRetry(seconds:number){
+    if(seconds<=0)return
+    const until=Date.now()+seconds*1000
+    loginRetryRef.current=until
+    setLoginRetryUntil(until)
+  }
   const [queueStatus, setQueueStatus] = useState('')
   const [resumeStatus,setResumeStatus]=useState('')
   const [challengeRequired,setChallengeRequired]=useState(false)
@@ -549,6 +566,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
     event.preventDefault()
     const formElement = event.currentTarget
     if (!ensureConfigured() || !supabase) return
+    if(loginInFlight.current || loginRetryRef.current>Date.now())return
+    loginInFlight.current=true
     const form = new FormData(formElement)
     setBusy(true)
     setAuthError('')
@@ -561,6 +580,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
       if (error) {
         setAuthError(publicLoginError(error))
+        delayManualLoginRetry(publicLoginRetrySeconds(error))
         return
       }
 
@@ -572,7 +592,9 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       if (safeReturn) window.location.href = safeReturn
     } catch {
       setAuthError('O acesso está temporariamente indisponível. Tente novamente mais tarde.')
+      delayManualLoginRetry(publicLoginRetrySeconds(null))
     } finally {
+      loginInFlight.current=false
       setBusy(false)
     }
   }
@@ -1184,7 +1206,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                 <form className="auth-form" onSubmit={submitLogin}>
                   <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
                   <label>Senha<input name="password" type="password" required autoComplete="current-password" /></label>
-                  <button className="primary-button" disabled={busy} type="submit">Entrar</button>
+                  <button className="primary-button" disabled={busy||!!loginRetryUntil} type="submit">{loginRetryUntil?'Aguarde…':'Entrar'}</button>
+                  {loginRetryUntil?<p className="account-summary" role="status">O acesso ficará disponível para nova tentativa em instantes. Não é necessário cadastrar outra conta.</p>:null}
                   {process.env.NEXT_PUBLIC_NOVA_RECOVERY_ENABLED === 'true' ? <Link href="/auth/recover" className="ghost-button">Esqueci minha senha</Link> : null}
                 </form>
               ) : (

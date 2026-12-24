@@ -282,8 +282,10 @@ try{
  console.log('Local Auth throttling: fixed wrong fixture; requests before 429:',attempted,'; separate legitimate fixture allowed')
  // Optional bounded actual Auth integration load. Hardcoded loopback, fresh data,
  // Up to 300 fresh synthetic accounts, eight concurrent actions, no external e-mail.
- if(process.argv.includes('--signup-ramp') || process.argv.includes('--signup-ramp-300') || process.argv.includes('--login-ramp-3000')){
-  const loginRamp=process.argv.includes('--login-ramp-3000')
+ if(process.argv.includes('--signup-ramp') || process.argv.includes('--signup-ramp-300') || process.argv.includes('--login-ramp-3000') || process.argv.includes('--login-ramp-100') || process.argv.includes('--login-ramp-64')){
+  const largerLoginRamp=process.argv.includes('--login-ramp-100')
+  const mediumLoginRamp=process.argv.includes('--login-ramp-64')
+  const loginRamp=process.argv.includes('--login-ramp-3000') || largerLoginRamp || mediumLoginRamp
   const size=loginRamp||process.argv.includes('--signup-ramp-300')?300:100,parallel=8,startChecks=checks
   // Synthetic credentials stay solely in memory for optional positive-login testing.
   const rampAccounts=[]
@@ -353,18 +355,22 @@ try{
 
   if(loginRamp){
    // Ten successful logins per each of the 300 created test accounts.
-   // Strict loopback, positive known credentials, at most 16 in flight, no
+   // Strict loopback, positive known credentials, progressively bounded batches, no
    // changing provider limits, no live user data and no external traffic.
-   const startChecks=checks,started=performance.now(),latencies=[],publicTimes=[],loginParallel=16
+   const startChecks=checks,started=performance.now(),latencies=[],publicTimes=[],rounds=[]
+   const levels=largerLoginRamp?[16,32,32,64,64,100,100,100,100,100]:mediumLoginRamp?[16,32,32,64,64,64,64,64,64,64]:Array(10).fill(16)
    const userCount=(await c.query('select count(*)::int n from auth.users')).rows[0].n
    const ticketCount=(await c.query('select count(*)::int n from nova_queue.tickets')).rows[0].n
    const sessionCount=(await c.query("select count(*)::int n from auth.sessions s join public.profiles p on p.id=s.user_id where p.username ~ '^qa_ramp_[0-9]+$'")).rows[0].n
-   for(let round=0;round<10;round++){
+   for(let round=0;round<levels.length;round++){
+    const loginParallel=levels[round],roundStart=latencies.length,roundTime=performance.now()
     for(let offset=0;offset<rampAccounts.length;offset+=loginParallel){
      const batch=rampAccounts.slice(offset,offset+loginParallel)
+     const statuses={}
      const jobs=batch.map(async member=>{
       const t=performance.now(),result=await loginLimit(member.email,member.password,member.fixtureClient)
       latencies.push(performance.now()-t)
+      statuses[result.status]=(statuses[result.status]||0)+1
       eq(result.status,200);eq(result.authenticated,true);eq(result.userId,member.userId)
      })
      // Keep ordinary navigation active during bounded login traffic.
@@ -373,8 +379,15 @@ try{
       await response.arrayBuffer();publicTimes.push(performance.now()-t)
       eq(response.status,200);eq(response.headers.getSetCookie().some(x=>x.startsWith('nova_queue_')),false)
      })())
-     await Promise.all(jobs)
+     const settled=await Promise.allSettled(jobs)
+     const failed=settled.filter(x=>x.status==='rejected')
+     if(failed.length){
+      console.log(JSON.stringify({fixture:'local positive login ramp stopped',parallel:loginParallel,round:round+1,offset,completedPriorRounds:rounds,statuses,failed:failed.length,hosted:false,production:false}))
+      throw failed[0].reason
+     }
     }
+    rounds.push({parallel:loginParallel,requests:latencies.length-roundStart,p95Ms:p95(latencies.slice(roundStart)),elapsedMs:Math.round(performance.now()-roundTime)})
+    console.log(JSON.stringify({fixture:'local positive login round',round:round+1,...rounds.at(-1)}))
    }
    eq(latencies.length,3000)
    eq((await c.query('select count(*)::int n from auth.users')).rows[0].n,userCount)
@@ -382,7 +395,7 @@ try{
    eq((await c.query("select count(*)::int n from auth.sessions s join public.profiles p on p.id=s.user_id where p.username ~ '^qa_ramp_[0-9]+$'")).rows[0].n,sessionCount+3000)
    eq(capturedMail.length,initialMailCount)
    const elapsed=Math.round(performance.now()-started)
-   console.log(JSON.stringify({fixture:'actual local GoTrue positive login ramp',accounts:size,loginRequests:latencies.length,maxConcurrentBatch:loginParallel,publicReads:publicTimes.length,loginP95Ms:p95(latencies),publicReadP95Ms:p95(publicTimes),elapsedMs:elapsed,assertions:checks-startChecks,externalMail:0,hosted:false,production:false}))
+   console.log(JSON.stringify({fixture:'actual local GoTrue positive login ramp',accounts:size,loginRequests:latencies.length,maxConcurrentBatch:Math.max(...levels),rounds,publicReads:publicTimes.length,loginP95Ms:p95(latencies),publicReadP95Ms:p95(publicTimes),elapsedMs:elapsed,assertions:checks-startChecks,externalMail:0,hosted:false,production:false}))
    rampAccounts.length=0
   }
 

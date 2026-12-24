@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T13:33:08.752Z",
-  "tested_commit": "192695e64815e14e7951ffed3cb33d03c1d0fe65",
+  "as_of": "2026-12-24T14:05:50.650Z",
+  "tested_commit": "d3dd81a66112974137c117e6fd005fa3b57c0eee",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -757,6 +757,26 @@
       "hosted": false,
       "production": false,
       "scope": "Native PostgreSQL synthetic fixtures; cross-thread/hidden parent protection, client column permissions, legitimate replies, audited moderation, and shared edit rate limits. Hosted QA migration and actual PostgREST/UI still pending."
+    },
+    "login_concurrency_progression": {
+      "accounts": 300,
+      "failedBatch": 100,
+      "observedFailure": "HTTP 500, disposable local PostgreSQL connection exhaustion",
+      "successfulMaxBatch": 64,
+      "successfulLogins": 3000,
+      "loginsAt64BatchStage": 2100,
+      "loginP95Ms": 616,
+      "publicReadP95Ms": 41,
+      "elapsedMs": 29722,
+      "assertions": 9025,
+      "totalAssertions": 11277,
+      "uiAssertions": 40,
+      "unitAssertions": 17,
+      "build": true,
+      "typecheck": true,
+      "hosted": false,
+      "production": false,
+      "scope": "Positive known synthetic accounts, actual local GoTrue 2.200.0 and disposable PostgreSQL; no provider settings altered. Manual retry cooldown 10s 5xx, 60s 429; no auto-retry or login queue. Not proof of hosted capacity."
     }
   },
   "groups": [

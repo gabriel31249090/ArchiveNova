@@ -12,6 +12,7 @@ const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start
   for(const width of [390,1280]){
    const page=await browser.newPage({viewport:{width,height:844}})
    let code='invalid_credentials',status=400,attempts=0
+   await page.clock.install()
    // All backend requests are intercepted; never send synthetic login to a real provider.
    await page.route('http://127.0.0.1:3107/**',async route=>{
      if(route.request().url().includes('/auth/v1/token')){attempts++;return route.fulfill({status,contentType:'application/json',body:JSON.stringify({code,error_code:code,msg:'PRIVATE_PROVIDER_DETAIL_QA'})})}
@@ -31,6 +32,29 @@ const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start
     eq(await dialog.getByText('PRIVATE_PROVIDER_DETAIL_QA',{exact:false}).count(),0)
    }
    eq(attempts,4)
+   const button=dialog.locator('button[type=submit]')
+   eq(await button.isDisabled(),true)
+   // Keyboard/programmatic form submit also respects the in-memory guard.
+   await dialog.locator('form.auth-form').evaluate(form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})))
+   eq(attempts,4)
+   await page.clock.fastForward(61000)
+   await button.waitFor({state:'visible'})
+   eq(await button.isEnabled(),true)
+   status=500;code='server_error'
+   await button.click()
+   await page.waitForFunction(()=>document.querySelector('dialog.auth-dialog .form-error')?.textContent==='O acesso está temporariamente indisponível. Tente novamente mais tarde.')
+   eq(await button.isDisabled(),true)
+   eq(await dialog.locator('input[name=password]').inputValue(),'known-invalid-fixture')
+   eq(await dialog.getByText('PRIVATE_PROVIDER_DETAIL_QA',{exact:false}).count(),0)
+   eq(attempts,5)
+   await page.clock.fastForward(11000)
+   eq(await button.isEnabled(),true)
+   eq(attempts,5)
+   status=400;code='invalid_credentials'
+   await button.click()
+   await page.waitForFunction(()=>document.querySelector('dialog.auth-dialog .form-error')?.textContent?.startsWith('Não foi possível entrar'))
+   eq(await button.isEnabled(),true)
+   eq(attempts,6)
    await page.close()
   }
   console.log('Login UI generic/limit assertions:',checks)

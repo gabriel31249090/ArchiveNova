@@ -59,3 +59,39 @@ A criação prévia das 300 contas também passou novamente (p95 cadastro 146 ms
 ```sh
 GOTRUE_QA_BINARY=/caminho/para/auth node scripts/nova-native-qa/gotrue-real.mjs --login-ramp-3000
 ```
+
+## Rampa concorrente de login e comportamento sob sobrecarga (24/12, 10h)
+
+Uma rampa adicional de autenticação positiva tentou lotes de 16, 32, 64 e 100
+pedidos de login no GoTrue local, com as mesmas 300 contas fictícias e limites
+do provedor inalterados. A primeira tentativa atingiu o limite de conexões do
+PostgreSQL descartável durante a etapa de 100 pedidos: erro HTTP 500 e log
+`too many clients already`. O teste foi interrompido; não é aprovação de 100.
+O runner agora registra cada rodada, aguarda os pedidos em curso e interrompe
+novos lotes ao detectar falhas, sem tentar novamente automaticamente.
+
+Uma execução separada confirmou **3.000/3.000 logins**, com lotes de 16, 32 e
+64 pedidos. Sete rodadas de 300 pedidos ocorreram com lotes de até 64 (2.100
+logins nessa etapa). O p95 por rodada de 64 variou de 579–647 ms; p95 global
+616 ms, 29.722 ms no total, 10 leituras públicas com p95 41 ms, 9.025
+verificações adicionais e 11.277 no runner completo. As 300 contas e 3.000
+sessões, identidades, contagem dos tickets e ausência de e-mails externos
+foram conferidas. A criação das contas permaneceu limitada a oito por lote
+e respeitou a espera real de 60 segundos para sete pedidos inicialmente
+limitados.
+
+O limite observado distingue demanda concorrente no cliente de conexões
+internas do serviço. O teste não estabelece capacidade na Supabase Free,
+não significa 3.000 logins concorrentes, e não altera a configuração real de
+autenticação nem coloca usuários existentes em fila.
+
+```sh
+GOTRUE_QA_BINARY=/caminho/para/auth node scripts/nova-native-qa/gotrue-real.mjs --login-ramp-64
+```
+
+Foi acrescentado um intervalo exclusivamente na interface após erro de
+sobrecarga: 10 segundos para erro 5xx/conexão e 60 para resposta de limite
+429. O botão reabilita sozinho, sem reenviar a senha, sem registro de
+credenciais, sem fila para logins normais. A mensagem é genérica e não
+divulga detalhes do provedor. É uma mitigação de cliques/reenvios acidentais,
+não um limite distribuído nem substituto para a capacidade do Auth hospedado.
