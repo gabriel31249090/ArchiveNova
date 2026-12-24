@@ -1,5 +1,6 @@
 'use client'
 import {materializeImportedImages} from './writer-import-images'
+import {WriterExperienceDock} from './writer-experience-dock'
 
 import { sanitizeStoryHtml } from '@/lib/safe-story-html'
 
@@ -37,6 +38,9 @@ function formatSavedAt(date: Date | null) {
   return `Salvo às ${date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
 }
 
+type SaveSnapshot={draftId:string;chapterId:string;title:string;chapterTitle:string;html:string}
+const sameSnapshot=(a:SaveSnapshot|null,b:SaveSnapshot|null)=>!!a&&!!b&&a.draftId===b.draftId&&a.chapterId===b.chapterId&&a.title===b.title&&a.chapterTitle===b.chapterTitle&&a.html===b.html
+
 export function CloudStoryEditor({ draftId }: { draftId: string }) {
   const fileInput = useRef<HTMLInputElement>(null)
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
@@ -44,7 +48,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
   const { ask: confirmAction, dialog: confirmDialog } = useNovaConfirm()
   const savingRef = useRef(false)
   const queuedSaveRef = useRef(false)
-  const saveFunctionRef = useRef<() => Promise<void>>(async () => undefined)
+  const saveFunctionRef = useRef<() => Promise<boolean>>(async () => false)
   const liveChannelRef = useRef<RealtimeChannel | null>(null)
 
   const [title, setTitle] = useState('')
@@ -71,8 +75,12 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
   const [chapters, setChapters] = useState<CloudDraftChapter[]>([])
   const [activeChapterId, setActiveChapterId] = useState('')
   const activeChapterRef=useRef(activeChapterId);activeChapterRef.current=activeChapterId
+  const currentSnapshot=useRef<SaveSnapshot>({draftId,chapterId:activeChapterId,title,chapterTitle,html:contentHtml})
+  currentSnapshot.current={draftId,chapterId:activeChapterId,title,chapterTitle,html:contentHtml}
+  const lastSynced=useRef<SaveSnapshot|null>(null)
   const [draftRevision, setDraftRevision] = useState(1)
   const [chapterRevision, setChapterRevision] = useState(1)
+  const revisionRef=useRef({draftRevision,chapterRevision});revisionRef.current={draftRevision,chapterRevision}
   const [pendingSync, setPendingSync] = useState(false)
   const [online, setOnline] = useState(true)
   const [liveEditors, setLiveEditors] = useState(1)
@@ -101,6 +109,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
 
   const applyChapter = useCallback((chapter: CloudDraftChapter, nextTitle?: string) => {
     if (!editor) return
+    lastSynced.current={draftId,chapterId:chapter.id,title:nextTitle??currentSnapshot.current.title,chapterTitle:chapter.title||'',html:chapter.content_html||'<p></p>'}
     if (typeof nextTitle === 'string') setTitle(nextTitle)
     setActiveChapterId(chapter.id)
     setChapterTitle(chapter.title || '')
@@ -110,7 +119,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
     const text = editor.getText({ blockSeparator: '\n' })
     setWordCount(countWords(text))
     setCharacterCount(text.length)
-  }, [editor])
+  }, [draftId,editor])
 
   const loadCloudDraft = useCallback(async (preferredChapterId?: string) => {
     if (!supabase || !editor) return false
@@ -139,6 +148,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
     const mirror = readCloudMirror(draftId)
     const useMirror = mirror?.pendingSync && mirror.chapterId === chapter.id && new Date(mirror.updatedAt).getTime() > new Date(chapter.updated_at || 0).getTime()
     if (useMirror && mirror) {
+      lastSynced.current={draftId,chapterId:chapter.id,title:cloud.title||'',chapterTitle:chapter.title||'',html:chapter.content_html||'<p></p>'}
       setTitle(mirror.title)
       setActiveChapterId(chapter.id)
       setChapterTitle(mirror.chapterTitle)
@@ -219,11 +229,14 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
   }, [activeChapterId, chapterTitle, contentHtml, draftId, hydratedDraft, title])
 
   const saveDraftImmediately = useCallback(async () => {
-    if (!hydratedDraft || !activeChapterId || !editor) return
+    if (!hydratedDraft || !activeChapterId || !editor) return false
+    const submitted:SaveSnapshot={draftId,chapterId:activeChapterId,title,chapterTitle,html:contentHtml}
+    if(!sameSnapshot(submitted,currentSnapshot.current))return false
+    if(conflict||savingRef.current){if(savingRef.current)queuedSaveRef.current=true;return false}
+    if(sameSnapshot(lastSynced.current,submitted)){setPendingSync(false);setSaveState('saved');return true}
     persistMirror(true)
     setPendingSync(true)
-    if (!supabase || !navigator.onLine || conflict) { setSaveState(supabase ? 'idle' : 'error'); return }
-    if (savingRef.current) { queuedSaveRef.current = true; return }
+    if (!supabase || !navigator.onLine) { setSaveState(supabase ? 'idle' : 'error'); return false }
     savingRef.current = true
     setSaveState('saving')
     try {
@@ -248,7 +261,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
           remote: { title: String(remote.title || ''), chapter_title: String(remote.chapter_title || ''), content_html: String(remote.content_html || '<p></p>'), word_count: Number(remote.word_count || 0) },
         })
         setSaveState('error')
-        return
+        return false
       }
       const nextDraftRevision = Number(result.draft_revision || draftRevision + 1)
       const nextChapterRevision = Number(result.chapter_revision || chapterRevision + 1)
@@ -256,9 +269,12 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
       setDraftRevision(nextDraftRevision)
       setChapterRevision(nextChapterRevision)
       setLastSaved(savedAt)
-      setPendingSync(false)
-      setSaveState('saved')
-      persistMirror(false)
+      lastSynced.current=submitted
+      const unchanged=sameSnapshot(submitted,currentSnapshot.current)
+      setPendingSync(!unchanged)
+      setSaveState(unchanged?'saved':'idle')
+      if(unchanged)persistMirror(false)
+      else queuedSaveRef.current=true
       setChapters((current) => current.map((chapter) => chapter.id === activeChapterId ? { ...chapter, title: chapterTitle, content_html: contentHtml, word_count: wordCount, revision: nextChapterRevision, updated_at: savedAt.toISOString() } : chapter))
       setRemoteUpdate(false)
       void liveChannelRef.current?.send({
@@ -266,10 +282,12 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
         event: 'draft-saved',
         payload: { chapter_id: activeChapterId, saved_at: savedAt.toISOString() },
       })
+      return unchanged
     } catch (error) {
       console.error('Falha ao sincronizar rascunho:', error)
       setSaveState(navigator.onLine ? 'error' : 'idle')
       setPendingSync(true)
+      return false
     } finally {
       savingRef.current = false
       if (queuedSaveRef.current) {
@@ -281,21 +299,20 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
 
   useEffect(() => { saveFunctionRef.current = saveDraftImmediately }, [saveDraftImmediately])
 
+  // Only actual content changes trigger autosave. Revision updates themselves
+  // must never cause an endless write loop. The latest callback is in a ref.
   useEffect(() => {
     if (!hydratedDraft) return
+    if(!savingRef.current&&sameSnapshot(lastSynced.current,currentSnapshot.current)){persistMirror(false);setPendingSync(false);if(!conflict)setSaveState('saved');return}
     persistMirror(true)
     setPendingSync(true)
     if (!online || conflict) return
-    const timer = window.setTimeout(() => { void saveDraftImmediately() }, 700)
+    const timer = window.setTimeout(() => { void saveFunctionRef.current() }, 700)
     return () => window.clearTimeout(timer)
-  }, [chapterTitle, contentHtml, hydratedDraft, online, persistMirror, saveDraftImmediately, title, conflict])
+  }, [chapterTitle, contentHtml, hydratedDraft, online, persistMirror, title, conflict])
 
   useEffect(() => {
-    if (online && pendingSync && hydratedDraft && !conflict) void saveDraftImmediately()
-  }, [online]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    const saveBeforeLeave = () => persistMirror(pendingSync)
+    const saveBeforeLeave = () => persistMirror(savingRef.current||!sameSnapshot(lastSynced.current,currentSnapshot.current))
     window.addEventListener('beforeunload', saveBeforeLeave)
     return () => window.removeEventListener('beforeunload', saveBeforeLeave)
   }, [pendingSync, persistMirror])
@@ -333,7 +350,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
   async function createNewDraft() {
     if (!supabase) return
     if (!online) { setNotice('Conecte-se à internet para criar outro rascunho.'); return }
-    await saveDraftImmediately()
+    if(!await saveDraftImmediately()){setNotice('Sincronize o rascunho atual antes de criar outro.');return}
     const { data, error } = await supabase.rpc('create_writer_draft', {})
     if (error || !data) { setNotice('Não foi possível criar um novo rascunho.'); return }
     const id = String((data as Record<string, unknown>).id || '')
@@ -341,17 +358,30 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
   }
 
   async function switchChapter(id: string) {
-    if (id === activeChapterId) return
-    if (!online) { setNotice('Para proteger alterações offline, sincronize antes de trocar de capítulo.'); return }
-    await saveDraftImmediately()
+    if (id === activeChapterId) return true
+    if (!online) { setNotice('Para proteger alterações offline, sincronize antes de trocar de capítulo.'); return false }
+    if(!await saveDraftImmediately()){setNotice('Aguarde o salvamento antes de trocar de capítulo.');return false}
     const chapter = chapters.find((item) => item.id === id)
-    if (chapter) applyChapter(chapter)
+    if (chapter){applyChapter(chapter);return true}
+    return false
+  }
+  function acceptWorkspaceStructure(cloud:CloudDraft){
+    const active=cloud.chapters.find(ch=>ch.id===currentSnapshot.current.chapterId)
+    const saved=lastSynced.current
+    // Reordering/metadata must not replace the active manuscript or pretend
+    // a concurrently modified chapter has been synchronized.
+    if(savingRef.current||!sameSnapshot(saved,currentSnapshot.current)||!active||!saved||
+       active.revision!==revisionRef.current.chapterRevision||active.content_html!==saved.html||
+       (cloud.title||'')!==saved.title||(active.title||'')!==saved.chapterTitle||cloud.revision<revisionRef.current.draftRevision){
+      setRemoteUpdate(true);setNotice('O workspace mudou. Sincronize e recarregue antes de continuar.');return
+    }
+    setChapters(cloud.chapters);setDraftRevision(cloud.revision);setRemoteUpdate(false)
   }
 
   async function addChapter() {
     if (!supabase) return
     if (!online) { setNotice('Conecte-se à internet para adicionar um capítulo.'); return }
-    await saveDraftImmediately()
+    if(!await saveDraftImmediately()){setNotice('Sincronize o capítulo atual antes de adicionar outro.');return}
     const { data, error } = await supabase.rpc('add_writer_draft_chapter', { target_draft: draftId, next_title: '' })
     if (error || !data) { setNotice('Não foi possível adicionar o capítulo.'); return }
     const id = String((data as Record<string, unknown>).id || '')
@@ -368,6 +398,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
       confirmLabel: 'Excluir capítulo',
       tone: 'danger',
     }))) return
+    if(!await saveDraftImmediately()){setNotice('Sincronize o capítulo atual primeiro.');return}
     const nextId = chapters.find((item) => item.id !== activeChapterId)?.id
     const { error } = await supabase.rpc('delete_writer_draft_chapter', { target_chapter: activeChapterId })
     if (error) { setNotice('Não foi possível excluir o capítulo.'); return }
@@ -376,24 +407,31 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
   }
 
   async function keepLocalConflict() {
-    if (!conflict || !supabase || !editor) return
-    setSaveState('saving')
-    const { data, error } = await supabase.rpc('save_writer_draft', {
-      target_draft: draftId, target_chapter: activeChapterId, next_title: title, next_chapter_title: chapterTitle,
-      next_content_html: contentHtml, next_content_json: editor.getJSON(), next_word_count: wordCount,
-      expected_draft_revision: conflict.draftRevision, expected_chapter_revision: conflict.chapterRevision,
-    })
-    if (error || !(data as Record<string, unknown>)?.ok) { setNotice('A versão mudou novamente. Recarregue antes de continuar.'); return }
-    const result = data as Record<string, unknown>
-    setDraftRevision(Number(result.draft_revision || conflict.draftRevision + 1))
-    setChapterRevision(Number(result.chapter_revision || conflict.chapterRevision + 1))
-    setConflict(null); setPendingSync(false); setSaveState('saved'); persistMirror(false)
-    setLastSaved(new Date(String(result.updated_at || new Date().toISOString())))
-    setNotice('Sua versão foi mantida e sincronizada.')
+    if (!conflict || !supabase || !editor || savingRef.current) return
+    const submitted:SaveSnapshot={draftId,chapterId:activeChapterId,title,chapterTitle,html:contentHtml}
+    savingRef.current=true;setSaveState('saving')
+    try{
+      const { data, error } = await supabase.rpc('save_writer_draft', {
+        target_draft: draftId, target_chapter: activeChapterId, next_title: title, next_chapter_title: chapterTitle,
+        next_content_html: contentHtml, next_content_json: editor.getJSON(), next_word_count: wordCount,
+        expected_draft_revision: conflict.draftRevision, expected_chapter_revision: conflict.chapterRevision,
+      })
+      if (error || !(data as Record<string, unknown>)?.ok) { setSaveState('error');setNotice('A versão mudou novamente. Recarregue antes de continuar.'); return }
+      const result = data as Record<string, unknown>,nextRevision=Number(result.chapter_revision||conflict.chapterRevision+1)
+      const savedAt=new Date(String(result.updated_at||new Date().toISOString()))
+      setDraftRevision(Number(result.draft_revision || conflict.draftRevision + 1));setChapterRevision(nextRevision)
+      setChapters(current=>current.map(ch=>ch.id===activeChapterId?{...ch,title:chapterTitle,content_html:contentHtml,word_count:wordCount,revision:nextRevision,updated_at:savedAt.toISOString()}:ch))
+      lastSynced.current=submitted
+      const unchanged=sameSnapshot(submitted,currentSnapshot.current)
+      setConflict(null);setPendingSync(!unchanged);setSaveState(unchanged?'saved':'idle');if(unchanged)persistMirror(false)
+      setLastSaved(savedAt);setNotice(unchanged?'Sua versão foi mantida e sincronizada.':'Versão mantida. Há novas alterações pendentes.')
+    }catch{setSaveState('error');setNotice('Não foi possível sincronizar sua versão.')}
+    finally{savingRef.current=false}
   }
 
   function useRemoteConflict() {
     if (!conflict || !editor) return
+    lastSynced.current={draftId,chapterId:activeChapterId,title:conflict.remote.title,chapterTitle:conflict.remote.chapter_title,html:conflict.remote.content_html}
     setTitle(conflict.remote.title)
     setChapterTitle(conflict.remote.chapter_title)
     setContentHtml(conflict.remote.content_html)
@@ -401,7 +439,8 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
     const text = editor.getText({ blockSeparator: '\n' })
     setWordCount(countWords(text)); setCharacterCount(text.length)
     setDraftRevision(conflict.draftRevision); setChapterRevision(conflict.chapterRevision)
-    setConflict(null); setPendingSync(false); setSaveState('saved'); persistMirror(false)
+    setChapters(current=>current.map(ch=>ch.id===activeChapterId?{...ch,title:conflict.remote.chapter_title,content_html:conflict.remote.content_html,word_count:conflict.remote.word_count,revision:conflict.chapterRevision}:ch))
+    setConflict(null); setPendingSync(false); setSaveState('saved')
     setNotice('Versão da nuvem carregada.')
   }
 
@@ -442,7 +481,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
     event.preventDefault(); setDragActive(false); void processImport(file)
   }
 
-  async function saveNow() { await saveDraftImmediately(); setNotice(navigator.onLine ? 'Rascunho sincronizado.' : 'Salvo neste dispositivo. Sincronizaremos quando a conexão voltar.') }
+  async function saveNow() { const saved=await saveDraftImmediately(); setNotice(saved?'Rascunho sincronizado.':!navigator.onLine?'Salvo neste dispositivo. Sincronizaremos quando a conexão voltar.':'Alterações ainda pendentes de sincronização.') }
 
   const currentIndex = Math.max(0, chapters.findIndex((item) => item.id === activeChapterId))
   const saveLabel = conflict ? 'Conflito de versão' : !online ? 'Sem conexão' : pendingSync ? 'Alterações pendentes' : saveState === 'saving' ? 'Salvando…' : saveState === 'error' ? 'Erro ao sincronizar' : formatSavedAt(lastSaved)
@@ -452,11 +491,12 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
   if (loadError) return <main className="writer-cloud-loading error"><span>!</span><h1>Não foi possível abrir</h1><p>{loadError}</p><Link className="primary-button" href="/dashboard">Voltar ao Studio</Link></main>
 
   return (
+    <>
     <main className={`writer-page writer-v5 writer-cloud mode-${writerMode} ${fullscreen ? 'is-fullscreen' : ''} ${dragActive ? 'drag-active' : ''}`} onDragEnter={(event) => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); setDragActive(true) } }} onDragOver={(event) => { if (event.dataTransfer.types.includes('Files')) event.preventDefault() }} onDragLeave={(event) => { if (event.currentTarget === event.target) setDragActive(false) }} onDrop={handleDrop}>
       <header className="writer-topbar writer-topbar-v5">
         <div className="writer-topbar-left"><Link className="writer-brand" href="/" aria-label="Archive Nova — voltar à página inicial"><span aria-hidden="true">✦</span><strong>Archive Nova</strong></Link><span className="writer-top-divider" /><div className="writer-document-meta"><input className="writer-document-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Obra sem título" aria-label="Título da obra" maxLength={180} /><div className={`writer-save-state ${saveState} ${!online ? 'offline' : ''} ${conflict ? 'conflict' : ''}`}><span className="writer-save-dot" />{saveLabel}<small>{online ? 'Supabase + cópia local' : 'cópia local protegida'}</small></div></div></div>
         <div className="writer-mode-switch" aria-label="Modo do editor"><button className={writerMode === 'write' ? 'active' : ''} type="button" onClick={() => setWriterMode('write')}><span>✎</span> Escrever</button><button className={writerMode === 'focus' ? 'active' : ''} type="button" onClick={() => setWriterMode('focus')}><span>◎</span> Foco</button><button className={writerMode === 'read' ? 'active' : ''} type="button" onClick={() => setWriterMode('read')}><span>◉</span> Leitura</button></div>
-        <div className="writer-topbar-actions"><Link className="writer-nav-link" href="/dashboard">Studio</Link><button className="writer-action-button subtle writer-desktop-action" type="button" onClick={createNewDraft}>Novo</button><button className="writer-action-button subtle" type="button" onClick={() => fileInput.current?.click()}>Importar</button><input ref={fileInput} type="file" className="writer-hidden-input" accept={SUPPORTED_IMPORTS} onChange={importFile} /><button className="writer-action-button subtle writer-desktop-action" type="button" onClick={toggleFullscreen}>{fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}</button><button className="writer-action-button writer-desktop-action" type="button" onClick={() => void saveNow()}>Salvar</button><button className="writer-action-button primary" type="button" onClick={async () => { if (!online) { setNotice('Conecte-se à internet para publicar.'); return } await saveDraftImmediately(); if (!title.trim()) { setNotice('Dê um título à obra antes de publicar.'); return } if (!chapters.some((item) => item.word_count > 0) && !editor?.getText().trim()) { setNotice('Escreva pelo menos um capítulo antes de publicar.'); return } window.location.href = `/publish/${draftId}` }}>Publicar</button></div>
+        <div className="writer-topbar-actions"><Link className="writer-nav-link" href="/dashboard">Studio</Link><button className="writer-action-button subtle writer-desktop-action" type="button" onClick={createNewDraft}>Novo</button><button className="writer-action-button subtle" type="button" onClick={() => fileInput.current?.click()}>Importar</button><input ref={fileInput} type="file" className="writer-hidden-input" accept={SUPPORTED_IMPORTS} onChange={importFile} /><button className="writer-action-button subtle writer-desktop-action" type="button" onClick={toggleFullscreen}>{fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}</button><button className="writer-action-button writer-desktop-action" type="button" onClick={() => void saveNow()}>Salvar</button><button className="writer-action-button primary" type="button" onClick={async () => { if (!online) { setNotice('Conecte-se à internet para publicar.'); return } if(!await saveDraftImmediately()){setNotice('Sincronize seu rascunho antes de publicar.');return} if (!title.trim()) { setNotice('Dê um título à obra antes de publicar.'); return } if (!chapters.some((item) => item.word_count > 0) && !editor?.getText().trim()) { setNotice('Escreva pelo menos um capítulo antes de publicar.'); return } window.location.href = `/publish/${draftId}` }}>Publicar</button></div>
       </header>
 
       {conflict ? <div className="writer-conflict-banner"><div><strong>Este rascunho foi alterado em outro dispositivo.</strong><span>Escolha qual versão deve continuar antes de salvar novamente.</span></div><button type="button" onClick={useRemoteConflict}>Usar nuvem</button><button className="primary" type="button" onClick={() => void keepLocalConflict()}>Manter esta versão</button></div> : null}
@@ -482,5 +522,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
       {notice ? <div className="writer-toast writer-toast-v5" role="status">{notice}</div> : null}
       {confirmDialog}
       </main>
+      <WriterExperienceDock draftId={draftId} beforeStructureChange={()=>saveFunctionRef.current()} onStructureChanged={acceptWorkspaceStructure} onOpenChapter={switchChapter}/>
+    </>
   )
 }

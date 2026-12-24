@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T19:36:18.255Z",
-  "tested_commit": "64fa0e667632765338f09965fa0ca44025b30fae",
+  "as_of": "2026-12-24T19:44:58.148Z",
+  "tested_commit": "1a2c31ebc9a0032fe460609f1316dc04795d88ac",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1040,6 +1040,29 @@
     },
     "latest_export_preview": {
       "sha": "64fa0e667632765338f09965fa0ca44025b30fae",
+      "state": "READY",
+      "qa_probe": "qa_connected; isolated true; signup/recovery disabled"
+    },
+    "writer_chapter_board": {
+      "browser_checks": 119,
+      "autosave_checks": 33,
+      "viewport_widths": [
+        320,
+        390,
+        1366
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "image_regressions": 64,
+      "docx_import_regressions": 71,
+      "build": true,
+      "local_mock_only": true,
+      "hosted_concurrency_unverified": true
+    },
+    "latest_import_preview": {
+      "sha": "1a2c31ebc9a0032fe460609f1316dc04795d88ac",
       "state": "READY",
       "qa_probe": "qa_connected; isolated true; signup/recovery disabled"
     }

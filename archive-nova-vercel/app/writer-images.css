@@ -42,3 +42,30 @@
  .writer-import-modal>footer{padding-inline:12px;gap:6px}
  .writer-import-modal>footer .primary-button{flex:1}
 }
+
+/* Chapter corkboard and navigable manuscript outline. */
+.writer-chapter-view-switch{display:flex;gap:6px}
+.writer-chapter-view-switch button{flex:1;min-height:44px;font-size:13px}
+.writer-chapter-view-switch button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.writer-chapter-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.writer-chapter-card{display:flex;flex-direction:column;gap:9px;min-width:0;padding:13px;border:1px solid var(--border);border-top:4px solid var(--accent);border-radius:13px;background:var(--bg);box-shadow:0 3px 12px #0001}
+.writer-chapter-card[data-stage="IDEA"]{border-top-color:#9c7cc9}.writer-chapter-card[data-stage="REVISION"]{border-top-color:#bb8648}.writer-chapter-card[data-stage="READY"]{border-top-color:#4fa384}
+.writer-chapter-card header{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}
+.writer-chapter-card header span{font-size:11px;font-weight:800;color:var(--muted)}
+.writer-chapter-card header b{font-size:11px;background:var(--surface-2);padding:5px 7px;border-radius:20px}
+.writer-xp-section .writer-chapter-card h3{font-size:18px;margin:0;overflow-wrap:anywhere;line-height:1.25}
+.writer-board-synopsis{font-size:13px;line-height:1.5;color:var(--muted);margin:0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.writer-chapter-card small,.writer-board-count{font-size:12px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+.writer-board-progress{height:6px;border-radius:8px;overflow:hidden;background:var(--surface-2)}
+.writer-board-progress>span{display:block;background:var(--accent);height:100%}
+.writer-chapter-card footer{margin-top:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.writer-chapter-card footer button{min-height:44px;font-size:12px;padding:6px}
+.writer-chapter-card button:disabled{opacity:.45;cursor:not-allowed}
+.writer-chapter-outline{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.writer-chapter-outline>li{border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--bg)}
+.writer-chapter-outline button{width:100%;display:flex;justify-content:space-between;text-align:left;gap:6px;min-height:44px}
+.writer-chapter-outline button strong{overflow-wrap:anywhere}.writer-chapter-outline button span{white-space:nowrap}
+.writer-chapter-outline ul{padding:4px 8px 4px 20px;list-style:disc;color:var(--muted);font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.writer-chapter-outline li[data-level="2"]{margin-left:12px}.writer-chapter-outline li[data-level="3"]{margin-left:24px}
+.writer-chapter-outline p{font-size:13px;color:var(--muted);margin:9px 4px}
+@media(max-width:460px){.writer-chapter-board{grid-template-columns:1fr}.writer-chapter-card footer{grid-template-columns:44px 44px minmax(0,1fr) minmax(0,1fr)}}
