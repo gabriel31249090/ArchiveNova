@@ -526,3 +526,16 @@
   .community-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible}
   .community-tabs button{min-width:0;min-height:44px;padding:8px 3px;font-size:clamp(12px,4vw,14px);white-space:nowrap}
 }
+
+/* Keep long posts and polls readable on narrow phones, with full-size targets. */
+.community-post,.post-composer-main,.post-poll button,.post-body,.post-comments-panel article{min-width:0;overflow-wrap:anywhere}
+.post-poll-editor input,.post-comments-panel input{min-width:0}
+.community-post{scroll-margin-top:88px}
+@media(max-width:600px){
+ .post-composer-footer{flex-wrap:wrap}
+ .post-composer-footer>div:last-child{width:100%;justify-content:space-between}
+ .post-composer-footer button,.post-composer-footer select,.post-actions button,.post-poll button,.post-comments-panel form button,.post-comments-panel form input{min-height:44px}
+ .post-actions{flex-wrap:wrap;gap:4px}
+ .post-actions button{padding:8px 12px}
+ .community-tabs button{min-height:44px}
+}

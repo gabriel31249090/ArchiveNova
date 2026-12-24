@@ -95,6 +95,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-work-engagement-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy work counter/notification defects reproduced locally; rolled back')
    }
+   if(f==='20261224180000_nova_community_post_integrity.sql'){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-community-post-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy community post defects reproduced locally; rolled back')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -177,6 +181,25 @@ try {
  console.log('Support integrity fixture: successful rollback')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-work-engagement.sql',import.meta.url)),'utf8'))
  console.log('Work engagement fixture: successful rollback')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-community-post.sql',import.meta.url)),'utf8'))
+ console.log('Community post integrity fixture: successful rollback')
+ const postActor=randomUUID()
+ await c.query("insert into auth.users(id,email) values($1,'qa-post-race@example.invalid')",[postActor])
+ const postClients=Array.from({length:4},()=>pg.getPgClient())
+ try{
+   await Promise.all(postClients.map(async client=>{await client.connect();await client.query("select set_config('request.jwt.claim.sub',$1,false)",[postActor]);await client.query('set role authenticated')}))
+   const creates=await Promise.all(postClients.map(client=>client.query("select public.create_community_post('QA simultaneous post',array[]::text[],'PUBLIC','QA poll?',array['One','Two']) id")))
+   const id=creates[0].rows[0].id
+   assert.equal(new Set(creates.map(x=>x.rows[0].id)).size,1)
+   assert.equal(Number((await c.query('select count(*) from public.community_posts where author_id=$1',[postActor])).rows[0].count),1)
+   assert.equal(Number((await c.query("select count(*) from public.rate_limit_events where actor_id=$1 and bucket='COMMUNITY_POST'",[postActor])).rows[0].count),1)
+   assert.equal(Number((await c.query('select count(*) from public.post_poll_options where post_id=$1',[id])).rows[0].count),2)
+   const toggles=await Promise.all(postClients.map(client=>client.query('select public.toggle_post_like($1) liked',[id])))
+   assert.equal(toggles.filter(x=>x.rows[0].liked===true).length,2)
+   assert.equal(Number((await c.query('select likes_count from public.community_posts where id=$1',[id])).rows[0].likes_count),0)
+   console.log('Community concurrency: four identical posts one row/quota, poll options intact; four toggles balanced')
+ }finally{await Promise.all(postClients.map(client=>client.end()));await c.query('delete from public.community_posts where author_id=$1',[postActor]);await c.query('delete from auth.users where id=$1',[postActor])}
+
  const engagementAuthor=randomUUID(),engagementReader=randomUUID(),engagementWork=randomUUID(),engagementChapter=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-counter-author@example.invalid'),($2,'qa-counter-reader@example.invalid')",[engagementAuthor,engagementReader])
  await c.query("insert into public.works(id,creator_id,title,rating,status,visibility) values($1,$2,'Concurrent QA work','GENERAL','ONGOING','PUBLIC')",[engagementWork,engagementAuthor])
