@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T09:03:00Z",
-  "tested_commit": "c3c492a1e3db7d12e4a49009e0cbc6505330c468",
+  "as_of": "2026-12-24T09:34:00Z",
+  "tested_commit": "6e9c8ca622457b6bc827b916b4c792c1ab569643",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,9 +9,9 @@
   },
   "counts": {
     "total": 155,
-    "T": 45,
+    "T": 46,
     "E": 29,
-    "P": 67,
+    "P": 66,
     "N": 14
   },
   "evidence": {
@@ -229,7 +229,7 @@
       "status_probe_written": true,
       "previous_protected_preview_ready": true
     },
-    "preview_qa_probe": "c3c492a1e3db7d12e4a49009e0cbc6505330c468 READY; HTTP 200; isolated; signup/recovery disabled",
+    "preview_qa_probe": "6e9c8ca622457b6bc827b916b4c792c1ab569643 READY; HTTP 200; isolated; signup/recovery disabled",
     "legal_native_schema_assertions": 32,
     "real_local_gotrue_assertions": 849,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
@@ -557,6 +557,60 @@
       "hostedApplied": false,
       "production": false,
       "scope": "real native local PostgreSQL fixture; no hosted capacity claim"
+    },
+    "search_sql_performance": {
+      "works": 4000,
+      "links": 24000,
+      "assertions": 117,
+      "local_migrations": 47,
+      "rejected_join_candidate": true,
+      "median_ms": {
+        "home": [
+          218.7,
+          218.11
+        ],
+        "title": [
+          717.51,
+          219.25
+        ],
+        "fandom": [
+          897.61,
+          228.99
+        ],
+        "tag": [
+          891.28,
+          236.48
+        ],
+        "miss": [
+          874.91,
+          220.81
+        ]
+      },
+      "shared_hit_blocks": {
+        "home": [
+          47593,
+          47585
+        ],
+        "title": [
+          157267,
+          47589
+        ],
+        "fandom": [
+          196827,
+          53826
+        ],
+        "tag": [
+          199349,
+          53912
+        ],
+        "miss": [
+          197987,
+          46225
+        ]
+      },
+      "scope": "native PostgreSQL local; core query plans analyzed; recommendations, hosted concurrency and wider taxonomy still pending",
+      "hosted_applied": false,
+      "production": false
     }
   },
   "groups": [
@@ -956,7 +1010,7 @@
           "task": "Identificar serviços gratuitos candidatos"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Analisar consultas SQL"
         },
         {
