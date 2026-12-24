@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T04:31:08.809Z",
-  "tested_commit": "cbe0d9106fff99b4c9432a1fd7ffe7897241df8b",
+  "as_of": "2026-12-24T04:36:17.560Z",
+  "tested_commit": "11d7470b34dbdeea9f677ff1089e2065b200bfac",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,8 +11,8 @@
     "total": 155,
     "T": 38,
     "E": 25,
-    "P": 58,
-    "N": 34
+    "P": 59,
+    "N": 33
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -231,10 +231,10 @@
     },
     "preview_qa_probe": "HTTP 200; isolated; signup/recovery disabled",
     "legal_native_schema_assertions": 32,
-    "real_local_gotrue_assertions": 143,
+    "real_local_gotrue_assertions": 155,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
     "hosted_qa_legal_assertions": 16,
-    "qa_migrations_applied": 33,
+    "qa_migrations_applied": 34,
     "npm_audit_before": {
       "critical": 1,
       "high": 1,
@@ -269,7 +269,22 @@
     },
     "login_ui_assertions": 18,
     "login_message_assertions": 9,
-    "import_api_assertions": 31
+    "import_api_assertions": 31,
+    "hosted_qa_privacy_request_checks": 19,
+    "privacy_request_local_ui": 17,
+    "k6_local": {
+      "requests": 40,
+      "max_vus": 4,
+      "passed_checks": 40,
+      "errors": 0,
+      "p95_ms": 18.19
+    },
+    "osv_scanner": {
+      "version": "2.8.1",
+      "lockfile_packages": 257,
+      "known_vulnerabilities": 0
+    },
+    "qa_preview_guard_assertions": 13
   },
   "groups": [
     {
@@ -643,7 +658,7 @@
           "task": "Garantir recuperação segura de contas"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Implementar fluxo de exclusão de conta"
         },
         {

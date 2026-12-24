@@ -12,7 +12,7 @@ import { useFeatureFlags } from '@/hooks/use-feature-flags'
 
 type OwnWork={id:string;title:string;status:string;visibility:string}
 
-export function ProfileSettings() {
+export function ProfileSettings({privacyRequestsEnabled=false}:{privacyRequestsEnabled?:boolean}) {
   const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase=useMemo(()=>configured?createClient():null,[configured])
   const [user,setUser]=useState<User|null>(null)
@@ -138,6 +138,7 @@ export function ProfileSettings() {
           </div>
         </section>
       </form>
+      {privacyRequestsEnabled?<section className="settings-card" style={{marginTop:20}}><h2>Privacidade da conta</h2><p>Consulte e gerencie as solicitações sobre seus dados pessoais.</p><Link className="secondary-button" href="/settings/privacy">Gerenciar solicitações</Link></section>:null}
     </main>
   </>
 }

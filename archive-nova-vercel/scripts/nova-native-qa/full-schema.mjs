@@ -77,6 +77,8 @@ try {
  console.log('QA age/reader transaction assertions: 5; all synthetic changes rolled back')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-legal.sql',import.meta.url)),'utf8'))
  console.log('QA legal transaction assertions: 16; all synthetic changes rolled back')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-account-request.sql',import.meta.url)),'utf8'))
+ console.log('QA deletion-request transaction assertions: 19; all synthetic changes rolled back')
  // Real views and RLS on synthetic works, not a mock REST response.
  const author=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-seo@example.invalid')",[author])

@@ -126,7 +126,7 @@ try{
    nova_queue_allow_identity:['network_key'],nova_queue_poll:['ticket_id'],
    nova_queue_claim_signup_v3:['ticket_id','execution_id','auth_user_id'],
    nova_queue_finish_signup_v2:['ticket_id','execution_id'],is_username_available:['candidate'],
-   nova_legal_status:['account_id','expected_version'],nova_legal_accept:['account_id','expected_version'],
+   nova_legal_status:['account_id','expected_version'],nova_legal_accept:['account_id','expected_version'],nova_account_deletion_request:['account_id','request_action'],
  }
  gateway=createServer(async(req,res)=>{
    const parsed=new URL(req.url,gatewayOrigin)
@@ -158,7 +158,7 @@ try{
  await new Promise(ok=>gateway.listen(3101,'127.0.0.1',ok))
  const root=fileURLToPath(new URL('../../',import.meta.url))
  nextApp=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3100'],
-  {cwd:root,env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:gatewayOrigin,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_localtest',SUPABASE_URL:gatewayOrigin,SUPABASE_SECRET_KEY:adminKey,NOVA_QUEUE_ENABLED:'true',NOVA_SIGNUP_ENABLED:'true',NOVA_LEGAL_APPROVED:'true',NOVA_LEGAL_VERSION:'qa-only',NOVA_LEGAL_REACCEPT_ENABLED:'true',NOVA_LEGAL_DRAFT_PREVIEW:'false',NOVA_QUEUE_SECRET:randomBytes(48).toString('hex'),NOVA_RECOVERY_ENABLED:'true',NOVA_RECOVERY_SECRET:randomBytes(48).toString('hex'),NEXT_PUBLIC_NOVA_RECOVERY_ENABLED:'true',NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
+  {cwd:root,env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:gatewayOrigin,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_localtest',SUPABASE_URL:gatewayOrigin,SUPABASE_SECRET_KEY:adminKey,NOVA_QUEUE_ENABLED:'true',NOVA_SIGNUP_ENABLED:'true',NOVA_LEGAL_APPROVED:'true',NOVA_LEGAL_VERSION:'qa-only',NOVA_LEGAL_REACCEPT_ENABLED:'true',NOVA_PRIVACY_REQUESTS_ENABLED:'true',NOVA_LEGAL_DRAFT_PREVIEW:'false',NOVA_QUEUE_SECRET:randomBytes(48).toString('hex'),NOVA_RECOVERY_ENABLED:'true',NOVA_RECOVERY_SECRET:randomBytes(48).toString('hex'),NEXT_PUBLIC_NOVA_RECOVERY_ENABLED:'true',NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
  let appReady=false
  for(let i=0;i<40;i++){try{if((await fetch(appOrigin+'/api/nova-queue')).status===405){appReady=true;break}}catch{}await new Promise(r=>setTimeout(r,250))}
  eq(appReady,true)
@@ -232,6 +232,22 @@ try{
  eq((await legalGet(recoveryJar)).data.state,'accepted')
  await c.query('update nova_legal.settings set enabled=false where singleton')
  eq((await legalGet(recoveryJar)).status,503)
+ // Account deletion request is non-destructive and bound to the verified session.
+ await c.query('update nova_legal.settings set deletion_requests_enabled=true where singleton')
+ const reqState=async(cookie='')=>{const r=await fetch(appOrigin+'/api/nova-account-request',{headers:{cookie}});return {status:r.status,data:await r.json()}}
+ eq((await reqState()).status,401)
+ eq((await reqState(recoveryJar)).data.state,'none')
+ eq((await post('/api/nova-account-request',{action:'request',confirmed:false},recoveryJar)).status,400)
+ eq((await post('/api/nova-account-request',{action:'request',confirmed:true,account_id:id},recoveryJar)).status,400)
+ eq((await post('/api/nova-account-request',{action:'request',confirmed:true},recoveryJar)).data.state,'requested')
+ eq((await reqState(recoveryJar)).data.state,'requested')
+ eq((await c.query('select count(*)::int n from nova_legal.account_deletion_requests where user_id=$1',[realUser])).rows[0].n,1)
+ eq((await post('/api/nova-account-request',{action:'request',confirmed:true},recoveryJar)).data.state,'requested')
+ eq((await post('/api/nova-account-request',{action:'cancel',confirmed:true},recoveryJar)).data.state,'canceled')
+ eq((await reqState(recoveryJar)).data.state,'canceled')
+ eq((await c.query('select count(*)::int n from auth.users where id=$1',[realUser])).rows[0].n,1)
+ await c.query('update nova_legal.settings set deletion_requests_enabled=false where singleton')
+ eq((await reqState(recoveryJar)).status,503)
  const newPassword='qa-recovered-'+randomBytes(18).toString('hex')
  const reset=await post('/api/nova-recovery/complete',{password:newPassword},recoveryJar)
  eq(reset.status,200);eq(reset.data.state,'changed');eq(reset.data.signedOut,true)
