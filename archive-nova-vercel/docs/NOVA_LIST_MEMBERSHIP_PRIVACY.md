@@ -1,0 +1,7 @@
+# Nova Edges — privacidade de associações em séries, coleções e estantes
+
+As políticas de leitura das tabelas de associação verificavam apenas a visibilidade da lista pai. Assim, a relação com uma obra que era privada ou se tornou privada poderia aparecer pela API de tabela, inclusive a nota associada de uma estante. As projeções das funções públicas já filtram a obra via public_work_cards; não era uma exposição do capítulo inteiro. Três casos foram reproduzidos com dados de teste em PostgreSQL local, sem acessar dados de usuários.
+
+A migração exige autorização sobre a obra para leitores de listas públicas/não listadas. O dono da lista conserva acesso às próprias associações para remover obras que ficaram indisponíveis. As políticas de inserção/atualização diretas passam a seguir as regras das RPCs atuais: série aceita somente obra do próprio autor, coleção/estante exigem obra acessível, atribuição de inclusão na coleção não pode ser de terceiro. Exclusão legítima e fluxo das RPCs preservados. Nenhuma associação existente é excluída.
+
+Testes: 3 reproduções anteriores, 20 verificações posteriores (visitante, conta autenticada, dono, visibilidade pública/privada/registrada, mudança de visibilidade, leitura por RPC, escrita indevida, remoção de obra indisponível). 44 migrações em ordem e em grupo no PostgreSQL local, 67 tabelas públicas e 157 políticas, todas protegidas por RLS. Alteração não aplicada ao banco hospedado nem a produção.

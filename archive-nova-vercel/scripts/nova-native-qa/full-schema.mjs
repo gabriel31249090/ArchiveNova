@@ -51,6 +51,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-draft-review-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy draft review defects reproduced locally: 3; rolled back')
    }
+   if(f==='20261224073500_nova_list_membership_visibility.sql'){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-list-visibility-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy list membership exposure reproduced locally: 3; rolled back')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -110,6 +114,8 @@ try {
  console.log('QA poll integrity assertions: 22; synthetic data rolled back')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-draft-review-integrity.sql',import.meta.url)),'utf8'))
  console.log('QA draft-review integration: 21 assertions; synthetic data rolled back')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-list-membership.sql',import.meta.url)),'utf8'))
+ console.log('QA list membership assertions: 20; synthetic data rolled back')
  // Real views and RLS on synthetic works, not a mock REST response.
  const author=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-seo@example.invalid')",[author])

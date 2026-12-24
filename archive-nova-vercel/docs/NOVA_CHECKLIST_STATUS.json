@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T07:32:54.306Z",
-  "tested_commit": "56941f3940d4cb3585f03e9674a339ca70f6697d",
+  "as_of": "2026-12-24T07:34:41.352Z",
+  "tested_commit": "9b67ad24b977d32b6995f9672287466633bfef5e",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -481,6 +481,13 @@
       "browser_regressions": 30,
       "genuine_local_auth_regressions": 155,
       "hosted_migration_applied": false,
+      "production": false
+    },
+    "list_membership_visibility": {
+      "legacy_defects_reproduced": 3,
+      "native_assertions_per_run": 20,
+      "local_migrations": 44,
+      "hosted_applied": false,
       "production": false
     }
   },
