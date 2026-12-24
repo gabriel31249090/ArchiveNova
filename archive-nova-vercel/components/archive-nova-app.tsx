@@ -1150,6 +1150,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                   <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
                   <label>Senha<input name="password" type="password" required autoComplete="current-password" /></label>
                   <button className="primary-button" disabled={busy} type="submit">Entrar</button>
+                  {process.env.NEXT_PUBLIC_NOVA_RECOVERY_ENABLED === 'true' ? <Link href="/auth/recover" className="ghost-button">Esqueci minha senha</Link> : null}
                 </form>
               ) : (
                 <form className="auth-form" onSubmit={submitRegister}>

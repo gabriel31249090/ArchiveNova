@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T03:42:55.277Z",
-  "tested_commit": "66e6ae03fff70b831b29e77a9def964f19be1d7f",
+  "as_of": "2026-12-24T03:47:27.539Z",
+  "tested_commit": "494717f7a07b17a3d5720181550e13ea055efc01",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,8 +11,8 @@
     "total": 155,
     "T": 24,
     "E": 26,
-    "P": 60,
-    "N": 45
+    "P": 61,
+    "N": 44
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -110,6 +110,23 @@
       "http_callback_assertions": 31,
       "build": true,
       "real_auth_provider": false
+    },
+    "recovery": {
+      "proof_assertions": 11,
+      "http_assertions": 18,
+      "ui_assertions": 18,
+      "callback_regression": 31,
+      "build": true,
+      "typecheck": true,
+      "real_smtp": false,
+      "enabled": false
+    },
+    "qa_public_rest": {
+      "public_cards_http": 200,
+      "missing_profile_http": 500,
+      "private_admin_http": 401,
+      "private_queue_http": 401,
+      "production": false
     }
   },
   "groups": [
@@ -480,7 +497,7 @@
           "task": "Permitir entrada imediata após cadastro"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Garantir recuperação segura de contas"
         },
         {
