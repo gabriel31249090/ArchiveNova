@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T07:36:40.071Z",
-  "tested_commit": "cf674cec9b8f4ca59a7f96d02a15560b01def742",
+  "as_of": "2026-12-24T08:05:38.289Z",
+  "tested_commit": "88a5a37790b8d237a223602fbdfa50681a8c0a8d",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,9 +9,9 @@
   },
   "counts": {
     "total": 155,
-    "T": 43,
+    "T": 44,
     "E": 29,
-    "P": 68,
+    "P": 67,
     "N": 15
   },
   "evidence": {
@@ -229,7 +229,7 @@
       "status_probe_written": true,
       "previous_protected_preview_ready": true
     },
-    "preview_qa_probe": "56941f3940d4cb3585f03e9674a339ca70f6697d READY; HTTP 200; isolated; signup/recovery disabled",
+    "preview_qa_probe": "88a5a37790b8d237a223602fbdfa50681a8c0a8d READY; HTTP 200; isolated; signup/recovery disabled",
     "legal_native_schema_assertions": 32,
     "real_local_gotrue_assertions": 849,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
@@ -495,6 +495,15 @@
       "native_assertions_per_run": 13,
       "local_migrations": 45,
       "hosted_applied": false,
+      "production": false
+    },
+    "pwa_airplane": {
+      "assertions": 22,
+      "reader_regressions": 17,
+      "snapshot_regressions": 46,
+      "worker_assets": 7,
+      "actual_browser_offline": true,
+      "physical_os_installation": false,
       "production": false
     }
   },
@@ -1012,7 +1021,7 @@
           "task": "Testar acessibilidade"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Testar PWA e funcionamento offline"
         }
       ]

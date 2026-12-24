@@ -11,7 +11,11 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: '#8d1d35',
     lang: 'pt-BR',
     categories: ['books', 'entertainment', 'social'],
-    icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+    icons: [
+      { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: '/pwa-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/pwa-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    ],
     shortcuts: [
       { name: 'Explorar', short_name: 'Explorar', url: '/explore' },
       { name: 'Biblioteca', short_name: 'Biblioteca', url: '/library' },
