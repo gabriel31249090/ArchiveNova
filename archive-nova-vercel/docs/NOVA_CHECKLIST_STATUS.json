@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T02:54:00Z",
-  "tested_commit": "26287dde89b2056fc21cb221804375e23631526b",
+  "as_of": "2026-12-24T02:58:00Z",
+  "tested_commit": "6598dbebbfd52eaa65ae00bece877d1046c2bff7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,15 +11,16 @@
     "total": 155,
     "T": 21,
     "E": 27,
-    "P": 44,
-    "N": 63
+    "P": 50,
+    "N": 57
   },
   "evidence": {
     "sql_isolated_assertions": 217,
     "http_mock_assertions": 39,
     "chromium_viewport_assertions": 16,
     "production_changes": false,
-    "additional_cost_brl": 0
+    "additional_cost_brl": 0,
+    "legal_preview_assertions": 8
   },
   "groups": [
     {
@@ -337,27 +338,27 @@
       "name": "Nova Legal — jurídico e cadastro",
       "items": [
         {
-          "status": "N",
+          "status": "P",
           "task": "Criar ou atualizar termos de uso"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Criar política de privacidade conforme LGPD"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Revisar política de direitos autorais"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Revisar regras de publicação de conteúdo"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Definir regras para usuários menores de idade"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Criar política de cookies"
         },
         {
