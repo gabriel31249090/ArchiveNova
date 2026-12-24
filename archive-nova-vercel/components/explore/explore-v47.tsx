@@ -56,6 +56,7 @@ export function ExploreV47(){
   const savedSearchesEnabled=flags.saved_searches!==false
 
   useEffect(()=>{
+    if(window.matchMedia('(max-width:800px)').matches)setFiltersOpen(false)
     const params=new URLSearchParams(window.location.search)
     const q=params.get('q')||''
     setQuery(q)
@@ -261,6 +262,7 @@ export function ExploreV47(){
         onChange={e=>{setQuery(e.target.value);setPage(0)}}
         onFocus={()=>{if(debouncedQuery.length>=2)setSuggestionsOpen(true)}}
         placeholder="Buscar obras, autores, fandoms ou tags…"
+        aria-label="Buscar obras, autores, fandoms ou tags"
         autoComplete="off"
       />
       <kbd>Ctrl K</kbd>
@@ -275,7 +277,7 @@ export function ExploreV47(){
         {!((suggestions.works||[]).length||(suggestions.authors||[]).length||(suggestions.fandoms||[]).length||(suggestions.tags||[]).length)?<p>Nenhuma sugestão direta. Continue digitando para buscar no arquivo.</p>:null}
       </div>:null}
     </div>
-    <button className="secondary-button" type="button" onClick={()=>setFiltersOpen(v=>!v)}><NovaIcon name="filter" size={17}/> Filtros{filterLabel}</button>
+    <button className="secondary-button explore-v47-filter-toggle" type="button" aria-label={'Filtros'+filterLabel} aria-expanded={filtersOpen} aria-controls="explore-v47-filter-panel" onClick={()=>setFiltersOpen(v=>!v)}><NovaIcon name="filter" size={17}/><span>Filtros{filterLabel}</span></button>
   </>
 
   return <WorkspaceShell active="explore" fandoms={fandoms} topbar={topbar}>
@@ -298,7 +300,7 @@ export function ExploreV47(){
       {savedSearchesEnabled&&saved.length?<div className="saved-searches-v47"><span>BUSCAS SALVAS</span>{saved.slice(0,6).map(item=><div key={item.id}><button type="button" onClick={()=>applySaved(item)}>{item.name}</button><button type="button" aria-label={'Excluir '+item.name} onClick={()=>void deleteSaved(item.id)}><NovaIcon name="close" size={13}/></button></div>)}</div>:null}
 
       <div className={'explore-v47-layout '+(filtersOpen?'with-filters':'without-filters')}>
-        {filtersOpen?<aside className="filters-panel explore-v47-filters">
+        {filtersOpen?<aside id="explore-v47-filter-panel" className="filters-panel explore-v47-filters">
           <div className="filter-head"><div><p className="eyebrow">Refinar</p><strong>{fullNumber(total)} resultados</strong></div><button className="text-button" type="button" onClick={clearFilters}>Limpar</button></div>
           <label>Fandom<select value={filters.fandom} onChange={e=>{setFilters(v=>({...v,fandom:e.target.value}));setPage(0)}}><option value="">Todos</option>{fandoms.map(f=><option key={f.id} value={f.slug}>{f.name}</option>)}</select></label>
           <label>Classificação<select value={filters.rating} onChange={e=>{setFilters(v=>({...v,rating:e.target.value}));setPage(0)}}><option value="">Todas</option><option value="GENERAL">Livre</option><option value="TEEN">Teen</option><option value="MATURE">Mature</option><option value="EXPLICIT">Explicit</option><option value="NOT_RATED">Não classificada</option></select></label>

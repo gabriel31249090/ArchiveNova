@@ -211,8 +211,8 @@ export function PostsFeed() {
           </div>
         </form> : <div className="post-login-card"><span>✦</span><div><strong>Participe da comunidade</strong><p>Entre para publicar atualizações, votar em enquetes e comentar.</p></div><Link className="primary-button" href={`/explore?auth=login&return=${encodeURIComponent('/posts')}`}>Entrar</Link></div>}
 
-        <div className="community-tabs" role="tablist">
-          {([['RECOMMENDED','Para você'],['FOLLOWING','Seguindo'],['RECENT','Recentes']] as const).map(([value,label]) => <button key={value} className={mode === value ? 'active' : ''} onClick={() => setMode(value)}>{label}</button>)}
+        <div className="community-tabs" role="group" aria-label="Ordenar publicações">
+          {([['RECOMMENDED','Para você'],['FOLLOWING','Seguindo'],['RECENT','Recentes']] as const).map(([value,label]) => <button key={value} className={mode === value ? 'active' : ''} aria-pressed={mode===value} onClick={() => setMode(value)}>{label}</button>)}
         </div>
 
         {message ? <div className="community-message" role="status">{message}</div> : null}

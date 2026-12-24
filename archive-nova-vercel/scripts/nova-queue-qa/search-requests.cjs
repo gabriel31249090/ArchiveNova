@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),{spawn}=require('child_process'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
-const origin='http://127.0.0.1:3102',db='https://example.supabase.co'
+const origin='http://127.0.0.1:3102',db=process.env.NOVA_QA_SEARCH_BACKEND||'https://example.supabase.co'
 const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3102'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
 const observe=process.argv.includes('--observe'),modern=process.argv.includes('--modern')
 let checks=0;function eq(a,b){if(!observe){assert.equal(a,b);checks++}}

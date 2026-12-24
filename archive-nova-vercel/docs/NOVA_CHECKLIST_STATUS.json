@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T12:32:26.586Z",
-  "tested_commit": "1fd01afc9d527fcffd6504c691870fc4b73c8a44",
+  "as_of": "2026-12-24T13:05:52.223Z",
+  "tested_commit": "dc150c0d3519648bad6af178d9005028bcc04542",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -722,6 +722,28 @@
       "hosted": false,
       "production": false,
       "scope": "local logical custom dump to another empty database in same local cluster with role/platform stubs; exact data digests, policy/grant/access and moderation verified; artifact discarded; real production and Storage bytes/Auth configuration backup remains pending"
+    },
+    "public_surface_ui": {
+      "pages": 11,
+      "viewports": [
+        320,
+        768,
+        1366
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "chromium": 330,
+      "webkitWpe": 330,
+      "failures": 0,
+      "searchRegressions": 15,
+      "beforeExploreScrollWidth": 412,
+      "beforeViewport": 320,
+      "afterExploreScrollWidth": 320,
+      "scope": "anonymous public and login-gated pages, local mock backend, actual browser engines, no authenticated full-site or physical device validation",
+      "typecheck": true,
+      "build": true
     }
   },
   "groups": [

@@ -520,3 +520,9 @@
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
 }
+
+/* Three feed choices should remain visible on the smallest phones. */
+@media(max-width:620px){
+  .community-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible}
+  .community-tabs button{min-width:0;min-height:44px;padding:8px 3px;font-size:clamp(12px,4vw,14px);white-space:nowrap}
+}

@@ -88,3 +88,22 @@
 @media(prefers-reduced-motion:reduce){
   .home-v47 *,.explore-v47 *{scroll-behavior:auto!important;transition-duration:.001ms!important;animation:none!important}
 }
+
+/* Conserve the whole toolbar on narrow screens and keep filters reachable. */
+.novadrop-topbar .global-search{min-width:0}
+.novadrop-topbar .global-search input{min-width:0;width:0}
+.novadrop-topbar .explore-v47-filter-toggle{gap:6px;flex:none}
+@media(max-width:800px){
+  .novadrop-topbar .explore-v47-filter-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+  .filters-panel.explore-v47-filters{display:grid;position:static;min-width:0}
+}
+@media(max-width:620px){
+  .novadrop-topbar .global-search{gap:6px}
+  .novadrop-topbar .global-search input::placeholder{color:var(--muted);opacity:1}
+  .novadrop-topbar .explore-v47-filter-toggle{width:44px;height:44px;padding:0}
+  .novadrop-topbar .explore-v47-filter-toggle span{display:none}
+}
+@media(max-width:560px){
+  .novadrop-topbar>.primary-button{width:44px;min-width:44px;height:44px;padding:0;justify-content:center;flex:none}
+  .novadrop-topbar>.primary-button::after{content:none}
+}
