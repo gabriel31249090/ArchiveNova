@@ -1,3 +1,5 @@
+import { safeSameOriginPath } from '@/lib/safe-return-path'
+
 // Client-side signup queue only. Credentials are sent once to the signup endpoint,
 // never to the polling endpoint or browser storage.
 export const QUEUED_SIGNUP = process.env.NEXT_PUBLIC_NOVA_SIGNUP_ENABLED === 'true'
@@ -51,9 +53,5 @@ export async function waitForSignupSlot(signal: AbortSignal, onStatus: (message:
 }
 
 export function safeReturnPath(value: string | null): string | null {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || /[\u0000-\u001f\u007f\\]/.test(value)) return null
-  try {
-    const target = new URL(value, window.location.origin)
-    return target.origin === window.location.origin ? target.pathname + target.search + target.hash : null
-  } catch { return null }
+  return safeSameOriginPath(value, window.location.origin)
 }

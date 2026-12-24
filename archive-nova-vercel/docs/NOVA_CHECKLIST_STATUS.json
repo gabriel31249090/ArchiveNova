@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T03:40:00Z",
-  "tested_commit": "651b7badae8393c2aa3ab7a119b4e337dd76d2fb",
+  "as_of": "2026-12-24T03:42:55.277Z",
+  "tested_commit": "66e6ae03fff70b831b29e77a9def964f19be1d7f",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,9 +9,9 @@
   },
   "counts": {
     "total": 155,
-    "T": 23,
+    "T": 24,
     "E": 26,
-    "P": 61,
+    "P": 60,
     "N": 45
   },
   "evidence": {
@@ -67,7 +67,8 @@
       "cron_jobs": 0,
       "anonymous_queue_poll": false,
       "authenticated_queue_poll": false,
-      "service_role_queue_poll": true
+      "service_role_queue_poll": true,
+      "rpc_hardening_applied": true
     },
     "full_schema": {
       "local_migrations": 27,
@@ -80,8 +81,9 @@
       "hosted_anon_security_definer": 98,
       "restricted_signatures": 71,
       "native_assertions_per_run": 146,
-      "new_migration_applied_hosted": false,
-      "production": false
+      "new_migration_applied_hosted": true,
+      "production": false,
+      "hosted_anon_security_definer_after": 27
     },
     "seo_metadata": {
       "api_mock_assertions": 20,
@@ -98,8 +100,16 @@
     },
     "qa_transaction": {
       "native_assertions_per_run": 16,
-      "hosted": false,
-      "scope": "synthetic transactions rolled back; not GoTrue sign-up"
+      "hosted": true,
+      "scope": "synthetic transactions rolled back; not GoTrue sign-up",
+      "hosted_assertions": 16,
+      "persisted_accounts": 0
+    },
+    "redirect_hardening": {
+      "normalization_assertions": 20,
+      "http_callback_assertions": 31,
+      "build": true,
+      "real_auth_provider": false
     }
   },
   "groups": [
@@ -192,7 +202,7 @@
           "task": "Auditoria de SQL Injection"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Corrigir redirecionamentos inseguros"
         },
         {
