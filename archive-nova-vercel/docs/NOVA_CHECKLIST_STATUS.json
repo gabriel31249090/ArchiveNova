@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-24T21:38:00Z",
+  "as_of": "2026-12-24T21:46:30Z",
   "tested_commit": "0c1864ffd5d201182350f8e286ec46b06aac0120",
   "legend": {
     "T": "Testado isoladamente (não produção)",
@@ -1370,6 +1370,29 @@
         "partial": 11,
         "pending": 24
       }
+    },
+    "nova_ornamental_frames": {
+      "local_svg_assets": 5,
+      "total_asset_bytes": 5607,
+      "frame_browser_checks": 254,
+      "ornamental_surface_checks": 334,
+      "appearance_regression": 572,
+      "search_regression": 8,
+      "axe_scans": 39,
+      "viewports": [
+        320,
+        390,
+        1366
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "local_only": true,
+      "focus_visible": true,
+      "stale_suggestion_overlay_fixed": true,
+      "extra_dependencies": 0,
+      "production_changes": false
     }
   },
   "groups": [

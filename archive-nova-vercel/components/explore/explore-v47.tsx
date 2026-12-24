@@ -28,6 +28,8 @@ export function ExploreV47(){
   const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase=useMemo(()=>configured?createClient():null,[configured])
   const searchRef=useRef<HTMLInputElement>(null)
+  const searchBoxRef=useRef<HTMLDivElement>(null)
+  const suggestionsWanted=useRef(false)
   const searchRequest=useRef<AbortController|null>(null)
   const suggestionRequest=useRef<AbortController|null>(null)
   const viewerRef=useRef<string|null>(null)
@@ -165,7 +167,7 @@ export function ExploreV47(){
     void supabase.rpc('search_suggestions',{search_text:debouncedQuery,limit_count:5}).abortSignal(controller.signal).then(({data,error})=>{
       if(!controller.signal.aborted&&!error){
         setSuggestions((data||{}) as SuggestionPayload)
-        setSuggestionsOpen(true)
+        setSuggestionsOpen(suggestionsWanted.current&&Boolean(searchBoxRef.current?.contains(document.activeElement)))
       }
     })
     return()=>controller.abort()
@@ -253,14 +255,17 @@ export function ExploreV47(){
   const filterLabel=activeFilterCount?' ('+activeFilterCount+')':''
 
   const topbar=<>
-    <div className="global-search explore-v47-search">
+    <div className="global-search explore-v47-search" ref={searchBoxRef}
+      onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null)){suggestionsWanted.current=false;setSuggestionsOpen(false)}}}
+      onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();searchRef.current?.focus();suggestionsWanted.current=false;setSuggestionsOpen(false)}}}>
       <span aria-hidden="true"><NovaIcon name="search" size={18}/></span>
       <input
         ref={searchRef}
         type="search"
         value={query}
-        onChange={e=>{setQuery(e.target.value);setPage(0)}}
-        onFocus={()=>{if(debouncedQuery.length>=2)setSuggestionsOpen(true)}}
+        onChange={e=>{suggestionsWanted.current=true;setSuggestionsOpen(false);setQuery(e.target.value);setPage(0)}}
+        onFocus={()=>{suggestionsWanted.current=true;if(debouncedQuery.length>=2)setSuggestionsOpen(true)}}
+        onClick={()=>{suggestionsWanted.current=true;if(debouncedQuery.length>=2)setSuggestionsOpen(true)}}
         placeholder="Buscar obras, autores, fandoms ou tags…"
         aria-label="Buscar obras, autores, fandoms ou tags"
         autoComplete="off"

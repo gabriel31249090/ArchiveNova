@@ -28,7 +28,7 @@ const styles=[['Archive original','archive'],['Medieval','medieval'],['Vitoriano
    const ctx=await browser.newContext({viewport:{width,height:width<500?900:1000},deviceScaleFactor:width<500?2:1,serviceWorkers:'block',reducedMotion:'reduce'})
    await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
    if(queued){await ctx.route('**/api/nova-queue',r=>{admissions++;return r.fulfill({status:200,contentType:'application/json',body:'{"state":"admitted"}'})});await ctx.route('**/api/nova-signup',r=>{signups++;const data=r.request().postDataJSON();assert.equal(data.acceptedTerms,true);return r.fulfill({status:201,contentType:'application/json',body:'{"state":"created"}'})})}
-   const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message))
+   const p=await ctx.newPage(),errors=[],ornaments=new Set();p.on('response',r=>{if(r.url().includes('/nova-frames/')&&r.status()===200)ornaments.add(new URL(r.url()).pathname)});p.on('pageerror',e=>errors.push(e.message))
    await p.goto(origin+'/settings/appearance');await p.waitForFunction(()=>document.documentElement.dataset.novaFrame==='archive')
    const group=p.getByRole('group',{name:'Estilos de moldura'});eq(await group.getByRole('button').count(),6)
    const back=p.getByRole('link',{name:'Voltar ao arquivo'})
@@ -42,13 +42,13 @@ const styles=[['Archive original','archive'],['Medieval','medieval'],['Vitoriano
      eq(await p.locator('html').getAttribute('data-nova-palette'),'classic')
      eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
      eq(await group.getByRole('button',{name:new RegExp('^'+label)}).getAttribute('aria-pressed'),'true')
-     if(frame!=='archive'){const appearance=await back.evaluate(el=>{const s=getComputedStyle(el);return s.borderRadius+'|'+s.boxShadow});tested.add(frame+appearance);assert.notEqual(await back.evaluate(el=>getComputedStyle(el).boxShadow),base);checks++}
+     if(frame!=='archive'){const appearance=await back.evaluate(el=>{const s=getComputedStyle(el);return s.borderRadius+'|'+s.boxShadow});tested.add(frame+appearance);assert.notEqual(await back.evaluate(el=>getComputedStyle(el).boxShadow),base);checks++;assert((await back.evaluate(el=>getComputedStyle(el).borderImageSource)).includes('/nova-frames/'+frame+'.svg'));checks++}
      await back.focus();assert((await back.evaluate(el=>getComputedStyle(el).outlineWidth))!=='0px');checks++
      if(width===390){await p.addScriptTag({content:axe.source});const a=await p.evaluate(async()=>await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));assert.equal(a.violations.length,0,JSON.stringify(a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))));scans++}
      if(process.env.NOVA_QA_SCREENSHOTS&&width===1366&&theme==='Claro'){mkdirSync(process.env.NOVA_QA_SCREENSHOTS,{recursive:true});await p.locator('.nova-appearance-hero').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/frame-'+frame+'.png'})}
     }
    }
-   assert(tested.size>=5);checks++
+   assert(tested.size>=5);checks++;eq(ornaments.size,5)
    await group.getByRole('button',{name:/Medieval/}).click()
    await p.getByRole('group',{name:'Paletas de cor'}).getByRole('button',{name:/Mar Profundo/}).click()
    eq(await p.locator('html').getAttribute('data-nova-frame'),'medieval')
@@ -64,7 +64,7 @@ const styles=[['Archive original','archive'],['Medieval','medieval'],['Vitoriano
    eq(await p.locator('html').getAttribute('data-nova-frame'),'medieval')
    assert.notEqual(await back.evaluate(el=>getComputedStyle(el).borderRadius),'4px');checks++
    await p.getByRole('group',{name:'Paletas de cor'}).getByRole('button',{name:/Nova Clássico/}).click()
-   await p.emulateMedia({forcedColors:'active'});eq(await back.evaluate(el=>getComputedStyle(el).boxShadow),'none');await p.emulateMedia({forcedColors:'none'})
+   await p.emulateMedia({forcedColors:'active'});eq(await back.evaluate(el=>getComputedStyle(el).boxShadow),'none');eq(await back.evaluate(el=>getComputedStyle(el).borderImageSource),'none');await p.emulateMedia({forcedColors:'none'})
    await p.getByRole('button',{name:'Restaurar padrão'}).click()
    eq(await p.locator('html').getAttribute('data-nova-frame'),'archive')
    eq(await p.locator('html').getAttribute('data-theme'),'light')

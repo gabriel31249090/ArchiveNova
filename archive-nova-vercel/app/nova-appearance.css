@@ -545,3 +545,50 @@
 .nova-frame-combination strong{color:var(--text)}.nova-frame-combination p{font-size:13px;margin:4px 0 0}
 .nova-frame-combination button{min-height:44px;flex-shrink:0}
 @media(max-width:600px){.nova-frame-combination{flex-direction:column;align-items:stretch}.nova-frame-combination>button{text-align:center}}
+
+/* Hand-drawn vector edge ornaments. Nine-slice rendering keeps corners sharp
+   when labels wrap or a panel stretches, without new layout or network vendors. */
+:root[data-nova-frame=medieval],[data-frame-sample=medieval]{--frame-ornament:url('/nova-frames/medieval.svg');--frame-showcase:#efe0c5;--frame-showcase-ink:#79501e}
+:root[data-nova-frame=victorian],[data-frame-sample=victorian]{--frame-ornament:url('/nova-frames/victorian.svg');--frame-showcase:#392b38;--frame-showcase-ink:#64405b}
+:root[data-nova-frame=cozy],[data-frame-sample=cozy]{--frame-ornament:url('/nova-frames/cozy.svg');--frame-showcase:#f5e4d7;--frame-showcase-ink:#92345d}
+:root[data-nova-frame=lofi],[data-frame-sample=lofi]{--frame-ornament:url('/nova-frames/lofi.svg');--frame-showcase:#e5e0f3;--frame-showcase-ink:#4d3b96}
+:root[data-nova-frame=beach],[data-frame-sample=beach]{--frame-ornament:url('/nova-frames/beach.svg');--frame-showcase:#dcf0eb;--frame-showcase-ink:#155e91}
+[data-frame-sample=archive]{--frame-ornament:none;--frame-showcase:var(--surface);--frame-showcase-ink:var(--accent)}
+.nova-frame-sample{min-height:92px;padding:12px;background-color:var(--frame-showcase);border-image-source:var(--frame-ornament);border-image-slice:24;border-image-width:14px;border-image-repeat:round;box-shadow:inset 0 2px 6px #0001}
+.nova-frame-sample>span{width:min(100%,172px);min-height:48px;box-shadow:var(--frame-shadow);border-image-source:var(--frame-ornament);border-image-slice:24;border-image-width:10px;border-image-repeat:round;background-color:var(--frame-showcase-ink);background-image:linear-gradient(180deg,#ffffff1e,transparent 35%,#0002);font-size:14px;padding:10px 12px}
+:root[data-theme=dark] .nova-frame-sample:not([data-frame-sample=archive])>span{background-color:var(--frame-showcase-ink)}
+:root:not([data-nova-palette=contrast]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.primary-button,.secondary-button,.reader-social-button,.nova-menu-button,.nova-write-button,.nova-account-button,.nova-appearance-preview-button,.nova-public-cover-faces button,.landing-button,.landing-astral-pause,.nav-stack .nav-item.active){
+ border-style:solid;border-width:1px;border-image-source:var(--frame-ornament);border-image-slice:24;border-image-width:8px;border-image-repeat:round;background-image:linear-gradient(180deg,#ffffff14,transparent 38%,#0000000e)
+}
+:root:not([data-nova-palette=contrast]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.nova-header,.nova-mobile-dock,.nova-appearance-hero,.nova-appearance-panel,.nova-appearance-reset,.studio-panel,.settings-card,.nova-cover-preview-panel,.nova-cover-design,.nova-shelf-preview,.work-card,.profile-work-card,.my-work-card,.library-work-card,.landing-project-info,.landing-v4-feature-card){
+ border-image-source:var(--frame-ornament);border-image-slice:24;border-image-width:14px;border-image-repeat:round
+}
+/* Icon-only/compact controls should not lose usable space to ornament. */
+:root:not([data-nova-palette=contrast]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.nova-menu-button,.nova-account-button){border-image-width:5px}
+@media(max-width:600px){
+ .nova-frame-sample{padding:8px;min-height:80px;border-image-width:10px}
+ .nova-frame-sample>span{font-size:12px;padding:8px 6px;min-height:44px;border-image-width:7px}
+ :root:not([data-nova-palette=contrast]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.nova-header,.nova-mobile-dock,.nova-appearance-panel,.nova-appearance-hero,.work-card,.profile-work-card,.library-work-card){border-image-width:9px}
+}
+@media(forced-colors:active){
+ .nova-frame-sample,.nova-frame-sample>span{border-image-source:none!important;background-image:none!important}
+ :root:not([data-nova-palette=contrast]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) *{border-image-source:none!important}
+}
+@media(prefers-reduced-motion:reduce){.nova-frame-card,.nova-frame-sample{transition:none!important}}
+/* The existing transparent work-title hit target must still show keyboard focus. */
+.work-title-wrap:focus-within{outline:2px solid var(--accent);outline-offset:4px;border-radius:5px}
+/* Larger surfaces use richer ornaments and compact controls keep a lighter rim. */
+:root:not([data-nova-palette=contrast]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.explore-v47-hero,.explore-v47-filters,.explore-hero-v4,.home-v47-hero>div:first-child,.home-v47-pulse>div,.profile-stats,.library-shelves,.library-author-index,.nova-bookshelf,.public-list-hero,.public-list-grid>article){
+ border-image-source:var(--frame-ornament);border-image-slice:24;border-image-width:16px;border-image-repeat:round
+}
+:root:not([data-nova-palette=contrast]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.theme-toggle,.icon-button,.segmented,.bookmark-btn.saved){
+ border-image-source:var(--frame-ornament);border-image-slice:24;border-image-width:6px;border-image-repeat:round
+}
+@media(max-width:600px){
+ :root:not([data-nova-palette=contrast]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.explore-v47-hero,.explore-v47-filters,.explore-hero-v4,.home-v47-hero>div:first-child,.home-v47-pulse>div,.profile-stats,.nova-bookshelf,.library-shelves,.library-author-index,.public-list-hero,.public-list-grid>article){border-image-width:10px}
+}
+/* Breathing room keeps the frame corners distinct from the viewport/sidebar. */
+.novadrop-shell .view:is(.home-v47,.explore-v47){padding-inline:clamp(12px,2vw,24px)}
+@media(max-width:600px){
+ :root:not([data-nova-palette=contrast]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) .novadrop-shell .novadrop-topbar:is(header) :is(.explore-v47-filter-toggle,.nova-button-with-icon,.menu-button){border-radius:10px;border-image-width:6px}
+}
