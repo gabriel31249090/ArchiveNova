@@ -608,13 +608,13 @@ declare uid uuid; begin
   if uid is null then return '[]'::jsonb; end if;
   return coalesce((
     with events as (
-      select date(coalesce(c.merged_at,c.updated_at)) day,3 points from public.work_contributions c where c.contributor_id=uid and c.status='ACCEPTED' and coalesce(c.merged_at,c.updated_at)>=current_date-364
+      select date(coalesce(c.merged_at,c.updated_at)) as day,3 as points from public.work_contributions c where c.contributor_id=uid and c.status='ACCEPTED' and coalesce(c.merged_at,c.updated_at)>=current_date-364
       union all
       select date(cp.created_at),1 from public.community_posts cp where cp.author_id=uid and cp.deleted_at is null and cp.created_at>=current_date-364
       union all
       select date(ch.published_at),1 from public.chapters ch join public.works w on w.id=ch.work_id where w.creator_id=uid and ch.status='PUBLISHED' and ch.published_at>=current_date-364
     ), days as (
-      select g::date day from generate_series(current_date-364,current_date,'1 day'::interval) g
+      select g::date as day from generate_series(current_date-364,current_date,'1 day'::interval) g
     ), daily as (
       select d.day,coalesce(sum(e.points),0)::bigint as count
       from days d left join events e on e.day=d.day
