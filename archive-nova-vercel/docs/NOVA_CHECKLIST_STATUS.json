@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-24T23:06:00Z",
+  "as_of": "2026-12-24T23:15:00Z",
   "tested_commit": "2201e84538fd3326992507264ea7acc8693a5cd7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
@@ -1505,6 +1505,49 @@
         "local_tested": 28,
         "partial": 16,
         "pending": 16
+      }
+    },
+    "nova_mascot_visitors": {
+      "chromium_mock_checks": 97,
+      "flag_off_checks": 10,
+      "policy_checks": 34,
+      "account_preference_checks": 19,
+      "classic_regression_checks": 54,
+      "webp_frames_each": 40,
+      "webp_frame_dimensions": [
+        224,
+        224
+      ],
+      "webp_duration_ms": 2500,
+      "unique_frames_each": 40,
+      "asset_bytes": [
+        191606,
+        168258,
+        155096
+      ],
+      "initial_animation_requests": 0,
+      "max_animation_requests_per_event": 1,
+      "glb_requests": 0,
+      "scopes": [
+        "landing",
+        "home",
+        "library",
+        "public_author_profile",
+        "404 static"
+      ],
+      "home_metrics_missing_value": "dash",
+      "viewport_widths": [
+        320,
+        390,
+        1366
+      ],
+      "production_changes": false,
+      "additional_cost_brl": 0,
+      "extra_checklist": {
+        "total": 60,
+        "local_tested": 28,
+        "partial": 17,
+        "pending": 15
       }
     }
   },

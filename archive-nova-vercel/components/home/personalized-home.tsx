@@ -26,7 +26,9 @@ type HomePayload={
   fandoms?:FandomStat[]
 }
 
-const EMPTY_STATS:PlatformStats={works:0,fandoms:0,users:0,words:0}
+function displayMetric(value:number|undefined,format=fullNumber){
+  return typeof value==='number'&&Number.isFinite(value)&&value>=0?format(value):'—'
+}
 
 function normalizeRecommendations(rows:Array<Record<string,unknown>>|undefined):Recommendation[]{
   return (rows||[]).map(row=>({
@@ -55,7 +57,7 @@ export function PersonalizedHome(){
 
   useEffect(()=>{void load()},[load])
 
-  const stats=payload.stats||EMPTY_STATS
+  const stats=payload.stats
   const fandoms=(payload.fandoms||[]).map(row=>({
     id:String(row.id),name:String(row.name),slug:String(row.slug),
     work_count:Number(row.work_count||0),total_words:Number(row.total_words||0),
@@ -93,9 +95,9 @@ export function PersonalizedHome(){
     <section className="view active home-v47">
       <section className="home-v47-hero">
         <div>
-          <p className="eyebrow">NovaDrop 01 · Discovery & Creation</p>
-          <h1>{payload.viewer?.authenticated?'Seu arquivo, agora feito para você.':'Descubra histórias sem ranking secreto.'}</h1>
-          <p>Continue de onde parou, encontre autores que você acompanha e descubra obras fora do óbvio com recomendações explicadas.</p>
+          <p className="eyebrow">Archive Nova · Início</p>
+          <h1>{payload.viewer?.authenticated?'Sua próxima história começa aqui.':'Encontre sua próxima história.'}</h1>
+          <p>{payload.viewer?.authenticated?'Retome sua leitura, acompanhe seus autores e explore novas histórias no seu ritmo.':'Descubra obras originais, fanfics e clássicos. Explore o arquivo e encontre novas histórias sem ranking secreto.'}</p>
           <div className="home-v47-actions">
             <Link className="primary-button large" href="/explore">Explorar histórias</Link>
             <Link className="secondary-button large" href="/feed">Abrir meu feed</Link>
@@ -103,11 +105,11 @@ export function PersonalizedHome(){
           </div>
           <NovaQuietSurprise location="home"/>
         </div>
-        <aside className="home-v47-pulse">
-          <div><span>ARQUIVO</span><strong>{fullNumber(stats.works)}</strong><small>obras públicas</small></div>
-          <div><span>COMUNIDADE</span><strong>{fullNumber(stats.users)}</strong><small>contas ativas</small></div>
-          <div><span>PALAVRAS</span><strong>{compactNumber(stats.words)}</strong><small>publicadas</small></div>
-          {payload.viewer?.authenticated?<div><span>SUA BIBLIOTECA</span><strong>{fullNumber(payload.viewer.library_count||0)}</strong><small>{payload.viewer.unread_notifications||0} notificações não lidas</small></div>:null}
+        <aside className="home-v47-pulse" aria-label="Estatísticas do arquivo" aria-busy={loading}>
+          <div><span>ARQUIVO</span><strong>{displayMetric(stats?.works)}</strong><small>obras públicas</small></div>
+          <div><span>COMUNIDADE</span><strong>{displayMetric(stats?.users)}</strong><small>contas ativas</small></div>
+          <div><span>PALAVRAS</span><strong>{displayMetric(stats?.words,compactNumber)}</strong><small>publicadas</small></div>
+          {payload.viewer?.authenticated?<div><span>SUA BIBLIOTECA</span><strong>{displayMetric(payload.viewer.library_count)}</strong><small>{displayMetric(payload.viewer.unread_notifications)} notificações não lidas</small></div>:<div><span>FANDOMS</span><strong>{displayMetric(stats?.fandoms)}</strong><small>com obras públicas</small></div>}
         </aside>
       </section>
 

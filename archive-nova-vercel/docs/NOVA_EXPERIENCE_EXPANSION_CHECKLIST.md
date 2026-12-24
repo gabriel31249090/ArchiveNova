@@ -7,9 +7,9 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [x] A03 Oito paletas, claro/escuro/sistema, configurações e restauração.
 - [x] A04 Tilt leve no logo e ícones do menu; alternativa sem movimento.
 - [x] A05 Livro CSS 3D na landing, três livros menores, estrelas e anéis; ilustração aprovada por Gabriel.
-- [ ] A06 Polir a página principal (/home) e outras abas, mantendo a identidade, conteúdo e controles reais.
-- [x] A07 Eventos raros e discretos: estrela cadente, gato espiando e brilho de livro nos espaços decorativos da landing/home; três variantes verificadas em Chromium local (flag desligada por padrão).
-- [x] A08 Controle gratuito de surpresas por conta no navegador; opt-out separado, pausa, movimento reduzido, contraste elevado, economia de dados e intervalo mínimo de 20 minutos; sem áudio ou envio de dados.
+- [~] A06 Polir a página principal (/home) e outras abas, mantendo a identidade, conteúdo e controles reais. (Home visitante/membro compactada, métricas reais ou traços em falha, 404 com mascote e espaçamento; restantes abas pendentes.)
+- [x] A07 Eventos raros e discretos: estrela cadente, gato espiando e brilho de livro nos espaços decorativos da landing/home; três variantes SVG e, se o mascote estiver habilitado, aparições animadas em landing, home, estantes e perfis; verificadas em Chromium local (flags desligadas por padrão).
+- [x] A08 Controle gratuito de surpresas por conta no navegador; opt-out separado, pausa, movimento reduzido, contraste elevado, economia de dados e intervalo mínimo de 20 minutos; sem áudio ou envio de dados pessoais. O mascote usa uma única pequena imagem WebP por evento, sob demanda.
 - [~] A09 As melhorias não podem deslocar controles, bloquear cliques ou movimentar conteúdo durante a leitura. (Surpresas testadas sem alteração de geometria, sem captura de cliques e ausentes em leitor/editor; a auditoria de todas as outras superfícies continua pendente.)
 - [x] A10 Remover seletor de prévia e alternar objetos literários 3D a cada cinco segundos, com pausa e fallback estático.
 - [x] A11 Aumentar profundidade do modelo dos livros, folhas e objetos da landing através de faces 3D adicionais, iluminação e sombras, sem adicionar engine pesado.

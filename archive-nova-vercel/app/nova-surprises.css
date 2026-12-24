@@ -15,3 +15,17 @@
 .nova-surprise-setting small{color:var(--muted);line-height:1.45}
 :root:is([data-nova-effects=off],[data-nova-effects=reduced],[data-nova-palette=contrast]) .nova-surprise-slot{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.nova-surprise-slot{visibility:hidden}.nova-surprise-slot>svg{animation:none}}
+/* Animated portraits are real renders from the approved rig, never WebGL on these pages. */
+.nova-mascot-portrait{position:relative;display:block;width:100%;aspect-ratio:1;isolation:isolate}
+.nova-mascot-portrait .nova-mascot-poster{display:block;width:100%;height:100%;object-fit:contain}
+.nova-surprise-slot.nova-surprise-with-mascot.nova-surprise-landing{width:clamp(78px,11vw,126px);height:clamp(78px,11vw,126px);top:-13px;left:0}
+.nova-surprise-with-mascot.nova-surprise-landing>svg{width:100%;height:44px}
+.nova-surprise-teaser,.nova-surprise-shelf{inset:0;z-index:1}
+.nova-shelf-placeholder{position:relative;isolation:isolate}
+.nova-surprise-shelf{inset:8px 0}
+.nova-surprise-slot>.nova-surprise-mascot{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;user-select:none}
+.nova-surprise-slot[data-ready=true]>.nova-surprise-mascot{opacity:1;animation:nova-surprise-mascot-enter .24s ease-out both}
+.nova-mascot-portrait:has(.nova-surprise-teaser[data-ready=true])>.nova-mascot-poster,.nova-shelf-placeholder:has(.nova-surprise-shelf[data-ready=true])>.nova-shelf-placeholder-star{opacity:0}
+@keyframes nova-surprise-mascot-enter{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+:root:is([data-nova-effects=off],[data-nova-effects=reduced],[data-nova-palette=contrast]) .nova-mascot-poster,:root:is([data-nova-effects=off],[data-nova-effects=reduced],[data-nova-palette=contrast]) .nova-shelf-placeholder-star{opacity:1!important}
+@media(prefers-reduced-motion:reduce){.nova-mascot-poster,.nova-shelf-placeholder-star{opacity:1!important}}

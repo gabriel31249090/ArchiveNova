@@ -15,3 +15,9 @@
 .landing-v4 .nova-mascot-teaser .secondary-button,.landing-page .nova-mascot-teaser .secondary-button{color:#fff4f8;background:#3b2334;border-color:#b77a9a}
 .nova-mascot-stage{background:radial-gradient(circle at 50% 48%,#442434 0%,#1a1421 62%,#15101b 100%)}
 .nova-mascot-stage[data-loaded="true"] model-viewer::part(default-progress-bar){display:none}
+
+.profile-not-found .nova-mascot-lost{width:128px;height:128px;object-fit:contain;margin:0 auto;display:block}
+.profile-not-found.nova-lost-page{padding:clamp(16px,4vw,32px);max-width:680px;margin:24px auto;box-sizing:border-box}
+.nova-lost-page h1{font-size:clamp(26px,5vw,38px);line-height:1.14;margin:14px 0 12px;overflow-wrap:anywhere}
+.nova-lost-page p{line-height:1.55;margin:0 auto 20px;max-width:48ch}
+.nova-lost-page>a{min-height:44px;max-width:100%}

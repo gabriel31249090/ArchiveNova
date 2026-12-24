@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import {NovaQuietSurprise} from '@/components/shared/nova-quiet-surprise'
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { WorkCardData } from '@/lib/types'
 import {createClient} from '@/lib/supabase/client'
@@ -41,7 +42,7 @@ function BookModel({work,preview=false,back=false,angle=0,cover,revealed=false}:
  </div>
 }
 
-export function NovaBookShelf({works,title='Estante 3D',continueReading=false,orderKey}:{works:ShelfBook[];title?:string;continueReading?:boolean;orderKey?:string}){
+export function NovaBookShelf({works,title='Estante 3D',continueReading=false,orderKey,mascotVisitor=false}:{works:ShelfBook[];title?:string;continueReading?:boolean;orderKey?:string;mascotVisitor?:boolean}){
  const id=useId(),[open,setOpen]=useState(true),[limit,setLimit]=useState(PAGE_SIZE),[selected,setSelected]=useState<string|null>(null),[angle,setAngle]=useState(0),[editing,setEditing]=useState(false),[order,setOrder]=useState<string[]>([]),[settling,setSettling]=useState<string|null>(null),[manifest,setManifest]=useState<Record<string,CoverManifest>>({}),[activated,setActivated]=useState(false),[authEpoch,setAuthEpoch]=useState(0)
  const dragId=useRef<string|null>(null),touch=useRef(false),previewRef=useRef<HTMLElement>(null),shelfRef=useRef<HTMLElement>(null),inspectDrag=useRef<{x:number;angle:number}|null>(null),authVersion=useRef(0),authScope=useRef<string|null|undefined>(undefined)
  const titles=useMemo(()=>{
@@ -123,7 +124,7 @@ export function NovaBookShelf({works,title='Estante 3D',continueReading=false,or
     </ul>
     <aside ref={previewRef} className="nova-shelf-preview" aria-label="Prévia do livro selecionado">
      {current?<><div className="nova-shelf-preview-stand" data-inspect-angle={angle} onPointerDown={event=>{if(event.button!==0||!event.isPrimary)return;inspectDrag.current={x:event.clientX,angle};event.currentTarget.setPointerCapture(event.pointerId)}} onPointerMove={event=>{if(!inspectDrag.current)return;setAngle(((Math.round(inspectDrag.current.angle+(event.clientX-inspectDrag.current.x)*2)%360)+360)%360)}} onPointerUp={()=>{inspectDrag.current=null}} onPointerCancel={()=>{inspectDrag.current=null}} onLostPointerCapture={()=>{inspectDrag.current=null}}><BookModel key={current.id} work={current} preview back={back} angle={angle} cover={manifest[current.id]}/></div>
-     <label className="nova-inspect-range"><span>Girar livro em 360° <b>{angle}°</b></span><input type="range" min={0} max={360} step={1} value={angle} onChange={e=>setAngle(Number(e.target.value))} aria-label="Girar livro em 360 graus"/></label><strong className="nova-shelf-preview-title">{current.title}</strong><small>{metadata(current)}</small><div className="nova-shelf-preview-actions"><button className="secondary-button" type="button" onClick={()=>setAngle(back?0:180)}>{back?'Mostrar capa':'Ver contracapa'}</button><Link className="primary-button" href={bookHref(current,continueReading)}>Abrir obra</Link></div>{back?<p className="nova-shelf-synopsis">{current.summary||'Sem sinopse disponível.'}</p>:null}</>:<><div className="nova-shelf-placeholder" aria-hidden="true">✧</div><strong>Retire um livro</strong><p>Passe o mouse ou toque numa lombada para ver a capa. A obra abre ao clicar no livro ou no botão.</p></>}
+     <label className="nova-inspect-range"><span>Girar livro em 360° <b>{angle}°</b></span><input type="range" min={0} max={360} step={1} value={angle} onChange={e=>setAngle(Number(e.target.value))} aria-label="Girar livro em 360 graus"/></label><strong className="nova-shelf-preview-title">{current.title}</strong><small>{metadata(current)}</small><div className="nova-shelf-preview-actions"><button className="secondary-button" type="button" onClick={()=>setAngle(back?0:180)}>{back?'Mostrar capa':'Ver contracapa'}</button><Link className="primary-button" href={bookHref(current,continueReading)}>Abrir obra</Link></div>{back?<p className="nova-shelf-synopsis">{current.summary||'Sem sinopse disponível.'}</p>:null}</>:<><div className="nova-shelf-placeholder" aria-hidden="true"><span className="nova-shelf-placeholder-star">✧</span>{mascotVisitor?<NovaQuietSurprise location="shelf" paused={editing}/>:null}</div><strong>Retire um livro</strong><p>Passe o mouse ou toque numa lombada para ver a capa. A obra abre ao clicar no livro ou no botão.</p></>}
     </aside></div>
     <p className="nova-shelf-count">{Math.min(limit,titles.length)} de {titles.length} obras nesta estante.</p>{limit<titles.length?<button className="secondary-button" type="button" onClick={()=>setLimit(v=>v+PAGE_SIZE)}>Ver mais livros</button>:null}</>:null}
   </div>

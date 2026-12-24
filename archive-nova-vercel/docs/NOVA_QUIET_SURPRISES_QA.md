@@ -13,3 +13,5 @@
 - 54 verificações Chromium local com backend simulado (320, 390 e 1366 px): três variantes, dimensões de layout estáveis, separação do botão da home, sem captura de pointer, remoção após duração, reload respeitando cooldown, supressão com opções e preferências do sistema, ausência em páginas de leitura/escrita e cancelamento ao mudar movimento reduzido durante o evento. Os timers são acelerados exclusivamente no teste; duração original verificada em unidade. Capturas PNG inspecionadas.
 - Compilação com recurso habilitado e TypeScript passaram. Teste separado do build com recurso desligado verifica ausência do slot e opção.
 - Limitações: não mede CPU/RAM em aparelhos físicos nem garante comportamento idêntico em todos os navegadores. Sem inferência sobre capacidade hospedada. A auditoria E01–E05 continua pendente.
+
+Atualização posterior: a extensão com visitas do mascote está documentada em NOVA_MASCOT_VISITORS_QA.md; as garantias de zero rede se aplicam aos três eventos originais SVG.
