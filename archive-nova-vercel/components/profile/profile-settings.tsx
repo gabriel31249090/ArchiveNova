@@ -1,5 +1,7 @@
 'use client'
 
+import { safeExternalUrl } from '@/lib/safe-external-url'
+
 import Link from 'next/link'
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
@@ -20,6 +22,7 @@ export function ProfileSettings() {
   const [avatarUrl,setAvatarUrl]=useState('')
   const [bannerUrl,setBannerUrl]=useState('')
   const [websiteUrl,setWebsiteUrl]=useState('')
+  const safeBanner=safeExternalUrl(bannerUrl),safeAvatar=safeExternalUrl(avatarUrl),safeWebsite=safeExternalUrl(websiteUrl)
   const [location,setLocation]=useState('')
   const [favoriteFandoms,setFavoriteFandoms]=useState('')
   const [featuredWorkId,setFeaturedWorkId]=useState('')
@@ -103,11 +106,11 @@ export function ProfileSettings() {
 
       <form className="profile-settings-grid-v47" onSubmit={submit}>
         {profileV2?<aside className="profile-settings-preview-v47">
-          <div className="profile-settings-banner-v47" style={bannerUrl?{backgroundImage:'linear-gradient(180deg,transparent,rgba(0,0,0,.22)),url("'+bannerUrl.replaceAll('"','%22')+'")'}:undefined}/>
-          <div className="profile-settings-avatar-v47">{avatarUrl?<img src={avatarUrl} alt="Prévia do avatar"/>:<span>{previewLetter}</span>}<i>✦</i></div>
+          <div className="profile-settings-banner-v47" style={safeBanner?{backgroundImage:'linear-gradient(180deg,transparent,rgba(0,0,0,.22)),url("'+safeBanner.replaceAll('"','%22')+'")'}:undefined}/>
+          <div className="profile-settings-avatar-v47">{safeAvatar?<img src={safeAvatar} alt="Prévia do avatar"/>:<span>{previewLetter}</span>}<i>✦</i></div>
           <strong>{displayName||username}</strong><small>@{username}</small>
           {location?<p><NovaIcon name="user" size={14}/> {location}</p>:null}
-          {websiteUrl?<a href={websiteUrl} target="_blank" rel="noreferrer"><NovaIcon name="external" size={14}/> Site</a>:null}
+          {safeWebsite?<a href={safeWebsite} target="_blank" rel="noreferrer noopener"><NovaIcon name="external" size={14}/> Site</a>:null}
         </aside>:null}
 
         <section className="settings-card profile-settings-fields-v47">

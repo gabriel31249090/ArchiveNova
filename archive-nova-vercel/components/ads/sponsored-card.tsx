@@ -1,5 +1,7 @@
 'use client'
 
+import { safeExternalUrl } from '@/lib/safe-external-url'
+
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { AdCampaign } from '@/lib/types'
@@ -27,12 +29,13 @@ export function SponsoredCard({ placement = 'FEED', compact = false }: { placeme
   }, [placement, supabase])
 
   useEffect(() => {
-    if (!ad || !supabase || tracked.current) return
+    if (!ad || !supabase || tracked.current || !safeExternalUrl(ad.target_url)) return
     tracked.current = true
     void supabase.rpc('track_ad_event', { target_ad: ad.id, event_type: 'IMPRESSION' })
   }, [ad, supabase])
 
-  if (!ad) return null
+  const safeTarget=safeExternalUrl(ad?.target_url),safeImage=safeExternalUrl(ad?.image_url)
+  if (!ad||!safeTarget) return null
 
   async function click() {
     if (supabase && ad) void supabase.rpc('track_ad_event', { target_ad: ad.id, event_type: 'CLICK' })
@@ -41,8 +44,8 @@ export function SponsoredCard({ placement = 'FEED', compact = false }: { placeme
   return (
     <aside className={`sponsored-card ${compact ? 'compact' : ''}`} aria-label="Publicidade">
       <div className="sponsored-label"><span>Patrocinado</span><small>Publicidade</small></div>
-      <a href={ad.target_url} target="_blank" rel="sponsored noopener noreferrer" onClick={() => void click()}>
-        {ad.image_url ? <img src={ad.image_url} alt="" /> : <div className="sponsored-art">✦</div>}
+      <a href={safeTarget} target="_blank" rel="sponsored noopener noreferrer" onClick={() => void click()}>
+        {safeImage ? <img src={safeImage} alt="" /> : <div className="sponsored-art">✦</div>}
         <div className="sponsored-copy"><span>{ad.advertiser_name}</span><h3>{ad.title}</h3>{ad.body ? <p>{ad.body}</p> : null}<b>Saiba mais →</b></div>
       </a>
     </aside>

@@ -1,5 +1,7 @@
 'use client'
 
+import { safeExternalUrl } from '@/lib/safe-external-url'
+
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import QRCode from 'qrcode'
@@ -64,10 +66,10 @@ export function SupportPage({ username }: { username?: string }) {
 
   const support = target.support
   const external = [
-    support.paypal_url ? ['PayPal', support.paypal_url] : null,
-    support.ko_fi_url ? ['Ko-fi', support.ko_fi_url] : null,
-    support.mercado_pago_url ? ['Mercado Pago', support.mercado_pago_url] : null,
-    support.other_url ? [support.other_label || 'Outro método', support.other_url] : null,
+    safeExternalUrl(support.paypal_url) ? ['PayPal', support.paypal_url] : null,
+    safeExternalUrl(support.ko_fi_url) ? ['Ko-fi', support.ko_fi_url] : null,
+    safeExternalUrl(support.mercado_pago_url) ? ['Mercado Pago', support.mercado_pago_url] : null,
+    safeExternalUrl(support.other_url) ? [support.other_label || 'Outro método', support.other_url] : null,
   ].filter(Boolean) as string[][]
 
   return (
@@ -78,7 +80,7 @@ export function SupportPage({ username }: { username?: string }) {
 
         {!support.enabled ? <section className="support-disabled"><span><NovaIcon name="heart" size={30} /></span><h2>{username ? 'Este escritor ainda não ativou o apoio.' : 'O apoio ao projeto ainda não foi configurado.'}</h2><p>{username ? 'Quando ele adicionar PIX ou outro método, as opções aparecerão aqui.' : 'A equipe pode ativar as opções quando estiver pronta.'}</p></section> : <div className="support-grid">
           {support.pix_key ? <section className="pix-card"><header><div><p className="eyebrow">PIX</p><h2>Escanear ou copiar</h2></div><span>Pagamento direto</span></header><label>Valor opcional (R$)<input value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" placeholder="Ex.: 10,00" /></label>{qr ? <div className="pix-qr"><img src={qr} alt="QR Code PIX" /></div> : null}<div className="pix-key-row"><div><small>Chave PIX</small><strong>{support.pix_key}</strong></div><button onClick={() => void copy(support.pix_key || '', 'Chave PIX')}><NovaIcon name="copy" size={15} /> Copiar</button></div><button className="secondary-button pix-copy-payload" onClick={() => void copy(pixPayload, 'PIX Copia e Cola')}>Copiar PIX Copia e Cola</button><p className="support-safety">O Archive Nova apenas exibe os dados informados pelo destinatário. O pagamento acontece fora da plataforma e o Archive Nova não recebe nem intermedeia o valor.</p></section> : null}
-          <section className="support-methods"><p className="eyebrow">Outras formas</p><h2>Links externos</h2>{external.length ? <div>{external.map(([label,url]) => <a key={label} href={url} target="_blank" rel="noreferrer noopener"><span>{label}</span><b><NovaIcon name="external" size={15} /></b></a>)}</div> : <p className="muted-copy">Nenhum outro método foi configurado.</p>}<div className="support-note"><span>✦</span><p>Confirme sempre o nome do recebedor no aplicativo do banco antes de concluir um PIX.</p></div></section>
+          <section className="support-methods"><p className="eyebrow">Outras formas</p><h2>Links externos</h2>{external.length ? <div>{external.map(([label,url]) => <a key={label} href={safeExternalUrl(url) || undefined} target="_blank" rel="noreferrer noopener"><span>{label}</span><b><NovaIcon name="external" size={15} /></b></a>)}</div> : <p className="muted-copy">Nenhum outro método foi configurado.</p>}<div className="support-note"><span>✦</span><p>Confirme sempre o nome do recebedor no aplicativo do banco antes de concluir um PIX.</p></div></section>
         </div>}
         {message ? <div className="reader-page-toast" role="status">{message}</div> : null}
       </main>

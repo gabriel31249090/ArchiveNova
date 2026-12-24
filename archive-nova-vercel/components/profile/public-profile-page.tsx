@@ -1,5 +1,7 @@
 'use client'
 
+import { safeExternalUrl, filterExternalUrls } from '@/lib/safe-external-url'
+
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
@@ -119,18 +121,19 @@ export function PublicProfilePage({username}:{username:string}){
   const joined=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'}).format(new Date(profile.created_at))
   const featured=payload.featured_work?normalizeWorkCard(payload.featured_work):null
   const favoriteFandoms=profile.favorite_fandoms||[]
+  const safeBanner=safeExternalUrl(profile.banner_url),safeAvatar=safeExternalUrl(profile.avatar_url),safeWebsite=safeExternalUrl(profile.website_url)
 
   return <>
     <NovaHeader/>
     <main className="profile-page profile-v47">
       <section
-        className={'profile-cover profile-cover-v47 '+(profile.banner_url?'has-image':'')}
-        style={profileV2&&profile.banner_url?{backgroundImage:'linear-gradient(180deg,rgba(0,0,0,.02),rgba(0,0,0,.45)),url("'+profile.banner_url.replaceAll('"','%22')+'")'}:undefined}
+        className={'profile-cover profile-cover-v47 '+(safeBanner?'has-image':'')}
+        style={profileV2&&safeBanner?{backgroundImage:'linear-gradient(180deg,rgba(0,0,0,.02),rgba(0,0,0,.45)),url("'+safeBanner.replaceAll('"','%22')+'")'}:undefined}
       ><div className="profile-orbit one"/><div className="profile-orbit two"/></section>
 
       <section className="profile-hero profile-hero-v47">
         <div className="profile-avatar-large profile-avatar-v47">
-          {profileV2&&profile.avatar_url?<img src={profile.avatar_url} alt={'Avatar de '+(profile.display_name||profile.username)}/>:<span>{(profile.display_name||profile.username).slice(0,1).toUpperCase()}</span>}
+          {profileV2&&safeAvatar?<img src={safeAvatar} alt={'Avatar de '+(profile.display_name||profile.username)}/>:<span>{(profile.display_name||profile.username).slice(0,1).toUpperCase()}</span>}
           <i>✦</i>
         </div>
         <div className="profile-identity">
@@ -143,7 +146,7 @@ export function PublicProfilePage({username}:{username:string}){
           <p className="profile-bio">{profile.bio||'Este autor ainda não escreveu uma bio.'}</p>
           {profileV2?<div className="profile-meta-v47">
             {profile.location?<span><NovaIcon name="user" size={14}/>{profile.location}</span>:null}
-            {profile.website_url?<a href={profile.website_url} target="_blank" rel="noreferrer"><NovaIcon name="external" size={14}/>Site</a>:null}
+            {safeWebsite?<a href={safeWebsite} target="_blank" rel="noreferrer noopener"><NovaIcon name="external" size={14}/>Site</a>:null}
             <span>No Archive Nova desde {joined}.</span>
           </div>:null}
           {profileV2&&favoriteFandoms.length?<div className="profile-fandoms-v47">{favoriteFandoms.map(item=><span key={item}>✦ {item}</span>)}</div>:null}
@@ -190,7 +193,7 @@ export function PublicProfilePage({username}:{username:string}){
         {(payload.collections||[]).length?<div><header><p className="eyebrow">Coleções</p><h2>Coleções públicas</h2></header>{payload.collections?.map(item=><Link key={item.id} href={'/collections/'+item.id}><div><strong>{item.name}</strong><p>{item.description||'Sem descrição.'}</p></div><span>{item.work_count} obras <NovaIcon name="arrowRight" size={15}/></span></Link>)}</div>:null}
       </section>:null}
 
-      {posts.length?<section className="profile-posts"><header><div><p className="eyebrow">Comunidade</p><h2>Posts recentes</h2></div><Link href="/posts">Ver todos os posts →</Link></header><div>{posts.map(post=><article key={post.id}><p>{post.body||'Post com imagem'}</p>{post.image_urls?.[0]?<img src={post.image_urls[0]} alt="Imagem do post"/>:null}<footer><span><NovaIcon name="heart" size={14}/> {post.likes_count}</span><span><NovaIcon name="comment" size={14}/> {post.comments_count}</span><small>{new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}).format(new Date(post.created_at))}</small></footer></article>)}</div></section>:null}
+      {posts.length?<section className="profile-posts"><header><div><p className="eyebrow">Comunidade</p><h2>Posts recentes</h2></div><Link href="/posts">Ver todos os posts →</Link></header><div>{posts.map(post=><article key={post.id}><p>{post.body||'Post com imagem'}</p>{filterExternalUrls(post.image_urls).length?<img src={filterExternalUrls(post.image_urls)[0]} alt="Imagem do post"/>:null}<footer><span><NovaIcon name="heart" size={14}/> {post.likes_count}</span><span><NovaIcon name="comment" size={14}/> {post.comments_count}</span><small>{new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}).format(new Date(post.created_at))}</small></footer></article>)}</div></section>:null}
 
       <section className="profile-library">
         <header><div><p className="eyebrow">Arquivo de @{profile.username}</p><h2>Histórias publicadas</h2></div><span>{works.length} obra{works.length===1?'':'s'}</span></header>

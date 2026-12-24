@@ -1,5 +1,7 @@
 'use client'
 
+import { safeExternalUrl } from '@/lib/safe-external-url'
+
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -84,7 +86,7 @@ export function TaxonomyPage({slug,kind}:{slug:string;kind:Kind}){
 
       {hubsEnabled&&fandoms.length?<section className="taxonomy-hub-strip-v47"><header><p className="eyebrow">Universos relacionados</p><h2>Fandoms onde aparece</h2></header><div>{fandoms.map(item=><Link key={item.id} href={'/fandoms/'+encodeURIComponent(item.slug)}><strong>{item.name}</strong><small>{item.work_count} obras</small></Link>)}</div></section>:null}
 
-      {hubsEnabled&&authors.length?<section className="taxonomy-authors-v47"><header><p className="eyebrow">Criadores</p><h2>Autores recentes neste fandom</h2></header><div>{authors.map(author=><Link href={'/users/'+encodeURIComponent(author.username)} key={author.id}>{author.avatar_url?<img src={author.avatar_url} alt=""/>:<span>{author.display_name.slice(0,1).toUpperCase()}</span>}<div><strong>{author.display_name}</strong><small>@{author.username} · {author.work_count} obras</small></div><NovaIcon name="arrowRight" size={15}/></Link>)}</div></section>:null}
+      {hubsEnabled&&authors.length?<section className="taxonomy-authors-v47"><header><p className="eyebrow">Criadores</p><h2>Autores recentes neste fandom</h2></header><div>{authors.map(author=><Link href={'/users/'+encodeURIComponent(author.username)} key={author.id}>{safeExternalUrl(author.avatar_url)?<img src={safeExternalUrl(author.avatar_url)!} alt=""/>:<span>{author.display_name.slice(0,1).toUpperCase()}</span>}<div><strong>{author.display_name}</strong><small>@{author.username} · {author.work_count} obras</small></div><NovaIcon name="arrowRight" size={15}/></Link>)}</div></section>:null}
 
       <section className="taxonomy-hub-works-v47">
         <header><div><p className="eyebrow">Histórias</p><h2>{works.length} {works.length===1?'obra publicada':'obras publicadas'}</h2></div><div className="segmented"><button className={layout==='grid'?'active':''} onClick={()=>setLayout('grid')} aria-label="Grade"><NovaIcon name="grid" size={17}/></button><button className={layout==='list'?'active':''} onClick={()=>setLayout('list')} aria-label="Lista"><NovaIcon name="list" size={17}/></button></div></header>

@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T04:16:09.411Z",
-  "tested_commit": "b55e05372b5d858cc8de84693e336e5c4f8e4b1d",
+  "as_of": "2026-12-24T04:18:49.141Z",
+  "tested_commit": "4963d9ea4091fc61394f30c83e42f74176675bc1",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -209,6 +209,13 @@
         "p95_before_ms": 32,
         "p95_after_ms": 62,
         "actual_ddos": false
+      },
+      "external_url": {
+        "unit_assertions": 30,
+        "browser_assertions": 8,
+        "build": true,
+        "typecheck": true,
+        "ssrf_complete": false
       }
     },
     "vercel_preview": {
@@ -218,7 +225,9 @@
       "build_guard_assertions": 11,
       "privileged_qa_secret_configured": false,
       "flags_disabled": true,
-      "firewall_default": true
+      "firewall_default": true,
+      "status_probe_written": true,
+      "previous_protected_preview_ready": true
     }
   },
   "groups": [
