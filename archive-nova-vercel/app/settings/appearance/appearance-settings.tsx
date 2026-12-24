@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import {useEffect,useState} from 'react'
+import { WallpaperSettings } from '@/components/shared/wallpaper-settings'
 import {DEFAULT_APPEARANCE,readAppearance,readThemeMode,resolvedTheme,saveAppearance,subscribeAppearance,type Appearance,type ThemeMode,type Palette,type Background,type Effects} from '@/lib/nova-appearance'
 const palettes:{id:Palette;name:string;description:string;colors:string[]}[]=[
  {id:'classic',name:'Nova Clássico',description:'O rosa e o papel que você já conhece.',colors:['#f5f3ef','#8d1d35','#201b1c']},
@@ -32,6 +33,7 @@ export function NovaAppearanceSettings(){
     <section className="nova-appearance-panel"><h2>Fundo</h2><div className="nova-appearance-option-list" role="group" aria-label="Fundo do site">{backgrounds.map(v=><button key={v.id} type="button" aria-pressed={pref.background===v.id} onClick={()=>choose({...pref,background:v.id})}><b>{v.name}</b><small>{v.detail}</small></button>)}</div></section>
     <section className="nova-appearance-panel"><h2>Movimento e efeitos</h2><p>O modo de movimento reduzido do seu sistema sempre é respeitado.</p><div className="nova-appearance-option-list" role="group" aria-label="Efeitos visuais">{effects.map(v=><button key={v.id} type="button" aria-pressed={pref.effects===v.id} onClick={()=>choose({...pref,effects:v.id})}><b>{v.name}</b><small>{v.detail}</small></button>)}</div></section>
    </div>
+   <WallpaperSettings selected={pref.background==='custom'} onSelect={()=>choose({...readAppearance(),background:'custom'},readThemeMode())} onRemove={()=>{const current=readAppearance();if(current.background==='custom')choose({...current,background:'default'},readThemeMode())}}/>
    <section className="nova-appearance-reset"><div><h2>Seu padrão, a qualquer momento</h2><p>Essas escolhas ficam neste dispositivo. Elas não são enviadas ao servidor nem alteram dados da sua conta.</p><p role="status" aria-live="polite">{status}</p></div><button className="secondary-button" type="button" onClick={()=>choose(DEFAULT_APPEARANCE,'light')}>Restaurar padrão</button></section>
   </main>
  </>

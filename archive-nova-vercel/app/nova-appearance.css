@@ -414,3 +414,20 @@
 .nova-cover-css .nova-cover-actions{margin:12px 0}
 :root:not([data-nova-palette=contrast]) :is(.nav-stack .nav-item.active,.nova-header-nav a[aria-current=page]){box-shadow:inset 0 1px 0 #ffffff15,0 2px 5px #21151b12}
 :root:not([data-nova-palette=contrast]) :is(.nova-header-actions .nova-menu-button,.nova-mobile-dock a.write>span,.nav-stack .nav-item.active>span:first-child){box-shadow:inset 0 1px 0 #ffffff22,0 2px 0 #21151b19,0 4px 8px #21151b0f}
+
+/* Local media background is never a URL supplied by another user. The opaque
+   content surfaces remain readable and unchanged. */
+.nova-local-wallpaper{position:fixed;z-index:-2;inset:0;pointer-events:none;overflow:hidden;background:var(--bg)}
+.nova-local-wallpaper>img,.nova-local-wallpaper>video{position:absolute;inset:0;width:100%;height:100%;display:block;object-position:center;pointer-events:none}
+:root[data-nova-wallpaper-ready=true] body::before,:root[data-nova-wallpaper-ready=true] body::after{display:none}
+:root[data-nova-wallpaper-ready=true] .landing-page{background:rgba(17,14,18,.80)}
+:root[data-nova-palette=contrast] .nova-local-wallpaper{display:none}
+.nova-wallpaper-settings{margin-top:16px;display:grid;gap:10px}
+.nova-wallpaper-settings label{display:grid;gap:7px;font-weight:650;font-size:13px;color:var(--text)}
+.nova-wallpaper-settings :is(input[type=file],select){min-width:0;width:100%;min-height:44px;border:1px solid var(--border);border-radius:9px;color:var(--text);background:var(--surface-2);padding:9px;font:inherit}
+.nova-wallpaper-settings input[type=range]{height:36px;width:100%;accent-color:var(--accent)}
+.nova-wallpaper-preview{position:relative;overflow:hidden;display:grid;place-items:center;min-height:165px;background:var(--bg);border:1px solid var(--border);border-radius:12px;isolation:isolate}
+.nova-wallpaper-preview img{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.nova-wallpaper-preview strong{font:600 24px Georgia,serif;color:var(--text)}
+.nova-wallpaper-actions{display:flex;gap:8px;flex-wrap:wrap}
+.nova-local-wallpaper::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.24;pointer-events:none}

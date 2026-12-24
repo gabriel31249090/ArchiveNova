@@ -148,7 +148,7 @@ const contrast=(a,b)=>{const lum=h=>{if(/^#[0-9a-f]{3}$/i.test(h))h='#'+Array.fr
   const blocked=await browser.newContext({viewport:{width:390,height:844}})
   await blocked.addInitScript(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='archiveNovaAppearance:v1'||key==='archiveNovaTheme')throw new Error('blocked QA');return original.apply(this,arguments)}})
   const bp=await blocked.newPage();await bp.goto(origin+'/settings/appearance');await bp.getByRole('group',{name:'Paletas de cor'}).getByRole('button',{name:/Papel & Âmbar/}).click()
-  eq(await bp.locator('html').getAttribute('data-nova-palette'),'paper');eq(await bp.getByRole('status').innerText(),'Preferências aplicadas nesta aba; o navegador bloqueou o armazenamento.')
+  eq(await bp.locator('html').getAttribute('data-nova-palette'),'paper');eq(await bp.locator('.nova-appearance-reset [role=status]').innerText(),'Preferências aplicadas nesta aba; o navegador bloqueou o armazenamento.')
   await blocked.close()
   console.log('Nova Appearance assertions:',checks,'axe scans:',axeScans)
  }finally{await browser?.close();app.kill();stub.close()}

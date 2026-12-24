@@ -39,20 +39,20 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 
 - [x] B16 Nova Cover Studio: criação manual de capa, lombada e contracapa com medidas e prévia 3D, exportação PNG em alta resolução.
 - [x] B17 Importar imagens próprias/autorizadas de frente e verso, enquadrar, alertar sobre baixa resolução, ajustar revestimento e tipografia.
-- [ ] B18 Vincular as capas à obra do autor, armazenar e servir miniaturas seguras com RLS e regras de visibilidade. Atualizar estante e página da obra sem expor rascunhos.
+- [~] B18 Vincular as capas à obra do autor, armazenar e servir miniaturas seguras com RLS e regras de visibilidade. Atualizar estante e página da obra sem expor rascunhos. (Normalização no servidor testada; rota, RLS e vínculo ainda pendentes.)
 
 - [x] B19 Modo CSS limitado e validado: dimensões, cores, gradientes, padrões, moldura, fonte e alinhamento; importar e exportar sem executar CSS arbitrário.
 - [x] B20 Capas estáticas: recusar GIF/vídeo/APNG/WebP animado e arquivos falsos; decodificar e reexportar sem metadados. Validação do upload público é uma etapa separada.
 
 ## C. Personalização inspirada no Root
-- [ ] C01 Papel de parede próprio (foto local), ajuste de opacidade/enquadramento e reset.
-- [ ] C02 Vídeo curto em loop opcional, mudo, com poster leve e nenhuma reprodução antes da interface.
-- [ ] C03 Pausar fora da tela/aba e respeitar movimento reduzido e economia de dados; fallback estático.
+- [x] C01 Papel de parede próprio (foto local), ajuste de opacidade/enquadramento e reset.
+- [x] C02 Vídeo curto em loop opcional, mudo, com poster leve e nenhuma reprodução antes da interface.
+- [x] C03 Pausar fora da tela/aba e respeitar movimento reduzido e economia de dados; fallback estático.
 - [~] C04 GIF no avatar e banner: URLs de imagens existem, falta upload seguro e animação controlada.
 - [ ] C05 Upload de mídia pública autenticado, validado, quotas gratuitas, autorização por dono e moderação.
 - [ ] C06 Poster/miniatura estática para listas e perfis; animação só quando habilitada e visível.
 - [ ] C07 Mais temas e cores/gradientes próprios com contraste validado, molduras e personalização estética.
-- [ ] C08 Privacidade: fundo privado separado do perfil público, dispositivo compartilhado explicado, exclusão/substituição fácil.
+- [x] C08 Privacidade: fundo privado separado do perfil público, dispositivo compartilhado explicado, exclusão/substituição fácil.
 - [ ] C09 Sincronização opcional de preferências entre dispositivos só depois de testar permissões e cotas.
 
 ## D. Sustentabilidade sem cobrança de escrita/leitura básica
