@@ -14,6 +14,8 @@ try {
  await c.query(`
  create role anon; create role authenticated; create role service_role bypassrls;
  create schema auth; create schema storage; create schema extensions; create schema cron;
+ -- Mimic Supabase hosted function default privileges, observed via QA advisors.
+ alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}');
  create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
@@ -39,7 +41,7 @@ try {
  }
  if(grouped){
    const remaining=files.slice(4)
-   active='remaining 22 migrations in one transaction'
+   active='remaining '+remaining.length+' migrations in one transaction'
    await c.query('begin;\n'+remaining.map(f=>'-- '+f+'\n'+sqlFor(f,true)).join('\n')+
      "\ndelete from cron.job where jobname in ('archive_nova_publish_scheduled','archivenova-novashield-pending');\ncommit;")
    passed+=remaining.length
@@ -54,5 +56,26 @@ try {
  assert.equal(counts.unprotected_tables,0)
  assert.ok(counts.tables>=60)
  assert.ok(counts.policies>=150)
+ const signatures=readFileSync(join(migrations,'20261224033600_nova_rpc_anon_hardening.sql'),'utf8').matchAll(/^revoke execute on function (.+?) from public, anon;$/gm)
+ let rpcChecks=0
+ for(const [,signature] of signatures){
+   const {rows:[perm]}=await c.query("select has_function_privilege('anon',$1,'EXECUTE') anon,has_function_privilege('authenticated',$1,'EXECUTE') authenticated",[signature.replace(/\b[a-z_][a-z_0-9]* (?=(?:uuid|text|integer|boolean|jsonb|bigint|timestamp with time zone)\b)/g,'')])
+   assert.equal(perm.anon,false,signature); assert.equal(perm.authenticated,true,signature); rpcChecks+=2
+ }
+ for(const sig of ['public.get_public_profile(text)','public.is_username_available(text)','public.get_reader_preferences()','public.discovery_feed(text,integer,integer)']){
+   const {rows:[p]}=await c.query("select has_function_privilege('anon',$1,'EXECUTE') ok",[sig]);assert.equal(p.ok,true,sig);rpcChecks++
+ }
+ console.log('RPC permission assertions:',rpcChecks)
+
+ if(process.argv.includes('--audit')){
+   const result=await c.query(`select p.proname,pg_get_function_identity_arguments(p.oid) as args,
+     has_function_privilege('anon',p.oid,'EXECUTE') anon,
+     has_function_privilege('authenticated',p.oid,'EXECUTE') authenticated,
+     p.proconfig as config, l.lanname as language
+     from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_language l on l.oid=p.prolang
+     where n.nspname='public' and p.prosecdef order by p.proname,args`)
+   console.log('AUDIT '+JSON.stringify(result.rows))
+ }
+
 } catch(e) { console.error('FAILED',active,e.message,e.code,e.position,e.detail,e.hint); process.exitCode=1 }
 finally {if(c) await c.end(); await pg.stop()}
