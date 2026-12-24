@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T19:13:10.008Z",
-  "tested_commit": "2f009472424cce93ec3c202bccf582ce3ad9af14",
+  "as_of": "2026-12-24T19:36:18.255Z",
+  "tested_commit": "64fa0e667632765338f09965fa0ca44025b30fae",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1022,6 +1022,26 @@
       "real_storage_tested": false,
       "import_pending": true,
       "production_changes": false
+    },
+    "writer_image_import": {
+      "local_api_xml_browser_checks": 71,
+      "feature_off_api_regression": 40,
+      "archive_guard_regression": 25,
+      "build_enabled": true,
+      "build_disabled": true,
+      "viewport_widths": [
+        320,
+        390,
+        1366
+      ],
+      "hosted_storage_verified": false,
+      "flag_default": false,
+      "scope": "Embedded main-document DOCX raster only; no external reads, no uploads before preview confirmation, preserves text on quota failure, mobile modal repaired."
+    },
+    "latest_export_preview": {
+      "sha": "64fa0e667632765338f09965fa0ca44025b30fae",
+      "state": "READY",
+      "qa_probe": "qa_connected; isolated true; signup/recovery disabled"
     }
   },
   "groups": [

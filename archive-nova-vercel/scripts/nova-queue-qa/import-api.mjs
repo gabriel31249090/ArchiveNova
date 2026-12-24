@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { createHmac } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 const root=fileURLToPath(new URL('../../',import.meta.url))
 const require=createRequire(new URL('../../package.json',import.meta.url))
 const JSZip=require('jszip')
@@ -62,6 +63,13 @@ try{
  eq((await post(oversized,{'content-type':'multipart/form-data; boundary=qa'})).status,413)
  const document=await makeDocx();const doc=await post(form('doc.docx',document))
  eq(doc.status,200);yes(doc.data.html.includes('DOCX QA'))
+ if(process.env.NEXT_PUBLIC_NOVA_WRITER_IMAGES!=='true'){
+  const {Document,Paragraph,ImageRun,Packer}=require('docx')
+  const sharp=require('sharp'),source=Buffer.from(readFileSync(new URL('./fixtures/writer-qa-image.b64',import.meta.url),'utf8'),'base64')
+  const png=await sharp(source).png().toBuffer()
+  const imageDoc=await Packer.toBuffer(new Document({sections:[{children:[new Paragraph('Text retained'),new Paragraph({children:[new ImageRun({type:'png',data:png,transformation:{width:120,height:80}})]})]}]}))
+  const disabled=await post(form('image-off.docx',imageDoc));eq(disabled.status,200);eq(!!disabled.data.images,false);yes(disabled.data.html.includes('Text retained'));yes(!disabled.data.html.includes('NOVAIMG'));yes(!disabled.data.html.includes('data:image'))
+ }
  const large=await makeDocx({'word/large.xml':'x'.repeat(9*1024*1024)})
  eq((await post(form('large.docx',large))).status,413)
  const pdf=await PDFDocument.create();pdf.addPage().drawText('PDF QA');const pdfResult=await post(form('one.pdf',await pdf.save()))

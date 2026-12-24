@@ -1,4 +1,5 @@
 'use client'
+import {materializeImportedImages} from './writer-import-images'
 
 import { sanitizeStoryHtml } from '@/lib/safe-story-html'
 
@@ -62,12 +63,14 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
   const [findOpen, setFindOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [importLoading, setImportLoading] = useState(false)
+  const importingApply=useRef(false)
   const [importError, setImportError] = useState('')
   const [importResult, setImportResult] = useState<ImportResult | null>(null)
   const [importMode, setImportMode] = useState<ImportMode>('replace')
   const [dragActive, setDragActive] = useState(false)
   const [chapters, setChapters] = useState<CloudDraftChapter[]>([])
   const [activeChapterId, setActiveChapterId] = useState('')
+  const activeChapterRef=useRef(activeChapterId);activeChapterRef.current=activeChapterId
   const [draftRevision, setDraftRevision] = useState(1)
   const [chapterRevision, setChapterRevision] = useState(1)
   const [pendingSync, setPendingSync] = useState(false)
@@ -416,13 +419,22 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
   }, [])
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) { const file = event.target.files?.[0]; event.target.value = ''; if (file) await processImport(file) }
-  function applyImport() {
-    if (!editor || !importResult) return
-    if (importMode === 'append') editor.chain().focus('end').insertContent('<hr>').insertContent(importResult.html).run()
-    else editor.commands.setContent(sanitizeStoryHtml(importResult.html))
-    if (!title.trim() && importResult.title) setTitle(importResult.title)
-    setImportOpen(false); setNotice(`${importResult.name} importado com sucesso.`)
+  async function applyImport() {
+    if (!editor || !importResult || importingApply.current) return
+    importingApply.current=true;setImportLoading(true);setImportError('')
+    const original=editor.state.doc;const chapterAtStart=activeChapterId
+    try{
+      const result=await materializeImportedImages(importResult.html,importResult.images)
+      if(editor.isDestroyed||!editor.state.doc.eq(original)||activeChapterRef.current!==chapterAtStart)throw new Error('O editor mudou durante a importação. Nenhum texto foi substituído.')
+      if (importMode === 'append') editor.chain().focus('end').insertContent('<hr>').insertContent(result.html).run()
+      else editor.commands.setContent(sanitizeStoryHtml(result.html))
+      if (!title.trim() && importResult.title) setTitle(importResult.title)
+      setImportOpen(false);setImportResult(null)
+      setNotice(importResult.name+' importado. '+(result.uploaded?result.uploaded+' imagem(ns) adicionada(s). ':'')+(result.skipped?result.skipped+' imagem(ns) não puderam ser salvas.':''))
+    }catch(error){setImportError(error instanceof Error?error.message:'Falha ao aplicar importação.')}
+    finally{importingApply.current=false;setImportLoading(false)}
   }
+
   function handleDrop(event: DragEvent<HTMLElement>) {
     if (!event.dataTransfer.files.length) return
     const file = event.dataTransfer.files[0]; const extension = file.name.split('.').pop()?.toLowerCase()
@@ -466,7 +478,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
 
       <nav className="writer-mobile-dock" aria-label="Ações do editor"><button type="button" onClick={() => setWriterMode(writerMode === 'focus' ? 'write' : 'focus')}><span>◎</span><small>Foco</small></button><button type="button" onClick={() => void addChapter()}><span>＋</span><small>Capítulo</small></button><button type="button" onClick={() => void saveNow()}><span>✓</span><small>Salvar</small></button><button type="button" onClick={() => setFindOpen(true)}><span>⌕</span><small>Buscar</small></button></nav>
       {dragActive ? <div className="writer-drop-overlay"><div><span>⇧</span><strong>Solte para importar</strong><p>DOCX, PDF, TXT, Markdown, HTML ou RTF</p></div></div> : null}
-      {importOpen ? <ImportDialog result={importResult} mode={importMode} loading={importLoading} error={importError} onModeChange={setImportMode} onApply={applyImport} onClose={() => { if (!importLoading) setImportOpen(false) }} /> : null}
+      {importOpen ? <ImportDialog result={importResult} mode={importMode} loading={importLoading} error={importError} onModeChange={setImportMode} onApply={applyImport} onClose={() => { if (!importLoading){setImportOpen(false);setImportResult(null)} }} /> : null}
       {notice ? <div className="writer-toast writer-toast-v5" role="status">{notice}</div> : null}
       {confirmDialog}
       </main>

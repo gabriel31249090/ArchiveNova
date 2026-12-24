@@ -1,5 +1,7 @@
 'use client'
 
+import {materializeImportedImages} from './writer-import-images'
+import type {ImportedImage} from '@/lib/writer-image-import'
 import { MAX_IMPORT_FILE_BYTES, IMPORT_FILE_LIMIT_MESSAGE } from '@/lib/import-limits'
 
 import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react'
@@ -233,10 +235,11 @@ export function WriterExperienceDock({ draftId }: { draftId: string }) {
       if (file.size > MAX_IMPORT_FILE_BYTES) throw new Error(IMPORT_FILE_LIMIT_MESSAGE)
       const body = new FormData(); body.set('file', file)
       const response = await fetch('/api/import-document', { method: 'POST', body })
-      const imported = await response.json() as { html?: string; title?: string; error?: string }
+      const imported = await response.json() as { html?: string; title?: string; error?: string;images?:ImportedImage[] }
       if (!response.ok || !imported.html) throw new Error(imported.error || 'Falha na importação')
+      const result=await materializeImportedImages(imported.html,imported.images)
       const parser = new DOMParser()
-      const doc = parser.parseFromString(imported.html, 'text/html')
+      const doc = parser.parseFromString(result.html, 'text/html')
       const sections: Array<{ title: string; html: string }> = []
       let current = { title: imported.title || file.name.replace(/\.[^.]+$/, ''), html: '' }
       for (const node of Array.from(doc.body.childNodes)) {
@@ -248,10 +251,10 @@ export function WriterExperienceDock({ draftId }: { draftId: string }) {
         }
       }
       if (current.html.trim()) sections.push(current)
-      if (!sections.length) sections.push({ title: imported.title || 'Capítulo importado', html: imported.html })
+      if (!sections.length) sections.push({ title: imported.title || 'Capítulo importado', html: result.html })
       const { data, error } = await supabase.rpc('writer_import_chapters', { target_draft: draftId, imported_chapters: sections })
       if (error) throw error
-      setNotice(`${Number(data || sections.length)} capítulo(s) importado(s).`)
+      setNotice(`${Number(data || sections.length)} capítulo(s) importado(s). ${result.uploaded} imagem(ns) adicionada(s). ${result.skipped?result.skipped+' imagem(ns) não puderam ser salvas.':''}`)
       await load()
     } catch (error) {
       console.error(error); setNotice('Não foi possível importar o documento como capítulos.')

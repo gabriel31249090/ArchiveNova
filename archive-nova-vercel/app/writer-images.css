@@ -26,3 +26,19 @@
  .writer-image-controls input,.writer-image-controls select,.writer-image-controls button{min-height:44px}
  .writer-image-insert-button{min-height:44px}
 }
+
+/* Import confirmation must stay above the floating Workspace launcher/dock,
+   particularly on mobile where the action row sits at the bottom. */
+.writer-modal-backdrop{z-index:160}
+.writer-import-modal>footer .ghost-button{color:#f4edf0;border-color:#94848e;background:#252026;min-height:44px}
+.writer-import-modal>footer .primary-button{color:#fff;background:#a52e51;min-height:44px;white-space:normal;text-align:center}
+.writer-import-modal>footer button:focus-visible{outline:2px solid #ffbfce;outline-offset:2px}
+.writer-import-modal .eyebrow{color:#f7a8bd}
+.writer-import-stats span,.writer-import-mode legend,.writer-import-mode small{color:#c2b4bd;font-size:12px}
+.writer-import-mode strong,.writer-import-warning strong{font-size:13px}
+.writer-import-warning p{font-size:12px}
+@media(max-width:600px){
+ .writer-import-modal{max-height:calc(100dvh - 18px)}
+ .writer-import-modal>footer{padding-inline:12px;gap:6px}
+ .writer-import-modal>footer .primary-button{flex:1}
+}

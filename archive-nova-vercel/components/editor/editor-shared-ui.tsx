@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useEditor } from '@tiptap/react'
 import { FONT_OPTIONS, FONT_SIZE_OPTIONS, LINE_HEIGHT_OPTIONS } from '@/components/editor/editor-extensions'
 import {WriterImageInsert} from './writer-image-insert'
+import type {ImportedImage} from '@/lib/writer-image-import'
 import { NovaIcon } from '@/components/ui/nova-icon'
 
 export type TiptapEditor = NonNullable<ReturnType<typeof useEditor>>
@@ -18,6 +19,7 @@ export type ImportResult = {
   words: number
   characters: number
   warnings: string[]
+  images?: ImportedImage[]
 }
 
 function ToolbarButton({
@@ -287,6 +289,7 @@ export function ImportDialog({
               <div className="writer-import-warning"><strong>Observações da importação</strong>{result.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div>
             ) : null}
 
+            {result.images?.length ? <div className="writer-import-warning"><strong>{result.images.length} imagem(ns) pronta(s) para importar</strong><p>Ao confirmar, as imagens serão salvas na sua conta privada. Se o limite de mídia for atingido, mantemos o texto e um marcador.</p></div> : null}
             <div className="writer-import-preview"><span>PRÉVIA</span><p>{result.preview || 'O documento não contém texto legível.'}</p></div>
 
             <fieldset className="writer-import-mode">

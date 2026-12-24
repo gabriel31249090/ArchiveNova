@@ -5,6 +5,7 @@ import { MultipartError, readBoundedMultipart, validateMultipartHeaders } from '
 import { InvalidDocx, verifyDocxArchive } from '@/lib/docx-guard'
 import { sanitizeStoryHtml as sanitizeImportedHtml } from '@/lib/safe-story-html'
 import { createClient } from '@/lib/supabase/server'
+import {prepareDocxImages,type ImportedImage} from '@/lib/writer-image-import'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -193,12 +194,20 @@ export async function POST(request: NextRequest) {
     }
     const warnings: string[] = []
     let html = '<p></p>'
+    let images:ImportedImage[]=[]
 
     if (extension === 'docx') {
       await verifyDocxArchive(Buffer.from(bytes))
+      let prepared:Buffer=Buffer.from(bytes)
+      if(process.env.NEXT_PUBLIC_NOVA_WRITER_IMAGES==='true'){
+        try{
+          const result=await prepareDocxImages(prepared);prepared=result.buffer;images=result.images
+          if(result.skipped)warnings.push('Algumas imagens foram ignoradas por formato, limite ou referência externa.')
+        }catch{warnings.push('As imagens deste DOCX não puderam ser preparadas com segurança. O texto será importado normalmente.')}
+      }
       const mammoth = (await import('mammoth')).default
       const result = await mammoth.convertToHtml(
-        { buffer: Buffer.from(bytes) },
+        { buffer: prepared },
         {
           // Images are discarded by the importer. Never call Mammoth's image reader,
           // which in this pinned version can resolve linked absolute files.
@@ -244,17 +253,20 @@ export async function POST(request: NextRequest) {
 
     if (Buffer.byteLength(html,'utf8') > MAX_IMPORT_RESPONSE_BYTES) return privateReply({ error: 'O documento convertido é muito grande. Divida em partes menores.' }, 413)
     const sanitized = sanitizeImportedHtml(html)
-    const text = stripHtml(sanitized)
+    images=images.filter(image=>sanitized.includes(image.token))
+    let text = stripHtml(sanitized)
+    for(const image of images)text=text.replaceAll(image.token,'[Imagem]')
     const words = text ? text.split(/\s+/u).filter(Boolean).length : 0
 
     const result = {
       name: file.name,
-      title: detectTitle(sanitized, file.name),
+      title: images.reduce((title,image)=>title.replaceAll(image.token,'[Imagem]'),detectTitle(sanitized, file.name)),
       html: sanitized,
       preview: text.slice(0, 1600),
       words,
       characters: text.length,
       warnings: warnings.slice(0, 6),
+      ...(images.length?{images}:{}),
     }
     const json = JSON.stringify(result)
     if (Buffer.byteLength(json,'utf8') > MAX_IMPORT_RESPONSE_BYTES) return privateReply({ error: 'O documento convertido é muito grande. Divida em partes menores.' }, 413)
