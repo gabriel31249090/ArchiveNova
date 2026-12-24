@@ -10,11 +10,11 @@ export type Palette=typeof PALETTES[number]
 export type Background=typeof BACKGROUNDS[number]
 export type Effects=typeof EFFECTS[number]
 export type ThemeMode='light'|'dark'|'system'
-export type Appearance={palette:Palette;background:Background;effects:Effects;frame:Frame}
-export const DEFAULT_APPEARANCE:Appearance={palette:'classic',background:'default',effects:'full',frame:'archive'}
+export type Appearance={palette:Palette;background:Background;effects:Effects;frame:Frame;surprises:boolean}
+export const DEFAULT_APPEARANCE:Appearance={palette:'classic',background:'default',effects:'full',frame:'archive',surprises:true}
 export function validateAppearance(value:unknown):Appearance{
  const v=value&&typeof value==='object'?value as Record<string,unknown>:{}
- return {palette:PALETTES.includes(v.palette as Palette)?v.palette as Palette:'classic',background:BACKGROUNDS.includes(v.background as Background)?v.background as Background:'default',effects:EFFECTS.includes(v.effects as Effects)?v.effects as Effects:'full',frame:FRAMES.includes(v.frame as Frame)?v.frame as Frame:'archive'}
+ return {palette:PALETTES.includes(v.palette as Palette)?v.palette as Palette:'classic',background:BACKGROUNDS.includes(v.background as Background)?v.background as Background:'default',effects:EFFECTS.includes(v.effects as Effects)?v.effects as Effects:'full',frame:FRAMES.includes(v.frame as Frame)?v.frame as Frame:'archive',surprises:v.surprises!==false}
 }
 let activeAppearanceAccount:string|null=null
 const validAccount=(id:string|null|undefined)=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)

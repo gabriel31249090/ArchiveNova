@@ -1,4 +1,5 @@
 'use client'
+import { NovaQuietSurprise } from '@/components/shared/nova-quiet-surprise'
 import { NovaMascotTeaser } from '@/components/mascot/nova-mascot-teaser'
 
 import Link from 'next/link'
@@ -100,6 +101,7 @@ export function PersonalizedHome(){
             <Link className="secondary-button large" href="/feed">Abrir meu feed</Link>
             <Link className="ghost-button large" href="/write">Escrever agora</Link>
           </div>
+          <NovaQuietSurprise location="home"/>
         </div>
         <aside className="home-v47-pulse">
           <div><span>ARQUIVO</span><strong>{fullNumber(stats.works)}</strong><small>obras públicas</small></div>

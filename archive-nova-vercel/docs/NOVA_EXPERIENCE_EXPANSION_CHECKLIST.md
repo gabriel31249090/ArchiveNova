@@ -8,9 +8,9 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [x] A04 Tilt leve no logo e ícones do menu; alternativa sem movimento.
 - [x] A05 Livro CSS 3D na landing, três livros menores, estrelas e anéis; ilustração aprovada por Gabriel.
 - [ ] A06 Polir a página principal (/home) e outras abas, mantendo a identidade, conteúdo e controles reais.
-- [ ] A07 Eventos raros e discretos: estrela cadente, gato na estante, brilho de livro; apenas em áreas decorativas.
-- [ ] A08 Controle gratuito para eventos/efeitos; frequência limitada, sem áudio, sem conteúdo essencial e sem distração em leitura/escrita.
-- [ ] A09 As melhorias não podem deslocar controles, bloquear cliques ou movimentar conteúdo durante a leitura.
+- [x] A07 Eventos raros e discretos: estrela cadente, gato espiando e brilho de livro nos espaços decorativos da landing/home; três variantes verificadas em Chromium local (flag desligada por padrão).
+- [x] A08 Controle gratuito de surpresas por conta no navegador; opt-out separado, pausa, movimento reduzido, contraste elevado, economia de dados e intervalo mínimo de 20 minutos; sem áudio ou envio de dados.
+- [~] A09 As melhorias não podem deslocar controles, bloquear cliques ou movimentar conteúdo durante a leitura. (Surpresas testadas sem alteração de geometria, sem captura de cliques e ausentes em leitor/editor; a auditoria de todas as outras superfícies continua pendente.)
 - [x] A10 Remover seletor de prévia e alternar objetos literários 3D a cada cinco segundos, com pausa e fallback estático.
 - [x] A11 Aumentar profundidade do modelo dos livros, folhas e objetos da landing através de faces 3D adicionais, iluminação e sombras, sem adicionar engine pesado.
 

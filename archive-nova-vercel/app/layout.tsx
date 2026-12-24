@@ -15,6 +15,7 @@ import './accessibility.css'
 import './writer-images.css'
 import './nova-appearance.css'
 import './nova-mascot.css'
+import './nova-surprises.css'
 
 const siteUrl = getSiteUrl()
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim()

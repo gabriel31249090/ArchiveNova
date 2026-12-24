@@ -5,8 +5,8 @@ let checks=0;const eq=(a,b)=>{assert.deepEqual(a,b);checks++}
 const first='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',second='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb'
 eq(readAppearance(),DEFAULT_APPEARANCE);eq(readThemeMode(),'light')
 eq(validateAppearance({frame:'url(evil)',palette:'x',effects:'junk'}),DEFAULT_APPEARANCE)
-eq(validateAppearance({palette:'ocean',background:'paper',effects:'off'}),{palette:'ocean',background:'paper',effects:'off',frame:'archive'})
-const guest={palette:'sakura',background:'paper',effects:'off',frame:'victorian'}
+eq(validateAppearance({palette:'ocean',background:'paper',effects:'off'}),{palette:'ocean',background:'paper',effects:'off',frame:'archive',surprises:true})
+const guest={palette:'sakura',background:'paper',effects:'off',frame:'victorian',surprises:false}
 saveAppearance(guest,'dark');eq(readAppearance(),guest)
 initializeNewAppearanceAccount(first);eq(readAppearance(),DEFAULT_APPEARANCE);eq(readThemeMode(),'light')
 eq(JSON.parse(values.get(APPEARANCE_KEY)),guest);eq(values.get(THEME_KEY),'dark')

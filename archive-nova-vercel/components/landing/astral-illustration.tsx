@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { NovaQuietSurprise } from '@/components/shared/nova-quiet-surprise'
 
 const SCENES=['book','writing','stack'] as const
 type Scene=typeof SCENES[number]
@@ -55,6 +56,7 @@ export function AstralIllustration(){
       <div className="landing-stack-volume stack-bottom"><span>CLÁSSICOS</span><i/></div><div className="landing-stack-volume stack-middle"><span>FICÇÃO</span><i/></div><div className="landing-stack-volume stack-top"><span>POESIA</span><i/></div><div className="landing-stack-tiny">✦</div>
     </div>}
    </div>
+   <NovaQuietSurprise location="landing" paused={paused}/>
    <div className="landing-astral-caption">{CAPTIONS[scene]} <span>✧</span> ARCHIVE NOVA</div>
   </div>
   {allowed?<button className="landing-astral-pause" type="button" onClick={()=>setPaused(v=>!v)} aria-pressed={paused}>{paused?'Retomar ilustração':'Pausar ilustração'}</button>:null}
