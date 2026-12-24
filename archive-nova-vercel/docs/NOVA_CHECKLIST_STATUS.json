@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T03:13:00Z",
-  "tested_commit": "129d553eab18077c07895dcb045bd896467a8638",
+  "as_of": "2026-12-24T03:29:00Z",
+  "tested_commit": "f7f1b9e91d972ceebf175d63f137e3fad6f889fc",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,10 +9,10 @@
   },
   "counts": {
     "total": 155,
-    "T": 22,
-    "E": 27,
-    "P": 53,
-    "N": 53
+    "T": 23,
+    "E": 26,
+    "P": 56,
+    "N": 50
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -37,6 +37,23 @@
       "total_elapsed_ms": 4555,
       "full_auth": false,
       "production": false
+    },
+    "document_import": {
+      "guard_assertions": 16,
+      "http_assertions": 23,
+      "build": true,
+      "typecheck": true,
+      "scope": "isolated local development; hosted app and storage policies not validated"
+    },
+    "admin_identity": {
+      "native_postgres_assertions": 11,
+      "scope": "synthetic isolated fixture; production migration not applied"
+    },
+    "qa_environment": {
+      "free_project_active": true,
+      "initial_migrations_applied": 4,
+      "remaining_schema": "pending; legacy syntax corrected in development",
+      "production_changes": false
     }
   },
   "groups": [
@@ -105,7 +122,7 @@
           "task": "Identificar vulnerabilidade de atribuição administrativa"
         },
         {
-          "status": "E",
+          "status": "T",
           "task": "Escrever correção de privilégios administrativos"
         },
         {
@@ -165,7 +182,7 @@
           "task": "Auditoria de sessões"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Segurança de uploads"
         },
         {
@@ -675,11 +692,11 @@
           "task": "Preparar procedimento de rollback"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Publicar ambiente de testes"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Validar ambiente de testes"
         },
         {
