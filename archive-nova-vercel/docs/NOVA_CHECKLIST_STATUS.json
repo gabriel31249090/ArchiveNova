@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T04:23:35.456Z",
-  "tested_commit": "b598069533145f2cb9f106cd56ffcbdadd9b70fc",
+  "as_of": "2026-12-24T04:26:55.516Z",
+  "tested_commit": "a84108bcd4d62127aff658616519566f83f6f63a",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,9 +9,9 @@
   },
   "counts": {
     "total": 155,
-    "T": 37,
+    "T": 38,
     "E": 25,
-    "P": 59,
+    "P": 58,
     "N": 34
   },
   "evidence": {
@@ -232,7 +232,29 @@
     "preview_qa_probe": "HTTP 200; isolated; signup/recovery disabled",
     "legal_native_schema_assertions": 32,
     "real_local_gotrue_assertions": 78,
-    "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending"
+    "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
+    "hosted_qa_legal_assertions": 16,
+    "qa_migrations_applied": 33,
+    "npm_audit_before": {
+      "critical": 1,
+      "high": 1,
+      "moderate": 1,
+      "production_packages": 3
+    },
+    "npm_audit_after": {
+      "total": 0,
+      "production": 0,
+      "development": 0
+    },
+    "dependency_regressions": {
+      "story_xss": 69,
+      "gotrue_local": 78,
+      "session_cache": 35,
+      "bounded_availability": 15,
+      "import": 23,
+      "offline_reader": 17,
+      "legal_preview": 14
+    }
   },
   "groups": [
     {
@@ -287,7 +309,7 @@
           "task": "Auditar funções SQL privilegiadas"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Auditar dependências e bibliotecas"
         }
       ]
