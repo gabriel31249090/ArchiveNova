@@ -11,10 +11,10 @@ Status: implementation verified in local PostgreSQL, real Sharp encoder and mock
 - Fixed separate mobile layout issue: profile label no longer under banner; six statistic cells fit an even grid with smaller spacing.
 
 Verified:
-1. 64 migrations and full native PostgreSQL QA sequence, including profile media ownership / anonymous media / both block directions / suspension / replacement / rate / staff privilege / persistent moderation and legacy avatar gate; transaction rolled back.
+1. 65 migrations and full native PostgreSQL QA sequence, including profile media ownership / anonymous media / both block directions / suspension / replacement / rate / staff privilege / persistent moderation and legacy avatar gate; transaction rolled back.
 2. 39 independent raster, GIF and animated WebP validation checks.
 3. Full Next build and TypeScript passed with fictional Supabase config.
-4. 54 HTTP/API and Chromium mock assertions; owner settings upload only after click; anonymous poster vs animation, blocked/moderated READ, cross-origin, MIME, bounded bytes, quota, failed/ambiguous binding, deletion and 320/390/1366 px. UI reduced motion switches to static poster. Screens checked at 390/1366.
+4. 60 HTTP/API and Chromium mock assertions; owner settings upload only after click; anonymous poster vs animation, blocked/moderated READ, cross-origin, MIME, bounded bytes, quota, failed/ambiguous binding, deletion and 320/390/1366 px. UI reduced motion switches to static poster. Taxonomy author cards batch one bounded authorization query, use only authorized static posters and suppress legacy images if denied; no animation request. Screens checked at 390/1366.
 5. Production unchanged, no real user data and no additional cost.
 
-Remaining: hosted QA migration + realistic storage/auth, browser coverage of dark mode/physical devices and data saver/offscreen, follow-up safe preview in compact author lists, individual media report/moderation UI and bounded orphan sweep. No general video profile upload. 
+Remaining: hosted QA migration + realistic storage/auth, browser coverage of dark mode/physical devices and data saver/offscreen, audit remaining legacy profile URL values returned by existing public RPCs, individual media report/moderation UI and bounded orphan sweep. No general video profile upload. 

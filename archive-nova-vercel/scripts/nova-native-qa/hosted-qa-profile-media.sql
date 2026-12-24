@@ -25,11 +25,14 @@ begin
  reset role;perform set_config('request.jwt.claim.sub','',true);set local role anon;
  if not exists(select 1 from public.profile_media_assets where owner_id=a) or (select count(*) from storage.objects where name in(p,an))<>2 then raise exception 'anon public profile media unavailable';end if;
  if exists(select 1 from storage.objects where name in(p2,orphan)) then raise exception 'anon unbound objects exposed';end if;
+ if (select count(*) from public.nova_profile_avatar_manifest(array[a,b,a]))<>2 or not exists(select 1 from public.nova_profile_avatar_manifest(array[a,b]) q where q.owner_id=a and q.asset_id=s) or not exists(select 1 from public.nova_profile_avatar_manifest(array[a,b]) q where q.owner_id=b and q.asset_id is null) then raise exception 'avatar manifest wrong';end if;
+ begin perform public.nova_profile_avatar_manifest(array_fill(a,array[41]));raise exception 'avatar manifest overlimit';exception when invalid_parameter_value then null;end;
  reset role;perform set_config('request.jwt.claim.sub',b::text,true);set local role authenticated;
  if not exists(select 1 from public.profile_media_assets where owner_id=a) then raise exception 'unblocked viewer denied';end if;
  reset role;insert into public.user_blocks(blocker_id,blocked_id) values(a,b);
  set local role authenticated;
  if exists(select 1 from public.profile_media_assets where owner_id=a) or exists(select 1 from storage.objects where name in(p,an)) then raise exception 'block bypass a to b';end if;
+ if exists(select 1 from public.nova_profile_avatar_manifest(array[a]) q) then raise exception 'blocked manifest leak';end if;
  reset role;delete from public.user_blocks where blocker_id=a and blocked_id=b;
  insert into public.user_blocks(blocker_id,blocked_id) values(b,a);
  set local role authenticated;
@@ -50,6 +53,7 @@ begin
  perform public.nova_moderate_profile_media(a,'avatar',true);
  reset role;set local role anon;
  if exists(select 1 from public.profile_media_assets where owner_id=a) or exists(select 1 from storage.objects where name=p2) then raise exception 'moderated media exposed';end if;
+ if exists(select 1 from public.nova_profile_avatar_manifest(array[a]) q) then raise exception 'moderated manifest leak';end if;
  if (public.nova_profile_media_visibility(a)->>'avatar_allowed')::boolean or not (public.nova_profile_media_visibility(a)->>'banner_allowed')::boolean then raise exception 'legacy media gate incorrect';end if;
  reset role;set local role service_role;
  begin perform public.nova_bind_profile_media(a,'avatar',s,400,400,4,1000);raise exception 'moderation reupload bypass';exception when insufficient_privilege then null;end;

@@ -50,7 +50,7 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [x] C03 Pausar fora da tela/aba e respeitar movimento reduzido e economia de dados; fallback estático.
 - [~] C04 GIF no avatar e banner: envio seguro de GIF para WebP animado + poster, interface e perfil público passaram na bancada; QA hospedado pendente.
 - [~] C05 Upload de mídia de perfil: autenticação, RLS, validação, limites e lock auditado testados localmente; QA hospedado, interface de moderação e limpeza de órfãos pendentes.
-- [~] C06 Poster estático e reprodução opt-in no perfil, movimento reduzido, pausa fora da área/aba e economia de dados implementados; Chromium mock aprovado para preferência de movimento. Miniaturas em outras listas, aparelhos e QA hospedado pendentes.
+- [~] C06 Poster estático e reprodução opt-in no perfil, movimento reduzido, pausa fora da área/aba e economia de dados implementados; Chromium mock aprovado para preferência de movimento. Miniaturas estáticas em cartões de autores da taxonomia testadas em lote; aparelhos e QA hospedado pendentes.
 - [ ] C07 Mais temas e cores/gradientes próprios com contraste validado, molduras e personalização estética.
 - [x] C08 Privacidade: fundo privado separado do perfil público, dispositivo compartilhado explicado, exclusão/substituição fácil.
 - [x] C10 Coleção de molduras independentes em CSS: Archive original, Medieval, Vitoriano, Cozy, Lo-fi, Praia; sugestões de paleta e estado de alto contraste; cinco ornamentos vetoriais nove-fatias, detalhes em botões/cartões/painéis, margem e foco visual testados.

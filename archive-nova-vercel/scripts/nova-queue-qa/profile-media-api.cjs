@@ -4,7 +4,7 @@ const user=id=>({id,email:'qa@example.invalid',aud:'authenticated',role:'authent
 function token(id){const c={sub:id,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000),iss:db+'/auth/v1'};return [Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify(c)).toString('base64url'),'qa-fixture-signature'].join('.')}
 const ownerToken=token(owner),otherToken=token(other)
 const cookie=id=>'sb-127-auth-token=base64-'+Buffer.from(JSON.stringify({access_token:id===owner?ownerToken:otherToken,refresh_token:'qa-only',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user:user(id)})).toString('base64url')
-const objects=new Map(),assets=new Map();let blocked=false,hidden=false,limited=false,failBind=false,commitThenFail=false,checks=0
+const objects=new Map(),assets=new Map();let blocked=false,hidden=false,limited=false,failBind=false,commitThenFail=false,checks=0,avatarManifestCalls=0
 const eq=(a,b)=>{assert.equal(a,b);checks++}
 const profile={id:owner,username:'qa_author',display_name:'Autor QA',bio:'Perfil fictício para teste de mídia.',created_at:'2026-01-01T00:00:00Z',role:'USER',avatar_url:null,banner_url:null,favorite_fandoms:[]}
 const stub=createServer(async(req,res)=>{
@@ -14,6 +14,8 @@ const stub=createServer(async(req,res)=>{
  if(req.method==='OPTIONS'){res.end();return}
  const send=(status,data)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data))}
  if(p==='/auth/v1/user')return actor?send(200,user(actor)):send(401,{message:'No QA user'})
+ if(p.endsWith('/get_taxonomy_page'))return send(200,{taxonomy:{id:'cccccccc-cccc-4ccc-accc-cccccccccccc',name:'Fandom QA',slug:'qa',description:'Índice fictício',kind:'FANDOM'},stats:{works:0,words:0,kudos:0,authors:2},works:[],related:[],fandoms:[],authors:[{id:owner,username:'qa_author',display_name:'Autor QA',avatar_url:'https://example.invalid/legacy.jpg',work_count:0},{id:other,username:'qa_second',display_name:'Outro QA',work_count:0}]})
+ if(p.endsWith('/nova_profile_avatar_manifest')){avatarManifestCalls++;const ids=JSON.parse(body).target_ids||[];return send(200,ids.filter(id=>!(id===owner&&(hidden||blocked&&actor===other))).map(id=>({owner_id:id,asset_id:id===owner?assets.get('avatar')?.asset_id||null:null})))}
  if(p.endsWith('/get_public_profile'))return send(200,{profile,stats:{works:0,words:0,hits:0,kudos:0,followers:0,following:0},viewer:{is_self:actor===owner,following:false,blocked:actor===other&&blocked},works:[],series:[],collections:[]})
  if(p.endsWith('/profiles'))return send(200,[profile])
  if(p.endsWith('/nova_profile_media_visibility'))return send(200,{avatar_allowed:!hidden&&!(blocked&&actor===other),banner_allowed:!hidden&&!(blocked&&actor===other)})
@@ -102,6 +104,19 @@ async function gif(){const width=64,h=48,frames=4,b=Buffer.alloc(width*h*frames*
     if(process.env.NOVA_QA_SCREENSHOTS&&width!==320){mkdirSync(process.env.NOVA_QA_SCREENSHOTS,{recursive:true});await page.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/profile-media-'+width+'.png'})}
     eq(errs.length,0);await ctx.close()
    }
+   const ctx=await browser.newContext({viewport:{width:390,height:850},serviceWorkers:'block'})
+   await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+   const page=await ctx.newPage(),avatarReq=[];page.on('request',r=>avatarReq.push(r.url()))
+   const count=avatarManifestCalls
+   await page.goto(origin+'/fandoms/qa')
+   const section=page.locator('.taxonomy-authors-v47');await section.waitFor();await section.scrollIntoViewIfNeeded()
+   await page.waitForFunction(()=>document.querySelector('.taxonomy-authors-v47 img')?.naturalWidth>0)
+   eq(avatarManifestCalls-count,1);eq(avatarReq.some(x=>x.includes('/api/profile-media/')&&x.includes('variant=poster')),true)
+   eq(avatarReq.some(x=>x.includes('variant=animation')),false);eq(avatarReq.some(x=>x.includes('example.invalid/legacy')),false)
+   if(process.env.NOVA_QA_SCREENSHOTS)await section.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/taxonomy-avatar-390.png'})
+   hidden=true;await page.reload();await section.waitFor();await section.scrollIntoViewIfNeeded();await page.waitForTimeout(250)
+   eq(await section.locator('img').count(),0);eq(avatarReq.some(x=>x.includes('example.invalid/legacy')),false);hidden=false
+   await ctx.close()
   }finally{await browser.close()}
   const del=who=>fetch(endpoint,{method:'DELETE',headers:{origin,...(who?{cookie:cookie(who)}:{})}})
   eq((await del(other)).status,403);eq((await del(owner)).status,200);eq(assets.has('avatar'),false);eq((await fetch(endpoint)).status,404)

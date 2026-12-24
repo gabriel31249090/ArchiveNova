@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T22:37:30Z",
-  "tested_commit": "fb9e7c41a439369a579dbd4bd40bd7af7bde451a",
+  "as_of": "2026-12-24T22:47:30Z",
+  "tested_commit": "ce70002b3e3aaba3c9a14f7b7aecc08b025859f3",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1426,11 +1426,11 @@
       }
     },
     "nova_profile_media": {
-      "local_migrations": 64,
+      "local_migrations": 65,
       "hosted_migrations": 41,
-      "staged_migrations": 23,
+      "staged_migrations": 24,
       "normalization_assertions": 39,
-      "api_and_browser_mock_assertions": 54,
+      "api_and_browser_mock_assertions": 60,
       "viewports": [
         320,
         390,
@@ -1449,7 +1449,9 @@
         "local_tested": 26,
         "partial": 15,
         "pending": 19
-      }
+      },
+      "taxonomy_static_avatar_batch": true,
+      "manifest_max_ids": 40
     }
   },
   "groups": [
