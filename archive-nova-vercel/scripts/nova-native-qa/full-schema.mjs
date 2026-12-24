@@ -55,6 +55,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-list-visibility-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy list membership exposure reproduced locally: 3; rolled back')
    }
+   if(f==='20261224073700_nova_contribution_visibility.sql'){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-contribution-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy collaboration access defects reproduced locally: 3; rolled back')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -116,6 +120,8 @@ try {
  console.log('QA draft-review integration: 21 assertions; synthetic data rolled back')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-list-membership.sql',import.meta.url)),'utf8'))
  console.log('QA list membership assertions: 20; synthetic data rolled back')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-contribution-visibility.sql',import.meta.url)),'utf8'))
+ console.log('QA contribution visibility assertions: 13; synthetic data rolled back')
  // Real views and RLS on synthetic works, not a mock REST response.
  const author=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-seo@example.invalid')",[author])
