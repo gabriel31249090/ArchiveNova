@@ -6,7 +6,9 @@
     "test:sql": "node sql.mjs",
     "test:api": "node api.mjs",
     "test:ui": "node ui.cjs",
-    "test:legal": "node legal.cjs"
+    "test:legal": "node legal.cjs",
+    "test:offline": "node --experimental-strip-types offline-work.mjs",
+    "test:offline-reader": "node offline-reader.cjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",

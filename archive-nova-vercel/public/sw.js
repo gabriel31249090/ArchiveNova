@@ -1,4 +1,4 @@
-const CACHE='archive-nova-v4-9-1-public-v2'
+const CACHE='archive-nova-v4-9-1-public-v3'
 const CORE=['/offline','/manifest.webmanifest','/icon.svg']
 const PUBLIC_NAVIGATION=new Set(['/','/explore','/offline','/feed','/posts','/classics','/trust','/faq','/support','/advertise'])
 function isPublicNavigation(url){

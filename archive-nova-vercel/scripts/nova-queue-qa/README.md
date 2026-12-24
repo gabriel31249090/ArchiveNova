@@ -47,3 +47,7 @@ Run `npm --prefix scripts/nova-queue-qa run test:legal` after building
 locally. Chromium verifies that the legal draft is not available by default,
 becomes available with its preview environment flag, and fits desktop and
 mobile viewports. No publication or actual legal acceptance is tested.
+
+Reader privacy regression:
+- `npm --prefix scripts/nova-queue-qa run test:offline` exercises the TS snapshot policy in Node 22+ (46 assertions).
+- For browser checks, build with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3105` and a synthetic key, then run `npm --prefix scripts/nova-queue-qa run test:offline-reader` with Chromium installed. This starts the app on 3104 and a local stub on 3105. It checks actual reader local storage and fallback (13 assertions), not full airplane-mode navigation.

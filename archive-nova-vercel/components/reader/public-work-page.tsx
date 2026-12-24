@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import { sanitizeStoryHtml } from '@/lib/writer-draft'
+import { offlineStorage, makePublicOfflineCopy, readOfflineCopy, removeOfflineCopy, saveOfflineCopy as storeOfflineCopy, canUseOfflineFallback } from '@/lib/offline-work'
 import type { Chapter, CommentItem, WorkCardData, WorkDetail } from '@/lib/types'
 
 function normalizeWork(row: Record<string, unknown>): WorkCardData {
@@ -24,10 +25,6 @@ function fmt(value: number) { return new Intl.NumberFormat('pt-BR', { notation: 
 type ReaderTheme = 'DARK' | 'LIGHT' | 'SEPIA'
 type ReaderFont = 'SERIF' | 'SANS' | 'MONO'
 type LibraryState = 'TO_READ' | 'READING' | 'COMPLETED' | 'FAVORITE'
-
-function offlineWorkKey(workId: string) {
-  return 'archive-nova:offline-work:' + workId + ':v1'
-}
 
 export function PublicWorkPage({ workId }: { workId: string }) {
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
@@ -54,6 +51,8 @@ export function PublicWorkPage({ workId }: { workId: string }) {
   const [reportDetails, setReportDetails] = useState('')
   const [supportEnabled, setSupportEnabled] = useState(false)
   const [offlineSaved, setOfflineSaved] = useState(false)
+  const [offlineCandidate, setOfflineCandidate] = useState<WorkDetail | null>(null)
+  const [offlineReading, setOfflineReading] = useState(false)
 
   const currentChapter = detail?.chapters.find((chapter) => chapter.id === chapterId) || detail?.chapters[0] || null
   const isOwner = Boolean(user && detail?.work.creator_id === user.id)
@@ -62,33 +61,42 @@ export function PublicWorkPage({ workId }: { workId: string }) {
     if (!supabase) { setLoading(false); setError('Supabase não configurado.'); return }
     const currentUser = (await supabase.auth.getUser()).data.user || null
     setUser(currentUser)
-    const { data, error: detailError } = await supabase.rpc('get_work_detail', { target_work: workId })
+    setOfflineCandidate(null)
+    setOfflineReading(false)
+    setOfflineSaved(false)
+    const { data, error: detailError, status } = await supabase.rpc('get_work_detail', { target_work: workId })
     if (detailError || !data) {
       console.error(detailError)
-      try {
-        const cached = window.localStorage.getItem(offlineWorkKey(workId))
-        if (cached) {
-          const snapshot = JSON.parse(cached) as WorkDetail
-          setDetail(snapshot)
-          setOfflineSaved(true)
-          const requested = new URLSearchParams(window.location.search).get('chapter')
-          setChapterId(requested && snapshot.chapters.some(ch => ch.id === requested) ? requested : snapshot.chapters[0]?.id || '')
-          setError('')
-          setLoading(false)
-          return
-        }
-      } catch {}
-      setError('Esta obra não existe, não está disponível ou ainda não foi salva para leitura offline.')
+      const snapshot = canUseOfflineFallback(status, Boolean(data)) ? readOfflineCopy(offlineStorage(), workId) : null
+      if (snapshot) {
+        setUser(null)
+        setDetail(snapshot)
+        setComments([])
+        setOfflineReading(true)
+        setOfflineSaved(true)
+        const requested = new URLSearchParams(window.location.search).get('chapter')
+        setChapterId(requested && snapshot.chapters.some(ch => ch.id === requested) ? requested : snapshot.chapters[0]?.id || '')
+        setError('')
+        setLoading(false)
+        return
+      }
+      if (!canUseOfflineFallback(status, Boolean(data))) removeOfflineCopy(offlineStorage(), workId)
+      setDetail(null)
+      setComments([])
+      setError('Esta obra não existe, não está disponível ou não possui uma cópia pública offline válida.')
       setLoading(false)
       return
     }
     const raw = data as { work: Record<string, unknown>; chapters: Record<string, unknown>[] }
     const next: WorkDetail = { work: normalizeWork(raw.work), chapters: (raw.chapters || []).map(normalizeChapter) }
     setDetail(next)
-    try {
-      window.localStorage.setItem(offlineWorkKey(workId), JSON.stringify(next))
-      setOfflineSaved(true)
-    } catch {}
+    setError('')
+    const candidate = makePublicOfflineCopy(workId, raw, next)
+    setOfflineCandidate(candidate)
+    // Keep explicitly saved copies current; do not auto-save first visits.
+    const previous = readOfflineCopy(offlineStorage(), workId)
+    if (candidate && previous) setOfflineSaved(storeOfflineCopy(offlineStorage(), workId, candidate))
+    else if (!candidate) removeOfflineCopy(offlineStorage(), workId)
     const [supportResponse, prefResponse, progressResponse, libraryResponse] = await Promise.all([
       supabase.from('creator_support_profiles').select('enabled').eq('user_id', next.work.creator_id).eq('enabled', true).maybeSingle(),
       currentUser ? supabase.rpc('get_reader_preferences') : Promise.resolve({ data: null }),
@@ -96,9 +104,8 @@ export function PublicWorkPage({ workId }: { workId: string }) {
       currentUser ? supabase.from('library_entries').select('state').eq('user_id', currentUser.id).eq('work_id', next.work.id).maybeSingle() : Promise.resolve({ data: null }),
     ])
     setSupportEnabled(Boolean(supportResponse.data?.enabled))
-    const stored = typeof window !== 'undefined' ? window.localStorage.getItem('archive-nova:reader:prefs:v1') : null
     let localPrefs: Record<string, unknown> = {}
-    try { localPrefs = stored ? JSON.parse(stored) as Record<string, unknown> : {} } catch {}
+    try { const stored = offlineStorage()?.getItem('archive-nova:reader:prefs:v1'); localPrefs = stored ? JSON.parse(stored) as Record<string, unknown> : {} } catch {}
     const prefs = (prefResponse.data || localPrefs || {}) as Record<string, unknown>
     setReaderTheme(String(prefs.theme || localPrefs.theme || 'DARK') as ReaderTheme)
     setReaderFont(String(prefs.font || localPrefs.font || 'SERIF') as ReaderFont)
@@ -122,20 +129,20 @@ export function PublicWorkPage({ workId }: { workId: string }) {
   }, [supabase, workId])
 
   const loadComments = useCallback(async () => {
-    if (!supabase || !currentChapter) { setComments([]); return }
+    if (!supabase || !currentChapter || offlineReading) { setComments([]); return }
     const { data, error: commentsError } = await supabase.from('comments').select('id,chapter_id,user_id,parent_id,body,status,created_at,updated_at,profile:profiles!comments_user_id_fkey(username,display_name)').eq('chapter_id', currentChapter.id).eq('status', 'VISIBLE').order('created_at', { ascending: true })
     if (commentsError) { console.error(commentsError); return }
     setComments(((data || []) as unknown as CommentItem[]).map((item) => ({ ...item, profile: Array.isArray(item.profile) ? item.profile[0] : item.profile })))
-  }, [supabase, currentChapter])
+  }, [supabase, currentChapter, offlineReading])
 
   useEffect(() => { void loadWork() }, [loadWork])
   useEffect(() => { if (currentChapter) void loadComments() }, [currentChapter, loadComments])
   useEffect(() => {
-    if (!detail || !currentChapter) return
+    if (!detail || !currentChapter || offlineReading) return
     void fetch(`/api/works/${detail.work.id}/hit`, { method: 'POST' })
     void fetch(`/api/works/${detail.work.id}/chapters/${currentChapter.id}/hit`, { method: 'POST' })
     if (user && supabase) void supabase.rpc('record_history', { target_work: detail.work.id, target_chapter: currentChapter.id })
-  }, [detail?.work.id, currentChapter?.id, user, supabase])
+  }, [detail?.work.id, currentChapter?.id, user, supabase, offlineReading])
 
   useEffect(() => {
     if (!detail || !currentChapter || !user || !supabase) return
@@ -164,7 +171,7 @@ export function PublicWorkPage({ workId }: { workId: string }) {
       if (timer) window.clearTimeout(timer)
       save()
     }
-  }, [detail?.work.id, currentChapter?.id, user, supabase])
+  }, [detail?.work.id, currentChapter?.id, user, supabase, offlineReading])
 
   function notify(value: string) {
     setMessage(value)
@@ -178,18 +185,11 @@ export function PublicWorkPage({ workId }: { workId: string }) {
   }
 
   async function saveOfflineCopy() {
-    if (!detail) return
-    try {
-      window.localStorage.setItem(offlineWorkKey(workId), JSON.stringify(detail))
-      if ('caches' in window) {
-        const cache = await window.caches.open('archive-nova-v4-5-public-v1')
-        await cache.add('/works/' + workId)
-      }
+    if (!offlineCandidate || offlineReading) return
+    if (storeOfflineCopy(offlineStorage(), workId, offlineCandidate)) {
       setOfflineSaved(true)
-      notify('Obra salva para leitura offline.')
-    } catch {
-      notify('Não foi possível salvar a cópia offline neste dispositivo.')
-    }
+      notify('Cópia pública salva para leitura offline por até 24 horas.')
+    } else notify('Não foi possível salvar a cópia offline neste dispositivo.')
   }
 
   async function toggleKudos() {
@@ -331,7 +331,7 @@ export function PublicWorkPage({ workId }: { workId: string }) {
             {isOwner ? <Link className="reader-social-button" href={`/works/${work.id}/contribute`}><NovaIcon name="branch" size={19} /> Contribuições</Link> : work.allow_contributions ? <Link className="reader-social-button" href={`/works/${work.id}/contribute`}><NovaIcon name="branch" size={19} /> Contribuir</Link> : null}
             {!isOwner && supportEnabled ? <Link className="reader-social-button support" href={`/support/${encodeURIComponent(work.author_username)}`}><NovaIcon name="heart" size={19} /> Apoiar autor</Link> : null}
             {!isOwner ? <button className="reader-social-button subtle" onClick={() => setReportTarget({ type: 'work', id: work.id, label: work.title })}><NovaIcon name="flag" size={19} /> Denunciar</button> : null}
-            <button className={`reader-social-button ${offlineSaved ? 'active' : ''}`} onClick={() => void saveOfflineCopy()}><NovaIcon name="cloud" size={19} /> {offlineSaved ? 'Offline ✓' : 'Salvar offline'}</button>
+            {offlineCandidate ? <button className={`reader-social-button ${offlineSaved ? 'active' : ''}`} onClick={() => void saveOfflineCopy()}><NovaIcon name="cloud" size={19} /> {offlineSaved ? 'Offline ✓' : 'Salvar offline'}</button> : offlineReading ? <span className="reader-social-button" role="status"><NovaIcon name="cloud" size={19} /> Leitura offline</span> : null}
             {!isOwner ? <select className="reader-library-select" value={libraryState} onChange={(event) => { if (event.target.value) void setLibraryState(event.target.value as LibraryState) }} aria-label="Adicionar à biblioteca"><option value="">Biblioteca…</option><option value="TO_READ">Quero ler</option><option value="READING">Lendo</option><option value="COMPLETED">Concluída</option><option value="FAVORITE">Favorita</option></select> : null}
           </div>
         </section>

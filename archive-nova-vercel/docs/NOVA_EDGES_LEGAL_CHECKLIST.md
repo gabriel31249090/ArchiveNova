@@ -68,3 +68,9 @@ No live Auth or production database requests were used during these tests.
 - [ ] Audit age-appropriate protections before launch: current profiles have no verified age field and hide_explicit is a preference, not access control. Adult content protection requires actual server-side enforcement; review scope and obligations under LGPD, Law 15.211/2025, and Decree 12.880/2026. Avoid claiming compliance based only on a checkbox or draft.
 
 - [~] Owner chose the public report/privacy contact. The draft supports NOVA_LEGAL_CONTACT_EMAIL; configure the agreed address only in the intended environment. Confirm controller identity and validate that visitors can reach the contact before launch.
+
+## Reader offline privacy
+- [x] Remove automatic persistence of authenticated work payloads. Old v1 reader copies can contain private chapters/series and account flags; purge that namespace (not the Writer's drafts). Invalidate its obsolete page cache.
+- [x] Save only explicit public, published, GENERAL/TEEN work snapshots; omit drafts, scheduled chapters, private series and account flags. Use a 24-hour local expiry, clear on application open and never override a server denial/missing response with offline data.
+- [x] 46 isolated snapshot assertions and 13 compiled Chromium reader assertions (synthetic public/private and denial/transport failure); no live data. Existing Writer draft storage preserved by the tested purge. Full airplane-mode navigation remains to be validated, and an offline copy cannot receive a later privacy change until reconnection/expiry.
+- [x] Validate configurable public privacy email with a synthetic mailto address in desktop/mobile draft preview (10 legal preview assertions, no email sent). Build/typecheck passed.

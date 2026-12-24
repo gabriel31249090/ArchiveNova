@@ -48,7 +48,7 @@ export default function LegalDraftPage() {
   // No publication by accident: this is a local/staging preview, not the approved legal document.
   if (process.env.NOVA_LEGAL_DRAFT_PREVIEW !== 'true') notFound()
   const contact = process.env.NOVA_LEGAL_CONTACT_EMAIL?.trim() || ''
-  const contactEmail = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(contact) ? contact : null
+  const contactEmail = /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(contact) ? contact : null
   return <>
     <NovaHeader title="Nova Legal" />
     <main className="trust-page nova-legal-page">
