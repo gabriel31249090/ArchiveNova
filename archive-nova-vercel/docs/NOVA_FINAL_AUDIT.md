@@ -1,0 +1,145 @@
+# Archive Nova — auditoria final e evidências de lançamento
+
+Solicitação de Gabriel: testar todas as abas, procurar bugs funcionais e visuais, capturar prints de todas as telas possíveis e incluir banners. Esta etapa complementa a checklist de 155, sem alterar sua contagem histórica.
+
+Inventário inicial: 57 arquivos de página e 14 seções do Admin Center. O inventário será recalculado na versão candidata final.
+
+## Ordem e critério de liberação
+
+1. Concluir correções isoladas e preparar as migrações/rollback.
+2. Criar fixtures fictícias autorizadas no QA gratuito, verificar autenticação real e perfil/roles; ligar flags somente no ambiente aprovado.
+3. Testar jornadas ponta a ponta, incluindo falhas e retomadas, sem gravar dados reais.
+4. Definir com Gabriel a finalidade, local e arte dos banners; integrar e testar contraste, dimensões responsivas, acessibilidade, carregamento, links, direitos de uso e ausência de bloqueio da navegação.
+5. Executar regressão funcional + visual de todas as páginas e abas após a inclusão dos banners.
+6. Corrigir e retestar cada falha; anexar screenshots e matriz de status; só considerar lançamento após aprovação e capacidade validada.
+
+## Matriz de cobertura obrigatória
+
+| Área | Jornadas mínimas |
+|---|---|
+| Visitante | Landing, pesquisa e filtros, fandoms/tags/personagens/relacionamentos, clássicos, páginas públicas, offline, FAQ, confiança, termos, suporte, publicidade, login/cadastro/recuperação, fila apenas no cadastro. |
+| Leitor autenticado | Perfil, biblioteca, histórico, seguir/bloquear, kudos, comentários, notificações, preferências, feed, postagem, denúncia, exclusão/recuperação da conta, sessão em dois dispositivos. |
+| Autor | Criar, editar, importar documentos, autosave, conflito offline/online, capítulos, publicar/agendar, versões/exportar, analytics, comentários, contribuição, convite e revisão beta, coleções/estantes/séries. |
+| Moderador e admin | Permissões negativas, moderação e SAC, conteúdo, usuários, taxonomia, publicidade, FAQ, suporte, auditoria, analytics, saúde, fila e configurações; testes apenas com usuários fictícios. |
+| Transversal | Tema claro/escuro, teclado/foco, leitura de textos, multimídia, responsividade, erro/empty/loading, performance, segurança, cache, isolamento de dados. |
+
+## Rotas inventariadas
+
+Cada rota dinâmica requer fixtures válidas, ausentes e, quando aplicável, privadas. Captura da tela de acesso negado não equivale à validação da função autenticada.
+
+| Rota | Estado de auditoria final |
+|---|---|
+| `/` | Pendente |
+| `/admin/[[...section]]` | Pendente |
+| `/advertise` | Pendente |
+| `/auth/error` | Pendente |
+| `/auth/recover` | Pendente |
+| `/auth/update-password` | Pendente |
+| `/beta/[token]` | Pendente |
+| `/characters/[slug]` | Pendente |
+| `/classics` | Pendente |
+| `/classics/[slug]` | Pendente |
+| `/collaboration` | Pendente |
+| `/collections/[id]` | Pendente |
+| `/dashboard` | Pendente |
+| `/dashboard/analytics` | Pendente |
+| `/dashboard/comments` | Pendente |
+| `/dashboard/library` | Pendente |
+| `/dashboard/library/collections/[id]` | Pendente |
+| `/dashboard/library/series/[id]` | Pendente |
+| `/dashboard/library/shelves/[id]` | Pendente |
+| `/dashboard/works` | Pendente |
+| `/explore` | Pendente |
+| `/fandoms/[slug]` | Pendente |
+| `/faq` | Pendente |
+| `/feed` | Pendente |
+| `/home` | Pendente |
+| `/legal` | Pendente |
+| `/library` | Pendente |
+| `/moderation` | Pendente |
+| `/notifications` | Pendente |
+| `/offline` | Pendente |
+| `/posts` | Pendente |
+| `/publish` | Pendente |
+| `/publish/[draftId]` | Pendente |
+| `/queue` | Pendente |
+| `/relationships/[slug]` | Pendente |
+| `/sac` | Pendente |
+| `/sac/staff` | Pendente |
+| `/series/[id]` | Pendente |
+| `/settings/notifications` | Pendente |
+| `/settings/privacy` | Pendente |
+| `/settings/profile` | Pendente |
+| `/settings/support` | Pendente |
+| `/shelves/[id]` | Pendente |
+| `/support` | Pendente |
+| `/support/[username]` | Pendente |
+| `/tags/[slug]` | Pendente |
+| `/trust` | Pendente |
+| `/users/[username]` | Pendente |
+| `/works/[id]` | Pendente |
+| `/works/[id]/contribute` | Pendente |
+| `/works/[id]/export` | Pendente |
+| `/works/[id]/manage` | Pendente |
+| `/works/[id]/schedule` | Pendente |
+| `/works/[id]/versions` | Pendente |
+| `/write` | Pendente |
+| `/write/[draftId]` | Pendente |
+| `/write/[draftId]/collaborate` | Pendente |
+
+### Subabas administrativas
+
+| Aba | Estado de auditoria final |
+|---|---|
+| `/admin/overview` | Pendente |
+| `/admin/users` | Pendente |
+| `/admin/moderation` | Pendente |
+| `/admin/content` | Pendente |
+| `/admin/taxonomy` | Pendente |
+| `/admin/analytics` | Pendente |
+| `/admin/ads` | Pendente |
+| `/admin/faq` | Pendente |
+| `/admin/support` | Pendente |
+| `/admin/sac` | Pendente |
+| `/admin/audit` | Pendente |
+| `/admin/health` | Pendente |
+| `/admin/queue` | Pendente |
+| `/admin/settings` | Pendente |
+
+## Prioridade extra: celular
+
+- Começar por telas de 320, 360, 390 e 430 px; checar menu, login/cadastro, teclado virtual, área de toque, navegação inferior, filtros, leitor, editor, scroll e modais.
+- Garantir que o conteúdo e os botões principais caibam sem rolagem horizontal acidental; manter rolagem intencional de carrosséis e tabelas acessíveis.
+- Revisar as abas autenticadas com textos longos e dados fictícios, estados de erro e carregamento, e verificar em aparelhos reais antes de declarar iOS/Android validados.
+
+## Capturas e evidências
+
+- Cobrir desktop 1366×900, tablet 768×1024, celular 390×844 e largura mínima 320 px; claro e escuro. Não confundir emulação com aparelho físico.
+- Incluir screenshots diferentes para cada rota e seus estados significativos; verificar recortes, sobreposições, overflow, legibilidade, contraste, links quebrados, foco e mensagens de erro.
+- Identificar commit, data, ambiente, navegador, viewport, papel do usuário e estado; usar nomes e conteúdo fictícios. Não incluir e-mails reais, tokens ou dados privados.
+- Registrar resultado como PASSOU, FALHOU, BLOQUEADO ou NÃO EXECUTADO, com passos de reprodução e captura quando aplicável.
+- Rodar no final o inventário local com `scripts/nova-queue-qa/route-audit.cjs` (somente baseline anônimo com mocks); complementar com testes autenticados, dados reais do fluxo em QA fictício, e verificação manual.
+- Resultado final exige nenhuma falha de alta prioridade aberta, compilação e TypeScript corretos, validação de permissões, regressão de recursos existentes, testes de carga seguros, rollback e aprovação de publicação. Não prometer ausência absoluta de bugs.
+
+## Pré-auditoria local de 24/12/2026
+
+- Inventário automatizado: 57 arquivos de página, 14 subabas administrativas,
+  71 URLs expandidas. 142 screenshots iniciais (390 claro, 1366 escuro).
+- Corrigida a largura da busca no shell legado que abre o login: a tela
+  de 390 px apresentava 412 px de largura após redirecionamentos.
+- Preferências de notificação e organização da biblioteca não exibem formulários
+  inoperantes para visitantes. Gerenciamento de grupo exige usuário e titularidade.
+- Respostas inesperadas/ausentes de grupo, perfil, obra, colaboração e clássicos
+  passam a exibir estados de erro compreensíveis em vez de falhar ou carregar sem fim.
+- Repetição das 71 URLs: 142 screenshots, sem overflow horizontal de documento,
+  erro JavaScript não tratado, resposta HTTP 5xx ou tela totalmente vazia nos
+  estados locais observados. Rotas com fixture inexistente exibem acesso negado,
+  ausência de conteúdo ou estado de erro esperado, não a função completa.
+- Foco celular: 64 screenshots em oito rotas/variantes, 320/360/390/430 px,
+  temas claro e escuro; nenhum dos critérios automáticos acima falhou.
+- 39 assertions com sessão simulada (visitante, dono e outro usuário; 320/390/1366),
+  incluindo salvar preferências, biblioteca e acesso ao gerenciamento. Build
+  e TypeScript passaram.
+- Esta é **pré-auditoria com mock**, não aprovação de lançamento. A interface
+  autenticada completa, dispositivos reais, conteúdo válido, banners finais,
+  backend hospedado, Firefox e verificação manual de acessibilidade permanecem.

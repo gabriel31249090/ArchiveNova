@@ -23,3 +23,11 @@
   .auth-dialog .auth-tabs { margin:8px 0 12px; }
   .auth-dialog .auth-form input:not([type="checkbox"]) { padding:9px 11px; }
 }
+
+/* Legacy login route also hosts the normal archive shell. Keep its search
+   flexible when the account modal is open or closed on a narrow viewport. */
+@media (max-width:800px){
+  .app-shell .topbar .global-search{min-width:0}
+  .app-shell .topbar .global-search input{min-width:0;width:0}
+  .app-shell .topbar>.menu-button,.app-shell .topbar>.primary-button{flex-shrink:0}
+}

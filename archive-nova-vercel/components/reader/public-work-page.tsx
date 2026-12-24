@@ -66,7 +66,7 @@ export function PublicWorkPage({ workId }: { workId: string }) {
     setOfflineReading(false)
     setOfflineSaved(false)
     const { data, error: detailError, status } = await supabase.rpc('get_work_detail', { target_work: workId })
-    if (detailError || !data) {
+    if (detailError || !data || !(data as {work?:{id?:string}}).work?.id) {
       console.error(detailError)
       const snapshot = canUseOfflineFallback(status, Boolean(data)) ? readOfflineCopy(offlineStorage(), workId) : null
       if (snapshot) {

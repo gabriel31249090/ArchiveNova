@@ -58,9 +58,9 @@ export function PublicProfilePage({username}:{username:string}){
     const current=(await supabase.auth.getUser()).data.user||null
     setUser(current)
     const {data,error:profileError}=await supabase.rpc('get_public_profile',{profile_username:decodeURIComponent(username)})
-    if(profileError){
+    if(profileError||!data||!(data as ProfilePayload).profile?.id||!(data as ProfilePayload).stats||!(data as ProfilePayload).viewer){
       console.error(profileError)
-      setError(profileError.message?.includes('PROFILE_BLOCKED')?'Este perfil não está disponível para esta conta.':'Perfil não encontrado.')
+      setError(profileError?.message?.includes('PROFILE_BLOCKED')?'Este perfil não está disponível para esta conta.':'Perfil não encontrado.')
       setLoading(false);return
     }
     const next=data as ProfilePayload

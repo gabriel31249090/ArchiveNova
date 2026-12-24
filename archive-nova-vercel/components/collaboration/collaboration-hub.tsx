@@ -43,9 +43,9 @@ export function CollaborationHub({ workId }: { workId: string }) {
     const current = (await supabase.auth.getUser()).data.user || null
     setUser(current)
     const { data, error } = await supabase.rpc('get_collaboration_hub', { target_work: workId })
-    if (error) {
+    if (error || !data || !(data as CollaborationHubPayload).work?.id || !(data as CollaborationHubPayload).permissions) {
       console.error(error)
-      setMessage(error.message?.includes('AUTH_REQUIRED') ? 'Entre para ver ou enviar contribuições.' : 'Não foi possível abrir a área de colaboração.')
+      setMessage(error?.message?.includes('AUTH_REQUIRED') ? 'Entre para ver ou enviar contribuições.' : 'Não foi possível abrir a área de colaboração.')
       setHub(null)
     } else setHub(data as CollaborationHubPayload)
     setLoading(false)

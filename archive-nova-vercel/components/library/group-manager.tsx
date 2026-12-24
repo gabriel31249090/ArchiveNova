@@ -33,12 +33,15 @@ export function GroupManager({kind,id}:{kind:Kind;id:string}){
 
   const load=useCallback(async()=>{
     setLoading(true)
+    const current=(await supabase.auth.getUser()).data.user
+    if(!current){setPayload(null);setMessage('Entre para gerenciar este item.');setLoading(false);return}
     const rpc=kind==='series'?'get_series':kind==='collection'?'get_collection':'get_shelf'
     const args=kind==='series'?{target_series:id}:kind==='collection'?{target_collection:id}:{target_shelf:id}
     const {data,error}=await supabase.rpc(rpc,args)
     if(error||!data){setMessage('Não foi possível abrir este item.');setLoading(false);return}
     const p=data as Payload
-    const info=(p.series||p.collection||p.shelf) as Info
+    const info=(p.series||p.collection||p.shelf) as Info|undefined
+    if(!info||typeof info.id!=='string'||info.owner_id!==current.id){setPayload(null);setMessage('Não foi possível abrir este item.');setLoading(false);return}
     setPayload(p)
     setName(String(info.title||info.name||''))
     setDescription(String(info.summary||info.description||''))

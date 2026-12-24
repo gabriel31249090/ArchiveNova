@@ -19,6 +19,7 @@ function extractWorkId(value:string){
 export function LibraryStudio(){
   const supabase=useMemo(()=>createClient(),[])
   const [loading,setLoading]=useState(true)
+  const [signedIn,setSignedIn]=useState(false)
   const [message,setMessage]=useState('')
   const [series,setSeries]=useState<SeriesItem[]>([])
   const [collections,setCollections]=useState<CollectionItem[]>([])
@@ -28,7 +29,8 @@ export function LibraryStudio(){
   const load=useCallback(async()=>{
     setLoading(true)
     const user=(await supabase.auth.getUser()).data.user
-    if(!user){setLoading(false);return}
+    if(!user){setSignedIn(false);setLoading(false);return}
+    setSignedIn(true)
     const [groups,library,ownWorks]=await Promise.all([
       supabase.rpc('my_series_and_collections'),
       supabase.rpc('my_library'),
@@ -74,6 +76,7 @@ export function LibraryStudio(){
 
   if(loading)return <><NovaHeader title="Organização" /><main className="library-studio-page"><div className="studio-loading"><span/><h1>Organizando o arquivo…</h1></div></main></>
 
+  if(!signedIn)return <><NovaHeader title="Organização"/><main className="library-studio-page"><div className="studio-gate"><span>✦</span><h1>Entre para organizar sua biblioteca.</h1><Link className="primary-button" href="/explore?auth=login&return=%2Fdashboard%2Flibrary">Entrar</Link></div></main></>
   return <>
     <NovaHeader title="Organização" />
     <main className="library-studio-page">
