@@ -1149,9 +1149,9 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
         )}
       </dialog>
 
-      <dialog ref={authDialog} className="publish-dialog auth-dialog" onCancel={(event) => { if (signupProcessing.current) event.preventDefault(); else {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);queueAbort.current?.abort()} }} onClose={() => {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);queueAbort.current?.abort()}}>
+      <dialog ref={authDialog} className="publish-dialog auth-dialog" aria-labelledby="nova-auth-title" onCancel={(event) => { if (signupProcessing.current) event.preventDefault(); else {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);queueAbort.current?.abort()} }} onClose={() => {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);queueAbort.current?.abort()}}>
         <div className="auth-shell">
-          <div className="modal-head"><div><p className="eyebrow">Conta</p><h2>{profile ? (profile.display_name || profile.username) : authMode === 'login' ? 'Entrar' : 'Criar conta'}</h2></div><button type="button" className="icon-button" onClick={() => { if (!signupProcessing.current) authDialog.current?.close() }} aria-label="Fechar">×</button></div>
+          <div className="modal-head"><div><p className="eyebrow">Conta</p><h2 id="nova-auth-title">{profile ? (profile.display_name || profile.username) : authMode === 'login' ? 'Entrar' : 'Criar conta'}</h2></div><button type="button" className="icon-button" onClick={() => { if (!signupProcessing.current) authDialog.current?.close() }} aria-label="Fechar">×</button></div>
           {profile ? (
             <>
               <p className="account-summary">Conectado como <strong>@{profile.username}</strong>{authUser?.email ? ` · ${authUser.email}` : ''}</p>
@@ -1159,7 +1159,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
             </>
           ) : (
             <>
-              <div className="auth-tabs"><button disabled={busy} className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setAuthError('') }}>Entrar</button><button disabled={busy} className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setAuthError('') }}>Criar conta</button></div>
+              <div className="auth-tabs" role="group" aria-label="Modo de acesso"><button type="button" aria-pressed={authMode === 'login'} disabled={busy} className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setAuthError('') }}>Entrar</button><button type="button" aria-pressed={authMode === 'register'} disabled={busy} className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setAuthError('') }}>Criar conta</button></div>
               {authMode === 'login' ? (
                 <form className="auth-form" onSubmit={submitLogin}>
                   <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
@@ -1170,10 +1170,10 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
               ) : (
                 <form className="auth-form" onSubmit={submitRegister}>
                   <label>Nome de usuário<input name="username" disabled={busy} required minLength={3} maxLength={40} pattern="[A-Za-z0-9_]+" autoComplete="username" /></label>
-                  <label>Nome exibido <span className="muted-small">opcional</span><input name="displayName" disabled={busy} maxLength={80} /></label>
+                  <label>Nome exibido (opcional)<input name="displayName" disabled={busy} maxLength={80} /></label>
                   <label>E-mail<input name="email" disabled={busy} type="email" required autoComplete="email" /></label>
                   <label>Senha<input name="password" disabled={busy} type="password" minLength={10} maxLength={120} required autoComplete="new-password" /></label>
-                   {QUEUED_SIGNUP ? <label className="nova-legal-consent"><input name="acceptedTerms" disabled={busy} type="checkbox" required /><span>Li a política de privacidade e aceito os <Link href="/legal" target="_blank" rel="noopener">termos de uso</Link>.</span></label> : null}
+                   {QUEUED_SIGNUP ? <div className="nova-legal-consent"><input id="nova-accepted-terms" name="acceptedTerms" disabled={busy} type="checkbox" required /><div><label htmlFor="nova-accepted-terms">Li a política de privacidade e aceito os termos de uso.</label><Link href="/legal" target="_blank" rel="noopener">Termos de uso e política de privacidade</Link></div></div> : null}
                   {QUEUED_SIGNUP&&challengeRequired?<NovaQueueChallenge key={challengeAttempt} onToken={setChallengeToken}/>:null}
                   {resumeStatus&&!queueStatus?<p role="status" aria-live="polite" className="account-summary">{resumeStatus}</p>:null}
                   {queueStatus ? <p role="status" aria-live="polite" className="account-summary">{queueStatus}</p> : null}
@@ -1181,7 +1181,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                   {queueStatus && queueStatus !== 'Criando a sua conta…' ? <button type="button" className="ghost-button full-width" onClick={() => { if (!signupProcessing.current) {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);queueAbort.current?.abort()}  }}>Cancelar espera</button> : null}
                 </form>
               )}
-              <p className="form-error">{authError}</p>
+              <p className="form-error" role="alert">{authError}</p>
             </>
           )}
         </div>

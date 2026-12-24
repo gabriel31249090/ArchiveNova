@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T07:04:06.719Z",
-  "tested_commit": "6adb9b5563f43a6842cca7633f6833d4dd869f43",
+  "as_of": "2026-12-24T07:07:09.114Z",
+  "tested_commit": "26632e1fd3c58a091c8b77e962069c7b5777a409",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,8 +11,8 @@
     "total": 155,
     "T": 43,
     "E": 29,
-    "P": 66,
-    "N": 17
+    "P": 68,
+    "N": 15
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -457,6 +457,21 @@
       "local_migrations": 42,
       "hosted_migration_applied": false,
       "hosted_approval_pending": true,
+      "production": false
+    },
+    "signup_accessibility": {
+      "assertions": 108,
+      "queue_regression": 36,
+      "legal_preview_regression": 14,
+      "theme_variants": 2,
+      "viewports": [
+        320,
+        768,
+        1366
+      ],
+      "actual_browser": "Chromium headless",
+      "real_screen_reader": false,
+      "physical_devices": false,
       "production": false
     }
   },
@@ -942,7 +957,7 @@
           "task": "Testar tema claro"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Testar tema escuro"
         },
         {
@@ -962,7 +977,7 @@
           "task": "Testar macOS"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Testar tablets"
         },
         {
