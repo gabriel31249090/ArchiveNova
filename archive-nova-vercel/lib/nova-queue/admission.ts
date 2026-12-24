@@ -3,22 +3,22 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { issueAdmissionToken } from './token'
 
 export type QueueStatus =
-  | { state: 'disabled' | 'processing' | 'finished' }
+  | { state: 'disabled' | 'processing' | 'finished' | 'expired' }
   | { state: 'rate_limited'; retryAfter: number }
   | { state: 'waiting'; position: number; etaSeconds?: number }
   | { state: 'admitted'; expiresAt: string; token: string }
 
 // Internal only: callers must validate ticket ownership and rate limit first.
 // Do not expose this helper as a public route without those controls.
-export async function pollTrustedTicket(ticketId: string): Promise<QueueStatus> {
+export async function pollTrustedTicket(ticketId: string, resumeExisting = false): Promise<QueueStatus> {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ticketId)) {
     throw new Error('Invalid queue ticket')
   }
   const supabase = createAdminClient()
   if (!supabase) throw new Error('Queue backend unavailable')
-  const { data, error } = await supabase.rpc('nova_queue_poll', { ticket_id: ticketId })
+  const { data, error } = await supabase.rpc(resumeExisting?'nova_queue_resume':'nova_queue_poll', { ticket_id: ticketId })
   if (error || !data || typeof data !== 'object') throw new Error('Queue backend unavailable')
-  if (data.state === 'disabled' || data.state === 'processing' || data.state === 'finished') return { state: data.state }
+  if (data.state === 'disabled' || data.state === 'processing' || data.state === 'finished' || data.state === 'expired') return { state: data.state }
   if (data.state === 'rate_limited' && Number.isSafeInteger(data.retry_after) && data.retry_after >= 8 && data.retry_after <= 60) {
     return { state: 'rate_limited', retryAfter: data.retry_after }
   }

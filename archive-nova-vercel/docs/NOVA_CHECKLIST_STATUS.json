@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T04:51:02.802Z",
-  "tested_commit": "dfa959a3913f60b45e6ddc20b67551c0a83b52aa",
+  "as_of": "2026-12-24T04:56:56.807Z",
+  "tested_commit": "fb3fea13125925edd7b5706b77eb18e9ebd8695d",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,10 +9,10 @@
   },
   "counts": {
     "total": 155,
-    "T": 39,
-    "E": 26,
-    "P": 59,
-    "N": 31
+    "T": 41,
+    "E": 29,
+    "P": 57,
+    "N": 28
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -234,7 +234,7 @@
     "real_local_gotrue_assertions": 155,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
     "hosted_qa_legal_assertions": 16,
-    "qa_migrations_applied": 38,
+    "qa_migrations_applied": 39,
     "npm_audit_before": {
       "critical": 1,
       "high": 1,
@@ -304,7 +304,12 @@
     "production_hotfix_candidate": "c28fe92764109fcfa876c5dc8fe8f96a455da67c (no branch moved, exact production base)",
     "production_base_candidate_checks": 21,
     "security_branch_smoke_checks": 21,
-    "production_rollback_procedure": "written; no rollback or user data backup executed"
+    "production_rollback_procedure": "written; no rollback or user data backup executed",
+    "hosted_qa_queue_resume_assertions": 11,
+    "queue_http_mock_assertions": 59,
+    "queue_ui_refresh_assertions": 36,
+    "free_capacity_evaluation": "Official quotas verified; no new service or billing; hosted capacity unproven",
+    "queue_resume_note": "existing identity status; waiting lease renewal only; no extending admission or allocating a new slot"
   },
   "groups": [
     {
@@ -557,7 +562,7 @@
           "task": "Calcular tempo estimado de espera"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Preservar posição ao atualizar a página"
         },
         {
@@ -565,7 +570,7 @@
           "task": "Impedir que cadastros diretos ignorem a fila"
         },
         {
-          "status": "N",
+          "status": "T",
           "task": "Implementar renovação segura das reservas"
         },
         {
@@ -707,7 +712,7 @@
           "task": "Analisar consultas SQL"
         },
         {
-          "status": "P",
+          "status": "E",
           "task": "Verificar cotas atuais dos planos gratuitos"
         },
         {
@@ -715,11 +720,11 @@
           "task": "Configurar Cloudflare Turnstile"
         },
         {
-          "status": "N",
+          "status": "E",
           "task": "Avaliar Cloudflare CDN"
         },
         {
-          "status": "N",
+          "status": "E",
           "task": "Avaliar necessidade de Upstash Redis"
         },
         {

@@ -8,14 +8,14 @@ const db=new PGlite()
 await db.waitReady
 await db.exec("create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key, raw_app_meta_data jsonb, raw_user_meta_data jsonb);")
 const root=fileURLToPath(new URL('../../', import.meta.url))
-for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql','20261224035500_nova_queue_expired_claim_recovery.sql','20261224040200_nova_queue_bind_auth_user_id.sql'])await db.exec(readFileSync(root+'/supabase/migrations/'+f,'utf8'))
+for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql','20261224035500_nova_queue_expired_claim_recovery.sql','20261224040200_nova_queue_bind_auth_user_id.sql','20261224045400_nova_queue_resume_existing.sql'])await db.exec(readFileSync(root+'/supabase/migrations/'+f,'utf8'))
 await db.exec('update nova_queue.settings set enabled=true,capacity=1')
-let calls=0; let fail=false; let creations=0; let createdPayload=null
+let calls=0,resumeCalls=0; let fail=false; let creations=0; let createdPayload=null
 const stub=createServer(async(req,res)=>{
  try{
   const name=req.url.split('/').at(-1)
   let raw='';for await(const chunk of req)raw+=chunk
-  const input=JSON.parse(raw);calls++
+  const input=JSON.parse(raw);calls++;if(name==='nova_queue_resume')resumeCalls++
   if(name==='users' && req.method==='POST') {
     creations++; createdPayload=input
     const stored=await db.query('insert into auth.users(id,raw_app_meta_data,raw_user_meta_data) values($1,$2,$3) returning raw_app_meta_data',[input.id,JSON.stringify(input.app_metadata),JSON.stringify(input.user_metadata)])
@@ -24,9 +24,9 @@ const stub=createServer(async(req,res)=>{
   if(name==='is_username_available') {
     res.setHeader('content-type','application/json');res.end(JSON.stringify(input.candidate!=='taken'));return
   }
-  if(!['nova_queue_allow_identity','nova_queue_poll','nova_queue_claim_signup_v3','nova_queue_finish_signup_v2'].includes(name)){res.writeHead(404);res.end();return}
+  if(!['nova_queue_allow_identity','nova_queue_poll','nova_queue_resume','nova_queue_claim_signup_v3','nova_queue_finish_signup_v2'].includes(name)){res.writeHead(404);res.end();return}
   if(fail){res.writeHead(503);res.end('{"message":"test failure"}');return}
-  const args=name==='nova_queue_allow_identity'?[input.network_key]:name==='nova_queue_poll'?[input.ticket_id]:name==='nova_queue_claim_signup_v3'?[input.ticket_id,input.execution_id,input.auth_user_id]:[input.ticket_id,input.execution_id]
+  const args=name==='nova_queue_allow_identity'?[input.network_key]:['nova_queue_poll','nova_queue_resume'].includes(name)?[input.ticket_id]:name==='nova_queue_claim_signup_v3'?[input.ticket_id,input.execution_id,input.auth_user_id]:[input.ticket_id,input.execution_id]
   const {rows}=await db.query('select public.'+name+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as result',args)
   res.setHeader('content-type','application/json');res.end(JSON.stringify(rows[0].result))
  }catch(e){res.writeHead(500);res.end(JSON.stringify({message:String(e)}))}
@@ -47,6 +47,8 @@ try{
  eq((await post({password:'fake-test-only'})).status,400)
  eq((await post({},'',{'content-type':'text/plain'})).status,415)
  eq(calls,0)
+ const resumeUnknown=await post({resume:true});eq(resumeUnknown.data.state,'none');eq(resumeUnknown.headers.getSetCookie().length,0);eq(calls,0)
+ eq((await post({resume:false})).status,400)
  const a=await post()
  eq(a.status,200);eq(a.data.state,'admitted');eq('token' in a.data,false)
  eq(a.headers.get('cache-control')?.includes('private')&&a.headers.get('cache-control')?.includes('no-store'),true)
@@ -57,7 +59,8 @@ try{
  const bJar=b.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ')
  await new Promise(r=>setTimeout(r,8100))
  await db.exec("update nova_queue.tickets set last_polled_at=clock_timestamp()-interval '9 seconds'")
- eq((await post({},bJar)).data.state,'waiting')
+ const resumed=await post({resume:true},bJar);eq(resumed.data.state,'waiting');eq(resumed.data.position,1);eq(resumeCalls,1);eq(resumed.headers.getSetCookie().filter(x=>x.startsWith('nova_queue_visitor=')).length,0)
+ const admittedResume=await post({resume:true},jar);eq(admittedResume.data.state,'admitted');eq(admittedResume.data.expiresAt,a.data.expiresAt);eq(resumeCalls,2);eq(admittedResume.headers.getSetCookie().some(x=>x.startsWith('nova_queue_admission=')),true);eq(admittedResume.headers.getSetCookie().some(x=>x.startsWith('nova_queue_visitor=')),false)
  await db.exec(`insert into nova_queue.tickets(id,waiting_until,claimed_at,finished_at,signup_used_at)
   select gen_random_uuid(),clock_timestamp(),clock_timestamp()-interval '3 minutes',clock_timestamp()-g*interval '8 seconds',clock_timestamp()-g*interval '8 seconds' from generate_series(1,12) g`)
  await new Promise(r=>setTimeout(r,8100))
@@ -93,6 +96,10 @@ const signup=origin+'/api/nova-signup'
  const bFull=bJar+'; '+admittedB.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ')
  eq((await post({...input,username:'taken'},bFull,{},signup)).data.state,'username_unavailable')
  eq(creations,1)
+ const stale=await post();const staleJar=stale.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ')
+ const staleId=staleJar.match(/nova_queue_visitor=([0-9a-f-]{36})/)[1]
+ await new Promise(r=>setTimeout(r,8100));await db.query("update nova_queue.tickets set waiting_until=clock_timestamp()-interval '1 second',admitted_until=clock_timestamp()-interval '1 second' where id=$1",[staleId])
+ const beforeStale=(await db.query('select count(*)::int n from nova_queue.tickets')).rows[0].n;const expired=await post({resume:true},staleJar);eq(expired.data.state,'expired');eq(resumeCalls,3);eq(expired.headers.getSetCookie().some(x=>x.startsWith('nova_queue_visitor=')&&x.includes('Max-Age=0')),true);eq((await db.query('select count(*)::int n from nova_queue.tickets')).rows[0].n,beforeStale)
  fail=true
  eq((await post({})).status,503)
  eq((await fetch(origin)).status,200)

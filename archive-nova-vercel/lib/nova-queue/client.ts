@@ -4,6 +4,18 @@ import { safeSameOriginPath } from '@/lib/safe-return-path'
 // never to the polling endpoint or browser storage.
 export const QUEUED_SIGNUP = process.env.NEXT_PUBLIC_NOVA_SIGNUP_ENABLED === 'true'
 export const LEGAL_VERSION = process.env.NEXT_PUBLIC_NOVA_LEGAL_VERSION || ''
+const RESUME_KEY='nova-queue-resume'
+export function setQueueResume(pending:boolean){try{if(pending)sessionStorage.setItem(RESUME_KEY,'1');else sessionStorage.removeItem(RESUME_KEY)}catch{}}
+export function hasQueueResume(){try{return sessionStorage.getItem(RESUME_KEY)==='1'}catch{return false}}
+export async function readQueueResume(signal:AbortSignal){
+ const r=await fetch('/api/nova-queue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({resume:true}),credentials:'same-origin',cache:'no-store',signal});
+ const data=await r.json();if(data.state==='none'||data.state==='finished'||data.state==='disabled'){setQueueResume(false);return ''}
+ if(data.state==='expired'){setQueueResume(false);return 'Sua reserva expirou. Preencha os dados para entrar novamente na fila.'}
+ if(data.state==='waiting'&&Number.isSafeInteger(data.position)&&data.position>0)return 'Sua posição foi preservada: '+data.position+'. Preencha novamente os dados para continuar.'
+ if(data.state==='admitted')return 'Sua vaga está disponível por tempo limitado. Preencha novamente os dados para continuar.'
+ return 'A fila pode retomar sua reserva. Preencha novamente os dados para continuar.'
+}
+
 
 function wait(milliseconds: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {

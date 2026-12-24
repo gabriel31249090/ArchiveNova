@@ -24,7 +24,7 @@ import type {
 } from '@/lib/types'
 import { compactNumber, formatDate, fullNumber, ratingLabel } from '@/lib/format'
 import { sanitizeStoryHtml } from '@/lib/writer-draft'
-import { QUEUED_SIGNUP, LEGAL_VERSION, waitForSignupSlot, safeReturnPath } from '@/lib/nova-queue/client'
+import { QUEUED_SIGNUP, LEGAL_VERSION, waitForSignupSlot, safeReturnPath, setQueueResume, hasQueueResume, readQueueResume } from '@/lib/nova-queue/client'
 import '@/app/nova-signup.css'
 
 const PAGE_SIZE = 12
@@ -127,6 +127,13 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   const [authMode, setAuthMode] = useState<AuthMode>('login')
   const [authError, setAuthError] = useState('')
   const [queueStatus, setQueueStatus] = useState('')
+  const [resumeStatus,setResumeStatus]=useState('')
+  useEffect(()=>{
+    if(!QUEUED_SIGNUP||authMode!=='register'||!hasQueueResume()){setResumeStatus('');return}
+    const controller=new AbortController()
+    void readQueueResume(controller.signal).then(message=>{if(!controller.signal.aborted)setResumeStatus(message)}).catch(()=>{})
+    return()=>controller.abort()
+  },[authMode])
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState('')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
@@ -573,6 +580,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       const controller = new AbortController()
       queueAbort.current?.abort()
       queueAbort.current = controller
+      setResumeStatus('')
+      setQueueResume(true)
       setQueueStatus('Verificando disponibilidade para o cadastro…')
       try {
         await waitForSignupSlot(controller.signal, setQueueStatus)
@@ -592,6 +601,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
             : 'Não foi possível confirmar o cadastro. Se sua conta já foi criada, tente entrar.')
           return
         }
+        setQueueResume(false)
         const login = await supabase.auth.signInWithPassword({ email, password })
         if (login.error) {
           setAuthMode('login')
@@ -1128,7 +1138,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
         )}
       </dialog>
 
-      <dialog ref={authDialog} className="publish-dialog auth-dialog" onCancel={(event) => { if (signupProcessing.current) event.preventDefault(); else queueAbort.current?.abort() }} onClose={() => queueAbort.current?.abort()}>
+      <dialog ref={authDialog} className="publish-dialog auth-dialog" onCancel={(event) => { if (signupProcessing.current) event.preventDefault(); else {setQueueResume(false);queueAbort.current?.abort()} }} onClose={() => {setQueueResume(false);queueAbort.current?.abort()}}>
         <div className="auth-shell">
           <div className="modal-head"><div><p className="eyebrow">Conta</p><h2>{profile ? (profile.display_name || profile.username) : authMode === 'login' ? 'Entrar' : 'Criar conta'}</h2></div><button type="button" className="icon-button" onClick={() => { if (!signupProcessing.current) authDialog.current?.close() }} aria-label="Fechar">×</button></div>
           {profile ? (
@@ -1153,9 +1163,10 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                   <label>E-mail<input name="email" disabled={busy} type="email" required autoComplete="email" /></label>
                   <label>Senha<input name="password" disabled={busy} type="password" minLength={10} maxLength={120} required autoComplete="new-password" /></label>
                    {QUEUED_SIGNUP ? <label className="nova-legal-consent"><input name="acceptedTerms" disabled={busy} type="checkbox" required /><span>Li a política de privacidade e aceito os <Link href="/legal" target="_blank" rel="noopener">termos de uso</Link>.</span></label> : null}
+                  {resumeStatus&&!queueStatus?<p role="status" aria-live="polite" className="account-summary">{resumeStatus}</p>:null}
                   {queueStatus ? <p role="status" aria-live="polite" className="account-summary">{queueStatus}</p> : null}
                   <button className="primary-button" disabled={busy} type="submit">{queueStatus ? 'Aguarde…' : 'Criar conta'}</button>
-                  {queueStatus && queueStatus !== 'Criando a sua conta…' ? <button type="button" className="ghost-button full-width" onClick={() => { if (!signupProcessing.current) queueAbort.current?.abort() }}>Cancelar espera</button> : null}
+                  {queueStatus && queueStatus !== 'Criando a sua conta…' ? <button type="button" className="ghost-button full-width" onClick={() => { if (!signupProcessing.current) {setQueueResume(false);queueAbort.current?.abort()}  }}>Cancelar espera</button> : null}
                 </form>
               )}
               <p className="form-error">{authError}</p>

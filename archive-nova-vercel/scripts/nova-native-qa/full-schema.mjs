@@ -92,6 +92,8 @@ try {
  console.log('QA anonymous grants checks: 62; no database data modified')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-auth-table-grants.sql',import.meta.url)),'utf8'))
  console.log('QA authenticated grants checks: 33; no database data modified')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-queue-resume.sql',import.meta.url)),'utf8'))
+ console.log('QA queue resume assertions: 11; all synthetic changes rolled back')
  // Real views and RLS on synthetic works, not a mock REST response.
  const author=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-seo@example.invalid')",[author])

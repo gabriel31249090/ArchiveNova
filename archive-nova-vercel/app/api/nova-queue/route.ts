@@ -34,12 +34,14 @@ export async function POST(request: NextRequest) {
   let body: Record<string, unknown>
   try {
     body = await readBoundedJson(request, 4096)
-    if (Object.keys(body).some(key => key !== 'challenge')) throw new InvalidRequest(400)
+    if (Object.keys(body).some(key => !['challenge','resume'].includes(key)) || ('resume' in body && (body.resume!==true || 'challenge' in body))) throw new InvalidRequest(400)
   } catch (error) {
     return reply({ state: 'invalid_request' }, error instanceof InvalidRequest ? error.status : 400)
   }
   try {
     const known = verifyVisitorIdentity(request.cookies.get(VISITOR_COOKIE)?.value)
+    // Reload status does not create a ticket or consume an identity quota for new visitors.
+    if(body.resume===true&&!known)return reply({state:'none'})
     let identity: ReturnType<typeof createVisitorIdentity> | undefined
     if (!known) {
       if (!(await identityAllowed(request))) return reply({ state: 'rate_limited', retryAfter: 60 }, 429, 60)
@@ -51,7 +53,7 @@ export async function POST(request: NextRequest) {
     }
     const ticket = known || identity!.id
     if (!localThrottle.allow(ticket)) return reply({ state: 'rate_limited', retryAfter: 8 }, 429, 8)
-    const status = await pollTrustedTicket(ticket)
+    const status = await pollTrustedTicket(ticket,body.resume===true)
     const response = status.state === 'admitted'
       ? reply({ state: 'admitted', expiresAt: status.expiresAt })
       : status.state === 'rate_limited'
@@ -61,7 +63,7 @@ export async function POST(request: NextRequest) {
     if (status.state === 'admitted') {
       const ttl = Math.floor((Date.parse(status.expiresAt) - Date.now()) / 1000)
       response.cookies.set(ADMISSION_COOKIE, status.token, { ...visitorCookieOptions, maxAge: Math.max(0, Math.min(300, ttl)) })
-    } else if (status.state === 'finished') {
+    } else if (status.state === 'finished'||status.state==='expired') {
       response.cookies.set(ADMISSION_COOKIE, '', { ...visitorCookieOptions, maxAge: 0, expires: new Date(0) })
       response.cookies.set(VISITOR_COOKIE, '', { ...visitorCookieOptions, maxAge: 0, expires: new Date(0) })
     }
