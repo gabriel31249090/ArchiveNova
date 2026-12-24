@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T03:35:47.281Z",
-  "tested_commit": "ff2585763f78d73e6a41fa369b123cfc5514f39b",
+  "as_of": "2026-12-24T03:40:00Z",
+  "tested_commit": "651b7badae8393c2aa3ab7a119b4e337dd76d2fb",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,8 +11,8 @@
     "total": 155,
     "T": 23,
     "E": 26,
-    "P": 56,
-    "N": 50
+    "P": 61,
+    "N": 45
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -58,7 +58,16 @@
       "private_tables": 4,
       "hosted_auth_integration": false,
       "production_changes": false,
-      "additional_cost_brl": 0
+      "additional_cost_brl": 0,
+      "public_policies": 157,
+      "auth_gate_trigger": true,
+      "gate_enabled": false,
+      "max_configured_capacity": 300,
+      "synthetic_accounts": 0,
+      "cron_jobs": 0,
+      "anonymous_queue_poll": false,
+      "authenticated_queue_poll": false,
+      "service_role_queue_poll": true
     },
     "full_schema": {
       "local_migrations": 27,
@@ -73,6 +82,24 @@
       "native_assertions_per_run": 146,
       "new_migration_applied_hosted": false,
       "production": false
+    },
+    "seo_metadata": {
+      "api_mock_assertions": 20,
+      "sql_assertions_per_run": 4,
+      "build": true,
+      "typecheck": true,
+      "production": false
+    },
+    "legal_age_safety": {
+      "technical_draft": "docs/NOVA_LEGAL_AGE_SAFETY.md",
+      "official_sources_verified": true,
+      "legal_review": false,
+      "age_gate_implemented": false
+    },
+    "qa_transaction": {
+      "native_assertions_per_run": 16,
+      "hosted": false,
+      "scope": "synthetic transactions rolled back; not GoTrue sign-up"
     }
   },
   "groups": [
@@ -185,7 +212,7 @@
           "task": "Proteção contra CSRF"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Proteção contra IDOR"
         },
         {
@@ -378,7 +405,7 @@
           "task": "Otimizar frequência de consultas"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Aplicar migrações SQL"
         },
         {
@@ -455,7 +482,7 @@
           "task": "Integrar Nova Legal ao Nova Queue"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Revisar conformidade jurídica antes do lançamento"
         }
       ]
@@ -492,7 +519,7 @@
           "task": "Avaliar necessidade de Upstash Redis"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Otimizar consultas pesadas"
         },
         {
@@ -516,7 +543,7 @@
           "task": "Reduzir consumo de memória"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Reduzir consumo de banda"
         },
         {
