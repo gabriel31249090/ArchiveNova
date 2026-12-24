@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T03:29:00Z",
-  "tested_commit": "f7f1b9e91d972ceebf175d63f137e3fad6f889fc",
+  "as_of": "2026-12-24T03:35:47.281Z",
+  "tested_commit": "ff2585763f78d73e6a41fa369b123cfc5514f39b",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -52,8 +52,27 @@
     "qa_environment": {
       "free_project_active": true,
       "initial_migrations_applied": 4,
-      "remaining_schema": "pending; legacy syntax corrected in development",
-      "production_changes": false
+      "remaining_migrations_applied_in_batch": 22,
+      "public_tables": 67,
+      "public_tables_missing_rls": 0,
+      "private_tables": 4,
+      "hosted_auth_integration": false,
+      "production_changes": false,
+      "additional_cost_brl": 0
+    },
+    "full_schema": {
+      "local_migrations": 27,
+      "public_tables": 67,
+      "public_policies": 157,
+      "public_tables_missing_rls": 0,
+      "fixtures": "GoTrue, Storage and cron stubs; actual hosted platform validation separate"
+    },
+    "privileged_rpc_audit": {
+      "hosted_anon_security_definer": 98,
+      "restricted_signatures": 71,
+      "native_assertions_per_run": 146,
+      "new_migration_applied_hosted": false,
+      "production": false
     }
   },
   "groups": [
