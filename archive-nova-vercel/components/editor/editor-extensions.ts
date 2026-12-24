@@ -1,4 +1,6 @@
 import { Extension, Node, mergeAttributes } from '@tiptap/core'
+import {Plugin,PluginKey} from '@tiptap/pm/state'
+import {Decoration,DecorationSet} from '@tiptap/pm/view'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import TextAlign from '@tiptap/extension-text-align'
@@ -69,6 +71,30 @@ export const ParagraphPresentation = Extension.create({
   },
 })
 
+
+export const writerHeadingHighlightKey=new PluginKey<DecorationSet>('writerHeadingHighlight')
+const WriterHeadingHighlight=Extension.create({
+ name:'writerHeadingHighlight',
+ addProseMirrorPlugins(){
+  return [new Plugin<DecorationSet>({
+   key:writerHeadingHighlightKey,
+   state:{
+    init:()=>DecorationSet.empty,
+    apply(tr,previous){
+     const target=tr.getMeta(writerHeadingHighlightKey)
+     if(target===null||tr.docChanged)return DecorationSet.empty
+     if(typeof target==='number'){
+      const node=tr.doc.nodeAt(target)
+      return node?.type.name==='heading'?DecorationSet.create(tr.doc,[Decoration.node(target,target+node.nodeSize,{class:'writer-heading-target'})]):DecorationSet.empty
+     }
+     return previous
+    }
+   },
+   props:{decorations(state){return writerHeadingHighlightKey.getState(state)||DecorationSet.empty}}
+  })]
+ }
+})
+
 export function createArchiveEditorExtensions(placeholder = 'Comece a escrever sua história…') {
   return [
     StarterKit.configure({
@@ -101,6 +127,7 @@ export function createArchiveEditorExtensions(placeholder = 'Comece a escrever s
     }),
     PageBreak,
     WriterImage,
+    WriterHeadingHighlight,
     ParagraphPresentation,
     Placeholder.configure({
       placeholder,

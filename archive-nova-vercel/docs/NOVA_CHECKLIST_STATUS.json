@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T19:52:17.767Z",
-  "tested_commit": "199417d86872c6b3b8c12ad44fe3d563ba60c94e",
+  "as_of": "2026-12-24T20:03:12.282Z",
+  "tested_commit": "87892ec338e6594aa7c943155e1a1888425482c4",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1076,6 +1076,27 @@
       "build": true,
       "hosted_migration_applied": false,
       "scope": "Literal visible text only; preserves markup/attributes/image refs, snapshot, owner, bounds; local single replacement literal, global preview and explicit reload."
+    },
+    "writer_heading_templates": {
+      "local_ui_checks": 72,
+      "regression_checks": 347,
+      "build": true,
+      "viewport_widths": [
+        320,
+        390,
+        1366
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "scope": "Heading-level exact jump, repeated-title matching, six reusable manuscript templates, private snippet insertion, accessible mobile Workspace action targets",
+      "hosted_verified": false
+    },
+    "latest_visible_search_preview": {
+      "sha": "87892ec338e6594aa7c943155e1a1888425482c4",
+      "state": "READY",
+      "qa_probe": "qa_connected; isolated true; signup/recovery disabled"
     }
   },
   "groups": [

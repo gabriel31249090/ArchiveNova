@@ -1,6 +1,9 @@
 'use client'
 import {materializeImportedImages} from './writer-import-images'
 import {WriterExperienceDock} from './writer-experience-dock'
+import {insertWriterBlocks,snippetHtml} from './writer-templates'
+import {normalizedHeading,type HeadingTarget} from '@/lib/writer-navigation'
+import {writerHeadingHighlightKey} from './editor-extensions'
 
 import { sanitizeStoryHtml } from '@/lib/safe-story-html'
 
@@ -43,6 +46,7 @@ const sameSnapshot=(a:SaveSnapshot|null,b:SaveSnapshot|null)=>!!a&&!!b&&a.draftI
 
 export function CloudStoryEditor({ draftId }: { draftId: string }) {
   const fileInput = useRef<HTMLInputElement>(null)
+  const headingJump=useRef(0)
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
   const { ask: confirmAction, dialog: confirmDialog } = useNovaConfirm()
@@ -365,6 +369,25 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
     if (chapter){applyChapter(chapter);return true}
     return false
   }
+  async function jumpToHeading(id:string,target:HeadingTarget){
+    if(!editor||!await switchChapter(id))return false
+    let seen=0,position:number|null=null
+    editor.state.doc.descendants((node,pos)=>{
+      if(position!==null)return false
+      if(node.type.name==='heading'&&node.attrs.level===target.level&&normalizedHeading(node.textContent)===target.text&&++seen===target.occurrence)position=pos
+    })
+    if(position===null){setNotice('O título mudou desde a atualização do sumário. Abra o capítulo e confira.');return false}
+    const at:number=position;editor.commands.setTextSelection(at+1)
+    editor.view.dispatch(editor.state.tr.setMeta(writerHeadingHighlightKey,at))
+    const jump=++headingJump.current
+    requestAnimationFrame(()=>{const element=editor.view.nodeDOM(at);if(element instanceof HTMLElement)element.scrollIntoView({block:'center',behavior:'auto'})})
+    window.setTimeout(()=>{if(headingJump.current===jump&&!editor.isDestroyed)editor.view.dispatch(editor.state.tr.setMeta(writerHeadingHighlightKey,null))},2200)
+    setNotice('Seção: '+target.text);return true
+  }
+  function insertSavedSnippet(body:string){
+    if(!body.trim())return false
+    const inserted=insertWriterBlocks(editor,snippetHtml(body));if(inserted)setNotice('Trecho inserido no capítulo.');return inserted
+  }
   function acceptWorkspaceStructure(cloud:CloudDraft){
     const active=cloud.chapters.find(ch=>ch.id===currentSnapshot.current.chapterId)
     const saved=lastSynced.current
@@ -522,7 +545,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
       {notice ? <div className="writer-toast writer-toast-v5" role="status">{notice}</div> : null}
       {confirmDialog}
       </main>
-      <WriterExperienceDock draftId={draftId} beforeStructureChange={()=>saveFunctionRef.current()} onStructureChanged={acceptWorkspaceStructure} onOpenChapter={switchChapter}/>
+      <WriterExperienceDock draftId={draftId} beforeStructureChange={()=>saveFunctionRef.current()} onStructureChanged={acceptWorkspaceStructure} onOpenChapter={switchChapter} onOpenHeading={jumpToHeading} onInsertSnippet={insertSavedSnippet} suppressLauncher={findOpen}/>
     </>
   )
 }

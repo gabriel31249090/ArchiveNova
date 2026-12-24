@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useEditor } from '@tiptap/react'
 import { FONT_OPTIONS, FONT_SIZE_OPTIONS, LINE_HEIGHT_OPTIONS } from '@/components/editor/editor-extensions'
 import {WriterImageInsert} from './writer-image-insert'
+import {WriterTemplates} from './writer-templates'
 import type {ImportedImage} from '@/lib/writer-image-import'
 import { NovaIcon } from '@/components/ui/nova-icon'
 
@@ -96,6 +97,7 @@ export function EditorToolbar({
         <ToolbarButton label="↶" title="Desfazer" disabled={!editor.can().undo()} onClick={() => editor.chain().focus().undo().run()} />
         <ToolbarButton label="↷" title="Refazer" disabled={!editor.can().redo()} onClick={() => editor.chain().focus().redo().run()} />
         <WriterImageInsert editor={editor}/>
+        <WriterTemplates editor={editor}/>
       </div>
 
       <span className="writer-tool-divider" />

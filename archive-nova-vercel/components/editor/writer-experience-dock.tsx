@@ -2,6 +2,7 @@
 
 import {materializeImportedImages} from './writer-import-images'
 import type {ImportedImage} from '@/lib/writer-image-import'
+import type {HeadingTarget} from '@/lib/writer-navigation'
 import { MAX_IMPORT_FILE_BYTES, IMPORT_FILE_LIMIT_MESSAGE } from '@/lib/import-limits'
 
 import { useCallback, useEffect, useMemo, useState, useRef, type DragEvent } from 'react'
@@ -47,7 +48,7 @@ function dateTimeLocal(value?: string | null) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-export function WriterExperienceDock({draftId,beforeStructureChange,onStructureChanged,onOpenChapter}:{draftId:string;beforeStructureChange:()=>Promise<boolean>;onStructureChanged:(draft:CloudDraft)=>void;onOpenChapter:(id:string)=>Promise<boolean>}) {
+export function WriterExperienceDock({draftId,beforeStructureChange,onStructureChanged,onOpenChapter,onOpenHeading,onInsertSnippet,suppressLauncher}:{draftId:string;beforeStructureChange:()=>Promise<boolean>;onStructureChanged:(draft:CloudDraft)=>void;onOpenChapter:(id:string)=>Promise<boolean>;onOpenHeading:(id:string,target:HeadingTarget)=>Promise<boolean>;onInsertSnippet:(body:string)=>boolean;suppressLauncher?:boolean}) {
   const supabase = useMemo(() => createClient(), [])
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<Tab>('overview')
@@ -162,6 +163,15 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
   async function openChapter(id:string){
     if(await onOpenChapter(id)){setSelectedChapterId(id);setOpen(false)}
     else setNotice('Sincronize o capítulo atual antes de abrir outro.')
+  }
+
+  async function openHeading(id:string,target:HeadingTarget){
+    if(await onOpenHeading(id,target)){setSelectedChapterId(id);setOpen(false)}
+    else setNotice('Não foi possível abrir esse título. Confira o capítulo e tente novamente.')
+  }
+  function insertSnippet(body:string){
+    if(onInsertSnippet(body))setOpen(false)
+    else setNotice('Abra o modo Escrever e escolha um trecho não vazio.')
   }
 
   async function saveAsset() {
@@ -298,5 +308,5 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
 
   const consistencyCount = consistency ? Object.values(consistency).reduce((sum, value) => sum + (Array.isArray(value) ? value.length : 0), 0) : 0
 
-  return <WriterExperienceView ctx={{ supabase, open, setOpen, tab, setTab, draft, setDraft, state, setState, loading, setLoading, notice, setNotice, busy, setBusy, chapterView,setChapterView,openChapter, selectedChapterId, setSelectedChapterId, previewChapter, setPreviewChapter, compareVersion, setCompareVersion, assetKind, setAssetKind, assetTitle, setAssetTitle, assetBody, setAssetBody, editingAsset, setEditingAsset, noteBody, setNoteBody, noteAnchor, setNoteAnchor, find, setFind, replaceWith, setReplaceWith, searchHits, setSearchHits, consistency, setConsistency, betaLabel, setBetaLabel, importing, setImporting, load, selectedChapter, totalWords, today, todayWords, weekWords, streak, saveGoals, saveChapterMeta, patchChapter, reorder, saveAsset, editAsset, deleteAsset, addNote, toggleNote, snapshot, restoreVersion, searchEverywhere, replaceEverywhere, importAsChapters, runConsistency, createBetaInvite, revokeBeta, consistencyCount, ASSET_KINDS, assetLabel, stageLabel, pct, dateTimeLocal, stripWriterHtml, renderWordDiff }} />
+  return <WriterExperienceView ctx={{ supabase, open, setOpen,suppressLauncher, tab, setTab, draft, setDraft, state, setState, loading, setLoading, notice, setNotice, busy, setBusy, chapterView,setChapterView,openChapter,openHeading,insertSnippet, selectedChapterId, setSelectedChapterId, previewChapter, setPreviewChapter, compareVersion, setCompareVersion, assetKind, setAssetKind, assetTitle, setAssetTitle, assetBody, setAssetBody, editingAsset, setEditingAsset, noteBody, setNoteBody, noteAnchor, setNoteAnchor, find, setFind, replaceWith, setReplaceWith, searchHits, setSearchHits, consistency, setConsistency, betaLabel, setBetaLabel, importing, setImporting, load, selectedChapter, totalWords, today, todayWords, weekWords, streak, saveGoals, saveChapterMeta, patchChapter, reorder, saveAsset, editAsset, deleteAsset, addNote, toggleNote, snapshot, restoreVersion, searchEverywhere, replaceEverywhere, importAsChapters, runConsistency, createBetaInvite, revokeBeta, consistencyCount, ASSET_KINDS, assetLabel, stageLabel, pct, dateTimeLocal, stripWriterHtml, renderWordDiff }} />
 }

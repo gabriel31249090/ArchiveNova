@@ -1,6 +1,6 @@
 'use client'
 import type {CloudDraftChapter} from '@/lib/cloud-drafts'
-import {safeStoryPlainText,sanitizeStoryHtml} from '@/lib/safe-story-html'
+import {manuscriptHeadings,type HeadingTarget} from '@/lib/writer-navigation'
 import {stageLabel} from '@/lib/writer-experience'
 const chapterName=(ch:CloudDraftChapter)=>ch.title||'Capítulo '+ch.position
 export function WriterChapterBoard({chapters,busy,reorder,edit,open}:{chapters:CloudDraftChapter[];busy:boolean;reorder:(from:string,to:string)=>void;edit:(id:string)=>void;open:(id:string)=>void}){
@@ -18,9 +18,9 @@ export function WriterChapterBoard({chapters,busy,reorder,edit,open}:{chapters:C
   </article>
  })}{!chapters.length?<p className="writer-xp-help">Nenhum capítulo criado.</p>:null}</div>
 }
-export function WriterChapterOutline({chapters,open}:{chapters:CloudDraftChapter[];open:(id:string)=>void}){
+export function WriterChapterOutline({chapters,open,openHeading}:{chapters:CloudDraftChapter[];open:(id:string)=>void;openHeading:(id:string,target:HeadingTarget)=>void}){
  return <ol className="writer-chapter-outline" aria-label="Sumário por títulos">{chapters.map(ch=>{
-   const headings=[...sanitizeStoryHtml(ch.content_html||'').matchAll(/<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1>/gi)].map(m=>({level:Number(m[1]),text:safeStoryPlainText(m[2])})).filter(x=>x.text).slice(0,100)
-   return <li key={ch.id}><button type="button" onClick={()=>open(ch.id)}><strong>{ch.position}. {chapterName(ch)}</strong><span>Abrir →</span></button>{headings.length?<ul>{headings.map((heading,i)=><li key={i} data-level={heading.level}>{heading.text}</li>)}</ul>:<p>Sem títulos internos.</p>}</li>
+   const headings=manuscriptHeadings(ch.content_html)
+   return <li key={ch.id}><button type="button" onClick={()=>open(ch.id)}><strong>{ch.position}. {chapterName(ch)}</strong><span>Abrir →</span></button>{headings.length?<ul>{headings.map((heading,i)=><li key={i} data-level={heading.level}><button type="button" className="writer-heading-link" aria-label={'Ir para '+heading.text+' ('+heading.occurrence+')'} onClick={()=>openHeading(ch.id,heading)}>{heading.text}</button></li>)}</ul>:<p>Sem títulos internos.</p>}</li>
  })}</ol>
 }
