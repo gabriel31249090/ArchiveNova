@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
   const admin = createAdminClient()
   if (!admin) return reply({ state: 'unavailable' }, 503)
   try {
-    const outcome = await withSignupReservation(request.cookies.get(VISITOR_COOKIE)?.value, admission, async () => {
+    const outcome = await withSignupReservation(request.cookies.get(VISITOR_COOKIE)?.value, admission, async (reservation) => {
       const availability = await admin.rpc('is_username_available', { candidate: input.username })
       if (availability.error) return { state: 'unavailable', status: 503 }
       if (availability.data !== true) return { state: 'username_unavailable', status: 409 }
@@ -54,7 +54,10 @@ export async function POST(request: NextRequest) {
       const { data, error } = await admin.auth.admin.createUser({
         email: input.email, password: input.password, email_confirm: true,
         user_metadata: { username: input.username, display_name: input.displayName || null },
-        app_metadata: { nova_legal: { terms_version: version, accepted_at: new Date().toISOString(), email_ownership_verified: false } },
+        app_metadata: {
+          nova_legal: { terms_version: version, accepted_at: new Date().toISOString(), email_ownership_verified: false },
+          nova_queue_claim: { ticket_id: reservation.ticketId, execution_id: reservation.executionId },
+        },
       })
       if (error || !data.user) return { state: 'signup_failed', status: 400 }
       return { state: 'created', status: 201 }

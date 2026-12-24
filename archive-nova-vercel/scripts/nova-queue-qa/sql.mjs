@@ -5,9 +5,9 @@ import { randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
 const db=new PGlite()
 await db.waitReady
-await db.exec('create role anon; create role authenticated; create role service_role;')
+await db.exec("create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key, raw_app_meta_data jsonb, raw_user_meta_data jsonb);")
 const dir=fileURLToPath(new URL('../../supabase/migrations/', import.meta.url))
-for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql']){
+for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql']){
  await db.exec(readFileSync(dir+f,'utf8'))
 }
 let checks=0
@@ -20,12 +20,29 @@ const age=async id=>db.query("update nova_queue.tickets set last_polled_at=clock
 const expire=async id=>db.query("update nova_queue.tickets set admitted_until=clock_timestamp()-interval '1 second' where id=$1",[id])
 const a=randomUUID(),b=randomUUID(),c=randomUUID(),e=randomUUID(),f=randomUUID()
 eq((await poll(a)).state,'disabled')
+async function createAuth(id,app={},user={}){
+ return db.query('insert into auth.users(id,raw_app_meta_data,raw_user_meta_data) values ($1,$2,$3) returning raw_app_meta_data',[id,JSON.stringify(app),JSON.stringify(user)])
+}
+const existing=randomUUID()
+await createAuth(existing,{}, {})
+eq((await db.query('select count(*)::int n from auth.users')).rows[0].n,1)
 await db.exec('update nova_queue.settings set enabled=true,capacity=1')
 eq((await poll(a)).state,'admitted')
 eq((await poll(a)).state,'rate_limited')
 eq((await poll(b)).state,'waiting')
 eq((await poll(c)).position,2)
 eq(await claim(a,e),true)
+const victim=randomUUID()
+async function denied(action){await assert.rejects(action,/Cadastro disponível/);checks++}
+await denied(createAuth(victim,{},{}))
+await denied(createAuth(victim,{}, {nova_queue_claim:{ticket_id:a,execution_id:e}}))
+await denied(createAuth(victim,{nova_queue_claim:{ticket_id:a,execution_id:f}},{}))
+await denied(createAuth(victim,{nova_queue_claim:{ticket_id:'invalid',execution_id:e}},{}))
+const stored=(await createAuth(victim,{nova_queue_claim:{ticket_id:a,execution_id:e},nova_legal:{terms_version:'qa'}},{})).rows[0].raw_app_meta_data
+eq('nova_queue_claim' in stored,false)
+eq(stored.nova_legal.terms_version,'qa')
+await denied(createAuth(randomUUID(),{nova_queue_claim:{ticket_id:a,execution_id:e}},{}))
+eq((await db.query('select count(*)::int n from auth.users where id=$1',[existing])).rows[0].n,1)
 eq(await claim(a,f),false)
 await expire(a)
 eq((await poll(a)).state,'processing')

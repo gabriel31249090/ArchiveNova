@@ -55,3 +55,8 @@ No live Auth or production database requests were used during these tests.
 - [ ] Complete actual Nova Legal text and consent audit/renewal; validate account recovery, especially for unverified email ownership.
 - [ ] Test direct Auth signup disablement in isolated environment and verify existing account login; only then coordinate activation in production.
 - [ ] Validate actual Auth sign-up/login (including rate limits, duplicate usernames/emails, timeouts), foreign-key constraints, and concurrent requests; no bypass claims yet.
+
+## Anti-bypass checkpoint
+- [x] Stage a private BEFORE INSERT guard on auth.users: when queue is enabled, only a claimed, unused server-issued reservation can create an account. Preserve legacy signup while disabled, strip the transient claim marker before persistence, do not trust user-editable metadata.
+- [x] Verify in synthetic PostgreSQL that direct insert, forged metadata, wrong execution, replay and malformed IDs are rejected, existing users survive, and the real API passes the claim to the Auth stub. 217 SQL and 39 HTTP assertions; build/typecheck pass.
+- [ ] Verify trigger behavior on an isolated full Supabase Auth instance (not simply a synthetic table), validate actual profile creation, Auth error mapping, login, and deployment order; disable direct signup only after those gates pass. No migration applied to production.

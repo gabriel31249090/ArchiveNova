@@ -9,7 +9,7 @@ export class QueueAdmissionError extends Error {}
 export async function withSignupReservation<T>(
   visitorCookie: string | undefined,
   admissionToken: string,
-  signup: () => Promise<T>,
+  signup: (reservation: { ticketId: string; executionId: string }) => Promise<T>,
 ): Promise<T> {
   const visitor = verifyVisitorIdentity(visitorCookie)
   const ticket = verifyAdmissionToken(admissionToken)
@@ -25,7 +25,7 @@ export async function withSignupReservation<T>(
   }
   try {
     // Caller must await the actual upstream signup, not race it against a local timer.
-    return await signup()
+    return await signup({ ticketId: ticket, executionId })
   } finally {
     try {
       const release = await admin.rpc('nova_queue_finish_signup_v2', { ticket_id: ticket, execution_id: executionId })

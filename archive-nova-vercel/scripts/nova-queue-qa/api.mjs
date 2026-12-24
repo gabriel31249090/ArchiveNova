@@ -6,9 +6,9 @@ import { spawn } from 'node:child_process'
 import assert from 'node:assert/strict'
 const db=new PGlite()
 await db.waitReady
-await db.exec('create role anon; create role authenticated; create role service_role;')
+await db.exec("create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key, raw_app_meta_data jsonb, raw_user_meta_data jsonb);")
 const root=fileURLToPath(new URL('../../', import.meta.url))
-for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql'])await db.exec(readFileSync(root+'/supabase/migrations/'+f,'utf8'))
+for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql'])await db.exec(readFileSync(root+'/supabase/migrations/'+f,'utf8'))
 await db.exec('update nova_queue.settings set enabled=true,capacity=1')
 let calls=0; let fail=false; let creations=0; let createdPayload=null
 const stub=createServer(async(req,res)=>{
@@ -18,7 +18,8 @@ const stub=createServer(async(req,res)=>{
   const input=JSON.parse(raw);calls++
   if(name==='users' && req.method==='POST') {
     creations++; createdPayload=input
-    res.setHeader('content-type','application/json');res.end(JSON.stringify({id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:input.email,app_metadata:input.app_metadata,user_metadata:input.user_metadata,created_at:new Date().toISOString()}));return
+    const stored=await db.query('insert into auth.users(id,raw_app_meta_data,raw_user_meta_data) values($1,$2,$3) returning raw_app_meta_data',['00000000-0000-4000-8000-000000000001',JSON.stringify(input.app_metadata),JSON.stringify(input.user_metadata)])
+    res.setHeader('content-type','application/json');res.end(JSON.stringify({id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:input.email,app_metadata:stored.rows[0].raw_app_meta_data,user_metadata:input.user_metadata,created_at:new Date().toISOString()}));return
   }
   if(name==='is_username_available') {
     res.setHeader('content-type','application/json');res.end(JSON.stringify(input.candidate!=='taken'));return
@@ -71,6 +72,9 @@ const signup=origin+'/api/nova-signup'
  eq(createdPayload.email_confirm,true)
  eq(createdPayload.app_metadata.nova_legal.terms_version,'qa-draft-only')
  eq(createdPayload.app_metadata.nova_legal.email_ownership_verified,false)
+ const stored=(await db.query('select raw_app_meta_data from auth.users')).rows[0].raw_app_meta_data
+ eq('nova_queue_claim' in stored,false)
+ eq(stored.nova_legal.terms_version,'qa-draft-only')
  eq(Object.keys(created.data).length,1)
  eq((await post(input,jar,{},signup)).status,409);eq(creations,1)
  await db.exec("update nova_queue.tickets set last_polled_at=clock_timestamp()-interval '9 seconds'")

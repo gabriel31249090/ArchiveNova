@@ -37,3 +37,8 @@ synthetic createUser, replay and unavailable username. It never creates
 a real Auth user. The new UI/API is disabled by default; enabling it before
 the real legal page, approved Auth settings, and anti-bypass validation would
 be incorrect.
+
+The expanded SQL/HTTP tests also install the signup guard on a synthetic
+auth.users table, verify legitimate claims, reject malformed/wrong/replayed
+claims and confirm the server-only marker is stripped before storage. This
+is not a real Supabase Auth deployment. Currently 217 SQL and 39 HTTP assertions.
