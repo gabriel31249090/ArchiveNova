@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),{mkdirSync}=require('node:fs'),root=require('node:path').resolve(__dirname,'../..')
-const axe=require('axe-core')
+const axe=require('axe-core'),sharp=require('sharp')
 const origin='http://127.0.0.1:3109',db='http://127.0.0.1:3119',viewer='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',author='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb'
 const user={id:viewer,email:'qa@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date(0).toISOString()}
 const claims={sub:viewer,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000),iss:db+'/auth/v1'}
@@ -7,7 +7,7 @@ const token=[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base
 const cookie='base64-'+Buffer.from(JSON.stringify({access_token:token,refresh_token:'qa-only',expires_at:claims.exp,expires_in:3600,token_type:'bearer',user})).toString('base64url')
 const titles=['Cartas ao céu','O jardim de vidro','Notas de uma viagem','A biblioteca da lua','Marés silenciosas','O último farol','Contos de primavera','Papel e tinta','Diário de inverno','Estrelas de papel','O bosque do fim','Três mundos','Um título extremamente longo que continua por diversas palavras para testar a quebra de linhas e o layout','Livro sem métricas','A vida das pedras','Entre capítulos']
 const book=(title,i)=>({id:'00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),creator_id:author,title,author_username:'autorqa',author_display_name:'Autor QA',summary:'Texto de exemplo fictício.',rating:'GENERAL',status:'COMPLETE',visibility:'PUBLIC',fandoms:['Original'],tags:[],word_count:i===13?0:500*Math.pow(1.6,i),chapter_count:i===13?0:i+1,library_state:i%2?'TO_READ':'FAVORITE',progress:i===0?25:0,last_chapter_id:i===0?'cccccccc-cccc-4ccc-accc-cccccccccccc':null,created_at:new Date(0).toISOString(),updated_at:new Date(0).toISOString(),kudos_count:0,hits_count:0,bookmarks_count:0,comments_count:0})
-const books=titles.map(book);let checks=0,mode='full'
+const books=titles.map(book);const manifestEnabled=process.env.NOVA_TEST_COVER_MANIFEST==='true';let checks=0,mode='full'
 const eq=(a,b)=>{assert.equal(a,b);checks++}
 const stub=createServer((req,res)=>{
  const p=new URL(req.url,db).pathname
@@ -15,6 +15,7 @@ const stub=createServer((req,res)=>{
  if(req.method==='OPTIONS'){res.end();return}
  if(p==='/auth/v1/user'){if(!req.headers.authorization?.includes(token)){res.statusCode=401;res.end('{}');return}res.end(JSON.stringify(user));return}
  const chosen=mode==='empty'?[]:mode==='one'?books.slice(0,1):books
+ if(p.endsWith('/work_cover_assets')){res.end(JSON.stringify(manifestEnabled&&chosen.length?['front','back','spine'].map(face=>({work_id:books[0].id,face,spine_color:'#55364d'})):[]));return}
  if(p.endsWith('/my_library')){res.end(JSON.stringify({entries:chosen,history:chosen.slice(0,2),shelves:[]}));return}
  if(p.endsWith('/personalized_home')){res.end(JSON.stringify({recent:chosen.map(work=>({work,reason:'Recentemente publicada'})),stats:{works:16,users:2,fandoms:1,words:50000}}));return}
  if(p.endsWith('/get_public_profile')){res.end(JSON.stringify({profile:{id:author,username:'autorqa',display_name:'Autor QA',created_at:new Date(0).toISOString()},stats:{works:chosen.length,words:50000,hits:0,kudos:0,followers:0},viewer:{is_self:false,following:false,blocked:false},works:chosen}));return}
@@ -25,12 +26,14 @@ const stub=createServer((req,res)=>{
  await new Promise(ok=>stub.listen(3119,'127.0.0.1',ok))
  const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
  let browser
+ const coverFixture=manifestEnabled?await sharp(Buffer.from('<svg width="360" height="540" xmlns="http://www.w3.org/2000/svg"><rect width="360" height="540" fill="#55364d"/><rect x="16" y="16" width="328" height="508" fill="none" stroke="#f6e4bd" stroke-width="3"/><text x="180" y="215" fill="#f6e4bd" font-size="31" text-anchor="middle" font-family="serif">Cartas ao céu</text><text x="180" y="360" fill="#f6e4bd" font-size="20" text-anchor="middle">Autor QA</text></svg>')).webp().toBuffer():null
  try{
   for(let i=0;i<40;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
   for(const width of [320,390,1366]){
    const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
    await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+   if(coverFixture)await ctx.route('**/api/work-covers/**',r=>r.fulfill({status:200,contentType:'image/webp',body:coverFixture}))
    const p=await ctx.newPage();let errors=[];p.on('pageerror',e=>errors.push(e.message))
    mode='full'
    for(const [route,label] of [['/home','home'],['/users/autorqa','profile'],['/library','library']]){
@@ -43,6 +46,7 @@ const stub=createServer((req,res)=>{
     eq(await links.nth(13).locator('.nova-shelf-label small').textContent(),'Tamanho não informado')
     eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
     await p.mouse.move(0,0);await links.first().focus();await p.waitForFunction(title=>document.querySelector('.nova-shelf-preview-title')?.textContent===title,books[0].title);eq(await shelf.locator('.nova-shelf-preview-title').textContent(),books[0].title)
+    if(manifestEnabled){const image=shelf.locator('.nova-shelf-preview-stand .nova-shelf-cover img');await image.waitFor();await image.evaluate(el=>el.decode());eq(await image.evaluate(el=>el.naturalWidth),360);eq(await shelf.locator('.nova-bookshelf-grid .nova-shelf-cover img').count(),1)}
     await shelf.getByRole('button',{name:'Ver contracapa'}).click();eq(await shelf.locator('.showing-back').count(),1)
     await shelf.getByRole('button',{name:'Mostrar capa'}).click();eq(await shelf.locator('.showing-back').count(),0)
     const slider=shelf.getByRole('slider',{name:'Girar livro em 360 graus'})

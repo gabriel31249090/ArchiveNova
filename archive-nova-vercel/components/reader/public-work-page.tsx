@@ -26,6 +26,26 @@ type ReaderTheme = 'DARK' | 'LIGHT' | 'SEPIA'
 type ReaderFont = 'SERIF' | 'SANS' | 'MONO'
 type LibraryState = 'TO_READ' | 'READING' | 'COMPLETED' | 'FAVORITE'
 
+const COVER_ENABLED=process.env.NEXT_PUBLIC_NOVA_WORK_COVERS==='true'
+function PublicWorkCover({id,title}:{id:string;title:string}){
+  const [faces,setFaces]=useState<string[]>([])
+  const [face,setFace]=useState<'front'|'back'>('front')
+  const [failed,setFailed]=useState(false)
+  useEffect(()=>{
+    let active=true
+    const client=createClient()
+    void client.from('work_cover_assets').select('face').eq('work_id',id).in('face',['front','back']).then(({data,error})=>{
+      if(active&&!error)setFaces((data||[]).map(row=>row.face))
+    })
+    return()=>{active=false}
+  },[id])
+  if(!faces.includes('front'))return null
+  return <figure className="nova-public-cover">
+    {!failed?<img key={face} src={'/api/work-covers/'+encodeURIComponent(id)+'/'+face+'?variant=display'} alt={(face==='front'?'Capa de ':'Contracapa de ')+title} width={1600} height={2400} decoding="async" onError={()=>setFailed(true)}/>:<div className="nova-public-cover-fallback"><strong>{title}</strong><span>Arte indisponível.</span></div>}
+    {faces.includes('back')?<div className="nova-public-cover-faces" aria-label="Faces da obra"><button type="button" aria-pressed={face==='front'} onClick={()=>{setFailed(false);setFace('front')}}>Capa</button><button type="button" aria-pressed={face==='back'} onClick={()=>{setFailed(false);setFace('back')}}>Contracapa</button></div>:null}
+  </figure>
+}
+
 export function PublicWorkPage({ workId }: { workId: string }) {
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
@@ -364,7 +384,8 @@ export function PublicWorkPage({ workId }: { workId: string }) {
       <NovaHeader />
       <main className={`public-reader-page reader-pro reader-theme-${readerTheme.toLowerCase()} reader-font-${readerFont.toLowerCase()} ${focusMode ? 'reader-focus-mode' : ''}`} style={{ '--reader-size': `${fontSize}px`, '--reader-line': String(lineHeight), '--reader-width': `${readerWidth}px` } as CSSProperties}>
         <section className="public-work-hero">
-          <div className="public-work-kicker"><span className="rating-badge">{work.rating === 'GENERAL' ? 'G' : work.rating === 'TEEN' ? 'T' : work.rating === 'MATURE' ? 'M' : work.rating === 'EXPLICIT' ? 'E' : '?'}</span><span>{ratingLabel(work.rating)}</span><i>•</i><span>{work.status === 'COMPLETE' ? 'Concluída' : work.status === 'HIATUS' ? 'Em hiato' : 'Em andamento'}</span></div>
+          {COVER_ENABLED&&!offlineReading?<PublicWorkCover key={work.id} id={work.id} title={work.title}/>:null}
+          <div className="public-work-details"><div className="public-work-kicker"><span className="rating-badge">{work.rating === 'GENERAL' ? 'G' : work.rating === 'TEEN' ? 'T' : work.rating === 'MATURE' ? 'M' : work.rating === 'EXPLICIT' ? 'E' : '?'}</span><span>{ratingLabel(work.rating)}</span><i>•</i><span>{work.status === 'COMPLETE' ? 'Concluída' : work.status === 'HIATUS' ? 'Em hiato' : 'Em andamento'}</span></div>
           <h1>{work.title}</h1>
           <p className="public-work-author">por <Link href={`/users/${encodeURIComponent(work.author_username)}`}>{work.author_display_name}</Link></p>
           <p className="public-work-summary">{work.summary || 'Sem resumo.'}</p>
@@ -396,7 +417,7 @@ export function PublicWorkPage({ workId }: { workId: string }) {
             {!isOwner ? <button className="reader-social-button subtle" onClick={() => openReport({ type: 'work', id: work.id, label: work.title })}><NovaIcon name="flag" size={19} /> Denunciar</button> : null}
             {offlineCandidate ? <button className={`reader-social-button ${offlineSaved ? 'active' : ''}`} onClick={() => void saveOfflineCopy()}><NovaIcon name="cloud" size={19} /> {offlineSaved ? 'Offline ✓' : 'Salvar offline'}</button> : offlineReading ? <span className="reader-social-button" role="status"><NovaIcon name="cloud" size={19} /> Leitura offline</span> : null}
             {!isOwner ? <select className="reader-library-select" value={libraryState} onChange={(event) => { if (event.target.value) void setLibraryState(event.target.value as LibraryState) }} aria-label="Adicionar à biblioteca"><option value="">Biblioteca…</option><option value="TO_READ">Quero ler</option><option value="READING">Lendo</option><option value="COMPLETED">Concluída</option><option value="FAVORITE">Favorita</option></select> : null}
-          </div>
+          </div></div>
         </section>
 
         <div className="public-reader-layout">

@@ -39,7 +39,7 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 
 - [x] B16 Nova Cover Studio: criação manual de capa, lombada e contracapa com medidas e prévia 3D, exportação PNG em alta resolução.
 - [x] B17 Importar imagens próprias/autorizadas de frente e verso, enquadrar, alertar sobre baixa resolução, ajustar revestimento e tipografia.
-- [~] B18 Vincular as capas à obra do autor, armazenar e servir miniaturas seguras com RLS e regras de visibilidade. Atualizar estante e página da obra sem expor rascunhos. (Normalização no servidor testada; rota, RLS e vínculo ainda pendentes.)
+- [~] B18 Vincular as capas à obra do autor, armazenar e servir miniaturas seguras com RLS e regras de visibilidade. Atualizar estante e página da obra sem expor rascunhos. (Rota, vínculo, SQL/RLS em bancada e visualização pública anônima testados localmente; QA hospedado, limpeza de órfãos e cartões de busca pendentes.)
 
 - [x] B19 Modo CSS limitado e validado: dimensões, cores, gradientes, padrões, moldura, fonte e alinhamento; importar e exportar sem executar CSS arbitrário.
 - [x] B20 Capas estáticas: recusar GIF/vídeo/APNG/WebP animado e arquivos falsos; decodificar e reexportar sem metadados. Validação do upload público é uma etapa separada.
@@ -73,5 +73,7 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [ ] E05 Testar políticas de acesso, cadastro, login, fila, proteção de dados e segurança no QA gratuito.
 - [ ] E06 Integrar banners somente após auditoria e definição do Gabriel.
 - [ ] E07 Regressão final, rollback, publicação autorizada e monitoramento; sem custos adicionais.
+
+**Visual QA (17:25):** melhorar contraste e legibilidade, prévia 640×960 e modelo maior; capturas PNG separadas em resolução original, observar todas as telas em vez de mosaicos pequenos.
 
 **Estado:** desenvolvimento na branch nova-edges-security; nenhum merge para produção. Guia técnico de mídia/monetização em NOVA_MEDIA_AND_SUSTAINABILITY.md. Checklist original e roadmap permanecem independentes.

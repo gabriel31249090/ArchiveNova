@@ -431,3 +431,48 @@
 .nova-wallpaper-preview strong{font:600 24px Georgia,serif;color:var(--text)}
 .nova-wallpaper-actions{display:flex;gap:8px;flex-wrap:wrap}
 .nova-local-wallpaper::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.24;pointer-events:none}
+.nova-cover-binding{border:1px solid var(--border);padding:13px;border-radius:12px;display:grid;gap:8px}
+.nova-cover-binding p{font-size:13px;color:var(--muted);margin:0}
+.nova-shelf-cover-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:3;border-radius:inherit;pointer-events:none}
+
+/* A full-size reader image uses the real authored artwork, not a stretched
+   thumbnail or browser transform. Text and controls stay outside the image. */
+.nova-public-cover{width:min(100%,230px);margin:0 auto 20px;display:grid;gap:12px;justify-items:center}
+.nova-public-cover>img,.nova-public-cover-fallback{width:100%;height:auto;aspect-ratio:2/3;object-fit:contain;border-radius:5px;border:1px solid var(--border);box-shadow:5px 9px 18px #0003;background:var(--surface)}
+.nova-public-cover-fallback{display:grid;align-content:center;gap:10px;padding:16px;color:var(--text)}
+.nova-public-cover-faces{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.nova-public-cover-faces button{min-height:44px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+.nova-public-cover-faces button[aria-pressed=true]{border-color:var(--accent);font-weight:750}
+.nova-public-cover-faces button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nova-shelf-cover-art[hidden]{display:none!important}
+.nova-shelf-preview-stand{height:266px;max-width:100%;overflow:visible}
+.nova-shelf-preview-stand .nova-shelf-preview-model,.nova-shelf-preview-stand .nova-shelf-preview-model.showing-back{width:146px;height:219px;left:calc(50% - 73px);top:22px;transform:perspective(800px) rotateX(3deg) rotateY(calc(var(--inspect-angle) - 8deg))}
+.nova-shelf-preview-stand .nova-shelf-cover strong{font-size:19px}
+.nova-shelf-preview-stand .nova-shelf-cover small{font-size:12px}
+.nova-shelf-preview-stand .nova-shelf-back strong{font-size:16px}
+.nova-shelf-preview-stand .nova-shelf-back p{font-size:12px;-webkit-line-clamp:7}
+.nova-shelf-preview-stand .nova-shelf-back>span{font-size:10px}
+.nova-shelf-preview-title{font-size:17px}.nova-shelf-preview>small,.nova-inspect-range{font-size:14px}
+.nova-cover-stage{height:340px}.nova-cover-model{width:186px;height:279px}
+.nova-cover-measures,.nova-cover-preview-panel .muted-copy,.nova-cover-css>p{font-size:14px}
+@media(min-width:821px){.nova-cover-stage{height:414px}.nova-cover-model{width:230px;height:345px}}
+@media(max-width:360px){.nova-cover-model{width:150px;height:225px}.nova-cover-stage{height:285px}}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ @keyframes nova-book-approach{from{transform:perspective(800px) translateZ(-80px) rotateY(86deg) scale(.76);opacity:.75}to{transform:perspective(800px) rotateX(3deg) rotateY(calc(var(--inspect-angle) - 8deg));opacity:1}}
+}
+
+.public-work-details{min-width:0}
+.public-work-stats{font-size:12px;line-height:1.5}
+.public-work-kicker{font-size:12px}
+@media(min-width:850px){
+ .public-work-hero:has(.nova-public-cover){display:grid;grid-template-columns:250px minmax(0,1fr);gap:34px;align-items:start;text-align:left;margin-bottom:32px}
+ .public-work-hero:has(.nova-public-cover) .nova-public-cover{margin:0}
+ .public-work-hero:has(.nova-public-cover) h1{font-size:clamp(40px,4.8vw,62px);margin:16px 0;overflow-wrap:anywhere}
+ .public-work-hero:has(.nova-public-cover) :is(.public-work-kicker,.public-work-taxonomy>div,.public-work-stats,.public-work-actions){justify-content:flex-start}
+ .public-work-hero:has(.nova-public-cover) .public-work-summary{margin:18px 0;max-width:100%}
+}
+@media(max-width:500px){
+ .nova-public-cover{width:min(100%,200px);margin-bottom:12px}
+ .public-work-hero:has(.nova-public-cover) h1{font-size:32px;line-height:1.1;overflow-wrap:anywhere}
+ .public-work-hero:has(.nova-public-cover) .public-work-summary{font-size:14px;margin:16px auto}
+}

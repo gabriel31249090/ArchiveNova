@@ -72,7 +72,7 @@ async function fileArt(file:File):Promise<Art>{
  }finally{URL.revokeObjectURL(url);image.src=''}
 }
 
-export function CoverStudio(){
+export function CoverStudio({workId}:{workId?:string}){
  const [design,setDesign]=useState(DEFAULT),[format,setFormat]=useState(1),[spine,setSpine]=useState(200),[front,setFront]=useState<Art|null>(null),[back,setBack]=useState<Art|null>(null),[angle,setAngle]=useState(0),[status,setStatus]=useState(''),[busy,setBusy]=useState(false),[cssDraft,setCssDraft]=useState<string|null>(null)
  const frontCanvas=useRef<HTMLCanvasElement>(null),backCanvas=useRef<HTMLCanvasElement>(null),spineCanvas=useRef<HTMLCanvasElement>(null)
  const tokens=useRef({front:0,back:0}),drag=useRef<{x:number;angle:number}|null>(null)
@@ -108,6 +108,24 @@ export function CoverStudio(){
    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='nova-cover-'+face+'-'+canvas.width+'x'+canvas.height+'.png';document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),2000);setStatus('PNG exportado. O arquivo contém sua arte; não foi enviado ao servidor.')
   }catch(error){setStatus(error instanceof Error?error.message:'Falha na exportação.')}finally{if(canvas){canvas.width=1;canvas.height=1}setBusy(false)}
  }
+ async function attachFace(face:Face){
+  if(!workId||busy)return;setBusy(true);setStatus('Validando a imagem no servidor…');let canvas:HTMLCanvasElement|null=null
+  try{
+   canvas=document.createElement('canvas');canvas.width=face==='spine'?spine:1600;canvas.height=2400
+   const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas indisponível.')
+   drawCover(ctx,canvas.width,canvas.height,face,design,face==='front'?front:face==='back'?back:null)
+   let blob=await new Promise<Blob|null>(resolve=>canvas!.toBlob(resolve,'image/webp',.86))
+   if(!blob||blob.size>4*1024*1024)blob=await new Promise<Blob|null>(resolve=>canvas!.toBlob(resolve,'image/webp',.62))
+   if(!blob||blob.size>4*1024*1024)throw Error('A imagem ficou grande demais para enviar; exporte localmente.')
+   const response=await fetch('/api/work-covers/'+encodeURIComponent(workId)+'/'+face,{method:'POST',headers:{'Content-Type':blob.type},body:blob,credentials:'same-origin',cache:'no-store'})
+   if(!response.ok)throw Error(response.status===429?'Limite de envios. Aguarde e tente novamente.':response.status===401||response.status===403?'Você não tem autorização para alterar esta obra.':'Não foi possível vincular a imagem. A capa anterior não foi substituída.')
+   setStatus('Face vinculada à obra. Ela segue a visibilidade da própria obra.')
+  }catch(error){setStatus(error instanceof Error?error.message:'Não foi possível vincular a imagem.')}finally{if(canvas){canvas.width=1;canvas.height=1}setBusy(false)}
+ }
+ async function removeFace(face:Face){
+  if(!workId||busy)return;setBusy(true)
+  try{const r=await fetch('/api/work-covers/'+encodeURIComponent(workId)+'/'+face,{method:'DELETE',credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('Não foi possível retirar a imagem da obra.');setStatus('Face removida da obra; o projeto local permanece aberto.')}catch(error){setStatus(error instanceof Error?error.message:'Falha ao remover.')}finally{setBusy(false)}
+ }
  return <div className="nova-cover-studio">
   <header className="nova-appearance-header"><Link href="/write">✦ Archive Nova · Writer</Link><Link className="secondary-button" href="/write">Voltar ao Writer</Link></header>
   <main id="main" className="nova-cover-main">
@@ -129,14 +147,15 @@ export function CoverStudio(){
      </details>
     </section>
     <section className="nova-cover-preview-panel"><h2>Prévia 3D</h2><div className="nova-cover-stage" onPointerDown={e=>{if(e.button!==0||!e.isPrimary)return;drag.current={x:e.clientX,angle};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={e=>{if(drag.current)setAngle(((Math.round(drag.current.angle+(e.clientX-drag.current.x)*2)%360)+360)%360)}} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null} onLostPointerCapture={()=>drag.current=null}>
-     <div className="nova-cover-model" style={{'--cover-angle':angle+'deg','--cover-shell':design.color,'--cover-depth':(spine/7)+'px'} as CSSProperties} aria-hidden="true"><canvas ref={frontCanvas} width={320} height={480} className="nova-cover-face front"/><canvas ref={backCanvas} width={320} height={480} className="nova-cover-face back"/><canvas ref={spineCanvas} width={Math.round(spineW/dims.width*320)} height={480} className="nova-cover-face spine"/><div className="nova-cover-pages"/><div className="nova-cover-top"/></div></div>
+     <div className="nova-cover-model" style={{'--cover-angle':angle+'deg','--cover-shell':design.color,'--cover-depth':(spine/7)+'px'} as CSSProperties} aria-hidden="true"><canvas ref={frontCanvas} width={640} height={960} className="nova-cover-face front"/><canvas ref={backCanvas} width={640} height={960} className="nova-cover-face back"/><canvas ref={spineCanvas} width={Math.round(spineW/dims.width*640)} height={960} className="nova-cover-face spine"/><div className="nova-cover-pages"/><div className="nova-cover-top"/></div></div>
      <label className="nova-cover-rotation">Girar livro: {angle}°<input type="range" min={0} max={360} value={angle} onChange={e=>setAngle(Number(e.target.value))}/></label>
      <div className="nova-cover-actions"><button className="secondary-button" type="button" onClick={()=>setAngle(0)}>Capa</button><button className="secondary-button" type="button" onClick={()=>setAngle(90)}>Lombada</button><button className="secondary-button" type="button" onClick={()=>setAngle(180)}>Contracapa</button></div>
      <h2>Medidas e exportação</h2><label>Resolução da capa<select value={format} onChange={e=>setFormat(Number(e.target.value))}>{COVER_FORMATS.map((f,i)=><option key={i} value={i}>{f.width} × {f.height} px{i===1?' — recomendado':''}</option>)}</select></label><label>Largura da lombada: {spineW} px<input type="range" min={80} max={320} step={10} value={spine} onChange={e=>setSpine(Number(e.target.value))}/></label>
      <ul className="nova-cover-measures"><li>Capa e contracapa: <b>{dims.width} × {dims.height} px</b> cada (2:3).</li><li>Lombada: <b>{spineW} × {dims.height} px</b>.</li><li>Arte completa: <b>{dims.width*2+spineW} × {dims.height} px</b>.</li></ul>
      <p className="muted-copy">Use uma imagem de pelo menos a resolução escolhida, com proporção 2:3. Imagens diferentes podem ser recortadas. Para impressão física, confirme sangria e espessura com a gráfica.</p>
      <div className="nova-cover-actions"><button type="button" className="primary-button" disabled={busy} onClick={()=>void download('spread')}>Exportar arte completa</button>{(['front','back','spine'] as const).map(face=><button key={face} type="button" disabled={busy} className="secondary-button" onClick={()=>void download(face)}>PNG {face==='front'?'capa':face==='back'?'contracapa':'lombada'}</button>)}</div>
-     <p className="muted-copy" role="status" aria-live="polite">{status}</p><p className="muted-copy">Use somente imagens próprias ou autorizadas. Esta versão exporta arquivos localmente. Exporte antes de fechar a aba: o projeto não é salvo automaticamente. Vincular a capa à obra publicada será uma etapa separada.</p>
+     {workId?<section className="nova-cover-binding"><h2>Vincular à obra</h2><p>Somente o proprietário pode enviar ou remover. A arte estática é reprocessada no servidor e segue a privacidade da obra.</p>{(['front','back','spine'] as const).map(face=><div className="nova-cover-actions" key={face}><button type="button" className="primary-button" disabled={busy} onClick={()=>void attachFace(face)}>Vincular {face==='front'?'capa':face==='back'?'contracapa':'lombada'}</button><button type="button" className="secondary-button" disabled={busy} onClick={()=>void removeFace(face)}>Remover {face==='front'?'capa':face==='back'?'contracapa':'lombada'} da obra</button></div>)}</section>:null}
+     <p className="muted-copy" role="status" aria-live="polite">{status}</p><p className="muted-copy">Use somente imagens próprias ou autorizadas. Esta versão exporta arquivos localmente. Exporte antes de fechar a aba: o projeto não é salvo automaticamente. {workId?'Para alterar uma obra, use os botões de vínculo acima.':'Vincular a capa à obra publicada exige o gerenciamento da própria obra.'}</p>
     </section>
    </div>
   </main>
