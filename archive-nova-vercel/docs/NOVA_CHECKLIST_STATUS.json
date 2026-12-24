@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T16:40:22.350Z",
-  "tested_commit": "acd1e52861807f6240111b3aac6c54b2ec8b7155",
+  "as_of": "2026-12-24T17:04:53.514Z",
+  "tested_commit": "83207d22a0648c521a44268647fb54fb839d390d",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -74,7 +74,7 @@
       "queue_claim_v3": true
     },
     "full_schema": {
-      "local_migrations": 55,
+      "local_migrations": 56,
       "public_tables": 67,
       "public_policies": 160,
       "public_tables_missing_rls": 0,
@@ -229,7 +229,7 @@
       "status_probe_written": true,
       "previous_protected_preview_ready": true
     },
-    "preview_qa_probe": "d5de83b17a00316bad576cc664afbd1d897ca553 READY; HTTP 200; isolated; signup/recovery disabled",
+    "preview_qa_probe": "83207d22a0648c521a44268647fb54fb839d390d READY; HTTP 200; isolated; signup/recovery disabled",
     "legal_native_schema_assertions": 32,
     "real_local_gotrue_assertions": 849,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
@@ -920,6 +920,25 @@
       "hosted": false,
       "production": false,
       "scope": "native synthetic database and mock browser; authenticated admin vs user; no campaign, external email or production traffic"
+    },
+    "support_integrity": {
+      "native_migrations": 56,
+      "sql_transaction": true,
+      "parallel_creates": 4,
+      "parallel_replies": 4,
+      "late_reply_after_close_rejected": true,
+      "chromium_mock_assertions": 52,
+      "mobile_viewports": [
+        320,
+        390,
+        430
+      ],
+      "desktop_viewport": 1366,
+      "native_modal": true,
+      "typecheck": true,
+      "build": true,
+      "hosted_applied": false,
+      "production": false
     }
   },
   "groups": [

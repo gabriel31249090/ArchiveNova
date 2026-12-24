@@ -87,6 +87,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-ad-requests-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy ad request defect reproduced locally; rolled back')
    }
+   if(f==='20261224170000_nova_support_integrity.sql'){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-support-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy support false duplicate rejection reproduced locally; rolled back')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -165,6 +169,35 @@ try {
  console.log('Sponsored metric fixture: successful rollback')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-ad-requests.sql',import.meta.url)),'utf8'))
  console.log('Ad request fixture: successful rollback')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-support.sql',import.meta.url)),'utf8'))
+ console.log('Support integrity fixture: successful rollback')
+ const supportActor=randomUUID(),supportAdmin=randomUUID()
+ await c.query("insert into auth.users(id,email) values($1,'qa-support-race@example.invalid'),($2,'qa-support-race-admin@example.invalid')",[supportActor,supportAdmin])
+ await c.query("update public.profiles set role='ADMIN' where id=$1",[supportAdmin])
+ const supportClients=Array.from({length:4},()=>pg.getPgClient()),staffClient=pg.getPgClient()
+ try{
+   await Promise.all([...supportClients,staffClient].map(client=>client.connect()))
+   for(const client of supportClients){await client.query("select set_config('request.jwt.claim.sub',$1,false)",[supportActor]);await client.query('set role authenticated')}
+   await staffClient.query("select set_config('request.jwt.claim.sub',$1,false)",[supportAdmin]);await staffClient.query('set role authenticated')
+   const submissions=await Promise.all(supportClients.map(client=>client.query("select public.create_support_ticket('BUG','QA concurrent support','Synthetic repeated report') id")))
+   const id=submissions[0].rows[0].id
+   assert.equal(new Set(submissions.map(x=>x.rows[0].id)).size,1)
+   const replies=await Promise.all(supportClients.map(client=>client.query("select public.reply_support_ticket($1,'Repeated synthetic message') id",[id])))
+   assert.equal(new Set(replies.map(x=>x.rows[0].id)).size,1)
+   await staffClient.query('begin')
+   await staffClient.query("select public.support_staff_update_ticket($1,'CLOSED',null,false)",[id])
+   const racingReply=supportClients[0].query("select public.reply_support_ticket($1,'Synthetic late reply')",[id]).then(()=>null,e=>e)
+   await new Promise(r=>setTimeout(r,75))
+   await staffClient.query('commit')
+   const rejected=await racingReply;assert.equal(rejected?.message,'TICKET_CLOSED')
+   assert.equal((await c.query("select status from public.support_tickets where id=$1",[id])).rows[0].status,'CLOSED')
+   assert.equal(Number((await c.query("select count(*) from public.support_ticket_messages where ticket_id=$1",[id])).rows[0].count),2)
+   console.log('Support concurrency: 4 identical ticket requests, 4 identical replies, and locked close rejects late reply')
+ }finally{
+   await Promise.all([...supportClients,staffClient].map(client=>client.end()))
+   await c.query('delete from auth.users where id in ($1,$2)',[supportActor,supportAdmin])
+ }
+
  const proposalActor=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-proposal-race@example.invalid')",[proposalActor])
  const proposalClients=Array.from({length:8},()=>pg.getPgClient())
