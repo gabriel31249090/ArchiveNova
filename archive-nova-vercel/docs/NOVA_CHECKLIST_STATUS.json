@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T04:45:44.817Z",
-  "tested_commit": "e131e92f47ee08bc27ced3c2d93103ba6066d6ed",
+  "as_of": "2026-12-24T04:51:02.802Z",
+  "tested_commit": "dfa959a3913f60b45e6ddc20b67551c0a83b52aa",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,10 +9,10 @@
   },
   "counts": {
     "total": 155,
-    "T": 38,
-    "E": 25,
+    "T": 39,
+    "E": 26,
     "P": 59,
-    "N": 33
+    "N": 31
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -300,7 +300,11 @@
     "remaining_no_policy_grants": {
       "anon": 0,
       "authenticated": 0
-    }
+    },
+    "production_hotfix_candidate": "c28fe92764109fcfa876c5dc8fe8f96a455da67c (no branch moved, exact production base)",
+    "production_base_candidate_checks": 21,
+    "security_branch_smoke_checks": 21,
+    "production_rollback_procedure": "written; no rollback or user data backup executed"
   },
   "groups": [
     {
@@ -400,7 +404,7 @@
           "task": "Proteção contra DDoS"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Proteção contra força bruta"
         },
         {
@@ -833,7 +837,7 @@
           "task": "Executar verificação TypeScript"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Testar tokens e cookies"
         },
         {
@@ -934,7 +938,7 @@
           "task": "Criar backup do banco"
         },
         {
-          "status": "N",
+          "status": "E",
           "task": "Preparar procedimento de rollback"
         },
         {

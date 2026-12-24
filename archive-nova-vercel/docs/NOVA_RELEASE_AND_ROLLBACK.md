@@ -1,0 +1,38 @@
+# Archive Nova — procedimento de lançamento e rollback
+
+## Estado confirmado em 24/12/2026
+
+- `archivenova.vercel.app` está associado à implantação de produção do commit `5d736e7cfd4176cd9de73c1f0d77099e824d6f61`, também HEAD de `main` na inspeção. Não houve troca de domínio, promoção ou deploy de produção nesta rodada.
+- A branch `nova-edges-security` tem implantação protegida e banco QA isolado. Não promover essa prévia: as variáveis são específicas para teste e não devem ser reutilizadas em produção.
+- Plano Vercel Hobby permite Instant Rollback apenas para a implantação anterior. Supabase Free não oferece backup automático; o backup lógico deve ser feito e testado pelo proprietário antes de migrações no banco de produção. Os arquivos do Storage requerem cópia separada; um dump do banco não contém os objetos.
+
+Referências oficiais: [Vercel Instant Rollback](https://vercel.com/docs/instant-rollback), [limite Hobby](https://vercel.com/docs/deployments/rollback-production-deployment), [Supabase backups](https://supabase.com/docs/guides/platform/backups), [Free plan](https://supabase.com/kb/faqs/platform/free-plan-backups).
+
+## 1. Pré-requisitos obrigatórios
+
+1. Confirmar ambiente, domínio, SHA, implantação atual, versão de Node e flags; não reutilizar chave de QA em produção ou vice-versa. Registrar apenas identificadores necessários, nunca valores de segredos em GitHub, mensagens, logs ou screenshot.
+2. Obter backup lógico consistente da produção por conexão segura autorizada. Seguir o procedimento Supabase de exportar roles, schema e dados; verificar tratamento de Auth e Storage conforme a versão CLI (o dump padrão exclui schemas administrados). Exportar objetos Storage por fluxo autorizado independente. Guardar cópia criptografada em espaço privado do proprietário, não no repositório nem em serviço público; conferir integridade e testar restauração em ambiente separado. Não copiar dados reais para a QA usada em testes de carga. Confirmar retenção e recuperação de credenciais/contas.
+3. Guardar lista de migrations aplicadas, funções/grants anteriores que serão alterados, regras de armazenamento e variáveis por ambiente; manter o script de reversão revisado. Jamais restaurar concessões de privilégios inseguras sem análise. Não usar `db reset --remote`, não apagar tabelas nem reverter dados existentes por tentativa.
+4. Verificar em QA o Auth real hospedado, cadastro imediato, autenticação, termos aprovados, proteção de menores, limites, recuperação de conta, visibilidade de conteúdo e restauração. Cotas gratuitas e capacidade de 300 simultâneos devem ser medidas, não presumidas. Só então liberar a produção, com aprovação específica se necessária.
+
+## 2. Ordem de publicação
+
+- Hotfix de dependências pequeno e separado tem prioridade; não misturar com as migrations e mudanças de cadastro ainda desativadas. Validar build e fluxo realista na versão exata de produção; depois preparar ramo de prévia com conexão QA explícita e autorização de promoção. Não fazer push em `main` por teste: isso pode acionar produção automaticamente.
+- Depois, publicar migrações incrementais compatíveis com a versão em uso, com configurações sensíveis desativadas e verificação pós-migração. Separar alterações de segurança de novos recursos. Proteger o administrador existente por identidade real antes de ativar a mudança de roles.
+- Ativar o cadastro em fila somente quando o código cliente, servidor, banco, Turnstile e documento legal aprovado estiverem coerentes. Ensaiar janela de transição: clientes antigos devem receber uma mensagem clara para recarregar, e uma eventual pausa deve afetar apenas criação de conta. Não permitir um caminho alternativo que ignore a fila e não afetar a leitura do site.
+- Verificar logs/5xx/429, latência, sessões, Auth, número de vagas, filas, integridade da biblioteca e recursos públicos; comparar a versão publicada à referência validada. Registrar decisão e momento de início.
+
+## 3. Se algo falhar
+
+1. Parar novas ativações; desabilitar somente o recurso defeituoso de forma coordenada pelas flags e configuração privada. Não desabilitar segurança globalmente nem apagar reservas. Se o cadastro estiver falhando, preservar navegação e contas existentes; pausa de novos cadastros é preferível a liberar uma via de bypass sem aprovação.
+2. Se for incidente de aplicativo, confirmar a versão anterior imediatamente elegível no dashboard, compatibilidade com banco atual e autorização do rollback. No Hobby só há uma versão anterior; rollback de Vercel não desfaz SQL, Storage, Auth ou mudanças de dados, e recupera o build/ambiente antigo, não variáveis recém-alteradas. Se o build antigo tiver vulnerabilidades conhecidas, limitar exposição e preparar correção adiante em vez de tratar o rollback como solução de segurança.
+3. Não executar rollback de banco destrutivo. Para flags, privilégios e funções, preferir correção compatível para a frente, ensaiada na QA. Restaurar backup somente após aprovação explícita, avaliação das escritas recentes, plano de reconciliação e validação em destino isolado; a restauração pode perder dados criados após a cópia.
+4. Verificar o domínio efetivo depois de qualquer promoção/rollback; checar que as contas existentes, sessões, obras, arquivos e permissões funcionam, monitorar erros, e registrar o resultado. Reverter uma implantação não significa que a operação de banco foi revertida.
+
+## Situação desta tarefa
+
+Procedimento escrito e inventário da implantação atual confirmado. Nenhum backup contendo dados reais foi obtido: falta conexão de dump autorizada e destino protegido, além de ensaio de restauração completo. Nenhuma ação de promoção ou rollback foi executada. O hotfix de dependências foi criado como commit candidato `c28fe92764109fcfa876c5dc8fe8f96a455da67c` sobre a base exata de produção; nenhum ref foi movido, e `main` continua intacta. Não representa release publicada.
+
+### Hotfix mínimo (candidato, não publicado)
+
+O candidato altera somente o manifesto npm (quatro versões corrigidas), lockfile novo e a rota de imagem social da obra (um texto renderizado como único nó e forma geométrica para o logotipo). A versão original de produção não tinha lockfile. Auditoria npm completa sem avisos conhecidos; TypeScript e build passaram. Em cópia exata do commit de produção, 21 verificações locais com backend fictício passaram: dez páginas HTTP, PNG social válido, importação TXT/HTML/DOCX e rejeição de importação anônima. A branch de segurança com as correções incrementais também passou nas mesmas 21 verificações. A primeira rodada revelou incompatibilidade da imagem social e busca de fonte de decoração; ambas foram resolvidas no candidato. O novo build ainda não foi implantado em Vercel nem testado com o Auth real; preparar prévia isolada específica antes de promover ou atualizar `main`. Não misturar com as 38 migrations QA.
