@@ -42,3 +42,13 @@ Legenda: [L] verificações locais passaram (escopo declarado); [H] verificaçã
 - [Vercel WAF: preços e limites](https://vercel.com/docs/vercel-firewall/vercel-waf/usage-and-pricing) — verificar recursos gratuitos e proibir configuração que gere cobrança.
 
 A cobertura deve ser recalculada após cada rodada; L/H significam evidência parcial de um cenário, nunca garantia universal de segurança.
+
+### Rodada de sobrecarga controlada (localhost)
+
+114 requisições em pequenos lotes (máximo 8 simultâneas), com teto de 160 e parada em erro 5xx. Antes da correção, 40 polls repetidos foram recusados, mas todos atingiram o banco. Após o throttle oportunista por processo, as mesmas 40 solicitações receberam 429 sem chamada ao banco. O limitador distribuído da base continua sendo a autoridade em todos os processos. Também foram recusadas 24 requisições de origem externa, 16 corpos inválidos, corpo acima do limite e 27 novas identidades após cota sintética previamente preenchida. A navegação local permaneceu 200 e o limite de três reservas do fixture foi preservado. P95 local 32 ms antes/62 ms depois (amostra pequena; não demonstra melhoria de latência). Não houve ataque distribuído real, teste de carga hospedado nem medição de capacidade da Vercel.
+
+### Vercel e proteção gratuita
+
+A configuração ativa do projeto Archive Nova está usando firewall padrão (sem regras customizadas). A documentação Vercel informa mitigação DDoS e regras customizadas gratuitas nos planos; Hobby permite 3 regras customizadas e uma regra de rate limit com 1 milhão de requisições permitidas incluídas, com preço sob demanda publicado além das condições do plano. Não ativar recurso cobrado. Avaliar modo de emergência seletivo e regras gratuitas somente após teste/consentimento quando necessário. Não colocar desafio em toda a navegação, nem desligar proteções para testar tráfego malicioso real.
+
+A branch de segurança tem 12 variáveis de ambiente exclusivamente Preview/branch, apontando para banco QA, com credenciais privilegiadas indisponíveis e flags de cadastro/recuperação desligadas. Guard de build falha antes de publicar a branch caso a URL do banco ou flags não correspondam a essa configuração isolada. Produção e demais branches não recebem essas regras de build.

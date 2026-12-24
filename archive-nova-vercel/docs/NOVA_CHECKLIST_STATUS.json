@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T04:11:52.142Z",
-  "tested_commit": "0b07a57ed7fd91ffcc85d7e44d6eab8d15a638cc",
+  "as_of": "2026-12-24T04:16:09.411Z",
+  "tested_commit": "b55e05372b5d858cc8de84693e336e5c4f8e4b1d",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,10 +9,10 @@
   },
   "counts": {
     "total": 155,
-    "T": 35,
+    "T": 36,
     "E": 25,
-    "P": 57,
-    "N": 38
+    "P": 59,
+    "N": 35
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -196,7 +196,29 @@
         "build": true,
         "typecheck": true,
         "production": false
+      },
+      "bounded_availability": {
+        "local_requests": 114,
+        "max_concurrency": 8,
+        "assertions": 15,
+        "throttle_unit_assertions": 10,
+        "repeat_db_calls_before": 40,
+        "repeat_db_calls_after": 0,
+        "repeat_denied": 40,
+        "fresh_denied": 27,
+        "p95_before_ms": 32,
+        "p95_after_ms": 62,
+        "actual_ddos": false
       }
+    },
+    "vercel_preview": {
+      "branch": "nova-edges-security",
+      "branch_specific_preview_vars": 12,
+      "production_scoped_vars_preserved": 23,
+      "build_guard_assertions": 11,
+      "privileged_qa_secret_configured": false,
+      "flags_disabled": true,
+      "firewall_default": true
     }
   },
   "groups": [
@@ -293,7 +315,7 @@
           "task": "Corrigir redirecionamentos inseguros"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Proteção contra DDoS"
         },
         {
@@ -498,7 +520,7 @@
           "task": "Verificar que senhas nunca sejam persistidas na fila"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Otimizar frequência de consultas"
         },
         {
@@ -620,7 +642,7 @@
           "task": "Otimizar consultas pesadas"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Reduzir requisições redundantes"
         },
         {
@@ -823,7 +845,7 @@
           "task": "Registrar alterações no GitHub"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Configurar variáveis de ambiente"
         },
         {

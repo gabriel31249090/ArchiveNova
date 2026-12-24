@@ -4,11 +4,13 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { pollTrustedTicket } from '@/lib/nova-queue/admission'
 import { createVisitorIdentity, verifyVisitorIdentity, VISITOR_COOKIE, visitorCookieOptions } from '@/lib/nova-queue/visitor'
 import { verifyQueueChallenge } from '@/lib/nova-queue/turnstile'
+import { createPollThrottle } from '@/lib/nova-queue/isolate-poll-throttle'
 import { privateReply as reply, sameOrigin, readBoundedJson, InvalidRequest } from '@/lib/nova-queue/request'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 const ADMISSION_COOKIE = 'nova_queue_admission'
+const localThrottle = createPollThrottle()
 
 async function identityAllowed(request: NextRequest) {
   const secret = process.env.NOVA_QUEUE_SECRET
@@ -47,7 +49,9 @@ export async function POST(request: NextRequest) {
       }
       identity = createVisitorIdentity()
     }
-    const status = await pollTrustedTicket(known || identity!.id)
+    const ticket = known || identity!.id
+    if (!localThrottle.allow(ticket)) return reply({ state: 'rate_limited', retryAfter: 8 }, 429, 8)
+    const status = await pollTrustedTicket(ticket)
     const response = status.state === 'admitted'
       ? reply({ state: 'admitted', expiresAt: status.expiresAt })
       : status.state === 'rate_limited'

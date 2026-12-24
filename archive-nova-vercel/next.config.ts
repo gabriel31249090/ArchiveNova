@@ -1,4 +1,7 @@
 import type { NextConfig } from 'next'
+import { validateQaPreviewConfig } from './lib/qa-preview-config'
+
+validateQaPreviewConfig(process.env)
 
 const contentSecurityPolicy = [
   "base-uri 'self'",

@@ -1,0 +1,9 @@
+import assert from 'node:assert/strict'
+import {validateQaPreviewConfig} from '../../lib/qa-preview-config.ts'
+const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'nova-edges-security',NEXT_PUBLIC_SUPABASE_URL:'https://oslelydgmdixdpzvpimq.supabase.co',SUPABASE_URL:'https://oslelydgmdixdpzvpimq.supabase.co',NOVA_QUEUE_ENABLED:'false',NOVA_SIGNUP_ENABLED:'false',NEXT_PUBLIC_NOVA_SIGNUP_ENABLED:'false',NOVA_LEGAL_APPROVED:'false',NOVA_RECOVERY_ENABLED:'false',NEXT_PUBLIC_NOVA_RECOVERY_ENABLED:'false'}
+assert.doesNotThrow(()=>validateQaPreviewConfig(env))
+assert.doesNotThrow(()=>validateQaPreviewConfig({...env,VERCEL_ENV:'production',NEXT_PUBLIC_SUPABASE_URL:'https://different.invalid'}))
+assert.doesNotThrow(()=>validateQaPreviewConfig({...env,VERCEL_GIT_COMMIT_REF:'test-other'}))
+for(const key of ['NEXT_PUBLIC_SUPABASE_URL','SUPABASE_URL'])assert.throws(()=>validateQaPreviewConfig({...env,[key]:'https://different.invalid'}),/isolated QA/)
+for(const key of ['NOVA_QUEUE_ENABLED','NOVA_SIGNUP_ENABLED','NEXT_PUBLIC_NOVA_SIGNUP_ENABLED','NOVA_LEGAL_APPROVED','NOVA_RECOVERY_ENABLED','NEXT_PUBLIC_NOVA_RECOVERY_ENABLED'])assert.throws(()=>validateQaPreviewConfig({...env,[key]:'true'}),/remain disabled/)
+console.log('QA preview isolation assertions: 11')
