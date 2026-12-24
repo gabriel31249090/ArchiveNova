@@ -63,6 +63,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-comment-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy comment defects reproduced locally: 3; rolled back')
    }
+   if(f==='20261224143000_nova_hit_integrity.sql'){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-hits-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy analytics defects reproduced locally: 3; rolled back')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -129,6 +133,8 @@ try {
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-report-integrity.sql',import.meta.url)),'utf8'))
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-comment-integrity.sql',import.meta.url)),'utf8'))
  console.log('Comment integrity fixture: successful rollback')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-hit-integrity.sql',import.meta.url)),'utf8'))
+ console.log('Hit integrity fixture: successful rollback')
  console.log('QA report integrity assertions: synthetic data rolled back')
  // Real views and RLS on synthetic works, not a mock REST response.
  const author=randomUUID()

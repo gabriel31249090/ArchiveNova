@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T14:05:50.650Z",
-  "tested_commit": "d3dd81a66112974137c117e6fd005fa3b57c0eee",
+  "as_of": "2026-12-24T14:33:44.143Z",
+  "tested_commit": "7e7f5c7ad4fc38cb970bdd0d53de6b6162ee5607",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -777,6 +777,23 @@
       "hosted": false,
       "production": false,
       "scope": "Positive known synthetic accounts, actual local GoTrue 2.200.0 and disposable PostgreSQL; no provider settings altered. Manual retry cooldown 10s 5xx, 60s 429; no auto-retry or login queue. Not proof of hosted capacity."
+    },
+    "hit_integrity": {
+      "legacyDefects": 3,
+      "migrations": 50,
+      "publicTables": 67,
+      "publicPolicies": 157,
+      "unprotectedPublicTables": 0,
+      "localHttpAndBrowserChecks": 34,
+      "offlineReaderRegressions": 17,
+      "readerRequestsBefore": 2,
+      "readerRequestsAfter": 1,
+      "analyticsOnlyRateCapPerNetworkMinute": 240,
+      "build": true,
+      "typecheck": true,
+      "hosted": false,
+      "production": false,
+      "scope": "Native PostgreSQL rollback fixtures and compiled HTTP/browser fixture, service-only atomic work/chapter hit, verified viewer, visibility and daily deduplication, no production or hosted claims."
     }
   },
   "groups": [

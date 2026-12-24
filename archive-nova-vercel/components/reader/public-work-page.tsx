@@ -141,7 +141,7 @@ export function PublicWorkPage({ workId }: { workId: string }) {
   useEffect(() => { if (currentChapter) void loadComments() }, [currentChapter, loadComments])
   useEffect(() => {
     if (!detail || !currentChapter || offlineReading) return
-    void fetch(`/api/works/${detail.work.id}/hit`, { method: 'POST' })
+    // The chapter route records both work and chapter metrics atomically.
     void fetch(`/api/works/${detail.work.id}/chapters/${currentChapter.id}/hit`, { method: 'POST' })
     if (user && supabase) void supabase.rpc('record_history', { target_work: detail.work.id, target_chapter: currentChapter.id })
   }, [detail?.work.id, currentChapter?.id, user, supabase, offlineReading])
