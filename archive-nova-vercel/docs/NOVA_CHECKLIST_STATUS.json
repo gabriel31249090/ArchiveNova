@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T12:27:27.758Z",
-  "tested_commit": "e6cbbeb33e18a71897397cbf4f9675a693dab5df",
+  "as_of": "2026-12-24T12:32:26.586Z",
+  "tested_commit": "1fd01afc9d527fcffd6504c691870fc4b73c8a44",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,8 +11,8 @@
     "total": 155,
     "T": 48,
     "E": 29,
-    "P": 69,
-    "N": 9
+    "P": 70,
+    "N": 8
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -706,6 +706,22 @@
       "hosted": false,
       "production": false,
       "scope": "positive synthetic logins against real local GoTrue, 190 bounded batches, each identity validated, 3000 sessions created, no extra user accounts or queue tickets. Not simultaneous 3000 or proof of hosted capacity."
+    },
+    "backup_restore_rehearsal": {
+      "postgres": "17.12 Debian official tools",
+      "migrations": 48,
+      "tables": 79,
+      "policies": 168,
+      "publicPolicies": 157,
+      "bytes": 847982,
+      "dumpMs": 98,
+      "restoreMs": 233,
+      "assertions": 107,
+      "sourcePreserved": true,
+      "syntheticOnly": true,
+      "hosted": false,
+      "production": false,
+      "scope": "local logical custom dump to another empty database in same local cluster with role/platform stubs; exact data digests, policy/grant/access and moderation verified; artifact discarded; real production and Storage bytes/Auth configuration backup remains pending"
     }
   },
   "groups": [
@@ -1336,7 +1352,7 @@
           "task": "Configurar variáveis de ambiente"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Criar backup do banco"
         },
         {

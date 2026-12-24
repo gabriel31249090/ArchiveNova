@@ -1,0 +1,132 @@
+import EmbeddedPostgres from 'embedded-postgres'
+import { readFileSync, readdirSync, mkdtempSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { randomUUID, createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { performance } from 'node:perf_hooks'
+import assert from 'node:assert/strict'
+const migrations=fileURLToPath(new URL('../../supabase/migrations/',import.meta.url))
+const password=randomUUID(),port=55442
+const pg=new EmbeddedPostgres({databaseDir:mkdtempSync(join(tmpdir(),'nova-backup-qa-')),user:'postgres',password,port,persistent:false,autoRehydrateSymlinks:true,postgresFlags:['-h','127.0.0.1','-c','unix_socket_directories=','-c','shared_buffers=32MB']})
+let c,restored,checks=0
+const workdir=mkdtempSync(join(tmpdir(),'nova-backup-artifact-'))
+const eq=(a,b)=>{assert.deepEqual(a,b);checks++}
+const clientBin=process.env.NOVA_PG_CLIENT_BIN
+if(!clientBin)throw Error('Set NOVA_PG_CLIENT_BIN to official PostgreSQL 17 client directory')
+const run=(name,args)=>execFileSync(join(clientBin,name),args,{env:{...process.env,PGPASSWORD:password},encoding:'utf8',timeout:120000,maxBuffer:8*1024*1024})
+try {
+ await pg.initialise(); await pg.start(); c=pg.getPgClient(); await c.connect()
+ // Minimal platform fixtures. This does not simulate GoTrue, REST, object storage or the cron scheduler.
+ await c.query(`
+ create role anon; create role authenticated; create role service_role bypassrls;
+ create schema auth; create schema storage; create schema extensions; create schema cron;
+ -- Mimic Supabase hosted function default privileges, observed via QA advisors.
+ alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+ alter default privileges in schema public grant select,insert,update,delete on tables to anon, authenticated, service_role;
+ alter default privileges in schema public grant usage,select on sequences to anon, authenticated, service_role;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}',raw_app_meta_data jsonb default '{}');
+ grant usage on schema auth to anon,authenticated,service_role;
+ create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets(id),name text not null);
+ alter table storage.objects enable row level security;
+ grant usage on schema storage to anon,authenticated,service_role;
+ grant select on storage.objects to anon;
+ grant select,insert,update,delete on storage.objects to authenticated;
+ create function storage.foldername(name text) returns text[] language sql immutable as $$select (string_to_array(name,'/'))[1:greatest(cardinality(string_to_array(name,'/'))-1,0)]$$;
+ create table cron.job(jobid bigint generated always as identity primary key,jobname text unique,schedule text,command text);
+ create function cron.schedule(jobname text,schedule text,command text) returns bigint language sql as $$insert into cron.job(jobname,schedule,command) values(jobname,schedule,command) on conflict (jobname) do update set schedule=excluded.schedule,command=excluded.command returning jobid$$;
+ `)
+ const files=readdirSync(migrations).filter(x=>x.endsWith('.sql')).sort()
+ for(const file of files){
+  let sql=readFileSync(join(migrations,file),'utf8')
+  if(file==='202609150011_novashield_background_queue.sql')sql=sql.replace('create extension if not exists pg_cron with schema pg_catalog;','-- cron fixture')
+  await c.query(sql)
+ }
+ const a=randomUUID(),b=randomUUID(),m=randomUUID(),published=randomUUID(),privateWork=randomUUID(),chapter=randomUUID(),privateChapter=randomUUID(),ticket=randomUUID(),series=randomUUID(),collection=randomUUID(),shelf=randomUUID()
+ await c.query(`insert into auth.users(id,email,raw_user_meta_data) values($1,'backup-a@example.invalid','{"username":"backup_author"}'),($2,'backup-b@example.invalid','{"username":"backup_reader"}'),($3,'backup-m@example.invalid','{"username":"backup_mod"}')`,[a,b,m])
+ await c.query("update public.profiles set role='MODERATOR' where id=$1",[m])
+ await c.query("insert into public.works(id,creator_id,title,rating,visibility,status,published_at) values($1,$3,'QA public work','GENERAL','PUBLIC','ONGOING',now()),($2,$3,'QA private work','GENERAL','PRIVATE','DRAFT',null)",[published,privateWork,a])
+ await c.query("insert into public.chapters(id,work_id,chapter_number,title,content,status,published_at) values($1,$3,1,'QA chapter','Fictional public manuscript','PUBLISHED',now()),($2,$4,1,'QA private chapter','Fictional private manuscript','DRAFT',null)",[chapter,privateChapter,published,privateWork])
+ await c.query("insert into public.series(id,owner_id,title,visibility) values($1,$2,'QA backup series','PUBLIC')",[series,a])
+ await c.query("insert into public.collections(id,owner_id,name,slug,visibility) values($1,$2,'QA backup collection','qa-backup-collection','PUBLIC')",[collection,a])
+ await c.query("insert into public.shelves(id,owner_id,name,slug,visibility) values($1,$2,'QA backup shelf','qa-backup-shelf','PUBLIC')",[shelf,a])
+ await c.query("insert into public.series_works(series_id,work_id,position) values($1,$2,1),($1,$3,2)",[series,published,privateWork])
+ await c.query("insert into public.collection_works(collection_id,work_id,added_by) values($1,$2,$4),($1,$3,$4)",[collection,published,privateWork,a])
+ await c.query("insert into public.shelf_items(shelf_id,work_id,position,note) values($1,$2,1,'QA public note'),($1,$3,2,'QA private note')",[shelf,published,privateWork])
+ await c.query("update nova_legal.settings set enabled=true,version='qa-backup-v1' where singleton")
+ eq((await c.query("select public.nova_legal_accept($1,'qa-backup-v1') value",[b])).rows[0].value,'accepted')
+ await c.query("update nova_legal.settings set enabled=false where singleton")
+ await c.query("update nova_queue.settings set enabled=true,capacity=2 where singleton")
+ eq((await c.query('select public.nova_queue_poll($1) value',[ticket])).rows[0].value.state,'admitted')
+ await c.query("update nova_queue.settings set enabled=false,capacity=300 where singleton")
+ await c.query("select set_config('request.jwt.claim.sub',$1,false)",[b])
+ await c.query('set role authenticated')
+ const report=(await c.query("select public.submit_report($1,null,'OTHER','Fictional QA backup report') id",[published])).rows[0].id
+ await c.query('reset role')
+ await c.query("select set_config('request.jwt.claim.sub','',false)")
+ // Preserve all source rows and all schema object counts; no actual storage object bytes
+ // or hosted auth credentials are present in the disposable test.
+ const snapshot=async(client)=>{
+  const result={}
+  const tables=(await client.query("select schemaname,tablename,rowsecurity from pg_tables where schemaname in ('public','nova_queue','nova_security','nova_legal','auth','storage','cron') order by 1,2")).rows
+  for(const row of tables){
+   const identifier=x=>'"'+x.replace(/"/g,'""')+'"'
+   const t=identifier(row.schemaname)+'.'+identifier(row.tablename)
+   const data=(await client.query("select count(*)::int n,md5(coalesce(string_agg(to_jsonb(t)::text,E'\n' order by to_jsonb(t)::text),'')) digest from "+t+" t")).rows[0]
+   result[t]={...data,rls:row.rowsecurity}
+  }
+  return result
+ }
+ const before=await snapshot(c)
+ const beforePolicies=(await c.query("select schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check from pg_policies order by 1,2,3")).rows
+ // Physical platform roles are pre-provisioned in this fresh DB's local cluster.
+ // Do not use --clean, --create, network destinations, or any production data.
+ await c.query('create database nova_restore_fixture template template0')
+ const file=join(workdir,'fixture.dump'),dbArgs=['-h','127.0.0.1','-p',String(port),'-U','postgres']
+ const started=performance.now()
+ run('pg_dump',[...dbArgs,'-d','postgres','--format=custom','--file',file])
+ const dumpMs=Math.round(performance.now()-started),digest=createHash('sha256').update(readFileSync(file)).digest('hex')
+ eq(digest.length,64)
+ const listing=run('pg_restore',['--list',file])
+ for(const expected of ['TABLE DATA public works','TABLE DATA auth users','TABLE DATA nova_queue tickets','TABLE DATA nova_legal acceptances'])eq(listing.includes(expected),true)
+ const restoreStart=performance.now()
+ run('pg_restore',[...dbArgs,'-d','nova_restore_fixture','--exit-on-error','--single-transaction',file])
+ const restoreMs=Math.round(performance.now()-restoreStart)
+ restored=pg.getPgClient('nova_restore_fixture');await restored.connect()
+ const after=await snapshot(restored)
+ eq(Object.keys(after),Object.keys(before))
+ for(const k of Object.keys(before))eq(after[k],before[k])
+ // PostgreSQL deparses three known visibility text[] casts differently after
+ // dump/restore. Accept only that exact equivalent expression; all other
+ // policy metadata and expressions must match byte-for-byte.
+ const canonical=rows=>rows.map(r=>({...r,qual:r.qual?.replace("((ARRAY['PUBLIC'::character varying, 'UNLISTED'::character varying])::text[])","(ARRAY[('PUBLIC'::character varying)::text, ('UNLISTED'::character varying)::text])")??null}))
+ eq(canonical((await restored.query("select schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check from pg_policies order by 1,2,3")).rows),canonical(beforePolicies))
+ eq((await restored.query("select enabled,capacity from nova_queue.settings where singleton")).rows[0],{enabled:false,capacity:300})
+ eq((await restored.query("select enabled,version from nova_legal.settings where singleton")).rows[0],{enabled:false,version:'qa-backup-v1'})
+ eq((await restored.query("select count(*)::int n from pg_tables where schemaname='public' and not rowsecurity")).rows[0].n,0)
+ eq((await restored.query("select has_function_privilege('anon','public.nova_queue_poll(uuid)','EXECUTE') allowed")).rows[0].allowed,false)
+ eq((await restored.query("select has_function_privilege('service_role','public.nova_queue_poll(uuid)','EXECUTE') allowed")).rows[0].allowed,true)
+ eq((await restored.query("select has_table_privilege('authenticated','public.reports','INSERT') allowed")).rows[0].allowed,false)
+ await restored.query('set role anon')
+ eq((await restored.query('select title from public.works order by title')).rows,[{title:'QA public work'}])
+ eq((await restored.query('select content from public.chapters')).rows,[{content:'Fictional public manuscript'}])
+ for(const [table] of [['series_works'],['collection_works'],['shelf_items']])eq((await restored.query('select work_id from public.'+table)).rows,[{work_id:published}])
+ await restored.query('reset role')
+ await restored.query("select set_config('request.jwt.claim.sub',$1,false)",[a]);await restored.query('set role authenticated')
+ eq((await restored.query('select title from public.works order by title')).rows,[{title:'QA private work'},{title:'QA public work'}])
+ for(const table of ['series_works','collection_works','shelf_items'])eq((await restored.query('select count(*)::int n from public.'+table)).rows[0].n,2)
+ await restored.query('reset role')
+ await restored.query("select set_config('request.jwt.claim.sub',$1,false)",[m]);await restored.query('set role authenticated')
+ eq((await restored.query("select count(*)::int n from public.reports where id=$1",[report])).rows[0].n,1)
+ await restored.query("select public.resolve_report($1,'RESOLVED')",[report])
+ eq((await restored.query("select status from public.reports where id=$1",[report])).rows[0].status,'RESOLVED')
+ await restored.query('reset role')
+ eq((await restored.query("select count(*)::int n from public.audit_log where entity_id=$1",[report])).rows[0].n,1)
+ // Source not mutated by validating the restore.
+ eq((await c.query("select status from public.reports where id=$1",[report])).rows[0].status,'OPEN')
+ console.log(JSON.stringify({fixture:'PostgreSQL 17 logical backup and restore',migrations:files.length,tables:Object.keys(before).length,policies:beforePolicies.length,bytes:statSync(file).size,dumpMs,restoreMs,assertions:checks,sourcePreserved:true,syntheticOnly:true,hosted:false,production:false}))
+}catch(e){console.error('BACKUP_RESTORE_QA_FAILED',e.message);process.exitCode=1}
+finally{await restored?.end();await c?.end();await pg.stop();rmSync(workdir,{recursive:true,force:true})}

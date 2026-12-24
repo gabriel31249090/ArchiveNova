@@ -36,3 +36,21 @@ Procedimento escrito e inventário da implantação atual confirmado. Nenhum bac
 ### Hotfix mínimo (candidato, não publicado)
 
 O candidato altera somente o manifesto npm (quatro versões corrigidas), lockfile novo e a rota de imagem social da obra (um texto renderizado como único nó e forma geométrica para o logotipo). A versão original de produção não tinha lockfile. Auditoria npm completa sem avisos conhecidos; TypeScript e build passaram. Em cópia exata do commit de produção, 21 verificações locais com backend fictício passaram: dez páginas HTTP, PNG social válido, importação TXT/HTML/DOCX e rejeição de importação anônima. A branch de segurança com as correções incrementais também passou nas mesmas 21 verificações. A primeira rodada revelou incompatibilidade da imagem social e busca de fonte de decoração; ambas foram resolvidas no candidato. O novo build ainda não foi implantado em Vercel nem testado com o Auth real; preparar prévia isolada específica antes de promover ou atualizar `main`. Não misturar com as 38 migrations QA.
+
+## Ensaio local de backup e restauração lógica
+
+24/12/2026: utilitários oficiais PostgreSQL 17.12 (pacote Debian autenticado pelo APT), executados sem instalação de sistema contra a instância PostgreSQL 17.12 descartável. As 48 migrações criaram o esquema e as fixtures locais de Auth/Storage/Cron. Foram adicionados apenas usuários fictícios, capítulos público/privado, listas e associações, denúncia, registro de aceite e reserva de fila. As flags foram desligadas antes da cópia.
+
+- `pg_dump --format=custom` gerou arquivo de 847.982 bytes; SHA-256 computado; tempo local 98 ms.
+- `pg_restore --exit-on-error --single-transaction` restaurou em outro banco vazio da mesma instância local, sem sobrescrever a origem; 233 ms.
+- 107 verificações: contagem e digest ordenado dos dados das 79 tabelas do fixture, 168 políticas de todos os esquemas (157 em public), metadados RLS, grants críticos, fila/aceite desligados, visibilidade anônima e do dono, associações das listas, resolução auditada de denúncia restaurada e preservação da denúncia original.
+- Três expressões de política de séries/coleções/prateleiras foram decompiladas pelo PostgreSQL com conversões explícitas equivalentes de array varchar para text após restauração. A comparação permite somente essa equivalência específica; os demais predicados e metadados devem coincidir. Os testes revalidam o acesso aos três tipos de lista.
+- O arquivo e a instância fictícia foram descartados. Não há dump de produção, arquivos reais do Storage, backup de credenciais, configuração externa do Auth ou simulação do pg_cron real nesta prova.
+
+Reprodução exclusivamente local, usando binários oficiais do cliente PostgreSQL 17:
+
+```sh
+NOVA_PG_CLIENT_BIN=/caminho/para/bin node scripts/nova-native-qa/backup-restore.mjs
+```
+
+O ensaio reduz o risco operacional, mas não substitui a cópia real autorizada em destino privado, verificação de integridade, restauração isolada do backup real e reconciliação de novos dados após a cópia. A tarefa de backup passa de pendente para parcial. A produção não foi consultada nem alterada para este ensaio.
