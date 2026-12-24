@@ -3,6 +3,21 @@ import { Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx'
 import JSZip from 'jszip'
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import { createClient } from '@/lib/supabase/server'
+import { markPrivate } from '@/lib/session-cache'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+function privateExport(body: BodyInit | null, headers: Record<string,string>) {
+  const response=new NextResponse(body,{headers})
+  markPrivate(response.headers)
+  return response
+}
+function privateError(error:string,status:number){
+  const response=NextResponse.json({error},{status})
+  markPrivate(response.headers)
+  return response
+}
 
 const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -42,18 +57,18 @@ function wrap(text:string,max=88){
 
 export async function GET(request:NextRequest,{params}:{params:Promise<{id:string}>}){
   const {id}=await params
-  if(!UUID_RE.test(id))return NextResponse.json({error:'invalid_work_id'},{status:400})
+  if(!UUID_RE.test(id))return privateError('invalid_work_id',400)
   const format=(request.nextUrl.searchParams.get('format')||'txt').toLowerCase()
-  if(!['txt','docx','pdf','epub'].includes(format))return NextResponse.json({error:'unsupported_format'},{status:400})
+  if(!['txt','docx','pdf','epub'].includes(format))return privateError('unsupported_format',400)
 
   const supabase=await createClient()
   const user=(await supabase.auth.getUser()).data.user
-  if(!user)return NextResponse.json({error:'auth_required'},{status:401})
+  if(!user)return privateError('auth_required',401)
 
   const {data:work,error:workError}=await supabase.from('works').select('id,title,summary,language,creator_id').eq('id',id).maybeSingle()
-  if(workError||!work||work.creator_id!==user.id)return NextResponse.json({error:'not_owner'},{status:403})
+  if(workError||!work||work.creator_id!==user.id)return privateError('not_owner',403)
   const {data:chapters,error:chapterError}=await supabase.from('chapters').select('chapter_number,title,content,notes_before,notes_after').eq('work_id',id).order('chapter_number')
-  if(chapterError)return NextResponse.json({error:'load_failed'},{status:500})
+  if(chapterError)return privateError('load_failed',500)
 
   const chapterList=(chapters||[]).map(ch=>({
     number:Number(ch.chapter_number),
@@ -69,7 +84,7 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
       String(work.title),'','Resumo',String(work.summary||''),'',
       ...chapterList.flatMap(ch=>['='.repeat(72),'Capítulo '+ch.number+' — '+ch.title,'',ch.before?('Nota do autor: '+ch.before):'',ch.text,ch.after?('Nota final: '+ch.after):'',''])
     ].join('\n')
-    return new NextResponse(body,{headers:{'content-type':'text/plain; charset=utf-8','content-disposition':'attachment; filename="'+file+'.txt"'}})
+    return privateExport(body,{'content-type':'text/plain; charset=utf-8','content-disposition':'attachment; filename="'+file+'.txt"'})
   }
 
   if(format==='docx'){
@@ -85,7 +100,7 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
     }
     const doc=new Document({sections:[{properties:{},children}]})
     const bytes=await Packer.toBuffer(doc)
-    return new NextResponse(toArrayBuffer(new Uint8Array(bytes)),{headers:{'content-type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','content-disposition':'attachment; filename="'+file+'.docx"'}})
+    return privateExport(toArrayBuffer(new Uint8Array(bytes)),{'content-type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','content-disposition':'attachment; filename="'+file+'.docx"'})
   }
 
   if(format==='pdf'){
@@ -108,7 +123,7 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
       if(ch.after){y-=5;for(const line of wrap('Nota final: '+ch.after,80))addLine(line,10)}
     }
     const bytes=await pdf.save()
-    return new NextResponse(toArrayBuffer(bytes),{headers:{'content-type':'application/pdf','content-disposition':'attachment; filename="'+file+'.pdf"'}})
+    return privateExport(toArrayBuffer(bytes),{'content-type':'application/pdf','content-disposition':'attachment; filename="'+file+'.pdf"'})
   }
 
   const zip=new JSZip()
@@ -122,5 +137,5 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
   zip.file('OEBPS/nav.xhtml','<!doctype html><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Sumário</title></head><body><nav epub:type="toc" xmlns:epub="http://www.idpf.org/2007/ops"><h1>Sumário</h1><ol>'+navItems+'</ol></nav></body></html>')
   chapterList.forEach((ch,i)=>zip.file('OEBPS/chapter-'+(i+1)+'.xhtml','<!doctype html><html xmlns="http://www.w3.org/1999/xhtml"><head><title>'+esc(ch.title)+'</title></head><body><h1>'+esc('Capítulo '+ch.number+' — '+ch.title)+'</h1>'+ch.text.split(/\n+/).filter(Boolean).map(p=>'<p>'+esc(p)+'</p>').join('')+'</body></html>'))
   const bytes=await zip.generateAsync({type:'uint8array',compression:'DEFLATE'})
-  return new NextResponse(toArrayBuffer(bytes),{headers:{'content-type':'application/epub+zip','content-disposition':'attachment; filename="'+file+'.epub"'}})
+  return privateExport(toArrayBuffer(bytes),{'content-type':'application/epub+zip','content-disposition':'attachment; filename="'+file+'.epub"'})
 }

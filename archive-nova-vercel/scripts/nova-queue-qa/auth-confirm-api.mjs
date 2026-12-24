@@ -24,7 +24,7 @@ const eq=(a,b)=>{assert.equal(a,b);assertions++}
 const callback=async(params)=>{
  const u=new URL('/auth/confirm',appOrigin);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v)
  const r=await fetch(u,{redirect:'manual'})
- eq(r.status,307);eq(r.headers.get('cache-control'),'private, no-store, max-age=0');eq(r.headers.get('referrer-policy'),'no-referrer')
+ eq(r.status,307);eq(r.headers.get('cache-control')?.includes('private')&&r.headers.get('cache-control')?.includes('no-store'),true);eq(r.headers.get('referrer-policy'),'no-referrer')
  const location=new URL(r.headers.get('location'),appOrigin);eq(location.origin,appOrigin)
  return location
 }

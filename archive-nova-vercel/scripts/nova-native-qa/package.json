@@ -9,6 +9,7 @@
   "scripts": {
     "test:concurrency": "node concurrency.mjs",
     "test:admin": "node admin-identity.mjs",
-    "test:schema": "node full-schema.mjs && node full-schema.mjs --batch"
+    "test:schema": "node full-schema.mjs && node full-schema.mjs --batch",
+    "test:rate": "node rate-limit-race.mjs"
   }
 }

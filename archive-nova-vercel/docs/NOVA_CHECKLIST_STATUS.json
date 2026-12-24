@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T03:47:27.539Z",
-  "tested_commit": "494717f7a07b17a3d5720181550e13ea055efc01",
+  "as_of": "2026-12-24T03:51:35.418Z",
+  "tested_commit": "8f21f2aea6aec8901b32238bc41d76ac12db28d3",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,8 +11,8 @@
     "total": 155,
     "T": 24,
     "E": 26,
-    "P": 61,
-    "N": 44
+    "P": 64,
+    "N": 41
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -71,7 +71,7 @@
       "rpc_hardening_applied": true
     },
     "full_schema": {
-      "local_migrations": 27,
+      "local_migrations": 28,
       "public_tables": 67,
       "public_policies": 157,
       "public_tables_missing_rls": 0,
@@ -127,6 +127,22 @@
       "private_admin_http": 401,
       "private_queue_http": 401,
       "production": false
+    },
+    "session_cache": {
+      "unit_assertions": 26,
+      "http_assertions": 35,
+      "auth_callback_regression": 31,
+      "recovery_regression": 18,
+      "queue_regression": 39,
+      "build": true,
+      "typecheck": true,
+      "real_provider": false
+    },
+    "distributed_rate_limit": {
+      "legacy_race_reproduced": true,
+      "native_assertions": 17,
+      "local_schema_migrations": 28,
+      "hosted_applied": false
     }
   },
   "groups": [
@@ -247,11 +263,11 @@
           "task": "Rate limiting distribuído"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Proteção contra spam"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Auditoria de sessões"
         },
         {
@@ -554,7 +570,7 @@
           "task": "Reduzir requisições redundantes"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Otimizar autenticação e sessões"
         },
         {

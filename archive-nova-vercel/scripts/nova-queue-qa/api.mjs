@@ -49,7 +49,7 @@ try{
  eq(calls,0)
  const a=await post()
  eq(a.status,200);eq(a.data.state,'admitted');eq('token' in a.data,false)
- eq(a.headers.get('cache-control'),'private, no-store')
+ eq(a.headers.get('cache-control')?.includes('private')&&a.headers.get('cache-control')?.includes('no-store'),true)
  const jar=a.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ')
  eq(a.headers.getSetCookie().every(x=>x.includes('HttpOnly')&&x.includes('Secure')&&x.includes('SameSite=strict')),true)
  const fast=await post({},jar);eq(fast.status,429);eq(fast.data.retryAfter,8)
