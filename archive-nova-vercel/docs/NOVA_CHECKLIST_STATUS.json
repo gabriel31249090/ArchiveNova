@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T18:59:43.109Z",
-  "tested_commit": "9e5692404087041c48fbb8faf29d71657c089cd1",
+  "as_of": "2026-12-24T19:08:32.032Z",
+  "tested_commit": "c3794c78ffa1e2151a16344ee187cdb018384eb4",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -74,7 +74,7 @@
       "queue_claim_v3": true
     },
     "full_schema": {
-      "local_migrations": 60,
+      "local_migrations": 61,
       "public_tables": 67,
       "public_policies": 160,
       "public_tables_missing_rls": 0,
@@ -1002,6 +1002,16 @@
       "typecheck": true,
       "build": true,
       "production": false
+    },
+    "writer_images": {
+      "local_chromium": 64,
+      "sanitization": 41,
+      "xss_regression": 69,
+      "build": true,
+      "local_migration": true,
+      "hosted_storage_verified": false,
+      "flag_default": false,
+      "scope": "Private WebP images, position/width, accessible alt and captions, mock upload and reader, mobile/desktop; hosted QA and export pending"
     }
   },
   "groups": [

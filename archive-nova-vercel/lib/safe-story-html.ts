@@ -1,10 +1,11 @@
 import sanitizeHtml from 'sanitize-html'
+import {safeWriterImageSrc,writerImageLayout,writerImageWidth,writerImageAlt} from './writer-image.ts'
 
 // Single isomorphic allowlist for untrusted stories, collaborative drafts and imports.
 // Never return raw HTML during SSR. No event handlers, active embeds, remote images or CSS URLs.
 const permittedTags = [
   'p','br','strong','b','em','i','u','s','strike','mark','span','sup','sub','h1','h2','h3',
-  'ul','ol','li','blockquote','hr','code','pre','a','table','thead','tbody','tr','th','td','colgroup','col','div',
+  'ul','ol','li','blockquote','hr','code','pre','a','table','thead','tbody','tr','th','td','colgroup','col','div','figure','img','figcaption',
 ]
 const blockedContent = ['script','style','iframe','object','embed','svg','math','form','textarea','option','template','noscript','video','audio','picture']
 
@@ -26,12 +27,15 @@ export function sanitizeStoryHtml(value: string) {
       td:['rowspan','colspan'],
       th:['rowspan','colspan'],
       mark:['data-color'],
+      figure:['class','data-writer-image','data-layout','data-width','style'],
+      img:['src','alt','loading','decoding'],
     },
-    allowedClasses:{div:['an-page-break']},
+    allowedClasses:{div:['an-page-break'],figure:['an-writer-image']},
     allowProtocolRelative:false,
     allowedSchemes:['http','https','mailto'],
-    allowedSchemesAppliedToAttributes:['href'],
+    allowedSchemesAppliedToAttributes:['href','src'],
     allowedStyles:{
+      figure:{width:[/^(?:[2-9]\d|100)%$/]},
       '*':{
         'text-align':[/^(left|right|center|justify)$/i],
         'text-indent':[/^\d{1,3}(?:\.\d+)?(?:px|em|rem|%)$/i],
@@ -42,7 +46,14 @@ export function sanitizeStoryHtml(value: string) {
         'background-color':[/^#[0-9a-f]{3,8}$/i,/^rgba?\([\d\s.,%]+\)$/i],
       },
     },
+    exclusiveFilter:frame=>frame.tag==='img'&&!safeWriterImageSrc(frame.attribs.src),
     transformTags:{
+      figure:(_tag,attrs)=>{
+        if(attrs['data-writer-image']!=='true')return {tagName:'div',attribs:{} as Record<string,string>}
+        const width=writerImageWidth(attrs['data-width'])
+        return {tagName:'figure',attribs:{class:'an-writer-image','data-writer-image':'true','data-width':String(width),'data-layout':writerImageLayout(attrs['data-layout']),style:`width:${width}%`}}
+      },
+      img:(_tag,attrs)=>({tagName:'img',attribs:{...(safeWriterImageSrc(attrs.src)?{src:safeWriterImageSrc(attrs.src)!}:{}),alt:writerImageAlt(attrs.alt),loading:'lazy',decoding:'async'}}),
       a:(_tag,attrs)=>({tagName:'a',attribs:{...(attrs.href?{href:attrs.href}:{}),...(attrs.title?{title:attrs.title}:{}),target:'_blank',rel:'noopener noreferrer nofollow',...(attrs.style?{style:attrs.style}:{})}}),
       div:(_tag,attrs)=>({tagName:'div',attribs:{...(attrs['data-page-break']==='true'?{'data-page-break':'true',class:'an-page-break'}:{}),...(attrs.style?{style:attrs.style}:{})}}),
       td:(tag,attrs)=>({tagName:tag,attribs:{...(boundedSpan(attrs.colspan)?{colspan:boundedSpan(attrs.colspan)!}:{}),...(boundedSpan(attrs.rowspan)?{rowspan:boundedSpan(attrs.rowspan)!}:{}),...(attrs.style?{style:attrs.style}:{})}}),

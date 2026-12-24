@@ -8,6 +8,7 @@ import Subscript from '@tiptap/extension-subscript'
 import Superscript from '@tiptap/extension-superscript'
 import { TableKit } from '@tiptap/extension-table'
 import { TextStyleKit } from '@tiptap/extension-text-style'
+import {WriterImage} from './writer-image-node'
 
 export const FONT_OPTIONS = [
   { label: 'Literária', value: 'Georgia, "Times New Roman", serif' },
@@ -99,6 +100,7 @@ export function createArchiveEditorExtensions(placeholder = 'Comece a escrever s
       },
     }),
     PageBreak,
+    WriterImage,
     ParagraphPresentation,
     Placeholder.configure({
       placeholder,

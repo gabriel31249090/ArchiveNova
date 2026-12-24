@@ -47,7 +47,7 @@ function dateTimeLocal(value?: string | null) {
 
 export function WriterExperienceDock({ draftId }: { draftId: string }) {
   const supabase = useMemo(() => createClient(), [])
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<Tab>('overview')
   const [draft, setDraft] = useState<CloudDraft | null>(null)
   const [state, setState] = useState<WriterWorkspaceState>(EMPTY_STATE)

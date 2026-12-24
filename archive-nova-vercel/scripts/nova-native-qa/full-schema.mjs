@@ -195,6 +195,8 @@ try {
  console.log('Writer publish integrity fixture: successful rollback')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-writer-tools.sql',import.meta.url)),'utf8'))
  console.log('Writer tools fixture: import, reorder, literal search/replace, snapshot restore, delete and owner protection passed')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-writer-images.sql',import.meta.url)),'utf8'))
+ console.log('Writer image RLS: draft/beta/revocation/publication/private/unpublished/foreign reference/quota fixtures passed')
  const publishActor=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-publish-race@example.invalid')",[publishActor])
  const writerClients=Array.from({length:4},()=>pg.getPgClient())

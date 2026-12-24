@@ -9,7 +9,7 @@ export function needsPrivateCache(pathname:string,cookieNames:Iterable<string> =
   return hasAuthCookie(cookieNames)
     || privatePrefixes.some(p=>pathname===p||pathname.startsWith(p+'/'))
     || /^\/works\/[^/]+\/(manage|versions|schedule|contribute|export)(?:\/|$)/.test(pathname)
-    || /^\/api\/(?:nova-(?:queue|signup|recovery|legal|account-request)|import-document|qa-status|post-media)(?:\/|$)/.test(pathname)
+    || /^\/api\/(?:nova-(?:queue|signup|recovery|legal|account-request)|import-document|qa-status|post-media|writer-media)(?:\/|$)/.test(pathname)
     || /^\/api\/works\/[^/]+\/export(?:\/|$)/.test(pathname)
 }
 export function markPrivate(headers: Headers) {
