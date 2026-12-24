@@ -41,6 +41,9 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [x] B17 Importar imagens próprias/autorizadas de frente e verso, enquadrar, alertar sobre baixa resolução, ajustar revestimento e tipografia.
 - [ ] B18 Vincular as capas à obra do autor, armazenar e servir miniaturas seguras com RLS e regras de visibilidade. Atualizar estante e página da obra sem expor rascunhos.
 
+- [x] B19 Modo CSS limitado e validado: dimensões, cores, gradientes, padrões, moldura, fonte e alinhamento; importar e exportar sem executar CSS arbitrário.
+- [x] B20 Capas estáticas: recusar GIF/vídeo/APNG/WebP animado e arquivos falsos; decodificar e reexportar sem metadados. Validação do upload público é uma etapa separada.
+
 ## C. Personalização inspirada no Root
 - [ ] C01 Papel de parede próprio (foto local), ajuste de opacidade/enquadramento e reset.
 - [ ] C02 Vídeo curto em loop opcional, mudo, com poster leve e nenhuma reprodução antes da interface.

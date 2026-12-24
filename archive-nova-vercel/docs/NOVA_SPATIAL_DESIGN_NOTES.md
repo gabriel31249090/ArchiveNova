@@ -13,3 +13,5 @@ Referências consultadas em 24/12, sem copiar arte ou código:
 3. Guardar fichas/ações de progresso em área expansível explícita; lista tradicional volta quando a estante é ocultada. Não remover nenhuma ação. Cabeçalho e contadores compactos, estantes mais próximas do primeiro viewport, autores derivados das obras favoritas (não confundir com autores seguidos).
 4. Inspeção do livro com aproximação, rotação manual 360° por slider/arraste e capa/contracapa; sem animação obrigatória nem scroll horizontal de página.
 5. Inspecionar outras abas uma a uma, agrupar controles de uso raro, preservar funções e rotas, teclado, toque e alto contraste. Fazer comparação antes/depois de densidade, CPU, RAM, rede e acessibilidade em ambiente gratuito.
+
+- A adição de sombras discretas aos ícones/menu foi verificada com auditoria automatizada de 26 estados em 13 rotas públicas/gates (claro 390, escuro 1366), sem violações ou erros de layout detectados. Outros papéis/dispositivos permanecem pendentes.

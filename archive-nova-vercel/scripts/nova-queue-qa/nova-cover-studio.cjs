@@ -30,8 +30,14 @@ const pngSize=file=>{const b=readFileSync(file);assert.equal(b.slice(0,8).toStri
    await p.getByRole('textbox',{name:'Autor',exact:true}).fill('Autor QA')
    await p.getByRole('textbox',{name:'Sinopse da contracapa'}).fill('Uma história fictícia de teste da criação de capas.')
    const original=await p.locator('canvas.front').evaluate(c=>c.toDataURL())
-   await p.getByLabel('Imagem da capa').setInputFiles({name:'invalido.png',mimeType:'image/png',buffer:Buffer.from('<svg/>')})
+   await p.getByLabel('Imagem da capa').setInputFiles({name:'invalido.png',mimeType:'image/png',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>')})
    await p.getByRole('status').filter({hasText:'não corresponde'}).waitFor()
+   const png=readFileSync(path.join(fixtureDir,'front.png')),animated=Buffer.concat([png.subarray(0,33),chunk('acTL',Buffer.from([0,0,0,2,0,0,0,0])),png.subarray(33)])
+   await p.getByLabel('Imagem da capa').setInputFiles({name:'animado.png',mimeType:'image/png',buffer:animated});await p.getByRole('status').filter({hasText:'APNG'}).waitFor();checks++
+   const webp=Buffer.alloc(26);webp.write('RIFF',0);webp.writeUInt32LE(18,4);webp.write('WEBP',8);webp.write('ANIM',12);webp.writeUInt32LE(6,16)
+   await p.getByLabel('Imagem da capa').setInputFiles({name:'animado.webp',mimeType:'image/webp',buffer:webp});await p.getByRole('status').filter({hasText:'WebP'}).waitFor();checks++
+   for(const [name,mime] of [['a.gif','image/gif'],['a.mp4','video/mp4']]){await p.getByLabel('Imagem da capa').setInputFiles({name,mimeType:mime,buffer:Buffer.alloc(20)});await p.getByRole('status').filter({hasText:'vídeos e GIFs não são aceitos'}).waitFor();checks++}
+
    await p.getByLabel('Imagem da capa').setInputFiles(path.join(fixtureDir,'front.png'));await p.getByRole('status').filter({hasText:'Resolução adequada'}).waitFor()
    assert.notEqual(await p.locator('canvas.front').evaluate(c=>c.toDataURL()),original);checks++
    await p.getByLabel('Imagem da contracapa').setInputFiles(path.join(fixtureDir,'back.png'));await p.getByRole('status').filter({hasText:'Resolução adequada'}).waitFor()
@@ -39,6 +45,21 @@ const pngSize=file=>{const b=readFileSync(file);assert.equal(b.slice(0,8).toStri
    await p.getByRole('slider',{name:/Girar livro/}).press('End');eq(await p.locator('.nova-cover-model').evaluate(e=>e.style.getPropertyValue('--cover-angle')),'360deg')
    await p.getByRole('button',{name:'Capa',exact:true}).click();eq(await p.locator('.nova-cover-model').evaluate(e=>e.style.getPropertyValue('--cover-angle')),'0deg')
    await p.getByRole('combobox',{name:'Enquadramento da arte'}).selectOption('contain');eq(await p.getByRole('combobox',{name:'Enquadramento da arte'}).inputValue(),'contain');await p.getByRole('combobox',{name:'Enquadramento da arte'}).selectOption('cover')
+   await p.getByText('Modo CSS seguro · medidas e estilo',{exact:true}).click()
+   const css=p.getByRole('textbox',{name:'CSS da capa'}),canonical=await css.inputValue()
+   const changed=canonical.replace('--nova-cover-pattern: solid;','--nova-cover-pattern: rings;').replace('--nova-cover-background: #55364d;','--nova-cover-background: #124563;').replace('--nova-cover-border: thin;','--nova-cover-border: double;')
+   await css.fill(changed);await p.getByRole('button',{name:'Validar e aplicar CSS'}).click();await p.getByRole('status').filter({hasText:'nenhum código executado'}).waitFor()
+   eq(await p.getByRole('combobox',{name:'Padrão',exact:true}).inputValue(),'rings');eq(await p.getByLabel('Cor do revestimento').inputValue(),'#124563')
+   for(const attack of [changed.replace('#124563','url(https://example.invalid/x)'),changed+'body{display:none}',changed.replace('  --nova-cover-pattern: rings;','  --nova-cover-pattern: rings;\n  --nova-cover-pattern: gradient;'),changed.replace('serif','javascript:alert(1)'), '@import "https://example.invalid/x";'+changed,changed.replace('--nova-cover-width: 1600px;','--nova-cover-width: 9999px;')]){
+    await css.fill(attack);await p.getByRole('button',{name:'Validar e aplicar CSS'}).click();eq(await p.getByLabel('Cor do revestimento').inputValue(),'#124563')
+   }
+   await p.getByLabel('Importar arquivo CSS').setInputFiles({name:'capa.css',mimeType:'text/css',buffer:Buffer.from(canonical.replace('--nova-cover-pattern: solid;','--nova-cover-pattern: gradient;'))})
+   await p.getByRole('status').filter({hasText:'nenhum código executado'}).waitFor();eq(await p.getByRole('combobox',{name:'Padrão',exact:true}).inputValue(),'gradient')
+   if(width===1366){const [d]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:'Exportar CSS'}).click()]);const file=path.join(output,d.suggestedFilename());await d.saveAs(file);assert(readFileSync(file,'utf8').includes('--nova-cover-pattern: gradient;'));checks++}
+   if(width===390){await p.addScriptTag({content:axe.source});const report=await p.evaluate(async()=>await axe.run('.nova-cover-css',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));eq(report.violations.length,0)}
+   if(width===1366||width===390)await p.locator('.nova-cover-css').screenshot({path:path.join(output,'cover-css-'+width+'.png')})
+   await p.getByText('Modo CSS seguro · medidas e estilo',{exact:true}).click()
+
    if(width===1366){
     for(const [name,expected] of [['PNG capa',[1600,2400]],['PNG contracapa',[1600,2400]],['PNG lombada',[200,2400]],['Exportar arte completa',[3400,2400]]]){
      const [d]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name,exact:true}).click()]);const file=path.join(output,d.suggestedFilename());await d.saveAs(file);assert.deepEqual(pngSize(file),expected);checks++
