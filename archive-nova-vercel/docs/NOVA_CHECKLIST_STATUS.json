@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T19:08:32.032Z",
-  "tested_commit": "c3794c78ffa1e2151a16344ee187cdb018384eb4",
+  "as_of": "2026-12-24T19:13:10.008Z",
+  "tested_commit": "2f009472424cce93ec3c202bccf582ce3ad9af14",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1012,6 +1012,16 @@
       "hosted_storage_verified": false,
       "flag_default": false,
       "scope": "Private WebP images, position/width, accessible alt and captions, mock upload and reader, mobile/desktop; hosted QA and export pending"
+    },
+    "writer_image_export": {
+      "local_http_and_file_checks": 53,
+      "legacy_cache_export_regressions": 35,
+      "build": true,
+      "pdf_rendered": true,
+      "docx_epub_structure_checked": true,
+      "real_storage_tested": false,
+      "import_pending": true,
+      "production_changes": false
     }
   },
   "groups": [
