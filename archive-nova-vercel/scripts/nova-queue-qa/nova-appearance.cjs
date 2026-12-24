@@ -27,7 +27,7 @@ const contrast=(a,b)=>{const lum=h=>{if(/^#[0-9a-f]{3}$/i.test(h))h='#'+Array.fr
    const rootEl=p.locator('html');await p.waitForFunction(()=>document.documentElement.dataset.novaPalette==='classic')
    eq(await rootEl.getAttribute('data-theme'),'light');eq(await rootEl.getAttribute('data-nova-background'),'default')
    eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
-   for(const [name,id] of [['Nova Clássico','classic'],['Biblioteca Astral','astral'],['Papel & Âmbar','paper'],['Aurora','aurora'],['Alto contraste','contrast']]){
+   for(const [name,id] of [['Nova Clássico','classic'],['Biblioteca Astral','astral'],['Papel & Âmbar','paper'],['Aurora','aurora'],['Alto contraste','contrast'],['Mar Profundo','ocean'],['Sakura','sakura'],['Noir Editorial','noir']]){
     await p.getByRole('group',{name:'Paletas de cor'}).getByRole('button',{name:new RegExp(name)}).click()
     eq(await rootEl.getAttribute('data-nova-palette'),id)
     for(const [label,mode] of [['Claro','light'],['Escuro','dark']]){
@@ -53,6 +53,34 @@ const contrast=(a,b)=>{const lum=h=>{if(/^#[0-9a-f]{3}$/i.test(h))h='#'+Array.fr
    await p.reload();await p.waitForFunction(()=>document.documentElement.dataset.novaPalette==='astral');eq(await rootEl.getAttribute('data-nova-effects'),'off')
    await p.goto(origin+'/');await p.waitForFunction(()=>document.documentElement.dataset.novaPalette==='astral')
    eq(await p.locator('.landing-v4-orbit').first().evaluate(el=>getComputedStyle(el).display),'none');eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+   await p.getByRole('navigation',{name:'Conheça as áreas do Archive Nova'}).waitFor()
+   const directory=p.getByRole('navigation',{name:'Diretório do Archive Nova'})
+   for(const href of ['/explore','/feed','/classics','/library','/write','/dashboard','/publish','/collaboration','/posts','/settings/profile','/settings/appearance','/settings/privacy','/faq','/trust','/sac','/support','/advertise'])eq(await directory.locator('a[href="'+href+'"]').count(),1)
+   eq(await p.locator('a[href="mailto:gabriel31249090@gmail.com"]').count(),1)
+   await p.getByRole('navigation',{name:'Conheça as áreas do Archive Nova'}).getByRole('link',{name:'Contato e ajuda'}).click()
+   eq(await p.evaluate(()=>location.hash),'#contato')
+   eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+   await p.locator('.landing-project-info').scrollIntoViewIfNeeded()
+   if(process.env.NOVA_QA_SCREENSHOTS){await p.locator('.landing-project-info').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-contact-'+width+'.png'});await p.locator('.landing-directory').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-footer-'+width+'.png'})}
+   await p.evaluate(()=>{localStorage.setItem('archiveNovaAppearance:v1',JSON.stringify({palette:'astral',background:'default',effects:'full'}));window.dispatchEvent(new Event('archive-nova:appearance-change'));window.scrollTo(0,0)})
+   await p.waitForFunction(()=>document.documentElement.dataset.novaEffects==='full')
+   if(process.env.NOVA_QA_SCREENSHOTS)await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-hero-'+width+'.png'})
+   if(width===1366){
+    await p.emulateMedia({reducedMotion:'no-preference'})
+    const mark=p.locator('.landing-nav .landing-brand-mark')
+    const before=await mark.evaluate(el=>getComputedStyle(el).transform)
+    await p.locator('.landing-nav .landing-brand').hover()
+    await p.waitForTimeout(300)
+    assert.notEqual(await mark.evaluate(el=>getComputedStyle(el).transform),before);checks++
+    await p.emulateMedia({reducedMotion:'reduce'})
+    eq(await mark.evaluate(el=>getComputedStyle(el).transform),'none')
+   }
+
+   if(axe&&width===390){await p.addScriptTag({content:axe.source});const result=await p.evaluate(async()=>await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));assert.equal(result.violations.length,0,JSON.stringify(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))));axeScans++}
+   await p.route('**/rpc/platform_stats',r=>r.fulfill({status:500,contentType:'application/json',body:'{}',headers:{'Access-Control-Allow-Origin':origin}}))
+   await Promise.all([p.waitForResponse(r=>r.url().endsWith('/rpc/platform_stats')&&r.status()===500),p.reload()]);await p.waitForFunction(()=>document.querySelector('.landing-v4-metrics strong')?.textContent==='—')
+   eq(await p.locator('.landing-v4-metrics strong').first().textContent(),'—')
+   await p.unroute('**/rpc/platform_stats')
    await p.getByRole('link',{name:'Personalizar aparência ↗'}).click();await p.getByRole('heading',{name:'O arquivo do seu jeito.'}).waitFor()
    await p.getByRole('group',{name:'Fundo do site'}).getByRole('button',{name:/Liso/}).click();eq(await p.evaluate(()=>getComputedStyle(document.body,'::before').display),'none')
    await p.goto(origin+'/explore');await p.waitForFunction(()=>document.documentElement.dataset.novaBackground==='plain');eq(await rootEl.getAttribute('data-theme'),'dark')

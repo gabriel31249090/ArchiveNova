@@ -8,7 +8,7 @@ Manter rosa Nova, tipografia literária e superfícies de papel; atmosfera cósm
 - [x] N02 Criar DESIGN.md com identidade Archive Nova: serifas literárias, rosa Nova, superfícies de papel, atmosfera cósmica.
 - [ ] N03 Padronizar cores semânticas, espaçamento, raios, bordas, sombras e estados de foco.
 - [ ] N04 Padronizar ícones e tamanhos de toque, sem adicionar rótulos supérfluos.
-- [ ] N05 Otimizar hierarquia da página inicial: leitura, escrita e explorar primeiro.
+- [ ] N05 Otimizar hierarquia da página inicial: leitura, escrita e explorar primeiro. (Atalhos por seção, rodapé e contato testados localmente; polimento geral pendente.)
 - [ ] N06 Criar padrões consistentes de cartões de obra, capítulo, perfil, fandom e coleção.
 - [ ] N07 Melhorar navegação mobile, mantendo ações importantes visíveis.
 - [ ] N08 Padronizar vazios, carregamento, mensagens de erro e confirmação.
@@ -20,7 +20,7 @@ Manter rosa Nova, tipografia literária e superfícies de papel; atmosfera cósm
 - [ ] N13 Carregar 3D sob demanda apenas na home/experiência visual; evitar WebGL nas páginas de leitura.
 - [ ] N14 Fallback estático para celulares fracos, economia de dados e WebGL indisponível.
 - [x] N15 Oferecer opção desligar animações e efeitos, respeitando prefers-reduced-motion.
-- [ ] N16 Criar transições de navegação sutis sem atrasar ações.
+- [ ] N16 Criar transições de navegação sutis sem atrasar ações. (Tilt do logo e ícones em hover testado; transições de rotas pendentes.)
 - [ ] N17 Preparar espaço de banners responsivos; arte e posição definidas com Gabriel.
 - [ ] N18 Medir LCP, INP, CLS e tamanho de bundle antes e depois dos efeitos.
 ## Nova Personalize • temas e preferências (P0–P1)
@@ -95,3 +95,6 @@ Leitura de referências, sem instalação de scripts/hooks de terceiros. Verific
 - 20. [dequelabs/axe-core](https://github.com/dequelabs/axe-core) — QA: Axe-core já usado no projeto; manter auditoria contínua e revisão manual.
 ## Implementação
 Usar diretrizes lidas de Vercel, Impeccable, Modern Web Guidance, Emil e Addy; não copiar ou instalar cega e integralmente. A primeira fase se concentra em tokens, temas, identidade e mobile; o 3D fica opcional, com benchmark. Manter o checklist original em paralelo (155 itens) e registrar evidências separadas. Não ativar em produção antes de teste e rollback.
+
+## Ampliação solicitada em 24/12
+Três novas paletas, fundo da landing, seção de contato/ajuda, diretório e microinterações CSS disponíveis localmente. Ver docs/NOVA_APPEARANCE_QA.md. As novas propostas de mídia particular/pública, apoio, patrocínio e vitrine com capítulo de amostra estão em docs/NOVA_MEDIA_AND_SUSTAINABILITY.md; não contam como concluídas.

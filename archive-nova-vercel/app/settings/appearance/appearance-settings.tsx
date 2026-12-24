@@ -7,7 +7,10 @@ const palettes:{id:Palette;name:string;description:string;colors:string[]}[]=[
  {id:'astral',name:'Biblioteca Astral',description:'Tons de noite, violeta e profundidade.',colors:['#1b2032','#c4b1ff','#f6f4ff']},
  {id:'paper',name:'Papel & Âmbar',description:'Luz quente, tinta e textura de livro.',colors:['#f0e6d6','#79501e','#382c21']},
  {id:'aurora',name:'Aurora',description:'Verde-azulado, calmo e luminoso.',colors:['#192b27','#86e2c7','#eafaf2']},
- {id:'contrast',name:'Alto contraste',description:'Separação forte entre texto e superfície.',colors:['#000000','#ffeb7a','#ffffff']}
+ {id:'contrast',name:'Alto contraste',description:'Separação forte entre texto e superfície.',colors:['#000000','#ffeb7a','#ffffff']},
+ {id:'ocean',name:'Mar Profundo',description:'Azul marinho e luz de água.',colors:['#102637','#77c8f4','#e8f6ff']},
+ {id:'sakura',name:'Sakura',description:'Rosa suave e ameixa, como papel tingido.',colors:['#392435','#ffb4d2','#fff0f7']},
+ {id:'noir',name:'Noir Editorial',description:'Grafite, prata e detalhes dourados.',colors:['#22252a','#e5c481','#f0f1f2']}
 ]
 const backgrounds:{id:Background;name:string;detail:string}[]=[
  {id:'default',name:'Original',detail:'O fundo suave do Archive Nova.'},{id:'stars',name:'Constelações',detail:'Estrelas discretas, desenhadas em CSS.'},{id:'paper',name:'Textura de papel',detail:'Pontilhado sutil, sem download.'},{id:'plain',name:'Liso',detail:'Sem textura nem decoração de fundo.'}

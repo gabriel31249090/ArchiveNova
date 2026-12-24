@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T20:20:00Z",
-  "tested_commit": "754e873b2e091d2323fcb3686877a49ada01f104",
+  "as_of": "2026-12-24T20:29:00Z",
+  "tested_commit": "4d5915ce8580c4951e9adbeb2a71f5611d7b539e",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1123,6 +1123,27 @@
       "proposals": 62,
       "local_tested_or_documented": 10,
       "separate_from_original_checklist": true
+    },
+    "landing_plus": {
+      "checks": 542,
+      "axe_scans": 17,
+      "palettes": 8,
+      "new_palettes": [
+        "ocean",
+        "sakura",
+        "noir"
+      ],
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "directory_links": 17,
+      "stats_error_fallback": true,
+      "tilt_reduced_motion": true,
+      "scope": "local Chromium, mock; no hosted or production changes",
+      "additional_cost_brl": 0,
+      "media_and_monetization": "roadmap only, no service or payment activated"
     }
   },
   "groups": [

@@ -43,6 +43,7 @@ export function LandingPage() {
   const [stats, setStats] = useState<LandingStats>(EMPTY_STATS)
   const [fandoms, setFandoms] = useState<LandingFandom[]>([])
   const [dataReady, setDataReady] = useState(false)
+  const [statsAvailable, setStatsAvailable] = useState(false)
 
   useEffect(() => {
     if (!supabase) {
@@ -64,7 +65,8 @@ export function LandingPage() {
       if (statsResponse.error) console.error(statsResponse.error)
       if (fandomResponse.error) console.error(fandomResponse.error)
 
-      const rawStats = statsResponse.data as Record<string, unknown> | null
+      const rawStats = statsResponse.error ? null : statsResponse.data as Record<string, unknown> | null
+      setStatsAvailable(Boolean(rawStats))
       setStats(
         rawStats
           ? {
@@ -123,7 +125,7 @@ export function LandingPage() {
     }
   }, [])
 
-  const statValue = (value: number) => (dataReady ? fullNumber(value) : '—')
+  const statValue = (value: number) => (statsAvailable ? fullNumber(value) : '—')
 
   return (
     <main className="landing-page landing-v4">
@@ -189,8 +191,8 @@ export function LandingPage() {
           <div className="landing-v4-app-preview">
             <header>
               <div className="archive-dots"><span /><span /><span /></div>
-              <strong>ARCHIVE NOVA / FEED</strong>
-              <span className="landing-v4-preview-live"><i /> LIVE</span>
+              <strong>ARCHIVE NOVA / PRÉVIA</strong>
+              <span className="landing-v4-preview-live"><i /> DEMO</span>
             </header>
             <div className="landing-v4-preview-body">
               <aside>
@@ -227,7 +229,7 @@ export function LandingPage() {
             <span><NovaIcon name="cloud" size={17} /></span><div><strong>Writer Cloud</strong><small>salvo automaticamente</small></div><b><NovaIcon name="check" size={15} /></b>
           </div>
           <div className="landing-v4-float float-collab">
-            <span><NovaIcon name="branch" size={17} /></span><div><strong>Contribuição #14</strong><small>pronta para revisão</small></div><b><NovaIcon name="check" size={15} /></b>
+            <span><NovaIcon name="branch" size={17} /></span><div><strong>Exemplo de contribuição</strong><small>pronta para revisão</small></div><b><NovaIcon name="check" size={15} /></b>
           </div>
           <div className="landing-v4-float float-post">
             <span><NovaIcon name="posts" size={17} /></span><div><strong>Comunidade</strong><small>posts, enquetes e comentários</small></div>
@@ -235,11 +237,15 @@ export function LandingPage() {
         </div>
       </section>
 
+      <nav className="landing-quick-nav" aria-label="Conheça as áreas do Archive Nova">
+        <a href="#recursos">Recursos</a><a href="#escritores">Para escritores</a><a href="#comunidade">Comunidade</a><a href="#contato">Contato e ajuda</a><Link href="/settings/appearance">Personalização</Link>
+      </nav>
+
       <section className="landing-v4-metrics" aria-label="Estatísticas atuais do Archive Nova" data-landing-reveal>
         <div><strong>{statValue(stats.works)}</strong><span>obras públicas</span></div>
         <div><strong>{statValue(stats.fandoms)}</strong><span>fandoms</span></div>
         <div><strong>{statValue(stats.users)}</strong><span>contas</span></div>
-        <div><strong>{dataReady ? compactNumber(stats.words) : '—'}</strong><span>palavras arquivadas</span></div>
+        <div><strong>{statsAvailable ? compactNumber(stats.words) : '—'}</strong><span>palavras arquivadas</span></div>
       </section>
 
       <section className="landing-fandom-strip" aria-label="Fandoms ativos" data-landing-reveal>
@@ -281,7 +287,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="landing-v4-writer" data-landing-reveal>
+      <section className="landing-v4-writer" id="escritores" data-landing-reveal>
         <div className="landing-v4-writer-copy">
           <p className="landing-kicker"><span /> Para escritores</p>
           <h2>Do primeiro rascunho à publicação, sem trocar de ferramenta.</h2>
@@ -312,16 +318,16 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="landing-v4-community" data-landing-reveal>
-        <div className="landing-v4-community-preview">
+      <section className="landing-v4-community" id="comunidade" data-landing-reveal>
+        <div className="landing-v4-community-preview" aria-label="Demonstração ilustrativa dos recursos da comunidade">
           <div className="landing-v4-post-card">
-            <header><span>AN</span><div><strong>Archive Nova</strong><small>@archivenova · agora</small></div><b>•••</b></header>
+            <header><span>AN</span><div><strong>Archive Nova</strong><small>Exemplo de post · demonstração</small></div><b>•••</b></header>
             <p>Uma história não precisa terminar quando o autor fecha o editor. Ela pode continuar em leitores, comentários, revisões e novas contribuições.</p>
             <div className="landing-v4-poll">
               <span><i style={{ width: '72%' }} />Mais capítulos</span>
               <span><i style={{ width: '46%' }} />Nova história</span>
             </div>
-            <footer><span><NovaIcon name="heart" size={13} />128</span><span><NovaIcon name="posts" size={13} />34</span><span><NovaIcon name="share" size={13} />compartilhar</span></footer>
+            <footer><span><NovaIcon name="heart" size={13} /> Exemplo</span><span><NovaIcon name="posts" size={13} /> Comentários</span><span><NovaIcon name="share" size={13} />compartilhar</span></footer>
           </div>
           <div className="landing-v4-contribution-card">
             <span><NovaIcon name="branch" size={19} /></span>
@@ -359,25 +365,32 @@ export function LandingPage() {
         </div>
         <div className="landing-cta-actions">
           <Link className="landing-button light" href="/explore">Entrar no Archive Nova <span>→</span></Link>
-          <small>{dataReady ? fullNumber(stats.words) : '—'} palavras publicadas até agora.</small>
+          <small>{statsAvailable ? fullNumber(stats.words) : '—'} palavras publicadas até agora.</small>
         </div>
       </section>
 
-      <footer className="landing-footer landing-v4-footer">
-        <Link className="landing-brand compact" href="/">
-          <span className="landing-brand-mark" aria-hidden="true">✦</span>
-          <strong>Archive Nova</strong>
-        </Link>
-        <p>Um arquivo comunitário de histórias.</p>
-        <div>
-          <Link href="/explore">Explorar</Link>
-          <Link href="/feed">Feed</Link>
-          <Link href="/posts">Posts</Link>
-          <Link href="/classics">Classics</Link>
-          <Link href="/trust">Trust & Safety</Link>
-          <Link href="/faq">FAQ</Link>
-          <Link href="/support">Apoiar</Link>
+      <section className="landing-project-info" id="contato" aria-labelledby="landing-project-title">
+        <div className="landing-project-intro">
+          <span>UM PROJETO INDEPENDENTE</span>
+          <h2 id="landing-project-title">Onde histórias continuam.</h2>
+          <p>O Archive Nova é um espaço literário para histórias originais, fanfics, clássicos e comunidades de criação. Ler e escrever são o coração do projeto.</p>
+          <div className="landing-project-actions"><Link href="/sac">Abrir NovaCare →</Link><Link href="/support">Conhecer formas de apoio →</Link></div>
         </div>
+        <div className="landing-project-cards">
+          <article><NovaIcon name="help" size={23}/><h3>Ajuda e contato</h3><p>Dúvidas, problemas técnicos, relatos de segurança e sugestões.</p><Link href="/faq">Perguntas frequentes →</Link><Link href="/sac">Central de atendimento →</Link></article>
+          <article><NovaIcon name="shield" size={23}/><h3>Privacidade e confiança</h3><p>Informações sobre moderação, segurança e denúncias.</p><Link href="/trust">Trust & Safety →</Link><a className="landing-contact-email" href="mailto:gabriel31249090@gmail.com">gabriel31249090@gmail.com</a><small>Canal de privacidade e denúncias</small></article>
+          <article><NovaIcon name="heart" size={23}/><h3>Manter o arquivo vivo</h3><p>Apoio voluntário e informações sobre publicidade identificada.</p><Link href="/support">Apoiar o projeto →</Link><Link href="/advertise">Publicidade e parcerias →</Link></article>
+        </div>
+      </section>
+      <footer className="landing-footer landing-v4-footer landing-directory">
+        <div className="landing-directory-brand"><Link className="landing-brand compact" href="/"><span className="landing-brand-mark" aria-hidden="true">✦</span><strong>Archive Nova</strong></Link><p>Where stories live on.</p></div>
+        <nav aria-label="Diretório do Archive Nova">
+          <div><h3>Descobrir</h3><Link href="/explore">Explorar obras</Link><Link href="/feed">Feed</Link><Link href="/classics">Clássicos</Link><Link href="/library">Minha biblioteca</Link></div>
+          <div><h3>Criar</h3><Link href="/write">Writer Cloud</Link><Link href="/dashboard">Creator Studio</Link><Link href="/publish">Publicar</Link><Link href="/collaboration">Colaboração</Link></div>
+          <div><h3>Comunidade</h3><Link href="/posts">Posts</Link><Link href="/settings/profile">Meu perfil</Link><Link href="/settings/appearance">Aparência</Link><Link href="/settings/privacy">Privacidade da conta</Link></div>
+          <div><h3>Archive Nova</h3><Link href="/faq">FAQ</Link><Link href="/trust">Trust & Safety</Link><Link href="/sac">NovaCare</Link><Link href="/support">Apoiar</Link><Link href="/advertise">Publicidade</Link></div>
+        </nav>
+        <div className="landing-directory-bottom"><span>Archive Nova · Projeto independente</span><a href="#arquivo">Voltar ao início ↑</a></div>
       </footer>
     </main>
   )

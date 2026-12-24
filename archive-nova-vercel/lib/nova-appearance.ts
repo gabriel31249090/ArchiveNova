@@ -1,7 +1,7 @@
 export const APPEARANCE_KEY='archiveNovaAppearance:v1'
 export const THEME_KEY='archiveNovaTheme'
 export const APPEARANCE_EVENT='archive-nova:appearance-change'
-export const PALETTES=['classic','astral','paper','aurora','contrast'] as const
+export const PALETTES=['classic','astral','paper','aurora','contrast','ocean','sakura','noir'] as const
 export const BACKGROUNDS=['default','stars','paper','plain'] as const
 export const EFFECTS=['full','reduced','off'] as const
 export type Palette=typeof PALETTES[number]
