@@ -1,0 +1,686 @@
+{
+  "as_of": "2026-12-24T02:54:00Z",
+  "tested_commit": "26287dde89b2056fc21cb221804375e23631526b",
+  "legend": {
+    "T": "Testado isoladamente (não produção)",
+    "E": "Código escrito ou tarefa anterior reportada",
+    "P": "Parcial",
+    "N": "Pendente"
+  },
+  "counts": {
+    "total": 155,
+    "T": 21,
+    "E": 27,
+    "P": 44,
+    "N": 63
+  },
+  "evidence": {
+    "sql_isolated_assertions": 217,
+    "http_mock_assertions": 39,
+    "chromium_viewport_assertions": 16,
+    "production_changes": false,
+    "additional_cost_brl": 0
+  },
+  "groups": [
+    {
+      "name": "Auditoria e infraestrutura",
+      "items": [
+        {
+          "status": "E",
+          "task": "Conectar ao GitHub"
+        },
+        {
+          "status": "E",
+          "task": "Conectar ao Supabase"
+        },
+        {
+          "status": "E",
+          "task": "Identificar projeto na Vercel"
+        },
+        {
+          "status": "E",
+          "task": "Mapear estrutura do repositório"
+        },
+        {
+          "status": "E",
+          "task": "Identificar tabelas e índices"
+        },
+        {
+          "status": "E",
+          "task": "Analisar sistema de autenticação"
+        },
+        {
+          "status": "E",
+          "task": "Executar auditoria inicial de segurança"
+        },
+        {
+          "status": "E",
+          "task": "Criar branch de desenvolvimento isolada"
+        },
+        {
+          "status": "E",
+          "task": "Salvar checklist técnica no GitHub"
+        },
+        {
+          "status": "P",
+          "task": "Revisar integralmente o código-fonte"
+        },
+        {
+          "status": "P",
+          "task": "Revisar as 167 políticas RLS"
+        },
+        {
+          "status": "P",
+          "task": "Auditar funções SQL privilegiadas"
+        },
+        {
+          "status": "P",
+          "task": "Auditar dependências e bibliotecas"
+        }
+      ]
+    },
+    {
+      "name": "Nova Edges — segurança",
+      "items": [
+        {
+          "status": "E",
+          "task": "Identificar vulnerabilidade de atribuição administrativa"
+        },
+        {
+          "status": "E",
+          "task": "Escrever correção de privilégios administrativos"
+        },
+        {
+          "status": "E",
+          "task": "Corrigir armazenamento de páginas privadas no cache"
+        },
+        {
+          "status": "E",
+          "task": "Implementar limpeza de caches antigos"
+        },
+        {
+          "status": "E",
+          "task": "Escrever módulo de validação Cloudflare Turnstile"
+        },
+        {
+          "status": "P",
+          "task": "Proteção contra bots"
+        },
+        {
+          "status": "P",
+          "task": "Auditoria de SQL Injection"
+        },
+        {
+          "status": "P",
+          "task": "Corrigir redirecionamentos inseguros"
+        },
+        {
+          "status": "N",
+          "task": "Proteção contra DDoS"
+        },
+        {
+          "status": "N",
+          "task": "Proteção contra força bruta"
+        },
+        {
+          "status": "N",
+          "task": "Proteção contra XSS"
+        },
+        {
+          "status": "P",
+          "task": "Proteção contra CSRF"
+        },
+        {
+          "status": "N",
+          "task": "Proteção contra IDOR"
+        },
+        {
+          "status": "P",
+          "task": "Rate limiting distribuído"
+        },
+        {
+          "status": "N",
+          "task": "Proteção contra spam"
+        },
+        {
+          "status": "N",
+          "task": "Auditoria de sessões"
+        },
+        {
+          "status": "N",
+          "task": "Segurança de uploads"
+        },
+        {
+          "status": "P",
+          "task": "Prevenção de vazamento de informações"
+        },
+        {
+          "status": "N",
+          "task": "Monitoramento de atividades suspeitas"
+        },
+        {
+          "status": "P",
+          "task": "Testar todas as correções de segurança"
+        }
+      ]
+    },
+    {
+      "name": "Nova Queue — cadastros simultâneos",
+      "items": [
+        {
+          "status": "E",
+          "task": "Definir arquitetura da fila exclusiva de cadastro"
+        },
+        {
+          "status": "E",
+          "task": "Criar módulo de tokens criptográficos"
+        },
+        {
+          "status": "E",
+          "task": "Implementar assinatura HMAC-SHA256"
+        },
+        {
+          "status": "E",
+          "task": "Implementar expiração dos tokens"
+        },
+        {
+          "status": "E",
+          "task": "Criar identificação individual por UUID"
+        },
+        {
+          "status": "T",
+          "task": "Criar configuração de cookies seguros"
+        },
+        {
+          "status": "T",
+          "task": "Implementar assinatura dos cookies"
+        },
+        {
+          "status": "T",
+          "task": "Escrever estrutura SQL privada da fila"
+        },
+        {
+          "status": "E",
+          "task": "Escrever isolamento da fila com RLS"
+        },
+        {
+          "status": "E",
+          "task": "Criar índices dedicados"
+        },
+        {
+          "status": "T",
+          "task": "Implementar distribuição FIFO"
+        },
+        {
+          "status": "T",
+          "task": "Implementar limite configurável de vagas"
+        },
+        {
+          "status": "T",
+          "task": "Implementar cálculo da posição na fila"
+        },
+        {
+          "status": "T",
+          "task": "Implementar reserva de uso único"
+        },
+        {
+          "status": "T",
+          "task": "Implementar liberação de vagas"
+        },
+        {
+          "status": "T",
+          "task": "Criar comunicação interna com Supabase"
+        },
+        {
+          "status": "T",
+          "task": "Criar módulo de processamento de cadastro"
+        },
+        {
+          "status": "P",
+          "task": "Criar interface da sala de espera"
+        },
+        {
+          "status": "P",
+          "task": "Implementar recuperação de vagas expiradas"
+        },
+        {
+          "status": "P",
+          "task": "Implementar proteção contra manipulação"
+        },
+        {
+          "status": "P",
+          "task": "Implementar tratamento de falhas"
+        },
+        {
+          "status": "T",
+          "task": "Criar API pública protegida da fila"
+        },
+        {
+          "status": "T",
+          "task": "Integrar cookies à API"
+        },
+        {
+          "status": "T",
+          "task": "Integrar fila ao formulário de cadastro"
+        },
+        {
+          "status": "E",
+          "task": "Atualizar posição automaticamente"
+        },
+        {
+          "status": "N",
+          "task": "Calcular tempo estimado de espera"
+        },
+        {
+          "status": "P",
+          "task": "Preservar posição ao atualizar a página"
+        },
+        {
+          "status": "P",
+          "task": "Impedir que cadastros diretos ignorem a fila"
+        },
+        {
+          "status": "N",
+          "task": "Implementar renovação segura das reservas"
+        },
+        {
+          "status": "P",
+          "task": "Liberar lotes automaticamente de forma integrada"
+        },
+        {
+          "status": "N",
+          "task": "Implementar ativação automática por sobrecarga"
+        },
+        {
+          "status": "N",
+          "task": "Implementar redução dinâmica da concorrência"
+        },
+        {
+          "status": "N",
+          "task": "Implementar painel administrativo"
+        },
+        {
+          "status": "N",
+          "task": "Implementar modo de emergência"
+        },
+        {
+          "status": "P",
+          "task": "Integrar Turnstile em situações suspeitas"
+        },
+        {
+          "status": "T",
+          "task": "Garantir navegação livre sem fila"
+        },
+        {
+          "status": "P",
+          "task": "Garantir cadastro sem aprovação humana"
+        },
+        {
+          "status": "T",
+          "task": "Verificar que senhas nunca sejam persistidas na fila"
+        },
+        {
+          "status": "P",
+          "task": "Otimizar frequência de consultas"
+        },
+        {
+          "status": "N",
+          "task": "Aplicar migrações SQL"
+        },
+        {
+          "status": "N",
+          "task": "Ativar fila após aprovação nos testes"
+        }
+      ]
+    },
+    {
+      "name": "Nova Legal — jurídico e cadastro",
+      "items": [
+        {
+          "status": "N",
+          "task": "Criar ou atualizar termos de uso"
+        },
+        {
+          "status": "N",
+          "task": "Criar política de privacidade conforme LGPD"
+        },
+        {
+          "status": "N",
+          "task": "Revisar política de direitos autorais"
+        },
+        {
+          "status": "N",
+          "task": "Revisar regras de publicação de conteúdo"
+        },
+        {
+          "status": "N",
+          "task": "Definir regras para usuários menores de idade"
+        },
+        {
+          "status": "N",
+          "task": "Criar política de cookies"
+        },
+        {
+          "status": "N",
+          "task": "Criar mecanismo de denúncia de conteúdo"
+        },
+        {
+          "status": "T",
+          "task": "Implementar aceitação obrigatória dos termos"
+        },
+        {
+          "status": "T",
+          "task": "Registrar versão dos termos aceitos"
+        },
+        {
+          "status": "E",
+          "task": "Registrar data e horário do consentimento"
+        },
+        {
+          "status": "N",
+          "task": "Solicitar novo aceite quando necessário"
+        },
+        {
+          "status": "P",
+          "task": "Desativar confirmação obrigatória por e-mail"
+        },
+        {
+          "status": "P",
+          "task": "Permitir entrada imediata após cadastro"
+        },
+        {
+          "status": "N",
+          "task": "Garantir recuperação segura de contas"
+        },
+        {
+          "status": "N",
+          "task": "Implementar fluxo de exclusão de conta"
+        },
+        {
+          "status": "P",
+          "task": "Integrar Nova Legal ao Nova Queue"
+        },
+        {
+          "status": "N",
+          "task": "Revisar conformidade jurídica antes do lançamento"
+        }
+      ]
+    },
+    {
+      "name": "Desempenho e escalabilidade",
+      "items": [
+        {
+          "status": "E",
+          "task": "Mapear índices existentes no banco"
+        },
+        {
+          "status": "E",
+          "task": "Identificar serviços gratuitos candidatos"
+        },
+        {
+          "status": "P",
+          "task": "Analisar consultas SQL"
+        },
+        {
+          "status": "N",
+          "task": "Verificar cotas atuais dos planos gratuitos"
+        },
+        {
+          "status": "N",
+          "task": "Configurar Cloudflare Turnstile"
+        },
+        {
+          "status": "N",
+          "task": "Avaliar Cloudflare CDN"
+        },
+        {
+          "status": "N",
+          "task": "Avaliar necessidade de Upstash Redis"
+        },
+        {
+          "status": "N",
+          "task": "Otimizar consultas pesadas"
+        },
+        {
+          "status": "N",
+          "task": "Reduzir requisições redundantes"
+        },
+        {
+          "status": "N",
+          "task": "Otimizar autenticação e sessões"
+        },
+        {
+          "status": "P",
+          "task": "Otimizar cache público"
+        },
+        {
+          "status": "N",
+          "task": "Otimizar imagens"
+        },
+        {
+          "status": "N",
+          "task": "Reduzir consumo de memória"
+        },
+        {
+          "status": "N",
+          "task": "Reduzir consumo de banda"
+        },
+        {
+          "status": "N",
+          "task": "Otimizar funções da Vercel"
+        },
+        {
+          "status": "N",
+          "task": "Monitorar limites do Supabase"
+        },
+        {
+          "status": "P",
+          "task": "Evitar gargalos no mecanismo da fila"
+        }
+      ]
+    },
+    {
+      "name": "Interface e compatibilidade",
+      "items": [
+        {
+          "status": "P",
+          "task": "Preservar identidade visual original"
+        },
+        {
+          "status": "T",
+          "task": "Reutilizar componentes visuais na fila"
+        },
+        {
+          "status": "P",
+          "task": "Finalizar interface do Nova Queue"
+        },
+        {
+          "status": "P",
+          "task": "Criar interface de aceite dos termos"
+        },
+        {
+          "status": "T",
+          "task": "Testar tema claro"
+        },
+        {
+          "status": "N",
+          "task": "Testar tema escuro"
+        },
+        {
+          "status": "P",
+          "task": "Testar Android"
+        },
+        {
+          "status": "N",
+          "task": "Testar iOS"
+        },
+        {
+          "status": "P",
+          "task": "Testar Windows"
+        },
+        {
+          "status": "N",
+          "task": "Testar macOS"
+        },
+        {
+          "status": "N",
+          "task": "Testar tablets"
+        },
+        {
+          "status": "P",
+          "task": "Testar Chrome, Firefox, Edge e Safari"
+        },
+        {
+          "status": "P",
+          "task": "Testar acessibilidade"
+        },
+        {
+          "status": "P",
+          "task": "Testar PWA e funcionamento offline"
+        }
+      ]
+    },
+    {
+      "name": "Testes de qualidade e carga",
+      "items": [
+        {
+          "status": "T",
+          "task": "Compilar projeto completo"
+        },
+        {
+          "status": "T",
+          "task": "Executar verificação TypeScript"
+        },
+        {
+          "status": "P",
+          "task": "Testar tokens e cookies"
+        },
+        {
+          "status": "P",
+          "task": "Testar concorrência das funções SQL"
+        },
+        {
+          "status": "P",
+          "task": "Testar cadastro individual"
+        },
+        {
+          "status": "N",
+          "task": "Testar login imediato"
+        },
+        {
+          "status": "P",
+          "task": "Testar cadastro duplicado"
+        },
+        {
+          "status": "P",
+          "task": "Testar falhas durante cadastro"
+        },
+        {
+          "status": "P",
+          "task": "Testar recuperação de vagas"
+        },
+        {
+          "status": "P",
+          "task": "Testar tentativas de contornar a fila"
+        },
+        {
+          "status": "P",
+          "task": "Testar permissões administrativas"
+        },
+        {
+          "status": "P",
+          "task": "Testar funcionalidades existentes"
+        },
+        {
+          "status": "N",
+          "task": "Testar 100 cadastros simultâneos"
+        },
+        {
+          "status": "N",
+          "task": "Testar 300 cadastros simultâneos"
+        },
+        {
+          "status": "N",
+          "task": "Testar 500 cadastros simultâneos"
+        },
+        {
+          "status": "N",
+          "task": "Testar 1.000 cadastros simultâneos"
+        },
+        {
+          "status": "N",
+          "task": "Testar 2.000 cadastros simultâneos"
+        },
+        {
+          "status": "N",
+          "task": "Testar 3.000 cadastros simultâneos"
+        },
+        {
+          "status": "N",
+          "task": "Testar 3.000 logins simultâneos"
+        },
+        {
+          "status": "N",
+          "task": "Testar navegação durante cadastros em massa"
+        },
+        {
+          "status": "N",
+          "task": "Medir latência e taxa de erros"
+        },
+        {
+          "status": "N",
+          "task": "Definir capacidade segura real"
+        }
+      ]
+    },
+    {
+      "name": "Publicação e lançamento",
+      "items": [
+        {
+          "status": "E",
+          "task": "Criar branch nova-edges-security"
+        },
+        {
+          "status": "E",
+          "task": "Registrar alterações no GitHub"
+        },
+        {
+          "status": "N",
+          "task": "Configurar variáveis de ambiente"
+        },
+        {
+          "status": "N",
+          "task": "Criar backup do banco"
+        },
+        {
+          "status": "N",
+          "task": "Preparar procedimento de rollback"
+        },
+        {
+          "status": "N",
+          "task": "Publicar ambiente de testes"
+        },
+        {
+          "status": "N",
+          "task": "Validar ambiente de testes"
+        },
+        {
+          "status": "N",
+          "task": "Aplicar correções ao banco de produção"
+        },
+        {
+          "status": "N",
+          "task": "Integrar alterações à branch main"
+        },
+        {
+          "status": "N",
+          "task": "Publicar versão final na Vercel"
+        },
+        {
+          "status": "N",
+          "task": "Monitorar estabilidade após lançamento"
+        }
+      ]
+    }
+  ]
+}
