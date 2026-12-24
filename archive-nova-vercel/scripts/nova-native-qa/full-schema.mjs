@@ -122,6 +122,8 @@ try {
  console.log('QA list membership assertions: 20; synthetic data rolled back')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-contribution-visibility.sql',import.meta.url)),'utf8'))
  console.log('QA contribution visibility assertions: 13; synthetic data rolled back')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-report-integrity.sql',import.meta.url)),'utf8'))
+ console.log('QA report integrity assertions: synthetic data rolled back')
  // Real views and RLS on synthetic works, not a mock REST response.
  const author=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-seo@example.invalid')",[author])

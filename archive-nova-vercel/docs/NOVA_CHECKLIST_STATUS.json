@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T10:33:00Z",
-  "tested_commit": "d5de83b17a00316bad576cc664afbd1d897ca553",
+  "as_of": "2026-12-24T11:02:43.709Z",
+  "tested_commit": "2aac2f334f3f56ddad8b7afa76ff98c09e7ed9b1",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,10 +9,10 @@
   },
   "counts": {
     "total": 155,
-    "T": 47,
+    "T": 48,
     "E": 29,
     "P": 68,
-    "N": 11
+    "N": 10
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -638,6 +638,16 @@
       "typecheck": true,
       "scope": "local parser fixture; no hosted memory proof",
       "production": false
+    },
+    "report_integrity": {
+      "local_postgres": true,
+      "schema_migrations": 48,
+      "browser_mock_assertions": 24,
+      "reader_regressions": 17,
+      "hosted_migration": false,
+      "public_mail_channel_verified": false,
+      "internal_scanner_insert": true,
+      "scope": "synthetic transaction rolled back; authenticated report and moderation mechanism verified locally; legal/public contact and hosted checks pending"
     }
   },
   "groups": [
@@ -980,7 +990,7 @@
           "task": "Criar política de cookies"
         },
         {
-          "status": "N",
+          "status": "T",
           "task": "Criar mecanismo de denúncia de conteúdo"
         },
         {

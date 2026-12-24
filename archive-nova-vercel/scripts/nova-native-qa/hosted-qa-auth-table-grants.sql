@@ -15,7 +15,7 @@ begin
  ('chapter_hits','select'),('chapter_versions','select'),('draft_collaborators','select'),
  ('contribution_reviews','select'),('work_contributions','select'),('kudos','insert'),('kudos','delete'),
  ('post_likes','insert'),('post_likes','delete'),('post_poll_votes','select'),('post_poll_options','select'),
- ('post_comments','insert'),('post_comments','update'),('reports','insert'),('draft_inline_comments','select')) v(tbl,op)
+ ('post_comments','insert'),('post_comments','update'),('reports','select'),('draft_inline_comments','select')) v(tbl,op)
  loop
   if not has_table_privilege('authenticated','public.'||rec.tbl,rec.op) then raise exception 'Authorized feature grant removed: % %',rec.tbl,rec.op;end if;
  end loop;

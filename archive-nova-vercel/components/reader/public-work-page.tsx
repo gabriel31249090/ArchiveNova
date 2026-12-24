@@ -49,6 +49,7 @@ export function PublicWorkPage({ workId }: { workId: string }) {
   const [reportTarget, setReportTarget] = useState<{ type: 'work' | 'comment'; id: string; label: string } | null>(null)
   const [reportReason, setReportReason] = useState('HARASSMENT')
   const [reportDetails, setReportDetails] = useState('')
+  const [reportErrorMessage, setReportErrorMessage] = useState('')
   const [supportEnabled, setSupportEnabled] = useState(false)
   const [offlineSaved, setOfflineSaved] = useState(false)
   const [offlineCandidate, setOfflineCandidate] = useState<WorkDetail | null>(null)
@@ -273,9 +274,25 @@ export function PublicWorkPage({ workId }: { workId: string }) {
     notify(replyTo ? 'Resposta publicada.' : 'Comentário publicado.')
   }
 
+  function openReport(target: NonNullable<typeof reportTarget>) {
+    if (!requireLogin()) return
+    setReportReason('HARASSMENT')
+    setReportDetails('')
+    setReportErrorMessage('')
+    setReportTarget(target)
+  }
+
+  function closeReport() {
+    if (busy) return
+    setReportTarget(null)
+    setReportDetails('')
+    setReportErrorMessage('')
+  }
+
   async function submitReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!reportTarget || !supabase || !requireLogin()) return
+    if (!reportTarget || !supabase || busy || !requireLogin()) return
+    setReportErrorMessage('')
     setBusy(true)
     const { error: reportError } = await supabase.rpc('submit_report', {
       target_work: reportTarget.type === 'work' ? reportTarget.id : null,
@@ -284,7 +301,10 @@ export function PublicWorkPage({ workId }: { workId: string }) {
       report_details: reportDetails.trim() || null,
     })
     setBusy(false)
-    if (reportError) return notify('Não foi possível enviar a denúncia.')
+    if (reportError) {
+      setReportErrorMessage(reportError.message === 'RATE_LIMITED' ? 'Limite de denúncias atingido. Tente novamente mais tarde.' : 'Não foi possível enviar a denúncia. Tente novamente.')
+      return
+    }
     setReportTarget(null)
     setReportDetails('')
     notify('Denúncia enviada para a moderação.')
@@ -331,7 +351,7 @@ export function PublicWorkPage({ workId }: { workId: string }) {
             {!isOwner ? <button className={`reader-social-button ${work.subscribed ? 'active' : ''}`} disabled={busy} aria-pressed={Boolean(work.subscribed)} onClick={toggleSubscription}>{work.subscribed ? <><NovaIcon name="check" size={19} /> Acompanhando</> : <><NovaIcon name="plus" size={19} /> Acompanhar</>}</button> : <Link className="reader-social-button active" href={`/works/${work.id}/manage`}><NovaIcon name="settings" size={19} /> Gerenciar</Link>}
             {isOwner ? <Link className="reader-social-button" href={`/works/${work.id}/contribute`}><NovaIcon name="branch" size={19} /> Contribuições</Link> : work.allow_contributions ? <Link className="reader-social-button" href={`/works/${work.id}/contribute`}><NovaIcon name="branch" size={19} /> Contribuir</Link> : null}
             {!isOwner && supportEnabled ? <Link className="reader-social-button support" href={`/support/${encodeURIComponent(work.author_username)}`}><NovaIcon name="heart" size={19} /> Apoiar autor</Link> : null}
-            {!isOwner ? <button className="reader-social-button subtle" onClick={() => setReportTarget({ type: 'work', id: work.id, label: work.title })}><NovaIcon name="flag" size={19} /> Denunciar</button> : null}
+            {!isOwner ? <button className="reader-social-button subtle" onClick={() => openReport({ type: 'work', id: work.id, label: work.title })}><NovaIcon name="flag" size={19} /> Denunciar</button> : null}
             {offlineCandidate ? <button className={`reader-social-button ${offlineSaved ? 'active' : ''}`} onClick={() => void saveOfflineCopy()}><NovaIcon name="cloud" size={19} /> {offlineSaved ? 'Offline ✓' : 'Salvar offline'}</button> : offlineReading ? <span className="reader-social-button" role="status"><NovaIcon name="cloud" size={19} /> Leitura offline</span> : null}
             {!isOwner ? <select className="reader-library-select" value={libraryState} onChange={(event) => { if (event.target.value) void setLibraryState(event.target.value as LibraryState) }} aria-label="Adicionar à biblioteca"><option value="">Biblioteca…</option><option value="TO_READ">Quero ler</option><option value="READING">Lendo</option><option value="COMPLETED">Concluída</option><option value="FAVORITE">Favorita</option></select> : null}
           </div>
@@ -362,13 +382,13 @@ export function PublicWorkPage({ workId }: { workId: string }) {
             {currentChapter ? <section className="public-comments">
               <header><div><p className="eyebrow">Conversa</p><h2>Comentários</h2></div><span>{comments.length}</span></header>
               {work.allow_comments ? <form className="public-comment-form" onSubmit={submitComment}>{replyTo ? <div className="reply-context"><span>Respondendo a <strong>@{replyTo.profile?.username}</strong></span><button type="button" onClick={() => setReplyTo(null)} aria-label="Cancelar resposta"><NovaIcon name="close" size={15} /></button></div> : null}<textarea name="comment" maxLength={20000} placeholder={user ? 'Deixe um comentário sobre este capítulo…' : 'Entre para comentar…'} disabled={!user || busy} rows={4} /><div><small>Seja gentil com outros leitores e autores.</small>{user ? <button className="primary-button" disabled={busy}>Publicar comentário</button> : <Link className="primary-button" href={`/explore?auth=login&return=${encodeURIComponent(`/works/${work.id}`)}`}>Entrar para comentar</Link>}</div></form> : <div className="comments-closed">Os comentários estão desativados nesta obra.</div>}
-              <div className="public-comment-list">{topLevel.map((comment) => <article className="public-comment-thread" key={comment.id}><div className="public-comment-item"><Link className="studio-avatar" href={`/users/${encodeURIComponent(comment.profile?.username || '')}`}>{(comment.profile?.display_name || comment.profile?.username || 'U').slice(0,1).toUpperCase()}</Link><div><p><Link href={`/users/${encodeURIComponent(comment.profile?.username || '')}`}><strong>{comment.profile?.display_name || comment.profile?.username || 'Usuário'}</strong></Link><small>{new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(comment.created_at))}</small></p><div className="comment-body">{comment.body}</div><footer>{user ? <button onClick={() => setReplyTo(comment)}>Responder</button> : null}{user?.id !== comment.user_id ? <button onClick={() => setReportTarget({ type: 'comment', id: comment.id, label: `comentário de @${comment.profile?.username || 'usuário'}` })}>Denunciar</button> : null}</footer></div></div>{repliesFor(comment.id).map((reply) => <div className="public-comment-item reply" key={reply.id}><Link className="studio-avatar" href={`/users/${encodeURIComponent(reply.profile?.username || '')}`}>{(reply.profile?.display_name || reply.profile?.username || 'U').slice(0,1).toUpperCase()}</Link><div><p><Link href={`/users/${encodeURIComponent(reply.profile?.username || '')}`}><strong>{reply.profile?.display_name || reply.profile?.username || 'Usuário'}</strong></Link><small>{new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' }).format(new Date(reply.created_at))}</small></p><div className="comment-body">{reply.body}</div><footer>{user?.id !== reply.user_id ? <button onClick={() => setReportTarget({ type: 'comment', id: reply.id, label: `resposta de @${reply.profile?.username || 'usuário'}` })}>Denunciar</button> : null}</footer></div></div>)}</article>)}</div>
+              <div className="public-comment-list">{topLevel.map((comment) => <article className="public-comment-thread" key={comment.id}><div className="public-comment-item"><Link className="studio-avatar" href={`/users/${encodeURIComponent(comment.profile?.username || '')}`}>{(comment.profile?.display_name || comment.profile?.username || 'U').slice(0,1).toUpperCase()}</Link><div><p><Link href={`/users/${encodeURIComponent(comment.profile?.username || '')}`}><strong>{comment.profile?.display_name || comment.profile?.username || 'Usuário'}</strong></Link><small>{new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(comment.created_at))}</small></p><div className="comment-body">{comment.body}</div><footer>{user ? <button onClick={() => setReplyTo(comment)}>Responder</button> : null}{user?.id !== comment.user_id ? <button onClick={() => openReport({ type: 'comment', id: comment.id, label: `comentário de @${comment.profile?.username || 'usuário'}` })}>Denunciar</button> : null}</footer></div></div>{repliesFor(comment.id).map((reply) => <div className="public-comment-item reply" key={reply.id}><Link className="studio-avatar" href={`/users/${encodeURIComponent(reply.profile?.username || '')}`}>{(reply.profile?.display_name || reply.profile?.username || 'U').slice(0,1).toUpperCase()}</Link><div><p><Link href={`/users/${encodeURIComponent(reply.profile?.username || '')}`}><strong>{reply.profile?.display_name || reply.profile?.username || 'Usuário'}</strong></Link><small>{new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' }).format(new Date(reply.created_at))}</small></p><div className="comment-body">{reply.body}</div><footer>{user?.id !== reply.user_id ? <button onClick={() => openReport({ type: 'comment', id: reply.id, label: `resposta de @${reply.profile?.username || 'usuário'}` })}>Denunciar</button> : null}</footer></div></div>)}</article>)}</div>
             </section> : null}
           </section>
         </div>
       </main>
 
-      {reportTarget ? <div className="report-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) setReportTarget(null) }}><form className="report-dialog" role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" onSubmit={submitReport}><header><div><p className="eyebrow">Segurança da comunidade</p><h2 id="report-dialog-title">Denunciar {reportTarget.label}</h2></div><button type="button" onClick={() => setReportTarget(null)} aria-label="Fechar denúncia"><NovaIcon name="close" size={18} /></button></header><label>Motivo<select value={reportReason} onChange={(event) => setReportReason(event.target.value)}><option value="HARASSMENT">Assédio ou ataque pessoal</option><option value="HATE">Discurso de ódio</option><option value="SPAM">Spam</option><option value="PLAGIARISM">Plágio</option><option value="ILLEGAL">Conteúdo ilegal</option><option value="OTHER">Outro</option></select></label><label>Detalhes<textarea value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} rows={5} maxLength={5000} placeholder="Explique o problema para a equipe de moderação." /></label><footer><button className="ghost-button" type="button" onClick={() => setReportTarget(null)}>Cancelar</button><button className="primary-button" disabled={busy}>Enviar denúncia</button></footer></form></div> : null}
+      {reportTarget ? <div className="report-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) closeReport() }}><form className="report-dialog" role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" onSubmit={submitReport}><header><div><p className="eyebrow">Segurança da comunidade</p><h2 id="report-dialog-title">Denunciar {reportTarget.label}</h2></div><button type="button" onClick={closeReport} disabled={busy} aria-label="Fechar denúncia"><NovaIcon name="close" size={18} /></button></header><label>Motivo<select value={reportReason} onChange={(event) => setReportReason(event.target.value)}><option value="HARASSMENT">Assédio ou ataque pessoal</option><option value="HATE">Discurso de ódio</option><option value="SPAM">Spam</option><option value="PLAGIARISM">Plágio</option><option value="ILLEGAL">Conteúdo ilegal</option><option value="OTHER">Outro</option></select></label><label>Detalhes<textarea value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} rows={5} maxLength={5000} placeholder="Explique o problema para a equipe de moderação." /></label><p>Relate apenas o necessário. Não inclua senhas ou dados pessoais desnecessários.</p>{reportErrorMessage ? <p role="alert">{reportErrorMessage}</p> : null}<footer><button className="ghost-button" type="button" onClick={closeReport} disabled={busy}>Cancelar</button><button className="primary-button" disabled={busy}>{busy ? 'Enviando…' : 'Enviar denúncia'}</button></footer></form></div> : null}
       {message ? <div className="reader-page-toast" role="status">{message}</div> : null}
     </>
   )
