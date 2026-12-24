@@ -81,7 +81,7 @@ const stub=createServer(async(req,res)=>{
    eq(await rendered.getAttribute('data-layout'),'wrap-left');eq(await rendered.getAttribute('data-width'),'45');eq(await rendered.locator('img').getAttribute('alt'),'Ilustração fictícia de montanhas')
    await rendered.locator('img').scrollIntoViewIfNeeded();await p.waitForFunction(()=>document.querySelector('.public-chapter-paper figure img')?.naturalWidth>0)
    eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
-   if(process.env.NOVA_QA_SCREENSHOTS){await rendered.evaluate(el=>el.scrollIntoView({block:'center'}));await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/writer-image-reader-'+width+'.png'})}
+   if(process.env.NOVA_QA_SCREENSHOTS){await rendered.evaluate(el=>el.scrollIntoView({block:'center'}));await rendered.locator('img').evaluate(img=>img.decode());await p.waitForTimeout(450);await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/writer-image-reader-'+width+'.png'})}
    await ctx.close()
   }
   console.log('Writer image editor/reader/storage mock assertions:',checks)
