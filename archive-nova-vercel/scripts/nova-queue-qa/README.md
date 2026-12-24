@@ -22,3 +22,18 @@ tombstones for 25 hours, longer than their visitor cookie's lifetime.
 The public API requires same-origin requests and uses HttpOnly cookies; it
 must remain disabled until real signup, anti-bypass, bot/abuse protections,
 and legal consent are integrated and tested.
+
+For UI testing, build with `NEXT_PUBLIC_NOVA_SIGNUP_ENABLED=true` and
+`NEXT_PUBLIC_NOVA_LEGAL_VERSION=qa-draft-only` (only synthetic test builds).
+Install Chromium via Playwright or specify `CHROMIUM_EXECUTABLE`. Then run
+`npm --prefix scripts/nova-queue-qa run test:ui`. This opens port 3102, uses
+browser request interception to avoid real Supabase calls, and checks the
+actual /explore?auth=register entry on desktop and mobile viewports. Set
+`NOVA_QA_SCREENSHOTS` to an existing folder if screenshots are wanted.
+
+The signup endpoint is additionally exercised against the local stub:
+no reservation, missing/stale consent, cross-origin submission, successful
+synthetic createUser, replay and unavailable username. It never creates
+a real Auth user. The new UI/API is disabled by default; enabling it before
+the real legal page, approved Auth settings, and anti-bypass validation would
+be incorrect.

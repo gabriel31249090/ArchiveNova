@@ -22,6 +22,8 @@ import type {
 } from '@/lib/types'
 import { compactNumber, formatDate, fullNumber, ratingLabel } from '@/lib/format'
 import { sanitizeStoryHtml } from '@/lib/writer-draft'
+import { QUEUED_SIGNUP, LEGAL_VERSION, waitForSignupSlot, safeReturnPath } from '@/lib/nova-queue/client'
+import '@/app/nova-signup.css'
 
 const PAGE_SIZE = 12
 const EMPTY_STATS: PlatformStats = { works: 0, fandoms: 0, users: 0, words: 0 }
@@ -93,6 +95,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
   const readerDialog = useRef<HTMLDialogElement>(null)
   const authDialog = useRef<HTMLDialogElement>(null)
+  const queueAbort = useRef<AbortController | null>(null)
+  const signupProcessing = useRef(false)
   const searchInput = useRef<HTMLInputElement>(null)
 
   const [view, setView] = useState<ArchiveView>(initialView)
@@ -120,6 +124,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   const [readerFont, setReaderFont] = useState(19)
   const [authMode, setAuthMode] = useState<AuthMode>('login')
   const [authError, setAuthError] = useState('')
+  const [queueStatus, setQueueStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState('')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
@@ -272,8 +277,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    if (params.get('auth') === 'login') {
-      setAuthMode('login')
+    if (params.get('auth') === 'login' || params.get('auth') === 'register') {
+      setAuthMode(params.get('auth') === 'register' ? 'register' : 'login')
       setAuthError('')
       window.requestAnimationFrame(() => authDialog.current?.showModal())
     }
@@ -537,7 +542,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       authDialog.current?.close()
       notify('Você entrou na sua conta.')
       const returnTo = new URLSearchParams(window.location.search).get('return')
-      if (returnTo?.startsWith('/')) window.location.href = returnTo
+      const safeReturn = safeReturnPath(returnTo)
+      if (safeReturn) window.location.href = safeReturn
     } catch (error) {
       console.error('Erro inesperado no login:', error)
       setAuthError('Ocorreu um erro inesperado ao entrar.')
@@ -563,6 +569,60 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
     setBusy(true)
     setAuthError('')
+
+    if (QUEUED_SIGNUP) {
+      if (!LEGAL_VERSION || form.get('acceptedTerms') !== 'on') {
+        setAuthError('Leia e aceite a versão atual dos termos de uso.')
+        setBusy(false)
+        return
+      }
+      const controller = new AbortController()
+      queueAbort.current?.abort()
+      queueAbort.current = controller
+      setQueueStatus('Verificando disponibilidade para o cadastro…')
+      try {
+        await waitForSignupSlot(controller.signal, setQueueStatus)
+        if (controller.signal.aborted) return
+        signupProcessing.current = true
+        setQueueStatus('Criando a sua conta…')
+        // Do not automatically retry account creation on an ambiguous network failure.
+        const response = await fetch('/api/nova-signup', {
+          method: 'POST', cache: 'no-store', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, email, password, displayName, acceptedTerms: true, termsVersion: LEGAL_VERSION }),
+        })
+        const result = await response.json()
+        if (!response.ok || result.state !== 'created') {
+          setAuthError(result.state === 'username_unavailable' ? 'Esse nome de usuário já está em uso.'
+            : result.state === 'reservation_required' ? 'A reserva expirou. Envie o formulário novamente.'
+            : 'Não foi possível confirmar o cadastro. Se sua conta já foi criada, tente entrar.')
+          return
+        }
+        const login = await supabase.auth.signInWithPassword({ email, password })
+        if (login.error) {
+          setAuthMode('login')
+          setAuthError('Conta criada. Entre com o e-mail e a senha escolhidos.')
+          return
+        }
+        formElement.reset()
+        authDialog.current?.close()
+        notify('Conta criada e conectada.')
+        const safeReturn = safeReturnPath(new URLSearchParams(window.location.search).get('return'))
+        if (safeReturn) window.location.href = safeReturn
+      } catch (error) {
+        if (!controller.signal.aborted) setAuthError(signupProcessing.current
+          ? 'Não foi possível confirmar o cadastro. Tente entrar antes de repetir.'
+          : error instanceof Error ? error.message : 'O cadastro está temporariamente indisponível.')
+      } finally {
+        signupProcessing.current = false
+        if (queueAbort.current === controller) {
+          queueAbort.current = null
+          setQueueStatus('')
+          setBusy(false)
+        }
+      }
+      return
+    }
 
     try {
       const availability = await supabase.rpc('is_username_available', { candidate: username })
@@ -591,7 +651,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
         authDialog.current?.close()
         notify('Conta criada e conectada.')
         const returnTo = new URLSearchParams(window.location.search).get('return')
-        if (returnTo?.startsWith('/')) window.location.href = returnTo
+        const safeReturn = safeReturnPath(returnTo)
+        if (safeReturn) window.location.href = safeReturn
       } else {
         setAuthError('Conta criada. Confira seu e-mail para confirmar o cadastro.')
       }
@@ -1073,9 +1134,9 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
         )}
       </dialog>
 
-      <dialog ref={authDialog} className="publish-dialog auth-dialog">
+      <dialog ref={authDialog} className="publish-dialog auth-dialog" onCancel={(event) => { if (signupProcessing.current) event.preventDefault(); else queueAbort.current?.abort() }} onClose={() => queueAbort.current?.abort()}>
         <div className="auth-shell">
-          <div className="modal-head"><div><p className="eyebrow">Conta</p><h2>{profile ? (profile.display_name || profile.username) : authMode === 'login' ? 'Entrar' : 'Criar conta'}</h2></div><button type="button" className="icon-button" onClick={() => authDialog.current?.close()} aria-label="Fechar">×</button></div>
+          <div className="modal-head"><div><p className="eyebrow">Conta</p><h2>{profile ? (profile.display_name || profile.username) : authMode === 'login' ? 'Entrar' : 'Criar conta'}</h2></div><button type="button" className="icon-button" onClick={() => { if (!signupProcessing.current) authDialog.current?.close() }} aria-label="Fechar">×</button></div>
           {profile ? (
             <>
               <p className="account-summary">Conectado como <strong>@{profile.username}</strong>{authUser?.email ? ` · ${authUser.email}` : ''}</p>
@@ -1083,7 +1144,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
             </>
           ) : (
             <>
-              <div className="auth-tabs"><button className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setAuthError('') }}>Entrar</button><button className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setAuthError('') }}>Criar conta</button></div>
+              <div className="auth-tabs"><button disabled={busy} className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setAuthError('') }}>Entrar</button><button disabled={busy} className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setAuthError('') }}>Criar conta</button></div>
               {authMode === 'login' ? (
                 <form className="auth-form" onSubmit={submitLogin}>
                   <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
@@ -1092,11 +1153,14 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                 </form>
               ) : (
                 <form className="auth-form" onSubmit={submitRegister}>
-                  <label>Nome de usuário<input name="username" required minLength={3} maxLength={40} pattern="[A-Za-z0-9_]+" autoComplete="username" /></label>
-                  <label>Nome exibido <span className="muted-small">opcional</span><input name="displayName" maxLength={80} /></label>
-                  <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
-                  <label>Senha<input name="password" type="password" minLength={10} maxLength={120} required autoComplete="new-password" /></label>
-                  <button className="primary-button" disabled={busy} type="submit">Criar conta</button>
+                  <label>Nome de usuário<input name="username" disabled={busy} required minLength={3} maxLength={40} pattern="[A-Za-z0-9_]+" autoComplete="username" /></label>
+                  <label>Nome exibido <span className="muted-small">opcional</span><input name="displayName" disabled={busy} maxLength={80} /></label>
+                  <label>E-mail<input name="email" disabled={busy} type="email" required autoComplete="email" /></label>
+                  <label>Senha<input name="password" disabled={busy} type="password" minLength={10} maxLength={120} required autoComplete="new-password" /></label>
+                   {QUEUED_SIGNUP ? <label className="nova-legal-consent"><input name="acceptedTerms" disabled={busy} type="checkbox" required /><span>Li e aceito os <Link href="/legal" target="_blank" rel="noopener">termos de uso e a política de privacidade</Link>.</span></label> : null}
+                  {queueStatus ? <p role="status" aria-live="polite" className="account-summary">{queueStatus}</p> : null}
+                  <button className="primary-button" disabled={busy} type="submit">{queueStatus ? 'Aguarde…' : 'Criar conta'}</button>
+                  {queueStatus && queueStatus !== 'Criando a sua conta…' ? <button type="button" className="ghost-button full-width" onClick={() => { if (!signupProcessing.current) queueAbort.current?.abort() }}>Cancelar espera</button> : null}
                 </form>
               )}
               <p className="form-error">{authError}</p>

@@ -1,0 +1,4 @@
+/* Signup-only legal consent, aligned with the existing account modal. */
+.auth-form .nova-legal-consent { display:flex; align-items:flex-start; gap:.5rem; line-height:1.5; }
+.auth-form .nova-legal-consent input[type="checkbox"] { width:1rem; height:1rem; margin:.2rem 0 0; flex:none; accent-color:var(--accent); }
+.auth-form .nova-legal-consent a { color:var(--accent); text-decoration:underline; }

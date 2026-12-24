@@ -46,3 +46,12 @@ Scope: existing free-tier infrastructure; Nova Scale deferred. Preserve current 
 
 Queue is exclusive to signup, never browsing. Feature flag and DB setting stay off.
 No live Auth or production database requests were used during these tests.
+
+## Signup integration checkpoint
+- [x] Stage server-side signup with single-use queue reservation, required accepted version, server-stamped consent metadata, and no email confirmation for new server-created accounts.
+- [x] Stage original signup form integration behind explicit build/runtime flags, with accessible waiting status/cancellation and no password persistence.
+- [x] Reject unsafe client return URLs; open the original registration dialog for direct register links.
+- [x] Run compiled API with local Auth/RPC stub (37 assertions); desktop/mobile Chromium form QA (16 assertions); no real accounts.
+- [ ] Complete actual Nova Legal text and consent audit/renewal; validate account recovery, especially for unverified email ownership.
+- [ ] Test direct Auth signup disablement in isolated environment and verify existing account login; only then coordinate activation in production.
+- [ ] Validate actual Auth sign-up/login (including rate limits, duplicate usernames/emails, timeouts), foreign-key constraints, and concurrent requests; no bypass claims yet.

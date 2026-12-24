@@ -1,0 +1,49 @@
+const {chromium}=require('playwright')
+const {spawn}=require('child_process')
+const assert=require('node:assert/strict')
+const root=require('node:path').resolve(__dirname,'../..')
+const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3102'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'inherit'})
+;(async()=>{
+ let browser
+ let checks=0
+ function check(x){assert.ok(x);checks++}
+ try{
+  for(let i=0;i<40;i++){try{if((await fetch('http://127.0.0.1:3102')).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
+  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
+  for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
+   const ctx=await browser.newContext({viewport})
+   const page=await ctx.newPage()
+   await page.route('https://example.supabase.co/**',async route=>route.fulfill({status:200,contentType:'application/json',body:'[]'}))
+   let polls=0,signups=0
+   await page.route('**/api/nova-queue',async route=>{
+    polls++
+    check(route.request().postData()==='{}')
+    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({state:'waiting',position:23})})
+   })
+   await page.route('**/api/nova-signup',async route=>{signups++;await route.fulfill({status:500,body:'{}'})})
+   await page.goto('http://127.0.0.1:3102/explore?auth=register',{waitUntil:'domcontentloaded'})
+   const dialog=page.locator('dialog.auth-dialog')
+   await dialog.waitFor({state:'visible',timeout:12000})
+   check(await dialog.locator('input[name=acceptedTerms]').isVisible())
+   await dialog.locator('input[name=username]').fill('test_user')
+   await dialog.locator('input[name=email]').fill('test@example.invalid')
+   await dialog.locator('input[name=password]').fill('test-only-password')
+   await dialog.locator('button[type=submit]').click()
+   check(polls===0)
+   await dialog.locator('input[name=acceptedTerms]').check()
+   await dialog.locator('button[type=submit]').click()
+   await dialog.getByText('Posição na fila de cadastro: 23.',{exact:false}).waitFor()
+   check(polls===1);check(signups===0)
+   check(await dialog.locator('button[type=submit]').isDisabled())
+   const box=await dialog.boundingBox()
+   check(box.x>=0&&box.x+box.width<=viewport.width+1)
+   if(process.env.NOVA_QA_SCREENSHOTS)await page.screenshot({path:require('node:path').join(process.env.NOVA_QA_SCREENSHOTS,'nova-queue-'+viewport.width+'.png')})
+   await dialog.getByRole('button',{name:'Cancelar espera'}).click()
+   await dialog.locator('button[type=submit]').waitFor({state:'visible'})
+   await page.waitForFunction(()=>!document.querySelector('dialog.auth-dialog button[type=submit]').disabled)
+   check(signups===0)
+   await ctx.close()
+  }
+  console.log('Chromium UI checks desktop + mobile:',checks)
+ }finally{await browser?.close();app.kill()}
+})().catch(e=>{console.error(e);process.exitCode=1})

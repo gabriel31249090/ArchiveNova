@@ -4,17 +4,11 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { pollTrustedTicket } from '@/lib/nova-queue/admission'
 import { createVisitorIdentity, verifyVisitorIdentity, VISITOR_COOKIE, visitorCookieOptions } from '@/lib/nova-queue/visitor'
 import { verifyQueueChallenge } from '@/lib/nova-queue/turnstile'
+import { privateReply as reply, sameOrigin, readBoundedJson, InvalidRequest } from '@/lib/nova-queue/request'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 const ADMISSION_COOKIE = 'nova_queue_admission'
-
-function reply(body: object, status = 200, retryAfter?: number) {
-  return NextResponse.json(body, {
-    status,
-    headers: { 'Cache-Control': 'private, no-store', ...(retryAfter ? { 'Retry-After': String(retryAfter) } : {}) },
-  })
-}
 
 async function identityAllowed(request: NextRequest) {
   const secret = process.env.NOVA_QUEUE_SECRET
@@ -32,55 +26,15 @@ async function identityAllowed(request: NextRequest) {
   return data === true
 }
 
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get('origin')
-  if (!origin || request.headers.get('sec-fetch-site') === 'cross-site') return false
-  try {
-    const parsed = new URL(origin)
-    // Next may normalize its internal URL hostname to localhost. Compare the
-    // public HTTP Host instead; the browser cannot choose another Host header.
-    return parsed.origin === origin && parsed.host === request.headers.get('host')
-      && (parsed.protocol === 'https:' || (process.env.VERCEL !== '1' && parsed.protocol === 'http:'))
-  } catch {
-    return false
-  }
-}
-
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return reply({ state: 'forbidden' }, 403)
   if (process.env.NOVA_QUEUE_ENABLED !== 'true') return reply({ state: 'disabled' })
-  if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-    return reply({ state: 'invalid_request' }, 415)
-  }
-  // No credentials are accepted at this endpoint. Bound the actual streamed body.
-  let bytes = 0
-  let raw = ''
-  try {
-    const reader = request.body?.getReader()
-    if (!reader) return reply({ state: 'invalid_request' }, 400)
-    const decoder = new TextDecoder()
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      bytes += value.byteLength
-      if (bytes > 4096) {
-        await reader.cancel()
-        return reply({ state: 'invalid_request' }, 413)
-      }
-      raw += decoder.decode(value, { stream: true })
-    }
-    raw += decoder.decode()
-  } catch {
-    return reply({ state: 'invalid_request' }, 400)
-  }
   let body: Record<string, unknown>
   try {
-    const parsed: unknown = JSON.parse(raw)
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error()
-    body = parsed as Record<string, unknown>
-    if (Object.keys(body).some(key => key !== 'challenge')) throw new Error()
-  } catch {
-    return reply({ state: 'invalid_request' }, 400)
+    body = await readBoundedJson(request, 4096)
+    if (Object.keys(body).some(key => key !== 'challenge')) throw new InvalidRequest(400)
+  } catch (error) {
+    return reply({ state: 'invalid_request' }, error instanceof InvalidRequest ? error.status : 400)
   }
   try {
     const known = verifyVisitorIdentity(request.cookies.get(VISITOR_COOKIE)?.value)

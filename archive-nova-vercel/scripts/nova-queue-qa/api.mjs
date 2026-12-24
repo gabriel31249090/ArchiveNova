@@ -10,25 +10,32 @@ await db.exec('create role anon; create role authenticated; create role service_
 const root=fileURLToPath(new URL('../../', import.meta.url))
 for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql'])await db.exec(readFileSync(root+'/supabase/migrations/'+f,'utf8'))
 await db.exec('update nova_queue.settings set enabled=true,capacity=1')
-let calls=0; let fail=false
+let calls=0; let fail=false; let creations=0; let createdPayload=null
 const stub=createServer(async(req,res)=>{
  try{
   const name=req.url.split('/').at(-1)
-  if(!['nova_queue_allow_identity','nova_queue_poll'].includes(name)){res.writeHead(404);res.end();return}
   let raw='';for await(const chunk of req)raw+=chunk
   const input=JSON.parse(raw);calls++
+  if(name==='users' && req.method==='POST') {
+    creations++; createdPayload=input
+    res.setHeader('content-type','application/json');res.end(JSON.stringify({id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:input.email,app_metadata:input.app_metadata,user_metadata:input.user_metadata,created_at:new Date().toISOString()}));return
+  }
+  if(name==='is_username_available') {
+    res.setHeader('content-type','application/json');res.end(JSON.stringify(input.candidate!=='taken'));return
+  }
+  if(!['nova_queue_allow_identity','nova_queue_poll','nova_queue_claim_signup_v2','nova_queue_finish_signup_v2'].includes(name)){res.writeHead(404);res.end();return}
   if(fail){res.writeHead(503);res.end('{"message":"test failure"}');return}
-  const v=name==='nova_queue_poll'?input.ticket_id:input.network_key
-  const {rows}=await db.query('select public.'+name+'($1) as result',[v])
+  const args=name==='nova_queue_allow_identity'?[input.network_key]:name==='nova_queue_poll'?[input.ticket_id]:[input.ticket_id,input.execution_id]
+  const {rows}=await db.query('select public.'+name+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as result',args)
   res.setHeader('content-type','application/json');res.end(JSON.stringify(rows[0].result))
  }catch(e){res.writeHead(500);res.end(JSON.stringify({message:String(e)}))}
 })
 await new Promise(ok=>stub.listen(3101,'127.0.0.1',ok))
-const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3100'],{cwd:root,env:{...process.env,NOVA_QUEUE_ENABLED:'true',NOVA_QUEUE_SECRET:'synthetic-32-byte-secret-for-testing-only',NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:3101',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_localtest',SUPABASE_URL:'http://127.0.0.1:3101',SUPABASE_SECRET_KEY:'sb_secret_localtest',NEXT_TELEMETRY_DISABLED:'1'},stdio:'inherit'})
+const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3100'],{cwd:root,env:{...process.env,NOVA_QUEUE_ENABLED:'true',NOVA_SIGNUP_ENABLED:'true',NOVA_LEGAL_VERSION:'qa-draft-only',NOVA_QUEUE_SECRET:'synthetic-32-byte-secret-for-testing-only',NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:3101',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_localtest',SUPABASE_URL:'http://127.0.0.1:3101',SUPABASE_SECRET_KEY:'sb_secret_localtest',NEXT_TELEMETRY_DISABLED:'1'},stdio:'inherit'})
 let checks=0;function eq(a,b){assert.equal(a,b);checks++}
 const origin='http://127.0.0.1:3100',url=origin+'/api/nova-queue'
-async function post(body={},cookie='',extra={}){
- const r=await fetch(url,{method:'POST',headers:{origin,'content-type':'application/json',cookie,...extra},body:JSON.stringify(body)})
+async function post(body={},cookie='',extra={},target=url){
+ const r=await fetch(target,{method:'POST',headers:{origin,'content-type':'application/json',cookie,...extra},body:JSON.stringify(body)})
  return {status:r.status,data:await r.json(),headers:r.headers}
 }
 try{
@@ -52,6 +59,25 @@ try{
  const altered=jar.replace(/nova_queue_visitor=./,'nova_queue_visitor=z')
  const invalid=await post({},altered);eq(invalid.data.state,'waiting')
  eq(invalid.headers.getSetCookie().some(x=>x.startsWith('nova_queue_visitor=')),true)
+const signup=origin+'/api/nova-signup'
+ const input={username:'test_user',displayName:'Teste',email:'synthetic@example.invalid',password:'test-only-password',acceptedTerms:true,termsVersion:'qa-draft-only'}
+ eq((await post(input,'',{},signup)).status,409)
+ eq((await post({...input,acceptedTerms:false},jar,{},signup)).status,400)
+ eq((await post({...input,termsVersion:'stale'},jar,{},signup)).status,400)
+ eq((await post(input,jar,{origin:'https://other.invalid'},signup)).status,403)
+ eq(creations,0)
+ const created=await post(input,jar,{},signup)
+ eq(created.status,201);eq(created.data.state,'created');eq(creations,1)
+ eq(createdPayload.email_confirm,true)
+ eq(createdPayload.app_metadata.nova_legal.terms_version,'qa-draft-only')
+ eq(createdPayload.app_metadata.nova_legal.email_ownership_verified,false)
+ eq(Object.keys(created.data).length,1)
+ eq((await post(input,jar,{},signup)).status,409);eq(creations,1)
+ await db.exec("update nova_queue.tickets set last_polled_at=clock_timestamp()-interval '9 seconds'")
+ const admittedB=await post({},bJar);eq(admittedB.data.state,'admitted')
+ const bFull=bJar+'; '+admittedB.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ')
+ eq((await post({...input,username:'taken'},bFull,{},signup)).data.state,'username_unavailable')
+ eq(creations,1)
  fail=true
  eq((await post({},bJar)).status,503)
  eq((await fetch(origin)).status,200)
