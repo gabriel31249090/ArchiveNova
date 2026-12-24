@@ -69,6 +69,8 @@ try {
  console.log('RPC permission assertions:',rpcChecks)
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-transaction.sql',import.meta.url)),'utf8'))
  console.log('QA transaction assertions: 16; all synthetic changes rolled back')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-recovery-rate.sql',import.meta.url)),'utf8'))
+ console.log('QA rate/recovery transaction assertions: 8; all synthetic changes rolled back')
  // Real views and RLS on synthetic works, not a mock REST response.
  const author=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-seo@example.invalid')",[author])
