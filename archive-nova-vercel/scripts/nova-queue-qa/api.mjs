@@ -32,7 +32,7 @@ const stub=createServer(async(req,res)=>{
  }catch(e){res.writeHead(500);res.end(JSON.stringify({message:String(e)}))}
 })
 await new Promise(ok=>stub.listen(3101,'127.0.0.1',ok))
-const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3100'],{cwd:root,env:{...process.env,NOVA_QUEUE_ENABLED:'true',NOVA_SIGNUP_ENABLED:'true',NOVA_LEGAL_VERSION:'qa-draft-only',NOVA_QUEUE_SECRET:'synthetic-32-byte-secret-for-testing-only',NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:3101',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_localtest',SUPABASE_URL:'http://127.0.0.1:3101',SUPABASE_SECRET_KEY:'sb_secret_localtest',NEXT_TELEMETRY_DISABLED:'1'},stdio:'inherit'})
+const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3100'],{cwd:root,env:{...process.env,NOVA_QUEUE_ENABLED:'true',NOVA_SIGNUP_ENABLED:'true',NOVA_LEGAL_APPROVED:'true',NOVA_LEGAL_VERSION:'qa-draft-only',NOVA_QUEUE_SECRET:'synthetic-32-byte-secret-for-testing-only',NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:3101',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_localtest',SUPABASE_URL:'http://127.0.0.1:3101',SUPABASE_SECRET_KEY:'sb_secret_localtest',NEXT_TELEMETRY_DISABLED:'1'},stdio:'inherit'})
 let checks=0;function eq(a,b){assert.equal(a,b);checks++}
 const origin='http://127.0.0.1:3100',url=origin+'/api/nova-queue'
 async function post(body={},cookie='',extra={},target=url){

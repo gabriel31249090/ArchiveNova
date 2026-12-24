@@ -1,0 +1,32 @@
+const {chromium}=require('playwright')
+const {spawn}=require('child_process')
+const assert=require('node:assert/strict')
+const root=require('node:path').resolve(__dirname,'../..')
+const port=3103, origin='http://127.0.0.1:'+port
+async function start(preview){
+ const p=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(port)],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1',NOVA_LEGAL_DRAFT_PREVIEW:String(preview)},stdio:'inherit'})
+ for(let i=0;i<40;i++){try{if((await fetch(origin)).ok)return p}catch{}await new Promise(r=>setTimeout(r,250))}
+ p.kill();throw Error('start timeout')
+}
+async function stop(p){p.kill();await new Promise(r=>p.once('exit',r))}
+;(async()=>{
+ let app=await start(false),browser
+ let checks=0;const yes=x=>{assert.ok(x);checks++}
+ try{
+  yes((await fetch(origin+'/legal')).status===404)
+  await stop(app);app=await start(true)
+  yes((await fetch(origin+'/legal')).status===200)
+  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
+  for(const size of [{width:1280,height:800},{width:390,height:844}]){
+    const page=await browser.newPage({viewport:size})
+    await page.route('https://example.supabase.co/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}))
+    await page.goto(origin+'/legal')
+    yes(await page.getByText('Minuta para revisão', {exact:false}).isVisible())
+    yes(await page.locator('section.nova-legal-card').count()===6)
+    yes(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+    if(process.env.NOVA_QA_SCREENSHOTS)await page.screenshot({path:require('node:path').join(process.env.NOVA_QA_SCREENSHOTS,'nova-legal-'+size.width+'.png')})
+    await page.close()
+  }
+  console.log('Legal preview checks:',checks)
+ }finally{await browser?.close();await stop(app)}
+})().catch(e=>{console.error(e);process.exitCode=1})

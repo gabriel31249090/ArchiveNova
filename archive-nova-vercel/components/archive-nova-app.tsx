@@ -1157,7 +1157,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                   <label>Nome exibido <span className="muted-small">opcional</span><input name="displayName" disabled={busy} maxLength={80} /></label>
                   <label>E-mail<input name="email" disabled={busy} type="email" required autoComplete="email" /></label>
                   <label>Senha<input name="password" disabled={busy} type="password" minLength={10} maxLength={120} required autoComplete="new-password" /></label>
-                   {QUEUED_SIGNUP ? <label className="nova-legal-consent"><input name="acceptedTerms" disabled={busy} type="checkbox" required /><span>Li e aceito os <Link href="/legal" target="_blank" rel="noopener">termos de uso e a política de privacidade</Link>.</span></label> : null}
+                   {QUEUED_SIGNUP ? <label className="nova-legal-consent"><input name="acceptedTerms" disabled={busy} type="checkbox" required /><span>Li a política de privacidade e aceito os <Link href="/legal" target="_blank" rel="noopener">termos de uso</Link>.</span></label> : null}
                   {queueStatus ? <p role="status" aria-live="polite" className="account-summary">{queueStatus}</p> : null}
                   <button className="primary-button" disabled={busy} type="submit">{queueStatus ? 'Aguarde…' : 'Criar conta'}</button>
                   {queueStatus && queueStatus !== 'Criando a sua conta…' ? <button type="button" className="ghost-button full-width" onClick={() => { if (!signupProcessing.current) queueAbort.current?.abort() }}>Cancelar espera</button> : null}

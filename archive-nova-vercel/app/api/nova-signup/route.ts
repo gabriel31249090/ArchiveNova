@@ -32,7 +32,7 @@ function validate(body: Record<string, unknown>, version: string) {
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return reply({ state: 'forbidden' }, 403)
   const version = legalVersion()
-  if (process.env.NOVA_SIGNUP_ENABLED !== 'true' || process.env.NOVA_QUEUE_ENABLED !== 'true' || !version) {
+  if (process.env.NOVA_SIGNUP_ENABLED !== 'true' || process.env.NOVA_QUEUE_ENABLED !== 'true' || process.env.NOVA_LEGAL_APPROVED !== 'true' || !version) {
     return reply({ state: 'unavailable' }, 503)
   }
   let body: Record<string, unknown>

@@ -5,7 +5,8 @@
   "scripts": {
     "test:sql": "node sql.mjs",
     "test:api": "node api.mjs",
-    "test:ui": "node ui.cjs"
+    "test:ui": "node ui.cjs",
+    "test:legal": "node legal.cjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",

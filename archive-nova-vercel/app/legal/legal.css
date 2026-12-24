@@ -1,0 +1,12 @@
+.nova-legal-page { margin-inline:auto; }
+.nova-legal-draft { border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:12px; padding:12px 14px; font-size:.92rem; }
+.nova-legal-nav { display:flex; flex-wrap:wrap; gap:10px; margin:24px 0; }
+.nova-legal-nav a { padding:9px 13px; border:1px solid var(--border); border-radius:999px; color:var(--accent); background:var(--surface); text-decoration:none; }
+.nova-legal-card { scroll-margin-top:100px; background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:clamp(18px,4vw,32px); margin:16px 0; }
+.nova-legal-card>p { color:var(--text); max-width:78ch; line-height:1.8; }
+.nova-legal-card a { color:var(--accent); overflow-wrap:anywhere; }
+@media (max-width:640px) {
+  .nova-legal-page .trust-hero { grid-template-columns:1fr; min-height:0; }
+  .nova-legal-page .trust-orbit { display:none; }
+  .nova-legal-card { scroll-margin-top:70px; }
+}

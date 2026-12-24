@@ -60,3 +60,9 @@ No live Auth or production database requests were used during these tests.
 - [x] Stage a private BEFORE INSERT guard on auth.users: when queue is enabled, only a claimed, unused server-issued reservation can create an account. Preserve legacy signup while disabled, strip the transient claim marker before persistence, do not trust user-editable metadata.
 - [x] Verify in synthetic PostgreSQL that direct insert, forged metadata, wrong execution, replay and malformed IDs are rejected, existing users survive, and the real API passes the claim to the Auth stub. 217 SQL and 39 HTTP assertions; build/typecheck pass.
 - [ ] Verify trigger behavior on an isolated full Supabase Auth instance (not simply a synthetic table), validate actual profile creation, Auth error mapping, login, and deployment order; disable direct signup only after those gates pass. No migration applied to production.
+
+## Nova Legal draft checkpoint
+- [~] Draft terms, privacy, copyright/content, minor safety, and cookie sections in original visual style. Route /legal is draft-preview-only, not publicly available by default. Added an explicit server flag requiring reviewed legal content before new signup activation.
+- [x] Compile and test draft route in local Chromium (desktop, mobile); production-default route returns 404. 8 draft-preview assertions.
+- [ ] Confirm responsible legal/controller identity, public reporting/privacy contact for visitors, real vendors/region/retention, legal bases, recovery process, notices and deletion rights. Do not publish incomplete text as an effective legal policy.
+- [ ] Audit age-appropriate protections before launch: current profiles have no verified age field and hide_explicit is a preference, not access control. Adult content protection requires actual server-side enforcement; review scope and obligations under LGPD, Law 15.211/2025, and Decree 12.880/2026. Avoid claiming compliance based only on a checkbox or draft.

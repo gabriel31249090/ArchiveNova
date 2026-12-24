@@ -42,3 +42,8 @@ The expanded SQL/HTTP tests also install the signup guard on a synthetic
 auth.users table, verify legitimate claims, reject malformed/wrong/replayed
 claims and confirm the server-only marker is stripped before storage. This
 is not a real Supabase Auth deployment. Currently 217 SQL and 39 HTTP assertions.
+
+Run `npm --prefix scripts/nova-queue-qa run test:legal` after building
+locally. Chromium verifies that the legal draft is not available by default,
+becomes available with its preview environment flag, and fits desktop and
+mobile viewports. No publication or actual legal acceptance is tested.
