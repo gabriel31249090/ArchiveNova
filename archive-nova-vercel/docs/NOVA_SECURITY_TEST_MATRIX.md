@@ -29,7 +29,7 @@ Legenda: [L] verificações locais passaram (escopo declarado); [H] verificaçã
 | 19 | 3.000 solicitações sintéticas na fila | L | 300 reservas máximas, sem perda/duplicação; 6.175 verificações locais. Não prova capacidade real de Auth nem de Vercel. |
 | 20 | Falha do backend, reserva abandonada e repetição | H | Liberação segura, expiração, não duplicar cadastro, estimativa só com amostra; testar falhas real hospedadas. |
 | 21 | Bots, Turnstile e automação abusiva | ~ | Desafio seletivo, rate limiting e proteção contra replay; não exigir CAPTCHA na navegação normal. |
-| 22 | Segurança do armazenamento, RLS e URLs públicas | ~ | Permissões por pasta/objeto, arquivos privados inacessíveis, revisão de 157 políticas no QA e 167 no ambiente original. |
+| 22 | Segurança do armazenamento, RLS e URLs públicas | ~ | Novo bucket privado para mídias de posts, vínculo com visibilidade, RLS local e predicado real QA testados; migração de links antigos e Storage/Auth hospedados pendentes. Revisão de 157 políticas QA e 167 originais em andamento. |
 | 23 | Dependências vulneráveis, segredos e configuração | ~ | npm audit completo sem alertas conhecidos após atualização de quatro dependências; 251 regressões passaram, prévia isolada 200. Revisão de segredos e demais configurações pendente. |
 | 24 | Proteção etária e acesso a conteúdo restrito | ~ | Regra server-side inicial sem autodeclaração, revisão de todos os caminhos e política de proteção; guardião ainda desligado. |
 | 25 | Recuperação de conta, link expirado/reutilizado e abuso de SMTP | L | GoTrue real local e SMTP sink: troca de senha correta, link reutilizado recusado, sessão encerrada; provedor real pendente. |
@@ -56,3 +56,7 @@ A branch de segurança tem 12 variáveis de ambiente exclusivamente Preview/bran
 ### Ferramentas abertas e verificações adicionais
 
 Ver [Nova Security Toolkit](NOVA_SECURITY_TOOLKIT.md): Semgrep 1.190.0 com 39 regras, 182 arquivos, sete alertas de template HTML revisados e nove avisos de análise parcial. 31 verificações HTTP de importação e 143 verificações GoTrue real local, incluindo limitação de login controlada. Nenhum teste ativo contra produção.
+
+### Mídias privadas e notificações
+
+Ver [Nova Private Post Media](NOVA_PRIVATE_POST_MEDIA.md): nova área de armazenamento privada com referências e autorização explícitas, preservando compatibilidade enquanto os links antigos aguardam migração. Durante a verificação, uma inconsistência no trigger de notificações que travava seguidores foi reproduzida e corrigida em QA. 17 verificações SQL hospedadas com rollback, 11 de RLS no fixture local, 13 HTTP e 16 de browser. Sem envio de arquivos reais nem ativação na produção.

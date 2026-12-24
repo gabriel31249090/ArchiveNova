@@ -1,6 +1,8 @@
 'use client'
 
-import { filterExternalUrls } from '@/lib/safe-external-url'
+import { filterPostMediaUrls, imageExtension } from '@/lib/post-media'
+
+const PRIVATE_MEDIA = process.env.NEXT_PUBLIC_NOVA_PRIVATE_POST_MEDIA === 'true'
 
 import Link from 'next/link'
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react'
@@ -87,7 +89,9 @@ export function PostsFeed() {
   }
 
   function chooseImages(event: ChangeEvent<HTMLInputElement>) {
-    const selected = Array.from(event.target.files || []).filter((file) => file.type.startsWith('image/')).slice(0, 4)
+    const all = Array.from(event.target.files || [])
+    const selected = all.filter((file) => imageExtension(file.type) && file.size>0 && file.size<=10*1024*1024).slice(0, 4)
+    if (selected.length !== all.length) setMessage('Selecione até quatro imagens JPEG, PNG, WebP ou GIF de até 10 MB cada.')
     previews.forEach((url) => URL.revokeObjectURL(url))
     setFiles(selected)
     setPreviews(selected.map((file) => URL.createObjectURL(file)))
@@ -95,15 +99,25 @@ export function PostsFeed() {
 
   async function uploadImages() {
     if (!supabase || !user || files.length === 0) return [] as string[]
-    const urls: string[] = []
-    for (const file of files) {
-      const safe = file.name.replace(/[^A-Za-z0-9._-]/g, '-').slice(-90)
-      const path = `${user.id}/${crypto.randomUUID()}-${safe}`
-      const { error } = await supabase.storage.from('post-media').upload(path, file, { upsert: false, contentType: file.type })
-      if (error) throw error
-      urls.push(supabase.storage.from('post-media').getPublicUrl(path).data.publicUrl)
+    const urls: string[] = [], uploaded: string[] = []
+    const bucket = PRIVATE_MEDIA ? 'post-media-private' : 'post-media'
+    try {
+      for (const file of files) {
+        const ext=imageExtension(file.type)
+        if(!ext || file.size<=0 || file.size>10*1024*1024) throw new Error('Invalid image')
+        const safe = file.name.replace(/[^A-Za-z0-9._-]/g, '-').slice(-90)
+        const path = PRIVATE_MEDIA ? `${user.id}/${crypto.randomUUID()}.${ext}` : `${user.id}/${crypto.randomUUID()}-${safe}`
+        const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: false, contentType: file.type, ...(PRIVATE_MEDIA?{cacheControl:'0'}:{}) })
+        if (error) throw error
+        uploaded.push(path)
+        urls.push(PRIVATE_MEDIA ? '/api/post-media/'+path : supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl)
+      }
+      return urls
+    } catch (error) {
+      // No post has been submitted yet. Best effort cleanup of known staged uploads only.
+      if(uploaded.length) await supabase.storage.from(bucket).remove(uploaded).catch(()=>undefined)
+      throw error
     }
-    return urls
   }
 
   async function publish(event: FormEvent<HTMLFormElement>) {
@@ -191,7 +205,7 @@ export function PostsFeed() {
             {previews.length ? <div className={`post-preview-grid count-${previews.length}`}>{previews.map((url) => <img key={url} src={url} alt="Prévia da imagem do post" />)}</div> : null}
             {pollOpen ? <div className="post-poll-editor"><input value={pollQuestion} onChange={(event) => setPollQuestion(event.target.value)} maxLength={300} placeholder="Pergunta da enquete" />{pollOptions.map((option, index) => <div key={index}><input value={option} onChange={(event) => setPollOptions((items) => items.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} maxLength={180} placeholder={`Opção ${index + 1}`} />{pollOptions.length > 2 ? <button type="button" aria-label={`Remover opção ${index + 1}`} onClick={() => setPollOptions((items) => items.filter((_, itemIndex) => itemIndex !== index))}><NovaIcon name="close" size={15} /></button> : null}</div>)}{pollOptions.length < 8 ? <button type="button" className="text-button" onClick={() => setPollOptions((items) => [...items, ''])}><NovaIcon name="plus" size={15} /> Adicionar opção</button> : null}</div> : null}
             <div className="post-composer-footer">
-              <div><input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={chooseImages} /><button type="button" onClick={() => fileInput.current?.click()}><NovaIcon name="image" size={16} /> Imagem</button><button type="button" className={pollOpen ? 'active' : ''} onClick={() => setPollOpen((value) => !value)}><NovaIcon name="poll" size={16} /> Enquete</button><select value={visibility} onChange={(event) => setVisibility(event.target.value as 'PUBLIC' | 'FOLLOWERS')}><option value="PUBLIC">Público</option><option value="FOLLOWERS">Seguidores</option></select></div>
+              <div><input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={chooseImages} /><button type="button" onClick={() => fileInput.current?.click()}><NovaIcon name="image" size={16} /> Imagem</button><button type="button" className={pollOpen ? 'active' : ''} onClick={() => setPollOpen((value) => !value)}><NovaIcon name="poll" size={16} /> Enquete</button><select value={visibility} onChange={(event) => setVisibility(event.target.value as 'PUBLIC' | 'FOLLOWERS')}><option value="PUBLIC">Público</option><option value="FOLLOWERS">Seguidores</option></select></div>{visibility==='FOLLOWERS'&&!PRIVATE_MEDIA&&files.length>0?<p role="status">Atenção: o armazenamento atual gera links públicos de imagens. Não inclua imagens confidenciais em posts para seguidores.</p>:null}
               <div><small>{body.length}/12000</small><button className="primary-button" disabled={busy}>{busy ? 'Publicando…' : 'Publicar'}</button></div>
             </div>
           </div>
@@ -209,7 +223,7 @@ export function PostsFeed() {
           return <article className="community-post" key={post.id}>
             <header><Link className="post-avatar" href={`/users/${encodeURIComponent(post.author_username)}`}>{post.author_display_name.slice(0,1).toUpperCase()}</Link><div><Link href={`/users/${encodeURIComponent(post.author_username)}`}><strong>{post.author_display_name}</strong></Link><span>@{post.author_username} · {postDate(post.created_at)}</span></div>{post.visibility === 'FOLLOWERS' ? <small>Seguidores</small> : null}</header>
             {post.body ? <div className="post-body">{post.body}</div> : null}
-            {filterExternalUrls(post.image_urls).length ? <div className={`post-image-grid count-${filterExternalUrls(post.image_urls).length}`}>{filterExternalUrls(post.image_urls).map((url, index) => <a href={url} target="_blank" rel="noopener noreferrer" key={url}><img src={url} alt={`Imagem ${index + 1} do post`} /></a>)}</div> : null}
+            {filterPostMediaUrls(post.image_urls).length ? <div className={`post-image-grid count-${filterPostMediaUrls(post.image_urls).length}`}>{filterPostMediaUrls(post.image_urls).map((url, index) => <a href={url} target="_blank" rel="noopener noreferrer" key={url}><img src={url} alt={`Imagem ${index + 1} do post`} /></a>)}</div> : null}
             {post.poll_question ? <div className="post-poll"><strong>{post.poll_question}</strong><div>{post.poll_options.map((option) => { const percent = votes ? Math.round(option.votes / votes * 100) : 0; const selected = post.viewer_poll_option === option.id; return <button key={option.id} className={selected ? 'selected' : ''} onClick={() => void vote(post.id, option.id)} disabled={!user}><span className="poll-fill" style={{ width: `${percent}%` }} /><span>{option.text}</span><b>{post.viewer_poll_option ? `${percent}%` : ''}</b></button> })}</div><small>{votes} voto{votes === 1 ? '' : 's'}{!user ? ' · entre para votar' : ''}</small></div> : null}
             <footer className="post-actions"><button className={post.liked ? 'active' : ''} onClick={() => void toggleLike(post)}><NovaIcon name="heart" size={17} /> <span>{post.likes_count}</span></button><button onClick={() => void loadComments(post.id)}><NovaIcon name="comment" size={17} /> <span>{post.comments_count}</span></button><button onClick={() => { void navigator.clipboard?.writeText(`${window.location.origin}/posts#${post.id}`); setMessage('Link do post copiado.') }}><NovaIcon name="share" size={16} /> Compartilhar</button></footer>
             {openComments === post.id ? <section className="post-comments-panel">{post.comments_enabled ? <form onSubmit={(event) => void addComment(event, post.id)}><input name="comment" maxLength={10000} placeholder={user ? 'Adicionar comentário…' : 'Entre para comentar'} disabled={!user} /><button disabled={!user}>Enviar</button></form> : <p>Comentários desativados.</p>}<div>{(comments[post.id] || []).map((comment) => <article key={comment.id}><Link href={`/users/${encodeURIComponent(comment.username)}`}>{comment.display_name}</Link><p>{comment.body}</p><small>{postDate(comment.created_at)}</small></article>)}</div></section> : null}

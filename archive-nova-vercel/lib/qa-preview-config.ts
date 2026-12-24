@@ -7,7 +7,7 @@ export function validateQaPreviewConfig(env:Record<string,string|undefined>){
  if(env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,'')!==QA_ORIGIN||env.SUPABASE_URL?.replace(/\/$/,'')!==QA_ORIGIN){
   throw new Error('Archive Nova security preview requires the isolated QA database.')
  }
- if(env.NOVA_QUEUE_ENABLED!=='false'||env.NOVA_SIGNUP_ENABLED!=='false'||env.NEXT_PUBLIC_NOVA_SIGNUP_ENABLED!=='false'||env.NOVA_LEGAL_APPROVED!=='false'||env.NOVA_RECOVERY_ENABLED!=='false'||env.NEXT_PUBLIC_NOVA_RECOVERY_ENABLED!=='false'||env.NOVA_LEGAL_REACCEPT_ENABLED==='true'||env.NOVA_PRIVACY_REQUESTS_ENABLED==='true'){
+ if(env.NOVA_QUEUE_ENABLED!=='false'||env.NOVA_SIGNUP_ENABLED!=='false'||env.NEXT_PUBLIC_NOVA_SIGNUP_ENABLED!=='false'||env.NOVA_LEGAL_APPROVED!=='false'||env.NOVA_RECOVERY_ENABLED!=='false'||env.NEXT_PUBLIC_NOVA_RECOVERY_ENABLED!=='false'||env.NOVA_LEGAL_REACCEPT_ENABLED==='true'||env.NOVA_PRIVACY_REQUESTS_ENABLED==='true'||env.NEXT_PUBLIC_NOVA_PRIVATE_POST_MEDIA==='true'){
   throw new Error('Archive Nova QA preview features must remain disabled until hosted E2E validation is approved.')
  }
 }

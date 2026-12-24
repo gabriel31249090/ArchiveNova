@@ -24,6 +24,9 @@ try {
  create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets(id),name text not null);
  alter table storage.objects enable row level security;
+ grant usage on schema storage to anon,authenticated,service_role;
+ grant select on storage.objects to anon;
+ grant select,insert,update,delete on storage.objects to authenticated;
  create function storage.foldername(name text) returns text[] language sql immutable as $$select (string_to_array(name,'/'))[1:greatest(cardinality(string_to_array(name,'/'))-1,0)]$$;
  create table cron.job(jobid bigint generated always as identity primary key,jobname text unique,schedule text,command text);
  create function cron.schedule(jobname text,schedule text,command text) returns bigint language sql as $$insert into cron.job(jobname,schedule,command) values(jobname,schedule,command) on conflict (jobname) do update set schedule=excluded.schedule,command=excluded.command returning jobid$$;
@@ -79,6 +82,12 @@ try {
  console.log('QA legal transaction assertions: 16; all synthetic changes rolled back')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-account-request.sql',import.meta.url)),'utf8'))
  console.log('QA deletion-request transaction assertions: 19; all synthetic changes rolled back')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-private-media.sql',import.meta.url)),'utf8'))
+ console.log('QA private media predicate assertions: 11; all synthetic changes rolled back')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-notification-preferences.sql',import.meta.url)),'utf8'))
+ console.log('QA notification preferences assertions: 6; all synthetic changes rolled back')
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-storage-policies.sql',import.meta.url)),'utf8'))
+ console.log('Local storage fixture RLS assertions: 11; all synthetic changes rolled back')
  // Real views and RLS on synthetic works, not a mock REST response.
  const author=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-seo@example.invalid')",[author])

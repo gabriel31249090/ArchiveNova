@@ -1,6 +1,7 @@
 'use client'
 
-import { safeExternalUrl, filterExternalUrls } from '@/lib/safe-external-url'
+import { safeExternalUrl } from '@/lib/safe-external-url'
+import { filterPostMediaUrls } from '@/lib/post-media'
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
@@ -193,7 +194,7 @@ export function PublicProfilePage({username}:{username:string}){
         {(payload.collections||[]).length?<div><header><p className="eyebrow">Coleções</p><h2>Coleções públicas</h2></header>{payload.collections?.map(item=><Link key={item.id} href={'/collections/'+item.id}><div><strong>{item.name}</strong><p>{item.description||'Sem descrição.'}</p></div><span>{item.work_count} obras <NovaIcon name="arrowRight" size={15}/></span></Link>)}</div>:null}
       </section>:null}
 
-      {posts.length?<section className="profile-posts"><header><div><p className="eyebrow">Comunidade</p><h2>Posts recentes</h2></div><Link href="/posts">Ver todos os posts →</Link></header><div>{posts.map(post=><article key={post.id}><p>{post.body||'Post com imagem'}</p>{filterExternalUrls(post.image_urls).length?<img src={filterExternalUrls(post.image_urls)[0]} alt="Imagem do post"/>:null}<footer><span><NovaIcon name="heart" size={14}/> {post.likes_count}</span><span><NovaIcon name="comment" size={14}/> {post.comments_count}</span><small>{new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}).format(new Date(post.created_at))}</small></footer></article>)}</div></section>:null}
+      {posts.length?<section className="profile-posts"><header><div><p className="eyebrow">Comunidade</p><h2>Posts recentes</h2></div><Link href="/posts">Ver todos os posts →</Link></header><div>{posts.map(post=><article key={post.id}><p>{post.body||'Post com imagem'}</p>{filterPostMediaUrls(post.image_urls).length?<img src={filterPostMediaUrls(post.image_urls)[0]} alt="Imagem do post"/>:null}<footer><span><NovaIcon name="heart" size={14}/> {post.likes_count}</span><span><NovaIcon name="comment" size={14}/> {post.comments_count}</span><small>{new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}).format(new Date(post.created_at))}</small></footer></article>)}</div></section>:null}
 
       <section className="profile-library">
         <header><div><p className="eyebrow">Arquivo de @{profile.username}</p><h2>Histórias publicadas</h2></div><span>{works.length} obra{works.length===1?'':'s'}</span></header>

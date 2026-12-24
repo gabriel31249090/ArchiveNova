@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T04:36:17.560Z",
-  "tested_commit": "11d7470b34dbdeea9f677ff1089e2065b200bfac",
+  "as_of": "2026-12-24T04:42:45.366Z",
+  "tested_commit": "b2c9434656746de6ad9b92db72c6ea7bb9495756",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -234,7 +234,7 @@
     "real_local_gotrue_assertions": 155,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
     "hosted_qa_legal_assertions": 16,
-    "qa_migrations_applied": 34,
+    "qa_migrations_applied": 36,
     "npm_audit_before": {
       "critical": 1,
       "high": 1,
@@ -284,7 +284,14 @@
       "lockfile_packages": 257,
       "known_vulnerabilities": 0
     },
-    "qa_preview_guard_assertions": 13
+    "qa_preview_guard_assertions": 14,
+    "hosted_qa_storage_visibility_notification_checks": 17,
+    "local_storage_rls_fixture_checks": 11,
+    "private_media_url_checks": 24,
+    "private_media_http_mock_checks": 13,
+    "private_media_browser_checks": 16,
+    "session_cache_assertions": 29,
+    "notification_preference_defect": "reproduced from SQL schema; fixed and hosted QA rollback tested"
   },
   "groups": [
     {
