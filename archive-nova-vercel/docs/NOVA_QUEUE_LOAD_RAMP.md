@@ -47,3 +47,15 @@ GOTRUE_QA_BINARY=/caminho/para/auth node scripts/nova-native-qa/gotrue-real.mjs 
 ```
 
 Complemento de interface: 26 verificações adicionais em Chromium (390 e 1280 pixels) usando API simulada e relógio virtual do navegador: aguarda os 60 segundos indicados antes de repetir, recupera posição, não envia senha ao polling, não grava credenciais na sessão, e cancelar impede nova tentativa. As 36 regressões anteriores da interface da fila também passaram. Isso não altera o tempo real do aplicativo.
+
+## Rampa de 3.000 logins positivos — Auth real local
+
+O runner `--login-ramp-3000` cria 300 contas fictícias descartáveis pelo fluxo real de cadastro e, somente depois, executa dez logins válidos por conta em 190 lotes, com até 16 solicitações de login por vez. As senhas aleatórias ficam em memória do fixture, não são registradas nem gravadas na fila. O Auth oficial, o banco e o aplicativo ficam no loopback; nenhuma tentativa é dirigida ao serviço hospedado. O limite de autenticação existente não foi desativado. As contas e as novas sessões são destruídas com o banco descartável.
+
+Resultado: **3.000/3.000 logins válidos**, p95 169 ms, tempo total 32.242 ms, 10 leituras públicas simultâneas aos lotes (p95 22 ms), 9.025 verificações adicionais e 11.277 no runner completo. Identidade de cada usuário, 3.000 sessões novas, número de contas e de tickets inalterado durante os logins e nenhuma mensagem externa foram verificados. Não houve falha final.
+
+A criação prévia das 300 contas também passou novamente (p95 cadastro 146 ms, login imediato 96 ms; sete solicitações da fila inicialmente limitadas e recuperadas após a espera real de um minuto). Os números medem a bancada, não a capacidade de produção; 3.000 solicitações simultâneas ainda não foram testadas. A tarefa de 3.000 logins avança de pendente para parcial, sem aprovação de capacidade de hospedagem.
+
+```sh
+GOTRUE_QA_BINARY=/caminho/para/auth node scripts/nova-native-qa/gotrue-real.mjs --login-ramp-3000
+```

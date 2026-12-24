@@ -263,7 +263,7 @@ try{
  // no credential guessing or target configurable by caller. No requests to hosted services.
  async function loginLimit(email,password,fixtureClient){
   const r=await fetch(base+'/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json','X-Nova-QA-Client':fixtureClient},body:JSON.stringify({email,password})})
-  const data=await r.json();return {status:r.status,code:data.error_code,authenticated:!!data.access_token}
+  const data=await r.json();return {status:r.status,code:data.error_code,authenticated:!!data.access_token,userId:data.user?.id}
  }
  const fixtureClient='192.0.2.10',knownWrong='synthetic-invalid-not-a-password-guess'
  const unknown=await loginLimit('qa-nonexistent@example.invalid',knownWrong,fixtureClient)
@@ -282,8 +282,11 @@ try{
  console.log('Local Auth throttling: fixed wrong fixture; requests before 429:',attempted,'; separate legitimate fixture allowed')
  // Optional bounded actual Auth integration load. Hardcoded loopback, fresh data,
  // Up to 300 fresh synthetic accounts, eight concurrent actions, no external e-mail.
- if(process.argv.includes('--signup-ramp') || process.argv.includes('--signup-ramp-300')){
-  const size=process.argv.includes('--signup-ramp-300')?300:100,parallel=8,startChecks=checks
+ if(process.argv.includes('--signup-ramp') || process.argv.includes('--signup-ramp-300') || process.argv.includes('--login-ramp-3000')){
+  const loginRamp=process.argv.includes('--login-ramp-3000')
+  const size=loginRamp||process.argv.includes('--signup-ramp-300')?300:100,parallel=8,startChecks=checks
+  // Synthetic credentials stay solely in memory for optional positive-login testing.
+  const rampAccounts=[]
   await c.query('update nova_queue.settings set capacity=8')
   const before=(await c.query('select count(*)::int n from auth.users')).rows[0].n
   const initialMailCount=capturedMail.length,signupTimes=[],loginTimes=[],navigationTimes=[],started=performance.now()
@@ -324,9 +327,11 @@ try{
     signupTimes.push(performance.now()-t)
     eq(created.status,201);eq(created.data.state,'created')
     const loginStart=performance.now()
-    const login=await loginLimit(email,password,(i<254?'198.51.100.'+(i+1):'203.0.113.'+(i-253)))
+    const fixtureClient=i<254?'198.51.100.'+(i+1):'203.0.113.'+(i-253)
+    const login=await loginLimit(email,password,fixtureClient)
     loginTimes.push(performance.now()-loginStart)
     eq(login.status,200);eq(login.authenticated,true)
+    if(loginRamp)rampAccounts[i]={email,password,fixtureClient,userId:login.userId}
     return username
    }))
    // Public routes are requested while the same batch is processing, never gated.
@@ -345,6 +350,42 @@ try{
   eq(capturedMail.length,initialMailCount)
   const p95=xs=>Math.round(xs.sort((a,b)=>a-b)[Math.ceil(xs.length*.95)-1])
   console.log(JSON.stringify({fixture:'actual local GoTrue signup ramp',accounts:size,maxConcurrentBatch:parallel,maxSampledReservations:maxSampled,rateLimitedTickets,rateWaitMs,signupP95Ms:p95(signupTimes),loginP95Ms:p95(loginTimes),publicReads:navigationTimes.length,publicReadP95Ms:p95(navigationTimes),elapsedMs:Math.round(performance.now()-started),assertions:checks-startChecks,externalMail:0,hosted:false,production:false}))
+
+  if(loginRamp){
+   // Ten successful logins per each of the 300 created test accounts.
+   // Strict loopback, positive known credentials, at most 16 in flight, no
+   // changing provider limits, no live user data and no external traffic.
+   const startChecks=checks,started=performance.now(),latencies=[],publicTimes=[],loginParallel=16
+   const userCount=(await c.query('select count(*)::int n from auth.users')).rows[0].n
+   const ticketCount=(await c.query('select count(*)::int n from nova_queue.tickets')).rows[0].n
+   const sessionCount=(await c.query("select count(*)::int n from auth.sessions s join public.profiles p on p.id=s.user_id where p.username ~ '^qa_ramp_[0-9]+$'")).rows[0].n
+   for(let round=0;round<10;round++){
+    for(let offset=0;offset<rampAccounts.length;offset+=loginParallel){
+     const batch=rampAccounts.slice(offset,offset+loginParallel)
+     const jobs=batch.map(async member=>{
+      const t=performance.now(),result=await loginLimit(member.email,member.password,member.fixtureClient)
+      latencies.push(performance.now()-t)
+      eq(result.status,200);eq(result.authenticated,true);eq(result.userId,member.userId)
+     })
+     // Keep ordinary navigation active during bounded login traffic.
+     if(offset===0)jobs.push((async()=>{
+      const t=performance.now();const response=await fetch(appOrigin+'/explore',{signal:AbortSignal.timeout(5000),redirect:'manual'})
+      await response.arrayBuffer();publicTimes.push(performance.now()-t)
+      eq(response.status,200);eq(response.headers.getSetCookie().some(x=>x.startsWith('nova_queue_')),false)
+     })())
+     await Promise.all(jobs)
+    }
+   }
+   eq(latencies.length,3000)
+   eq((await c.query('select count(*)::int n from auth.users')).rows[0].n,userCount)
+   eq((await c.query('select count(*)::int n from nova_queue.tickets')).rows[0].n,ticketCount)
+   eq((await c.query("select count(*)::int n from auth.sessions s join public.profiles p on p.id=s.user_id where p.username ~ '^qa_ramp_[0-9]+$'")).rows[0].n,sessionCount+3000)
+   eq(capturedMail.length,initialMailCount)
+   const elapsed=Math.round(performance.now()-started)
+   console.log(JSON.stringify({fixture:'actual local GoTrue positive login ramp',accounts:size,loginRequests:latencies.length,maxConcurrentBatch:loginParallel,publicReads:publicTimes.length,loginP95Ms:p95(latencies),publicReadP95Ms:p95(publicTimes),elapsedMs:elapsed,assertions:checks-startChecks,externalMail:0,hosted:false,production:false}))
+   rampAccounts.length=0
+  }
+
  }
  console.log('Real local GoTrue v2.200.0 assertions:',checks,'; actual Next signup + recovery, local SMTP sink only, no hosted Auth credentials')
 

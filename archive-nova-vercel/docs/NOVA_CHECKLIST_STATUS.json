@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T12:07:35.312Z",
-  "tested_commit": "4e65f6edea86851463487edf1d14ca2556103e0c",
+  "as_of": "2026-12-24T12:27:27.758Z",
+  "tested_commit": "e6cbbeb33e18a71897397cbf4f9675a693dab5df",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,8 +11,8 @@
     "total": 155,
     "T": 48,
     "E": 29,
-    "P": 68,
-    "N": 10
+    "P": 69,
+    "N": 9
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -691,6 +691,21 @@
       "scope": "actual local Chromium and WebKit engine, mocked network APIs, ephemeral loopback TLS for WebKit, production CSP unchanged; no physical iOS/macOS/Android/Windows, real Safari/Edge/Firefox, full site compatibility or hosted auth verified",
       "typecheck": true,
       "build": true
+    },
+    "real_local_login_ramp_3000": {
+      "accounts": 300,
+      "loginRequests": 3000,
+      "maxConcurrentBatch": 16,
+      "publicReads": 10,
+      "loginP95Ms": 169,
+      "publicReadP95Ms": 22,
+      "elapsedMs": 32242,
+      "assertions": 9025,
+      "totalAssertions": 11277,
+      "externalMail": 0,
+      "hosted": false,
+      "production": false,
+      "scope": "positive synthetic logins against real local GoTrue, 190 bounded batches, each identity validated, 3000 sessions created, no extra user accounts or queue tickets. Not simultaneous 3000 or proof of hosted capacity."
     }
   },
   "groups": [
@@ -1288,7 +1303,7 @@
           "task": "Testar 3.000 cadastros simultâneos"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Testar 3.000 logins simultâneos"
         },
         {
