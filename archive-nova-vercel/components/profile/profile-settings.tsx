@@ -8,6 +8,7 @@ import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
+import { PROFILE_MEDIA_ENABLED, ProfileMediaUpload, profileMediaUrl, useProfileMedia } from './nova-profile-media'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
 
 type OwnWork={id:string;title:string;status:string;visibility:string}
@@ -22,7 +23,8 @@ export function ProfileSettings({privacyRequestsEnabled=false}:{privacyRequestsE
   const [avatarUrl,setAvatarUrl]=useState('')
   const [bannerUrl,setBannerUrl]=useState('')
   const [websiteUrl,setWebsiteUrl]=useState('')
-  const safeBanner=safeExternalUrl(bannerUrl),safeAvatar=safeExternalUrl(avatarUrl),safeWebsite=safeExternalUrl(websiteUrl)
+  const {media,update}=useProfileMedia(supabase,user?.id)
+  const safeBanner=user&&media.banner?profileMediaUrl(user.id,media.banner):safeExternalUrl(bannerUrl),safeAvatar=user&&media.avatar?profileMediaUrl(user.id,media.avatar):safeExternalUrl(avatarUrl),safeWebsite=safeExternalUrl(websiteUrl)
   const [location,setLocation]=useState('')
   const [favoriteFandoms,setFavoriteFandoms]=useState('')
   const [featuredWorkId,setFeaturedWorkId]=useState('')
@@ -127,6 +129,7 @@ export function ProfileSettings({privacyRequestsEnabled=false}:{privacyRequestsE
               <label>Banner por URL<input type="url" value={bannerUrl} onChange={e=>setBannerUrl(e.target.value)} placeholder="https://…"/><small>Imagem horizontal para o topo do perfil.</small></label>
             </div>
 
+            {PROFILE_MEDIA_ENABLED?<section aria-label="Imagens do perfil"><p>Imagens enviadas têm prioridade sobre os links acima. Remover um envio restaura o link anterior.</p><div className="profile-settings-row-v47"><ProfileMediaUpload id={user.id} kind="avatar" media={media.avatar} onChange={item=>update('avatar',item)}/><ProfileMediaUpload id={user.id} kind="banner" media={media.banner} onChange={item=>update('banner',item)}/></div></section>:null}
             <label>Site / portfólio<input type="url" value={websiteUrl} onChange={e=>setWebsiteUrl(e.target.value)} placeholder="https://…"/></label>
             <label>Fandoms favoritos<input value={favoriteFandoms} onChange={e=>setFavoriteFandoms(e.target.value)} placeholder="Archive Nova, Fantasia, Ficção científica"/><small>Separe por vírgulas. Até 12 itens; você escolhe se quer mostrar isso publicamente.</small></label>
 

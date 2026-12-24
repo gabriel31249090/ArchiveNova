@@ -47,3 +47,18 @@
   .notifications-v47-dashboard{grid-template-columns:1fr}.notifications-category-tabs{padding:6px}
   .admin-health-details-v47{grid-template-columns:1fr 1fr}.admin-feature-flags-v47 article{align-items:flex-start;flex-direction:column}.admin-feature-flags-v47 article button{width:100%}
 }
+
+/* Profile: keep labels below the banner and six metrics in an even grid. */
+.profile-v47 .profile-actions{min-width:0;flex-wrap:wrap}
+.profile-v47 .profile-actions button{white-space:normal;min-width:0}
+@media(max-width:620px){
+ .profile-v47 .profile-hero-v47 .profile-identity{padding-top:56px;min-width:0;overflow-wrap:anywhere}
+ .profile-v47 .profile-actions>.profile-self-actions{flex:1 1 100%}
+ .profile-v47 .profile-actions>button{flex:1 1 120px;min-height:42px}
+ .profile-v47 .profile-stats-v47>div{padding:12px 14px}
+ .profile-v47 .profile-stats-v47>div:last-child{grid-column:auto}
+ .profile-v47 .profile-stats-v47>div:nth-child(odd){border-right:1px solid var(--border)}
+ .profile-v47 .profile-stats-v47>div:nth-child(even){border-right:0}
+ .profile-v47 .profile-stats-v47>div:nth-last-child(-n+2){border-bottom:0}
+ .nova-media-upload input[type=file]{min-width:0;max-width:100%}
+}

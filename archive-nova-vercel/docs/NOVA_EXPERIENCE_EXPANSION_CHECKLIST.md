@@ -48,9 +48,9 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [x] C01 Papel de parede próprio (foto local), ajuste de opacidade/enquadramento e reset.
 - [x] C02 Vídeo curto em loop opcional, mudo, com poster leve e nenhuma reprodução antes da interface.
 - [x] C03 Pausar fora da tela/aba e respeitar movimento reduzido e economia de dados; fallback estático.
-- [~] C04 GIF no avatar e banner: URLs de imagens existem, falta upload seguro e animação controlada.
-- [ ] C05 Upload de mídia pública autenticado, validado, quotas gratuitas, autorização por dono e moderação.
-- [ ] C06 Poster/miniatura estática para listas e perfis; animação só quando habilitada e visível.
+- [~] C04 GIF no avatar e banner: envio seguro de GIF para WebP animado + poster, interface e perfil público passaram na bancada; QA hospedado pendente.
+- [~] C05 Upload de mídia de perfil: autenticação, RLS, validação, limites e lock auditado testados localmente; QA hospedado, interface de moderação e limpeza de órfãos pendentes.
+- [~] C06 Poster estático e reprodução opt-in no perfil, movimento reduzido, pausa fora da área/aba e economia de dados implementados; Chromium mock aprovado para preferência de movimento. Miniaturas em outras listas, aparelhos e QA hospedado pendentes.
 - [ ] C07 Mais temas e cores/gradientes próprios com contraste validado, molduras e personalização estética.
 - [x] C08 Privacidade: fundo privado separado do perfil público, dispositivo compartilhado explicado, exclusão/substituição fácil.
 - [x] C10 Coleção de molduras independentes em CSS: Archive original, Medieval, Vitoriano, Cozy, Lo-fi, Praia; sugestões de paleta e estado de alto contraste; cinco ornamentos vetoriais nove-fatias, detalhes em botões/cartões/painéis, margem e foco visual testados.
@@ -77,5 +77,7 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [ ] E07 Regressão final, rollback, publicação autorizada e monitoramento; sem custos adicionais.
 
 **Visual QA (17:25):** melhorar contraste e legibilidade, prévia 640×960 e modelo maior; capturas PNG separadas em resolução original, observar todas as telas em vez de mosaicos pequenos.
+
+**Expansão de 18:36:** direção de UI e gratuidade em NOVA_VISUAL_AND_SUSTAINABILITY_DIRECTION.md; estudo de mascote em NOVA_MASCOT_POSE_STUDY.md. Não integrar mascote antes de qualidade profissional aprovada pelo Gabriel.
 
 **Estado:** desenvolvimento na branch nova-edges-security; nenhum merge para produção. Guia técnico de mídia/monetização em NOVA_MEDIA_AND_SUSTAINABILITY.md. Checklist original e roadmap permanecem independentes.

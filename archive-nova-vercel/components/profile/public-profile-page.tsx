@@ -4,7 +4,7 @@ import { safeExternalUrl } from '@/lib/safe-external-url'
 import { filterPostMediaUrls } from '@/lib/post-media'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useRef } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
@@ -14,6 +14,7 @@ import { ContributionHeatmap } from '@/components/profile/contribution-heatmap'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import { useNovaConfirm } from '@/components/ui/nova-confirm'
 import { normalizeWorkCard } from '@/lib/work-normalize'
+import { PROFILE_MEDIA_ENABLED,profileMediaUrl,useProfileMedia,useProfileAnimation } from './nova-profile-media'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
 import type { SupportProfile, WorkCardData } from '@/lib/types'
 
@@ -44,6 +45,10 @@ export function PublicProfilePage({username}:{username:string}){
   const {ask:confirmAction,dialog:confirmDialog}=useNovaConfirm()
   const [user,setUser]=useState<User|null>(null)
   const [payload,setPayload]=useState<ProfilePayload|null>(null)
+  const {media,ready:mediaReady,permissions:mediaPermissions}=useProfileMedia(supabase,payload?.profile.id,payload?.viewer.blocked)
+  const hasAnimation=Boolean(media.avatar&&media.avatar.frames>1||media.banner&&media.banner.frames>1)
+  const animationArea=useRef<HTMLElement>(null)
+  const animation=useProfileAnimation(hasAnimation,animationArea)
   const [works,setWorks]=useState<WorkCardData[]>([])
   const [calendar,setCalendar]=useState<CalendarDay[]>([])
   const [posts,setPosts]=useState<ProfilePost[]>([])
@@ -124,7 +129,8 @@ export function PublicProfilePage({username}:{username:string}){
   const joined=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'}).format(new Date(profile.created_at))
   const featured=payload.featured_work?normalizeWorkCard(payload.featured_work):null
   const favoriteFandoms=profile.favorite_fandoms||[]
-  const safeBanner=safeExternalUrl(profile.banner_url),safeAvatar=safeExternalUrl(profile.avatar_url),safeWebsite=safeExternalUrl(profile.website_url)
+  const canBanner=!viewer.blocked&&(!PROFILE_MEDIA_ENABLED||mediaReady&&mediaPermissions?.banner_allowed),canAvatar=!viewer.blocked&&(!PROFILE_MEDIA_ENABLED||mediaReady&&mediaPermissions?.avatar_allowed)
+  const safeBanner=canBanner?(media.banner?profileMediaUrl(profile.id,media.banner,animation.playing):safeExternalUrl(profile.banner_url)):null,safeAvatar=canAvatar?(media.avatar?profileMediaUrl(profile.id,media.avatar,animation.playing):safeExternalUrl(profile.avatar_url)):null,safeWebsite=safeExternalUrl(profile.website_url)
 
   return <>
     <NovaHeader/>
@@ -134,7 +140,7 @@ export function PublicProfilePage({username}:{username:string}){
         style={profileV2&&safeBanner?{backgroundImage:'linear-gradient(180deg,rgba(0,0,0,.02),rgba(0,0,0,.45)),url("'+safeBanner.replaceAll('"','%22')+'")'}:undefined}
       ><div className="profile-orbit one"/><div className="profile-orbit two"/></section>
 
-      <section className="profile-hero profile-hero-v47">
+      <section ref={animationArea} className="profile-hero profile-hero-v47">
         <div className="profile-avatar-large profile-avatar-v47">
           {profileV2&&safeAvatar?<img src={safeAvatar} decoding="async" referrerPolicy="no-referrer" alt={'Avatar de '+(profile.display_name||profile.username)}/>:<span>{(profile.display_name||profile.username).slice(0,1).toUpperCase()}</span>}
           <i>✦</i>
@@ -169,6 +175,7 @@ export function PublicProfilePage({username}:{username:string}){
               {support?.enabled?<Link className="secondary-button large support-profile-button" href={'/support/'+encodeURIComponent(profile.username)}><NovaIcon name="heart" size={17}/> Apoiar</Link>:null}
             </div>
           }
+          {profileV2&&hasAnimation&&animation.allowed?<button type="button" className="secondary-button" aria-pressed={animation.playing} onClick={()=>animation.setRequested(!animation.requested)}>{animation.playing?'Pausar animações':'Reproduzir animações deste perfil'}</button>:null}
           {!viewer.is_self&&user?<button className="profile-more-button" type="button" onClick={()=>void toggleBlock()} disabled={busy}>{viewer.blocked?'Desbloquear':'Bloquear'}</button>:null}
         </div>
       </section>
