@@ -32,7 +32,7 @@ const stub=createServer((req,res)=>{const r=response(new URL(req.url,backend));r
   for(const [theme,width,height] of viewports){
    const ctx=await browser.newContext({...fixture.context,viewport:{width,height},colorScheme:theme,reducedMotion:'reduce',hasTouch:width<768,serviceWorkers:'block'})
    await engine.isolateMockNetwork(ctx)
-   await ctx.addInitScript(t=>localStorage.setItem('archiveNovaTheme',t),theme)
+   await ctx.addInitScript(({theme,palette})=>{localStorage.setItem('archiveNovaTheme',theme);if(palette)localStorage.setItem('archiveNovaAppearance:v1',JSON.stringify({palette,background:'default',effects:'reduced'}))},{theme,palette:process.env.NOVA_QA_PALETTE||''})
    await ctx.route('**/*',r=>{
     const u=new URL(r.request().url());if(u.origin===fixture.origin)return r.continue()
     if(u.hostname==='127.0.0.1'&&u.port==='3119'){
@@ -41,7 +41,7 @@ const stub=createServer((req,res)=>{const r=response(new URL(req.url,backend));r
    })
    const p=await ctx.newPage();let errors=[];p.on('pageerror',e=>errors.push(e.message.slice(0,180)))
    for(const spec of routes){
-    const row={...spec,theme,width,height,errors:[]};errors=[]
+    const row={...spec,theme,palette:process.env.NOVA_QA_PALETTE||'classic',width,height,errors:[]};errors=[]
     const slug=spec.route==='/'?'index':spec.route.slice(1).replaceAll('/','--').replace(/[^a-zA-Z0-9-]/g,'-')
     row.screenshot=theme+'-'+width+'-'+slug+'.png'
     try{

@@ -4,6 +4,7 @@ import { publicLoginError, publicLoginRetrySeconds } from '@/lib/auth-public-err
 import { NovaQueueChallenge } from '@/components/shared/nova-queue-challenge'
 
 import Link from 'next/link'
+import {readThemeMode,resolvedTheme,saveThemeMode,subscribeAppearance} from '@/lib/nova-appearance'
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
@@ -325,10 +326,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   }, [loadStatsAndFandoms, loadFeatured, loadResults, view])
 
   useEffect(() => {
-    const savedTheme = window.localStorage.getItem('archiveNovaTheme')
-    const nextTheme = savedTheme === 'dark' ? 'dark' : 'light'
-    setTheme(nextTheme)
-    document.documentElement.dataset.theme = nextTheme
+    const sync=()=>setTheme(resolvedTheme(readThemeMode()));sync();return subscribeAppearance(sync)
   }, [])
 
   useEffect(() => {
@@ -446,8 +444,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark'
     setTheme(next)
-    document.documentElement.dataset.theme = next
-    window.localStorage.setItem('archiveNovaTheme', next)
+    saveThemeMode(next)
   }
 
   function queueLegacyHistory(accountId:string|null,workId:string,chapter:Chapter|null) {
@@ -872,6 +869,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
             <button className="theme-toggle" onClick={toggleTheme} aria-labelledby="legacy-theme-label">
               <span aria-hidden="true">{theme === 'dark' ? <NovaIcon name="sun" size={18} /> : <NovaIcon name="moon" size={18} />}</span><span id="legacy-theme-label">{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</span>
             </button>
+            <Link className="theme-toggle nova-appearance-link" href="/settings/appearance"><span aria-hidden="true">✦</span>Aparência</Link>
             <button className="profile-mini profile-button" onClick={() => { if (profile) { window.location.href = `/users/${encodeURIComponent(profile.username)}`; return } setAuthError(''); authDialog.current?.showModal() }}>
               <div className="avatar">{profile?.username?.slice(0, 1).toUpperCase() || '?'}</div>
               <div>

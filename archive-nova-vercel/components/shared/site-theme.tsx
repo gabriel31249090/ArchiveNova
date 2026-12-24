@@ -1,19 +1,8 @@
 'use client'
-
-import { useEffect } from 'react'
-
-/** Retain the user's existing choice across every route and browser reload. */
-export function SiteTheme() {
-  useEffect(() => {
-    const apply = () => {
-      try {
-        document.documentElement.dataset.theme =
-          window.localStorage.getItem('archiveNovaTheme') === 'dark' ? 'dark' : 'light'
-      } catch { /* private/storage-disabled browsing keeps the light default */ }
-    }
-    apply()
-    window.addEventListener('storage', apply)
-    return () => window.removeEventListener('storage', apply)
-  }, [])
-  return null
+import {useEffect} from 'react'
+import {applyAppearance,subscribeAppearance} from '@/lib/nova-appearance'
+/** Preserve existing light/dark choices and apply optional local preferences on every route. */
+export function SiteTheme(){
+ useEffect(()=>{const apply=()=>applyAppearance();apply();return subscribeAppearance(apply)},[])
+ return null
 }

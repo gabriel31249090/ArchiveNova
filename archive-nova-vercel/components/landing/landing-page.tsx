@@ -171,6 +171,7 @@ export function LandingPage() {
           <div className="landing-hero-actions">
             <Link className="landing-button" href="/explore">Entrar no arquivo <span>→</span></Link>
             <Link className="landing-button secondary" href="/write">Começar a escrever</Link>
+            <Link className="landing-appearance-link" href="/settings/appearance">Personalizar aparência ↗</Link>
           </div>
 
           <div className="landing-v4-trust">

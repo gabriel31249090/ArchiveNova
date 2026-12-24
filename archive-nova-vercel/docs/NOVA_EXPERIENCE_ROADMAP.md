@@ -1,11 +1,11 @@
 # Nova Experience — proposta
 Atualização 24/12/2026, 16h04 (MT); referência da checklist original: 6332b8e78483e16ea7abb5ca4a5aa2fa8f683813.
-62 tarefas propostas; não fazem parte da contagem de 155. Produção preservada, sem contratação de serviços.
+62 tarefas propostas; não fazem parte da contagem de 155. Marcas [x] abaixo significam implementação/documentação testada localmente, não lançamento. Consulte NOVA_APPEARANCE_QA.md para evidências. Produção preservada, sem contratação de serviços.
 ## Direção visual: Biblioteca Astral
 Manter rosa Nova, tipografia literária e superfícies de papel; atmosfera cósmica discreta, 3D pontual no hero com fallback, tema e efeitos opcionais. Evitar reimplementar o site ou colocar WebGL no leitor.
 ## Fundação do visual (P0)
 - [ ] N01 Mapear componentes, tokens, tipos de tela e variantes existentes antes de alterar.
-- [ ] N02 Criar DESIGN.md com identidade Archive Nova: serifas literárias, rosa Nova, superfícies de papel, atmosfera cósmica.
+- [x] N02 Criar DESIGN.md com identidade Archive Nova: serifas literárias, rosa Nova, superfícies de papel, atmosfera cósmica.
 - [ ] N03 Padronizar cores semânticas, espaçamento, raios, bordas, sombras e estados de foco.
 - [ ] N04 Padronizar ícones e tamanhos de toque, sem adicionar rótulos supérfluos.
 - [ ] N05 Otimizar hierarquia da página inicial: leitura, escrita e explorar primeiro.
@@ -13,29 +13,29 @@ Manter rosa Nova, tipografia literária e superfícies de papel; atmosfera cósm
 - [ ] N07 Melhorar navegação mobile, mantendo ações importantes visíveis.
 - [ ] N08 Padronizar vazios, carregamento, mensagens de erro e confirmação.
 ## NovaFX • ambientação e profundidade (P0–P1)
-- [ ] N09 Prototipar nova home Biblioteca Astral com identidade atual, sem alterar produção.
-- [ ] N10 Desenhar fundo cósmico discreto com CSS, estrelas estáticas e profundidade.
-- [ ] N11 Adicionar capa/livro orbital com perspectiva CSS e sombras consistentes.
+- [x] N09 Prototipar nova home Biblioteca Astral com identidade atual, sem alterar produção.
+- [x] N10 Desenhar fundo cósmico discreto com CSS, estrelas estáticas e profundidade.
+- [ ] N11 Adicionar capa/livro orbital com perspectiva CSS e sombras consistentes. (Conceito CSS fora do site pronto; integração pendente.)
 - [ ] N12 Criar versão opcional de um livro ou constelação 3D real com Three/Fiber.
 - [ ] N13 Carregar 3D sob demanda apenas na home/experiência visual; evitar WebGL nas páginas de leitura.
 - [ ] N14 Fallback estático para celulares fracos, economia de dados e WebGL indisponível.
-- [ ] N15 Oferecer opção desligar animações e efeitos, respeitando prefers-reduced-motion.
+- [x] N15 Oferecer opção desligar animações e efeitos, respeitando prefers-reduced-motion.
 - [ ] N16 Criar transições de navegação sutis sem atrasar ações.
 - [ ] N17 Preparar espaço de banners responsivos; arte e posição definidas com Gabriel.
 - [ ] N18 Medir LCP, INP, CLS e tamanho de bundle antes e depois dos efeitos.
 ## Nova Personalize • temas e preferências (P0–P1)
-- [ ] N19 Preservar claro e escuro atuais e adicionar tema automático do sistema.
-- [ ] N20 Criar tema Astral (azul-noite), com contraste verificado.
-- [ ] N21 Criar tema Papel/Âmbar para leitura confortável.
-- [ ] N22 Criar tema Aurora (verde-azulado).
-- [ ] N23 Criar tema Alto Contraste, sem depender apenas de cor.
-- [ ] N24 Adicionar seleção de tema com prévia instantânea e opção restaurar padrão.
+- [x] N19 Preservar claro e escuro atuais e adicionar tema automático do sistema.
+- [x] N20 Criar tema Astral (azul-noite), com contraste verificado.
+- [x] N21 Criar tema Papel/Âmbar para leitura confortável.
+- [x] N22 Criar tema Aurora (verde-azulado).
+- [x] N23 Criar tema Alto Contraste, sem depender apenas de cor.
+- [x] N24 Adicionar seleção de tema com prévia instantânea e opção restaurar padrão.
 - [ ] N25 Permitir escolha de cor de destaque de uma paleta segura; validar contraste.
-- [ ] N26 Oferecer fundos aprovados (textura papel, estrelas, aurora, liso).
-- [ ] N27 Controle da intensidade do fundo e efeitos, sem alterar texto.
+- [ ] N26 Oferecer fundos aprovados (textura papel, estrelas, aurora, liso). (Original, estrelas, papel e liso implementados e testados; revisão visual final pendente.)
+- [ ] N27 Controle da intensidade do fundo e efeitos, sem alterar texto. (Modos de efeitos testados; controle de intensidade do fundo pendente.)
 - [ ] N28 Personalizar densidade de cards: compacto, normal, confortável.
 - [ ] N29 Permitir tamanhos e fontes de UI, independentes da fonte do leitor.
-- [ ] N30 Salvar configurações localmente e depois sincronizar preferências permitidas por conta.
+- [ ] N30 Salvar configurações localmente e depois sincronizar preferências permitidas por conta. (Local validado; conta não implementada.)
 - [ ] N31 Permitir escolher layout de estante e ordenar obras na biblioteca.
 - [ ] N32 Permitir organizar módulos da home/autores sem esconder acesso essencial.
 - [ ] N33 Aprimorar personalização de perfil, molduras, banner e avatar com permissões de visibilidade.

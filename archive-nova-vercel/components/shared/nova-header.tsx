@@ -82,6 +82,7 @@ export function NovaHeader({ title }: { title?: string }) {
           {profile?.role === 'ADMIN' ? <Link href="/admin" onClick={() => setMenuOpen(false)}>Admin Center</Link> : null}
           {profile?.role === 'MODERATOR' || profile?.role === 'ADMIN' ? <Link href="/moderation" onClick={() => setMenuOpen(false)}>Moderação</Link> : null}
           <Link href="/faq" onClick={() => setMenuOpen(false)}>FAQ</Link>
+          <Link href="/settings/appearance" onClick={() => setMenuOpen(false)}>Aparência</Link>
           {user ? <Link href="/sac" onClick={() => setMenuOpen(false)}>SAC</Link> : null}
           {user ? <Link href={profileHref} onClick={() => setMenuOpen(false)}>Perfil</Link> : null}
         </nav>

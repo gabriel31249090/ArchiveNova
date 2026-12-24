@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T20:03:12.282Z",
-  "tested_commit": "87892ec338e6594aa7c943155e1a1888425482c4",
+  "as_of": "2026-12-24T20:20:00Z",
+  "tested_commit": "754e873b2e091d2323fcb3686877a49ada01f104",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1097,6 +1097,32 @@
       "sha": "87892ec338e6594aa7c943155e1a1888425482c4",
       "state": "READY",
       "qa_probe": "qa_connected; isolated true; signup/recovery disabled"
+    },
+    "nova_appearance": {
+      "scope": "local Chromium, anon/mock public/gate routes only; no hosted deployment or production changes",
+      "checks": 324,
+      "settings_axe_scans": 10,
+      "focused_route_states": 90,
+      "automated_violations": 0,
+      "palettes": [
+        "classic",
+        "astral",
+        "paper",
+        "aurora",
+        "contrast"
+      ],
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "storage": "browser only; no account sync",
+      "new_dependencies": 0
+    },
+    "nova_experience": {
+      "proposals": 62,
+      "local_tested_or_documented": 10,
+      "separate_from_original_checklist": true
     }
   },
   "groups": [

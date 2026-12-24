@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import {readThemeMode,resolvedTheme,saveThemeMode,subscribeAppearance} from '@/lib/nova-appearance'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { NovaIcon } from '@/components/ui/nova-icon'
@@ -25,10 +26,7 @@ export function WorkspaceShell({
   const [profile,setProfile]=useState<{username:string;display_name:string|null}|null>(null)
 
   useEffect(()=>{
-    const saved=window.localStorage.getItem('archiveNovaTheme')
-    const next=saved==='dark'?'dark':'light'
-    setTheme(next)
-    document.documentElement.dataset.theme=next
+    const sync=()=>setTheme(resolvedTheme(readThemeMode()));sync();return subscribeAppearance(sync)
   },[])
 
   useEffect(()=>{
@@ -45,8 +43,7 @@ export function WorkspaceShell({
   function toggleTheme(){
     const next=theme==='dark'?'light':'dark'
     setTheme(next)
-    document.documentElement.dataset.theme=next
-    window.localStorage.setItem('archiveNovaTheme',next)
+    saveThemeMode(next)
   }
 
   return <>
@@ -82,6 +79,7 @@ export function WorkspaceShell({
             <span>{theme==='dark'?<NovaIcon name="sun" size={18}/>:<NovaIcon name="moon" size={18}/>}</span>
             <span>{theme==='dark'?'Tema claro':'Tema escuro'}</span>
           </button>
+          <Link className="theme-toggle nova-appearance-link" href="/settings/appearance"><span aria-hidden="true">✦</span>Aparência</Link>
           {profile?
             <Link className="profile-mini profile-button" href={`/users/${encodeURIComponent(profile.username)}`}>
               <div className="avatar">{profile.username.slice(0,1).toUpperCase()}</div>

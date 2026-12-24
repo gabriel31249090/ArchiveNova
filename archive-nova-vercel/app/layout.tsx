@@ -12,6 +12,7 @@ import './novadrop-v49-a.css'
 import './novadrop-v49-b.css'
 import './accessibility.css'
 import './writer-images.css'
+import './nova-appearance.css'
 
 const siteUrl = getSiteUrl()
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim()
