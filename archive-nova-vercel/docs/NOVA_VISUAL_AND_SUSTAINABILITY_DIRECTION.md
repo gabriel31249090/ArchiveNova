@@ -15,8 +15,8 @@ Atualização de escopo de 24/12/2026 (Gabriel).
 - [ ] Tema futurista opcional: pequenos detalhes chanfrados, indicadores discretos, neon controlado; não sacrificar legibilidade. Referências de UI diversas, incluindo HUD cyberpunk; criar elementos próprios.
 - [ ] Ícone Nova: estrela quadripontada, paleta rosa; marca angular com estrela; representar de modo original e coerente com o logo atual.
 - [~] Mascote 3D: capuz alto branco e carvão, rosto escuro com estrela rosa, manto de tecido com forro magenta, cauda de estrela, livro. Modelar e revisar de frente, lados e costas.
-- [~] Animações do mascote: protótipos locais de idle, aceno, leitura, em pé, pulo e cauda com 5 ossos. Estudo de poses e iteração de design; integração apenas após padrão de qualidade aprovado por Gabriel.
-- [ ] Nova Plushie (futuro): estudo conceitual de pelúcia, molde e protótipo físico; não vender antes de validar segurança e custos.
+- [~] Animações do mascote: idle, aceno, leitura, em pé, pulo e cauda com 5 ossos; silhueta v6 aprovada pelo Gabriel. Preview 3D opcional em branch e mock local, sem publicação; veja NOVA_MASCOT_WEB_QA.md.
+- [ ] Nova Plushie (futuro): estudo conceitual de pelúcia, molde, protótipo físico e anúncio em inglês quando a venda real estiver definida; veja NOVA_PLUSHIE_CONCEPT.md.
 - [ ] Medir modelo, polígonos e carregamento; lazy load apenas em áreas relevantes, poster estático para celulares fracos e modo de movimento reduzido.
 - [ ] Validar responsividade, contraste, acessibilidade e consumo de memória; não publicar arte de referência de terceiros.
 

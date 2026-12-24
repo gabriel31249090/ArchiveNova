@@ -1,0 +1,17 @@
+.nova-mascot-teaser{display:grid;grid-template-columns:minmax(120px,240px) minmax(0,1fr);align-items:center;gap:clamp(13px,4vw,44px);padding:clamp(16px,3vw,36px);border:1px solid var(--border);border-radius:24px;background:linear-gradient(125deg,var(--surface),color-mix(in srgb,var(--accent-soft) 55%,var(--surface)));max-width:1180px;margin:28px auto}
+.nova-mascot-teaser img{width:100%;height:auto;object-fit:contain}.nova-mascot-teaser h2{font-family:Georgia,serif;font-size:clamp(22px,3vw,38px);margin:.25em 0;line-height:1.12}.nova-mascot-teaser p{color:var(--muted);line-height:1.55;margin:.5em 0 1em}
+.nova-mascot-compact{grid-template-columns:95px minmax(0,1fr);padding:14px;gap:16px;margin:18px 0;border-radius:16px}.nova-mascot-compact h2{font-size:21px}.nova-mascot-compact p{font-size:12px}
+.nova-mascot-page{max-width:1080px;margin:0 auto;padding:clamp(14px,3vw,38px);padding-bottom:100px;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:22px;align-items:start}
+.nova-mascot-copy h1{font:500 clamp(34px,5vw,58px)/1.05 Georgia,serif;margin:8px 0 14px}.nova-mascot-copy p{color:var(--muted);line-height:1.6;margin:10px 0 20px}.nova-mascot-gallery,.nova-mascot-future{border:1px solid var(--border);background:var(--surface);border-radius:20px;padding:14px;display:grid;gap:12px;min-width:0}
+.nova-mascot-stage{width:100%;aspect-ratio:1;min-height:230px;position:relative;display:grid;place-items:center;overflow:hidden;border-radius:14px;background:radial-gradient(circle at 45% 55%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 62%),var(--surface-2)}
+.nova-mascot-stage model-viewer,.nova-mascot-stage img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+.nova-mascot-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nova-mascot-controls button{min-height:42px}.nova-mascot-gallery small{color:var(--muted);line-height:1.5}.nova-mascot-future{grid-column:1/-1}.nova-mascot-future h2{font-size:22px}.nova-mascot-future p{color:var(--muted)}
+@media(max-width:650px){.nova-mascot-page{grid-template-columns:1fr}.nova-mascot-teaser{grid-template-columns:80px minmax(0,1fr);padding:12px;gap:12px}.nova-mascot-teaser h2{font-size:19px}.nova-mascot-teaser p{font-size:12px}.nova-mascot-teaser a{min-height:42px}.nova-mascot-future{grid-column:auto}}
+.nova-mascot-stage model-viewer{--progress-bar-height:2px;--progress-bar-color:var(--accent)}
+/* Landing is a deliberately dark editorial surface, while other routes follow theme. */
+.landing-v4 .nova-mascot-teaser,.landing-page .nova-mascot-teaser{background:linear-gradient(130deg,#1c131d,#38222f);border-color:#6c4258;color:#fff4f8}
+.landing-v4 .nova-mascot-teaser h2,.landing-page .nova-mascot-teaser h2{color:#fff4f8}
+.landing-v4 .nova-mascot-teaser p,.landing-page .nova-mascot-teaser p{color:#ddcbd4}
+.landing-v4 .nova-mascot-teaser .secondary-button,.landing-page .nova-mascot-teaser .secondary-button{color:#fff4f8;background:#3b2334;border-color:#b77a9a}
+.nova-mascot-stage{background:radial-gradient(circle at 50% 48%,#442434 0%,#1a1421 62%,#15101b 100%)}
+.nova-mascot-stage[data-loaded="true"] model-viewer::part(default-progress-bar){display:none}

@@ -1,4 +1,5 @@
 'use client'
+import { NovaMascotTeaser } from '@/components/mascot/nova-mascot-teaser'
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -109,6 +110,7 @@ export function PersonalizedHome(){
       </section>
 
       {error?<div className="community-message error">{error}<button type="button" onClick={()=>void load()}>Tentar novamente</button></div>:null}
+      <NovaMascotTeaser compact/>
       {loading?<div className="feed-skeleton home-v47-skeleton">{Array.from({length:6}).map((_,i)=><div key={i}/>)}</div>:null}
 
       {!loading&&recent.length?<NovaBookShelf works={recent.map(item=>item.work)} title="Estante de novidades"/>:null}

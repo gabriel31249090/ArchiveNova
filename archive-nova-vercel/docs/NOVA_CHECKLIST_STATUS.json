@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T22:47:30Z",
-  "tested_commit": "ce70002b3e3aaba3c9a14f7b7aecc08b025859f3",
+  "as_of": "2026-12-24T22:55:45Z",
+  "tested_commit": "2201e84538fd3326992507264ea7acc8693a5cd7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1452,6 +1452,33 @@
       },
       "taxonomy_static_avatar_batch": true,
       "manifest_max_ids": 40
+    },
+    "nova_mascot_preview": {
+      "silhouette_user_approved": true,
+      "web_model_bytes": 1711796,
+      "poster_bytes": 15246,
+      "mesh_groups": 12,
+      "tail_bones": 5,
+      "clips": 6,
+      "channels_per_clip": 48,
+      "checks": 49,
+      "default_off_checks": 3,
+      "viewports": [
+        320,
+        390,
+        1366
+      ],
+      "actual_webgl_swiftshader": true,
+      "manual_load": true,
+      "initial_glb_requests": 0,
+      "external_network_required": false,
+      "rotation_verified": true,
+      "animation_switches_verified": true,
+      "production_changes": false,
+      "additional_cost_brl": 0,
+      "feature_flag_default_off": true,
+      "plushie_future_only": true,
+      "npm_audit_known_vulnerabilities": 0
     }
   },
   "groups": [

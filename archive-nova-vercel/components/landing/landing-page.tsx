@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { compactNumber, fullNumber } from '@/lib/format'
 import { NovaIcon, type NovaIconName } from '@/components/ui/nova-icon'
 import { AstralIllustration } from './astral-illustration'
+import { NovaMascotTeaser } from '@/components/mascot/nova-mascot-teaser'
 
 type LandingStats = {
   works: number
@@ -300,6 +301,7 @@ export function LandingPage() {
         </div>
       </section>
 
+      <NovaMascotTeaser/>
       <section className="landing-manifesto landing-v4-manifesto" data-landing-reveal>
         <div>
           <span className="manifesto-mark">✦</span>

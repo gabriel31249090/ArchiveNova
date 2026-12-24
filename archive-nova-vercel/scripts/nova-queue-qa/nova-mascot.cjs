@@ -1,0 +1,61 @@
+const {chromium}=require('playwright'),{mkdirSync}=require('node:fs'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
+const origin='http://127.0.0.1:3149',db='http://127.0.0.1:3129';let checks=0
+const eq=(a,b)=>{assert.equal(a,b);checks++}
+const stub=createServer(async(req,res)=>{for await(const _ of req){};res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');if(req.method==='OPTIONS'){res.end();return}res.setHeader('Content-Type','application/json');if(req.url.endsWith('/auth/v1/user')){res.statusCode=401;res.end(JSON.stringify({message:'QA visitor'}));return}res.end('[]')})
+;(async()=>{
+ await new Promise(ok=>stub.listen(3129,'127.0.0.1',ok))
+ const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3149'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1',NOVA_PROFILE_MEDIA_ENABLED:'true',SUPABASE_URL:db,SUPABASE_SECRET_KEY:'qa-only'},stdio:'ignore'})
+ try{
+  for(let i=0;i<80;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
+  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+  try{
+   for(const width of [320,390,1366]){
+    const ctx=await browser.newContext({viewport:{width,height:width<500?850:1000},deviceScaleFactor:width<500?2:1,serviceWorkers:'block',reducedMotion:'no-preference'})
+    await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+    const page=await ctx.newPage(),net=[],errors=[]
+    page.on('request',r=>net.push(r.url()));page.on('pageerror',e=>errors.push(e.message))
+    if(width===390){
+     await page.goto(origin+'/home')
+     const home=page.locator('.nova-mascot-compact');await home.waitFor();await home.scrollIntoViewIfNeeded()
+     eq(net.some(u=>u.endsWith('.glb')),false);eq(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+     eq(await home.getByRole('link',{name:'Conhecer em 3D'}).getAttribute('href'),'/mascot')
+     if(process.env.NOVA_QA_SCREENSHOTS){mkdirSync(process.env.NOVA_QA_SCREENSHOTS,{recursive:true});await home.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/mascot-home-390.png'})}
+    }
+    await page.goto(origin)
+    const teaser=page.locator('.nova-mascot-teaser');await teaser.waitFor();await teaser.scrollIntoViewIfNeeded()
+    eq(await page.locator('model-viewer').count(),0);eq(await page.evaluate(()=>Boolean(customElements.get('model-viewer'))),false);eq(net.some(u=>u.endsWith('.glb')),false);eq(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+    if(process.env.NOVA_QA_SCREENSHOTS&&width!==320){mkdirSync(process.env.NOVA_QA_SCREENSHOTS,{recursive:true});await teaser.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/mascot-landing-'+width+'.png'})}
+    await teaser.getByRole('link',{name:'Conhecer em 3D'}).click()
+    await page.getByRole('button',{name:'Carregar modelo 3D'}).waitFor()
+    eq(await page.locator('model-viewer').count(),0);eq(net.some(u=>u.endsWith('.glb')),false)
+    eq(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+    await page.getByRole('button',{name:'Carregar modelo 3D'}).click()
+    await page.locator('model-viewer').waitFor({timeout:20000})
+    await page.waitForFunction(()=>{const e=document.querySelector('model-viewer');return e?.loaded&&e.availableAnimations?.includes('Pulo')},{timeout:30000})
+    eq(await page.locator('model-viewer').evaluate(e=>e.availableAnimations.length),6)
+    if(width===1366){const box=await page.locator('model-viewer').boundingBox();const theta=await page.locator('model-viewer').evaluate(e=>e.getCameraOrbit().theta);await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5);await page.mouse.down();await page.mouse.move(box.x+box.width*.72,box.y+box.height*.5,{steps:12});await page.mouse.up();await page.waitForTimeout(350);eq(Math.abs(await page.locator('model-viewer').evaluate(e=>e.getCameraOrbit().theta)-theta)>.05,true);if(process.env.NOVA_QA_SCREENSHOTS)await page.locator('model-viewer').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/mascot-rotation.png'});}
+    eq(net.filter(u=>u.endsWith('/nova-mascot/mascot.glb')).length,1)
+    eq(await page.locator('model-viewer').evaluate(e=>e.paused),true)
+    const play=page.getByRole('button',{name:'Aceno',exact:true});await play.waitFor()
+    await play.click();await page.waitForFunction(()=>{const e=document.querySelector('model-viewer');return e.animationName==='Aceno'&&!e.paused&&e.currentTime>.12})
+    eq(await page.locator('model-viewer').evaluate(e=>e.animationName),'Aceno')
+    if(process.env.NOVA_QA_SCREENSHOTS&&width!==320){await page.locator('.nova-mascot-gallery').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/mascot-active-'+width+'.png'})}
+    if(width===1366){
+     for(const [label,name] of [['Leitura','Leitura'],['Pulo','Pulo'],['Em pé','Em pe']]){
+      await page.getByRole('button',{name:label,exact:true}).click()
+      await page.waitForFunction(expected=>{const e=document.querySelector('model-viewer');return e.animationName===expected&&!e.paused&&e.currentTime>.2},name)
+      if(name==='Pulo')await page.waitForTimeout(500)
+      eq(await page.locator('model-viewer').evaluate(e=>e.animationName),name)
+      if(process.env.NOVA_QA_SCREENSHOTS)await page.locator('model-viewer').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/mascot-clip-'+name.replace(' ','-')+'.png'})
+     }
+    }
+    await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.querySelector('model-viewer')?.paused)
+    eq(await play.isDisabled(),true)
+    if(process.env.NOVA_QA_SCREENSHOTS&&width!==320){await page.locator('.nova-mascot-gallery').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/mascot-viewer-'+width+'.png'})}
+    await page.getByRole('button',{name:'Voltar à imagem leve'}).click();eq(await page.locator('model-viewer').count(),0)
+    eq(errors.length,0);await ctx.close()
+   }
+  }finally{await browser.close()}
+  console.log('Mascot poster/real GLB/viewer/playback/reduced-motion/viewport assertions:',checks)
+ }finally{app.kill();stub.close()}
+})().catch(e=>{console.error(e.stack);process.exitCode=1})
