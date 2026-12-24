@@ -15,8 +15,9 @@ begin
  ('chapter_hits','select'),('chapter_versions','select'),('draft_collaborators','select'),
  ('contribution_reviews','select'),('work_contributions','select'),('kudos','insert'),('kudos','delete'),
  ('post_likes','insert'),('post_likes','delete'),('post_poll_votes','select'),('post_poll_options','select'),
- ('post_comments','insert'),('post_comments','update'),('reports','select'),('draft_inline_comments','select')) v(tbl,op)
+ ('reports','select'),('draft_inline_comments','select')) v(tbl,op)
  loop
   if not has_table_privilege('authenticated','public.'||rec.tbl,rec.op) then raise exception 'Authorized feature grant removed: % %',rec.tbl,rec.op;end if;
  end loop;
+ if not has_column_privilege('authenticated','public.post_comments','body','insert') or not has_column_privilege('authenticated','public.post_comments','body','update') then raise exception 'Authorized comment body grant removed';end if;
 end $$;
