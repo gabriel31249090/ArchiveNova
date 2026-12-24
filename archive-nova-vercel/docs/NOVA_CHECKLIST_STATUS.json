@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T09:34:00Z",
-  "tested_commit": "6e9c8ca622457b6bc827b916b4c792c1ab569643",
+  "as_of": "2026-12-24T10:05:00Z",
+  "tested_commit": "c0d83409e77092d3650c30531b80cdd89bcec208",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,8 +11,8 @@
     "total": 155,
     "T": 46,
     "E": 29,
-    "P": 66,
-    "N": 14
+    "P": 67,
+    "N": 13
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -229,7 +229,7 @@
       "status_probe_written": true,
       "previous_protected_preview_ready": true
     },
-    "preview_qa_probe": "6e9c8ca622457b6bc827b916b4c792c1ab569643 READY; HTTP 200; isolated; signup/recovery disabled",
+    "preview_qa_probe": "c0d83409e77092d3650c30531b80cdd89bcec208 READY; HTTP 200; isolated; signup/recovery disabled",
     "legal_native_schema_assertions": 32,
     "real_local_gotrue_assertions": 849,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
@@ -611,6 +611,16 @@
       "scope": "native PostgreSQL local; core query plans analyzed; recommendations, hosted concurrency and wider taxonomy still pending",
       "hosted_applied": false,
       "production": false
+    },
+    "capacity_monitoring": {
+      "qa_readonly_aggregate": true,
+      "production_readonly_aggregate": true,
+      "query_category_aggregate": true,
+      "daily_monitor_scheduled": true,
+      "provider_usage_confirmed": false,
+      "vercel_observability_api_status": 402,
+      "paid_upgrade": false,
+      "private_metrics_preserved": true
     }
   },
   "groups": [
@@ -1062,7 +1072,7 @@
           "task": "Otimizar funções da Vercel"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Monitorar limites do Supabase"
         },
         {
