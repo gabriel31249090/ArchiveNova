@@ -9,6 +9,7 @@ import {createServer} from 'node:http'
 import {createServer as createTcpServer} from 'node:net'
 import pgPkg from 'pg'
 import assert from 'node:assert/strict'
+import {performance} from 'node:perf_hooks'
 
 const dir=fileURLToPath(new URL('../../supabase/migrations/',import.meta.url))
 const binary=process.env.GOTRUE_QA_BINARY
@@ -279,6 +280,51 @@ try{
  const legitimate=await loginLimit(signupInput.email,newPassword,'192.0.2.11')
  eq(legitimate.status,200);eq(legitimate.authenticated,true)
  console.log('Local Auth throttling: fixed wrong fixture; requests before 429:',attempted,'; separate legitimate fixture allowed')
+ // Optional bounded actual Auth integration load. Hardcoded loopback, fresh data,
+ // 100 unique synthetic accounts maximum, no external e-mail or real credentials.
+ if(process.argv.includes('--signup-ramp')){
+  const size=100,parallel=8,startChecks=checks
+  await c.query('update nova_queue.settings set capacity=8')
+  const before=(await c.query('select count(*)::int n from auth.users')).rows[0].n
+  const initialMailCount=capturedMail.length,signupTimes=[],loginTimes=[],navigationTimes=[],started=performance.now()
+  const active=async()=>(await c.query("select count(*)::int n from nova_queue.tickets where finished_at is null and (claimed_at is not null or admitted_until>clock_timestamp())")).rows[0].n
+  let maxSampled=0
+  for(let offset=0;offset<size;offset+=parallel){
+   const indices=Array.from({length:Math.min(parallel,size-offset)},(_,i)=>offset+i)
+   // The batch demand is released together, but each batch is bounded to eight.
+   const slots=await Promise.all(indices.map(()=>post('/api/nova-queue',{})))
+   for(const slot of slots){eq(slot.status,200);eq(slot.data.state,'admitted')}
+   const sampled=await active();eq(sampled,indices.length);maxSampled=Math.max(maxSampled,sampled)
+   const submissions=Promise.all(indices.map(async(i,j)=>{
+    const username='qa_ramp_'+i,email=username+'@example.invalid',password='qa-'+randomBytes(18).toString('hex')
+    const cookie=slots[j].headers.getSetCookie().map(x=>x.split(';')[0]).join('; ')
+    const t=performance.now()
+    const created=await post('/api/nova-signup',{username,displayName:'QA fixture',email,password,acceptedTerms:true,termsVersion:'qa-only'},cookie)
+    signupTimes.push(performance.now()-t)
+    eq(created.status,201);eq(created.data.state,'created')
+    const loginStart=performance.now()
+    const login=await loginLimit(email,password,'198.51.100.'+(i+1))
+    loginTimes.push(performance.now()-loginStart)
+    eq(login.status,200);eq(login.authenticated,true)
+    return username
+   }))
+   // Public routes are requested while the same batch is processing, never gated.
+   const publicReads=Promise.all(['/','/explore'].map(async path=>{
+    const t=performance.now()
+    const response=await fetch(appOrigin+path,{signal:AbortSignal.timeout(5000),redirect:'manual'})
+    await response.arrayBuffer();navigationTimes.push(performance.now()-t)
+    eq(response.status,200);eq(response.headers.getSetCookie().some(x=>x.startsWith('nova_queue_')),false)
+   }))
+   const [results]=await Promise.all([submissions,publicReads])
+   eq(results.length,indices.length);eq(await active(),0)
+   // A rejected action or 5xx stops the fixture; no more batches start.
+  }
+  eq((await c.query('select count(*)::int n from auth.users')).rows[0].n,before+size)
+  eq((await c.query("select count(*)::int n from public.profiles where username ~ '^qa_ramp_[0-9]+$' and role='USER'")).rows[0].n,size)
+  eq(capturedMail.length,initialMailCount)
+  const p95=xs=>Math.round(xs.sort((a,b)=>a-b)[Math.ceil(xs.length*.95)-1])
+  console.log(JSON.stringify({fixture:'actual local GoTrue signup ramp',accounts:size,maxConcurrentBatch:parallel,maxSampledReservations:maxSampled,signupP95Ms:p95(signupTimes),loginP95Ms:p95(loginTimes),publicReads:navigationTimes.length,publicReadP95Ms:p95(navigationTimes),elapsedMs:Math.round(performance.now()-started),assertions:checks-startChecks,externalMail:0,hosted:false,production:false}))
+ }
  console.log('Real local GoTrue v2.200.0 assertions:',checks,'; actual Next signup + recovery, local SMTP sink only, no hosted Auth credentials')
 
 }catch(e){console.error('REAL_AUTH_TEST_FAILED at checks',checks,e.message,e.stack?.split('\n').slice(1,3).join('\n'));process.exitCode=1}

@@ -21,3 +21,14 @@ for n in 100 300 500 1000 2000 3000; do
 done
 ```
 O runner aceita exclusivamente esses seis tamanhos, usa loopback e encerra cada cluster. Nenhum site externo é alvo.
+
+## Integração com o motor Auth real, local
+
+Depois da rampa SQL, rodamos o GoTrue oficial v2.200.0 com todas as migrações da aplicação e Next compilado no loopback. O gateway RPC é um adaptador de teste local, não PostgREST hospedado. O fixture adicional `--signup-ramp` cria 100 contas descartáveis, em 13 lotes com até oito cadastros ativos, cada uma com senha aleatória, aceite atual e login imediato. Não envia e-mails externos. A cada lote, duas leituras HTTP públicas são iniciadas em paralelo, verificando resposta 200 e ausência de cookies da fila.
+
+Resultado: 100 cadastros, 100 logins, pico amostrado de oito reservas, 26 leituras de / e /explore, p95 do cadastro 145 ms, login 90 ms, leitura pública 45 ms, total local 3.115 ms. 694 verificações adicionais passaram; 849 verificações incluindo todo o fluxo anterior de Auth/recovery/legal. Nenhuma conta real, credencial de produção ou servidor externo. O limite de oito foi deliberado para medir integração sem sobrecarregar o ambiente; não foi um teste de 100 cadastros simultâneos nem uma prova de capacidade hospedada. A leitura HTTP não cobre interações reais de navegador ou o carregamento de todos os recursos em paralelo.
+
+Com Next já compilado para a origem de teste local:
+```sh
+GOTRUE_QA_BINARY=/caminho/para/auth node scripts/nova-native-qa/gotrue-real.mjs --signup-ramp
+```

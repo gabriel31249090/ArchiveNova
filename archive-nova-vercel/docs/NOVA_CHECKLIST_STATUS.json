@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T05:34:23.742Z",
-  "tested_commit": "c72e291e39b370d837815aa1b36c833f738659b7",
+  "as_of": "2026-12-24T05:35:56.988Z",
+  "tested_commit": "f1549f1a97330130f0fb8240c00b7bc4b8e1a50c",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,8 +11,8 @@
     "total": 155,
     "T": 43,
     "E": 29,
-    "P": 65,
-    "N": 18
+    "P": 66,
+    "N": 17
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -229,9 +229,9 @@
       "status_probe_written": true,
       "previous_protected_preview_ready": true
     },
-    "preview_qa_probe": "68ddeed59164f492721bbf03210648a4d0441a8d READY; HTTP 200; isolated; signup/recovery disabled",
+    "preview_qa_probe": "f1549f1a97330130f0fb8240c00b7bc4b8e1a50c READY; HTTP 200; isolated; signup/recovery disabled",
     "legal_native_schema_assertions": 32,
-    "real_local_gotrue_assertions": 155,
+    "real_local_gotrue_assertions": 849,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
     "hosted_qa_legal_assertions": 16,
     "qa_migrations_applied": 41,
@@ -434,6 +434,20 @@
         }
       ],
       "scope": "six independent local PostgreSQL clusters, SQL fixture only; no Auth HTTP load or hosting-capacity claim"
+    },
+    "real_local_signup_ramp": {
+      "accounts": 100,
+      "maxConcurrentBatch": 8,
+      "maxSampledReservations": 8,
+      "signupP95Ms": 145,
+      "loginP95Ms": 90,
+      "publicReads": 26,
+      "publicReadP95Ms": 45,
+      "elapsedMs": 3115,
+      "assertions": 694,
+      "externalMail": 0,
+      "hosted": false,
+      "production": false
     }
   },
   "groups": [
@@ -1035,7 +1049,7 @@
           "task": "Testar 3.000 logins simultâneos"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Testar navegação durante cadastros em massa"
         },
         {
