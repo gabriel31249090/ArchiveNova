@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T05:33:26.832Z",
-  "tested_commit": "68ddeed59164f492721bbf03210648a4d0441a8d",
+  "as_of": "2026-12-24T05:34:23.742Z",
+  "tested_commit": "c72e291e39b370d837815aa1b36c833f738659b7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,8 +11,8 @@
     "total": 155,
     "T": 43,
     "E": 29,
-    "P": 61,
-    "N": 22
+    "P": 65,
+    "N": 18
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -325,7 +325,115 @@
       "bounded_availability_assertions": 15,
       "turnstile_fail_closed_assertions": 13,
       "scope": "local compiled routes; fixed schema, no personal identifiers or raw request data; per-instance suppression; hosted alerting pending",
-      "production": false
+      "production": false,
+      "bounded_availability_p95_ms": 30
+    },
+    "queue_load_ramp": {
+      "results": [
+        {
+          "engine": "PostgreSQL 17 native local",
+          "syntheticRequests": 100,
+          "poolConnections": 32,
+          "reservations": 100,
+          "maxActive": 100,
+          "initialAdmissions": 100,
+          "initialWaiting": 0,
+          "waves": 1,
+          "initialElapsedMs": 156,
+          "initialP50Ms": 120,
+          "initialP95Ms": 153,
+          "totalElapsedMs": 225,
+          "assertions": 225,
+          "realAuth": false,
+          "production": false
+        },
+        {
+          "engine": "PostgreSQL 17 native local",
+          "syntheticRequests": 300,
+          "poolConnections": 32,
+          "reservations": 300,
+          "maxActive": 300,
+          "initialAdmissions": 300,
+          "initialWaiting": 0,
+          "waves": 1,
+          "initialElapsedMs": 221,
+          "initialP50Ms": 150,
+          "initialP95Ms": 216,
+          "totalElapsedMs": 350,
+          "assertions": 625,
+          "realAuth": false,
+          "production": false
+        },
+        {
+          "engine": "PostgreSQL 17 native local",
+          "syntheticRequests": 500,
+          "poolConnections": 32,
+          "reservations": 500,
+          "maxActive": 300,
+          "initialAdmissions": 300,
+          "initialWaiting": 200,
+          "waves": 2,
+          "initialElapsedMs": 299,
+          "initialP50Ms": 196,
+          "initialP95Ms": 283,
+          "totalElapsedMs": 592,
+          "assertions": 1043,
+          "realAuth": false,
+          "production": false
+        },
+        {
+          "engine": "PostgreSQL 17 native local",
+          "syntheticRequests": 1000,
+          "poolConnections": 32,
+          "reservations": 1000,
+          "maxActive": 300,
+          "initialAdmissions": 300,
+          "initialWaiting": 700,
+          "waves": 4,
+          "initialElapsedMs": 497,
+          "initialP50Ms": 281,
+          "initialP95Ms": 467,
+          "totalElapsedMs": 1105,
+          "assertions": 2079,
+          "realAuth": false,
+          "production": false
+        },
+        {
+          "engine": "PostgreSQL 17 native local",
+          "syntheticRequests": 2000,
+          "poolConnections": 32,
+          "reservations": 2000,
+          "maxActive": 300,
+          "initialAdmissions": 300,
+          "initialWaiting": 1700,
+          "waves": 7,
+          "initialElapsedMs": 1165,
+          "initialP50Ms": 541,
+          "initialP95Ms": 1079,
+          "totalElapsedMs": 2607,
+          "assertions": 4133,
+          "realAuth": false,
+          "production": false
+        },
+        {
+          "engine": "PostgreSQL 17 native local",
+          "syntheticRequests": 3000,
+          "poolConnections": 32,
+          "reservations": 3000,
+          "maxActive": 300,
+          "initialAdmissions": 300,
+          "initialWaiting": 2700,
+          "waves": 10,
+          "initialElapsedMs": 2021,
+          "initialP50Ms": 796,
+          "initialP95Ms": 1865,
+          "totalElapsedMs": 4498,
+          "assertions": 6187,
+          "realAuth": false,
+          "production": false
+        }
+      ],
+      "scope": "six independent local PostgreSQL clusters, SQL fixture only; no Auth HTTP load or hosting-capacity claim"
     }
   },
   "groups": [
@@ -899,7 +1007,7 @@
           "task": "Testar funcionalidades existentes"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Testar 100 cadastros simultâneos"
         },
         {
@@ -907,15 +1015,15 @@
           "task": "Testar 300 cadastros simultâneos"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Testar 500 cadastros simultâneos"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Testar 1.000 cadastros simultâneos"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Testar 2.000 cadastros simultâneos"
         },
         {
