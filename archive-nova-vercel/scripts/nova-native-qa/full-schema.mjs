@@ -197,6 +197,8 @@ try {
  console.log('Writer tools fixture: import, reorder, literal search/replace, snapshot restore, delete and owner protection passed')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-writer-images.sql',import.meta.url)),'utf8'))
  console.log('Writer image RLS: draft/beta/revocation/publication/private/unpublished/foreign reference/quota fixtures passed')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-writer-visible-search.sql',import.meta.url)),'utf8'))
+ console.log('Writer visible search fixture: text-only, entities, markup, image, snapshots, ownership and bounds passed')
  const publishActor=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-publish-race@example.invalid')",[publishActor])
  const writerClients=Array.from({length:4},()=>pg.getPgClient())

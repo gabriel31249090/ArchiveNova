@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T19:44:58.148Z",
-  "tested_commit": "1a2c31ebc9a0032fe460609f1316dc04795d88ac",
+  "as_of": "2026-12-24T19:52:17.767Z",
+  "tested_commit": "199417d86872c6b3b8c12ad44fe3d563ba60c94e",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -74,7 +74,7 @@
       "queue_claim_v3": true
     },
     "full_schema": {
-      "local_migrations": 61,
+      "local_migrations": 62,
       "public_tables": 67,
       "public_policies": 160,
       "public_tables_missing_rls": 0,
@@ -1065,6 +1065,17 @@
       "sha": "1a2c31ebc9a0032fe460609f1316dc04795d88ac",
       "state": "READY",
       "qa_probe": "qa_connected; isolated true; signup/recovery disabled"
+    },
+    "writer_visible_text_search": {
+      "local_full_schema_modes": [
+        "sequential",
+        "batch"
+      ],
+      "local_ui_checks": 60,
+      "sql_fixture_passed": true,
+      "build": true,
+      "hosted_migration_applied": false,
+      "scope": "Literal visible text only; preserves markup/attributes/image refs, snapshot, owner, bounds; local single replacement literal, global preview and explicit reload."
     }
   },
   "groups": [

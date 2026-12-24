@@ -21,7 +21,7 @@ import {
 
 type Tab = 'overview' | 'chapters' | 'plan' | 'notes' | 'versions' | 'tools' | 'beta'
 
-type SearchHit = { chapter_id: string; title: string; position: number; matches: number }
+type SearchHit = { chapter_id: string; title: string; position: number; matches: number; skipped?:boolean }
 type Consistency = {
   missing_titles?: Array<{ chapter_id: string; position: number }>
   short_chapters?: Array<{ chapter_id: string; position: number; word_count: number }>
@@ -224,20 +224,22 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
   }
 
   async function searchEverywhere() {
-    if (!find.trim()) return
-    const { data, error } = await supabase.rpc('writer_search_draft', { target_draft: draftId, search_text: find.trim() })
-    if (error) { setNotice('Busca global falhou.'); return }
+    if (!find) return
+    if(!await beforeStructureChange()){setNotice('Sincronize o texto antes de buscar na obra.');return}
+    const { data, error } = await supabase.rpc('writer_search_draft', { target_draft: draftId, search_text: find })
+    if (error) { setNotice(error.message.includes('WRITER_DRAFT_TOO_LARGE')?'Obra muito grande para busca global. Use a busca de cada capítulo.':'Busca global falhou.'); return }
     setSearchHits(Array.isArray(data) ? data as unknown as SearchHit[] : [])
   }
 
   async function replaceEverywhere(apply: boolean) {
-    if (!find.trim()) return
+    if (!find) return
+    if(!await beforeStructureChange()){setNotice('Sincronize o texto antes de substituir na obra.');return}
     if (apply && !window.confirm(`Substituir “${find}” em todos os capítulos encontrados? Uma versão será criada antes da mudança.`)) return
     const { data, error } = await supabase.rpc('writer_replace_draft', { target_draft: draftId, find_text: find, replacement_text: replaceWith, apply_changes: apply })
-    if (error) { setNotice('Não foi possível executar a substituição.'); return }
+    if (error) { setNotice(error.message.includes('WRITER_DRAFT_TOO_LARGE')?'Obra muito grande. Use a substituição por capítulo.':'Não foi possível executar a substituição.'); return }
     const result = (data || {}) as Record<string, unknown>
-    setNotice(apply ? `Substituição aplicada em ${Number(result.chapters || 0)} capítulo(s).` : `${Number(result.chapters || 0)} capítulo(s) seriam alterados.`)
-    if (apply) window.setTimeout(() => window.location.reload(), 850)
+    if(apply){const updated=await load();if(updated)onStructureChanged(updated)}
+    setNotice(`${Number(result.replacements||0)} ocorrência(s) em ${Number(result.chapters||0)} capítulo(s). ${Number(result.skipped||0)?result.skipped+' capítulo(s) não analisado(s); use a busca local.':''}${apply?' Substituição aplicada.':' Prévia.'}`)
   }
 
   async function importAsChapters(file: File) {

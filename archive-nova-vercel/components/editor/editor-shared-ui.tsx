@@ -315,26 +315,24 @@ export function FindReplacePanel({ editor, onClose }: { editor: TiptapEditor; on
   const [matchIndex, setMatchIndex] = useState(-1)
   const inputRef = useRef<HTMLInputElement>(null)
 
+  const doc=editor.state.doc
   const matches = useMemo(() => {
     if (!query) return [] as Array<{ from: number; to: number }>
-    const needle = query.toLocaleLowerCase('pt-BR')
-    const found: Array<{ from: number; to: number }> = []
-    editor.state.doc.descendants((node, pos) => {
-      if (!node.isText || !node.text) return
-      const haystack = node.text.toLocaleLowerCase('pt-BR')
-      let offset = 0
-      while (offset <= haystack.length - needle.length) {
-        const index = haystack.indexOf(needle, offset)
-        if (index < 0) break
-        found.push({ from: pos + index, to: pos + index + query.length })
-        offset = index + Math.max(1, query.length)
+    const literal=Array.from(query).map(char=>'\\^$.*+?()[]{}|'.includes(char)?'\\'+char:char).join('')
+    const pattern=new RegExp(literal,'giu'),found:Array<{from:number;to:number}>=[]
+    doc.descendants((node,pos)=>{
+      if(!node.isText||!node.text)return
+      pattern.lastIndex=0
+      for(const match of node.text.matchAll(pattern)){
+        if(match.index!==undefined)found.push({from:pos+match.index,to:pos+match.index+match[0].length})
       }
     })
     return found
-  }, [editor, query, editor.state.doc.content.size])
+  }, [doc,query])
 
   useEffect(() => { inputRef.current?.focus() }, [])
-  useEffect(() => setMatchIndex(matches.length ? 0 : -1), [query, matches.length])
+  useEffect(() => setMatchIndex(-1), [query])
+  useEffect(()=>setMatchIndex(current=>matches.length?Math.min(current,matches.length-1):-1),[matches.length])
 
   const selectMatch = (index: number) => {
     if (!matches.length) return
@@ -348,7 +346,7 @@ export function FindReplacePanel({ editor, onClose }: { editor: TiptapEditor; on
     if (!matches.length) return
     const index = matchIndex < 0 ? 0 : Math.min(matchIndex, matches.length - 1)
     const match = matches[index]
-    editor.chain().focus().insertContentAt(match, replacement).run()
+    editor.view.dispatch(editor.state.tr.insertText(replacement,match.from,match.to).scrollIntoView())
   }
 
   const replaceAll = () => {
@@ -361,14 +359,14 @@ export function FindReplacePanel({ editor, onClose }: { editor: TiptapEditor; on
   return (
     <div className="writer-find-panel" role="search">
       <div className="writer-find-row">
-        <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Localizar…" aria-label="Localizar" />
-        <span>{matches.length ? `${matchIndex + 1}/${matches.length}` : '0/0'}</span>
-        <button type="button" disabled={!matches.length} onClick={() => selectMatch(matchIndex - 1)} aria-label="Resultado anterior"><NovaIcon name="chevronUp" size={15} /></button>
+        <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Localizar…" maxLength={500} aria-label="Localizar" onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();selectMatch(e.shiftKey?(matchIndex<0?-1:matchIndex-1):matchIndex+1)}else if(e.key==='Escape')onClose()}} />
+        <span role="status" aria-live="polite" aria-label={matches.length+' resultados'}>{matches.length ? `${matchIndex + 1}/${matches.length}` : '0/0'}</span>
+        <button type="button" disabled={!matches.length} onClick={() => selectMatch(matchIndex<0?-1:matchIndex-1)} aria-label="Resultado anterior"><NovaIcon name="chevronUp" size={15} /></button>
         <button type="button" disabled={!matches.length} onClick={() => selectMatch(matchIndex + 1)} aria-label="Próximo resultado"><NovaIcon name="chevronDown" size={15} /></button>
         <button type="button" onClick={onClose} aria-label="Fechar busca"><NovaIcon name="close" size={15} /></button>
       </div>
       <div className="writer-find-row replace">
-        <input value={replacement} onChange={(event) => setReplacement(event.target.value)} placeholder="Substituir por…" aria-label="Substituir por" />
+        <input value={replacement} onChange={(event) => setReplacement(event.target.value)} placeholder="Substituir por…" maxLength={5000} aria-label="Substituir por" />
         <button type="button" disabled={!matches.length} onClick={replaceCurrent}>Substituir</button>
         <button type="button" disabled={!matches.length} onClick={replaceAll}>Tudo</button>
       </div>

@@ -69,3 +69,12 @@
 .writer-chapter-outline li[data-level="2"]{margin-left:12px}.writer-chapter-outline li[data-level="3"]{margin-left:24px}
 .writer-chapter-outline p{font-size:13px;color:var(--muted);margin:9px 4px}
 @media(max-width:460px){.writer-chapter-board{grid-template-columns:1fr}.writer-chapter-card footer{grid-template-columns:44px 44px minmax(0,1fr) minmax(0,1fr)}}
+
+/* Search controls: readable contrast and comfortable targets on touch screens. */
+.writer-find-row input{height:44px;font-size:14px;color:#f4edf0}
+.writer-find-row input::placeholder{color:#c1b5bd}
+.writer-find-row span{font-size:12px;color:#d5c8d0;min-width:34px}
+.writer-find-row button{height:44px;min-width:44px;color:#f4edf0;font-size:13px}
+.writer-find-row.replace input{margin-right:0}
+.writer-find-row button:focus-visible{outline:2px solid #f7a8bd;outline-offset:1px}
+@media(max-width:350px){.writer-find-panel{padding:8px}.writer-find-row{gap:4px}.writer-find-row.replace button{padding:0 7px}}
