@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T02:58:00Z",
-  "tested_commit": "6598dbebbfd52eaa65ae00bece877d1046c2bff7",
+  "as_of": "2026-12-24T03:07:00Z",
+  "tested_commit": "f640b9d55b1a2049f756ce3053b775abe711a167",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -20,7 +20,10 @@
     "chromium_viewport_assertions": 16,
     "production_changes": false,
     "additional_cost_brl": 0,
-    "legal_preview_assertions": 8
+    "legal_preview_assertions": 10,
+    "offline_snapshot_assertions": 46,
+    "offline_reader_browser_assertions": 13,
+    "offline_scope": "Snapshot privacy and network fallback tested with local stub; full airplane-mode navigation still pending."
   },
   "groups": [
     {
