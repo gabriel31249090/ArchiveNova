@@ -8,7 +8,7 @@ const db=new PGlite()
 await db.waitReady
 await db.exec("create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key, raw_app_meta_data jsonb, raw_user_meta_data jsonb);")
 const root=fileURLToPath(new URL('../../', import.meta.url))
-for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql','20261224035500_nova_queue_expired_claim_recovery.sql','20261224040200_nova_queue_bind_auth_user_id.sql','20261224045400_nova_queue_resume_existing.sql'])await db.exec(readFileSync(root+'/supabase/migrations/'+f,'utf8'))
+for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql','20261224035500_nova_queue_expired_claim_recovery.sql','20261224040200_nova_queue_bind_auth_user_id.sql','20261224045400_nova_queue_resume_existing.sql','20261224050100_nova_queue_admin_controls.sql'])await db.exec(readFileSync(root+'/supabase/migrations/'+f,'utf8'))
 await db.exec('update nova_queue.settings set enabled=true,capacity=1')
 let calls=0,resumeCalls=0; let fail=false; let creations=0; let createdPayload=null
 const stub=createServer(async(req,res)=>{
@@ -100,6 +100,9 @@ const signup=origin+'/api/nova-signup'
  const staleId=staleJar.match(/nova_queue_visitor=([0-9a-f-]{36})/)[1]
  await new Promise(r=>setTimeout(r,8100));await db.query("update nova_queue.tickets set waiting_until=clock_timestamp()-interval '1 second',admitted_until=clock_timestamp()-interval '1 second' where id=$1",[staleId])
  const beforeStale=(await db.query('select count(*)::int n from nova_queue.tickets')).rows[0].n;const expired=await post({resume:true},staleJar);eq(expired.data.state,'expired');eq(resumeCalls,3);eq(expired.headers.getSetCookie().some(x=>x.startsWith('nova_queue_visitor=')&&x.includes('Max-Age=0')),true);eq((await db.query('select count(*)::int n from nova_queue.tickets')).rows[0].n,beforeStale)
+ await db.exec('update nova_queue.settings set admissions_paused=true')
+ const paused=await post();eq(paused.data.state,'waiting');eq(paused.data.paused,true);eq(paused.headers.getSetCookie().some(x=>x.startsWith('nova_queue_admission=')),false)
+ await db.exec('update nova_queue.settings set admissions_paused=false')
  fail=true
  eq((await post({})).status,503)
  eq((await fetch(origin)).status,200)

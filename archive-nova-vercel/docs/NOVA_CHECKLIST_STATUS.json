@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T04:59:18.377Z",
-  "tested_commit": "1b8cb6254a8a83f3dacf890589fd949fdf426469",
+  "as_of": "2026-12-24T05:04:43.547Z",
+  "tested_commit": "92bb22414a30aa50c1041d682f1e7819986d608c",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,10 +9,10 @@
   },
   "counts": {
     "total": 155,
-    "T": 41,
+    "T": 43,
     "E": 29,
     "P": 58,
-    "N": 27
+    "N": 25
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -234,7 +234,7 @@
     "real_local_gotrue_assertions": 155,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
     "hosted_qa_legal_assertions": 16,
-    "qa_migrations_applied": 39,
+    "qa_migrations_applied": 40,
     "npm_audit_before": {
       "critical": 1,
       "high": 1,
@@ -306,13 +306,15 @@
     "security_branch_smoke_checks": 21,
     "production_rollback_procedure": "written; no rollback or user data backup executed",
     "hosted_qa_queue_resume_assertions": 11,
-    "queue_http_mock_assertions": 59,
+    "queue_http_mock_assertions": 62,
     "queue_ui_refresh_assertions": 36,
     "free_capacity_evaluation": "Official quotas verified; no new service or billing; hosted capacity unproven",
     "queue_resume_note": "existing identity status; waiting lease renewal only; no extending admission or allocating a new slot",
     "turnstile_mock_ui": 18,
     "turnstile_verifier_mock": 41,
-    "turnstile_fail_closed_http": 13
+    "turnstile_fail_closed_http": 13,
+    "hosted_qa_admin_queue_assertions": 20,
+    "queue_admin_ui_checks": 19
   },
   "groups": [
     {
@@ -589,11 +591,11 @@
           "task": "Implementar redução dinâmica da concorrência"
         },
         {
-          "status": "N",
+          "status": "T",
           "task": "Implementar painel administrativo"
         },
         {
-          "status": "N",
+          "status": "T",
           "task": "Implementar modo de emergência"
         },
         {

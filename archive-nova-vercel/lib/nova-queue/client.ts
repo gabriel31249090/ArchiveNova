@@ -44,6 +44,7 @@ export async function waitForSignupSlot(signal: AbortSignal, onStatus: (message:
     const data = await response.json()
     if (response.ok && data.state === 'admitted') return
     if (response.ok && data.state === 'waiting') {
+      if(data.paused===true){onStatus('Novos cadastros estão temporariamente pausados. Sua posição será mantida enquanto você aguarda.');await wait(15000+Math.random()*5000,signal);continue}
       const position = Number(data.position)
       const eta = Number(data.etaSeconds)
       const estimate = Number.isSafeInteger(eta) && eta>=5 && eta<=3600

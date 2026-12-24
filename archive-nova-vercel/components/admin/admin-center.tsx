@@ -6,6 +6,7 @@ import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { useNovaConfirm } from '@/components/ui/nova-confirm'
+import { NovaQueueAdmin } from './nova-queue-admin'
 
 type AdminSection =
   | 'overview'
@@ -20,6 +21,7 @@ type AdminSection =
   | 'audit'
   | 'analytics'
   | 'health'
+  | 'queue'
   | 'settings'
 
 type DashboardPayload = {
@@ -144,6 +146,7 @@ const NAV: Array<{ key: AdminSection; label: string; group?: string }> = [
   { key: 'sac', label: 'SAC · NovaCare' },
   { key: 'audit', label: 'Audit Log', group: 'Sistema' },
   { key: 'health', label: 'Saúde & flags' },
+  { key: 'queue', label: 'Nova Queue' },
   { key: 'settings', label: 'Configurações' },
 ]
 
@@ -562,6 +565,8 @@ export function AdminCenter({ section }: { section: string }) {
               {featureFlags.map((flag) => <article key={flag.key}><div><code>{flag.key}</code><strong>{flag.enabled ? 'Ativo' : 'Desativado'}</strong><p>{flag.description || 'Sem descrição.'}</p><small>Atualizado {dateTime(flag.updated_at)}</small></div><button className={flag.enabled ? 'secondary-button' : 'primary-button'} disabled={busy === 'flag-' + flag.key} onClick={() => void toggleFeatureFlag(flag)}>{busy === 'flag-' + flag.key ? 'Salvando…' : flag.enabled ? 'Desativar' : 'Ativar'}</button></article>)}
             </div>
           </section> : null}
+
+          {currentSection === 'queue' ? <NovaQueueAdmin confirm={ask} /> : null}
 
           {currentSection === 'settings' ? <section className="admin-section">
             <div className="admin-section-head"><div><h2>Configurações globais</h2><p>Controles que alteram comportamento público do Archive Nova.</p></div></div>

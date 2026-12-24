@@ -14,12 +14,12 @@ const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start
    const ctx=await browser.newContext({viewport})
    const page=await ctx.newPage()
    await page.route('https://example.supabase.co/**',async route=>route.fulfill({status:200,contentType:'application/json',body:'[]'}))
-   let polls=0,signups=0,resumes=0
+   let polls=0,signups=0,resumes=0,paused=false
    await page.route('**/api/nova-queue',async route=>{
     if(route.request().postData()==='{"resume":true}'){resumes++;return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({state:'waiting',position:23})})}
     polls++
     check(route.request().postData()==='{}')
-    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({state:'waiting',position:23,etaSeconds:125})})
+    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({state:'waiting',position:23,etaSeconds:125,paused})})
    })
    await page.route('**/api/nova-signup',async route=>{signups++;await route.fulfill({status:500,body:'{}'})})
    await page.goto('http://127.0.0.1:3102/explore?auth=register',{waitUntil:'domcontentloaded'})
@@ -45,7 +45,8 @@ const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start
    await dialog.getByText('Sua posição foi preservada: 23.',{exact:false}).waitFor()
    check(resumes===1);check(polls===1);check(await dialog.locator('input[name=password]').inputValue()==='');check(await dialog.locator('input[name=email]').inputValue()==='');
    check(await page.evaluate(()=>Object.values(sessionStorage).every(x=>!x.includes('test-only-password')&&!x.includes('test@example.invalid'))))
-   await dialog.locator('input[name=username]').fill('test_user');await dialog.locator('input[name=email]').fill('test@example.invalid');await dialog.locator('input[name=password]').fill('test-only-password');await dialog.locator('input[name=acceptedTerms]').check();await dialog.locator('button[type=submit]').click();await dialog.getByText('Posição na fila de cadastro: 23.',{exact:false}).waitFor();check(polls===2)
+   paused=true
+   await dialog.locator('input[name=username]').fill('test_user');await dialog.locator('input[name=email]').fill('test@example.invalid');await dialog.locator('input[name=password]').fill('test-only-password');await dialog.locator('input[name=acceptedTerms]').check();await dialog.locator('button[type=submit]').click();await dialog.getByText('Novos cadastros estão temporariamente pausados.',{exact:false}).waitFor();check(polls===2)
    await dialog.getByRole('button',{name:'Cancelar espera'}).click()
    check(await page.evaluate(()=>sessionStorage.getItem('nova-queue-resume'))===null)
    await dialog.locator('button[type=submit]').waitFor({state:'visible'})
