@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T07:07:09.114Z",
-  "tested_commit": "26632e1fd3c58a091c8b77e962069c7b5777a409",
+  "as_of": "2026-12-24T07:32:54.306Z",
+  "tested_commit": "56941f3940d4cb3585f03e9674a339ca70f6697d",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -229,7 +229,7 @@
       "status_probe_written": true,
       "previous_protected_preview_ready": true
     },
-    "preview_qa_probe": "6adb9b5563f43a6842cca7633f6833d4dd869f43 READY; HTTP 200; isolated; signup/recovery disabled",
+    "preview_qa_probe": "56941f3940d4cb3585f03e9674a339ca70f6697d READY; HTTP 200; isolated; signup/recovery disabled",
     "legal_native_schema_assertions": 32,
     "real_local_gotrue_assertions": 849,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
@@ -472,6 +472,15 @@
       "actual_browser": "Chromium headless",
       "real_screen_reader": false,
       "physical_devices": false,
+      "production": false
+    },
+    "draft_review_integrity": {
+      "legacy_defects_reproduced": 3,
+      "native_assertions_per_run": 21,
+      "local_migrations": 43,
+      "browser_regressions": 30,
+      "genuine_local_auth_regressions": 155,
+      "hosted_migration_applied": false,
       "production": false
     }
   },
