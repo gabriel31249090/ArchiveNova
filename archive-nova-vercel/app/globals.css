@@ -469,3 +469,27 @@
   .reader-social-button{min-height:46px}
   .bookmark-btn,.kudos-btn{width:46px;height:46px}
 }
+
+/* The Writer review includes scheduled chapters; keep actions below content. */
+.publish-panel{display:flex;flex-direction:column;padding-bottom:0}
+.publish-panel-actions{position:static;margin-top:auto;flex-wrap:wrap}
+.publish-step-content{min-width:0}
+.publish-review-card,.publish-review-title>div,.publish-draft-card{min-width:0;overflow-wrap:anywhere}
+.publish-schedule-review{border:1px solid var(--border);background:var(--surface-2);border-radius:12px;padding:14px;overflow-wrap:anywhere}
+.publish-schedule-review ul{padding-left:20px;margin:8px 0;line-height:1.6;font-size:13px}
+.publish-schedule-review small{color:var(--muted);font-size:12px}
+@media(max-width:680px){
+ .publish-step-content{padding:24px 16px}
+ .publish-steps{position:static}
+ .publish-steps ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0 10px}
+ .publish-steps li button{min-height:44px}
+ .publish-draft-card{margin-top:10px}
+ .publish-panel-actions button{min-height:44px;min-width:0}
+ .publish-review-card{padding:14px;gap:16px}
+ .publish-panel{min-height:0}
+}
+@media(max-width:680px){
+ .publish-top-actions>a:first-child{display:inline-flex}
+ .publish-top-actions{gap:10px}
+ .publish-top-actions>a{min-height:44px;display:inline-flex;align-items:center;font-size:12px}
+}

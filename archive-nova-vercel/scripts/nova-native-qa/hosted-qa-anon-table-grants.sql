@@ -23,6 +23,9 @@ begin
   if not has_table_privilege('anon','public.'||tbl,'select') then raise exception 'Public read removed: %',tbl;end if;
  end loop;
  foreach tbl in array array['drafts','draft_chapters','library_entries','saved_searches','notification_preferences','shelves','shelf_items'] loop
-  if not has_table_privilege('authenticated','public.'||tbl,'insert') or not has_table_privilege('authenticated','public.'||tbl,'select') then raise exception 'Authenticated feature removed: %',tbl;end if;
+  if not has_table_privilege('authenticated','public.'||tbl,'select') then raise exception 'Authenticated read removed: %',tbl;end if;
+  if tbl in ('drafts','draft_chapters') and to_regclass('nova_security.writer_publication_receipts') is not null then
+   if has_table_privilege('authenticated','public.'||tbl,'insert') then raise exception 'RPC-only draft insert remains: %',tbl;end if;
+  elsif not has_table_privilege('authenticated','public.'||tbl,'insert') then raise exception 'Authenticated feature removed: %',tbl;end if;
  end loop;
 end $$;

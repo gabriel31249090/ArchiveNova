@@ -99,6 +99,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-community-post-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy community post defects reproduced locally; rolled back')
    }
+   if(f==='20261224183000_nova_writer_publish_integrity.sql'){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-writer-publish-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy writer missing revision and first schedule defects reproduced locally; rolled back')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -183,6 +187,34 @@ try {
  console.log('Work engagement fixture: successful rollback')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-community-post.sql',import.meta.url)),'utf8'))
  console.log('Community post integrity fixture: successful rollback')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-writer-publish.sql',import.meta.url)),'utf8'))
+ console.log('Writer publish integrity fixture: successful rollback')
+ const publishActor=randomUUID()
+ await c.query("insert into auth.users(id,email) values($1,'qa-publish-race@example.invalid')",[publishActor])
+ const writerClients=Array.from({length:4},()=>pg.getPgClient())
+ try{
+   await Promise.all(writerClients.map(async client=>{await client.connect();await client.query("select set_config('request.jwt.claim.sub',$1,false)",[publishActor]);await client.query('set role authenticated')}))
+   const draft=(await writerClients[0].query("select public.create_writer_draft('QA publish race','First','<p>Fictional concurrent manuscript</p>','{}'::jsonb,3) data")).rows[0].data
+   const publishes=await Promise.all(writerClients.map(client=>client.query("select public.publish_writer_draft_checked($1,1,'QA concurrent publication','','GENERAL','ONGOING',array['QA Fandom'],array[]::text[],null,'pt-BR',true) id",[draft.id])))
+   assert.equal(new Set(publishes.map(x=>x.rows[0].id)).size,1)
+   assert.equal(Number((await c.query('select count(*) from public.works where creator_id=$1',[publishActor])).rows[0].count),1)
+   assert.equal(Number((await c.query('select count(*) from nova_security.writer_publication_receipts where owner_id=$1',[publishActor])).rows[0].count),1)
+   assert.equal(Number((await c.query('select count(*) from public.drafts where user_id=$1',[publishActor])).rows[0].count),0)
+   const another=(await writerClients[0].query("select public.create_writer_draft('QA save race','First','<p>Fictional draft</p>','{}'::jsonb,2) data")).rows[0].data
+   const chapter=(await c.query('select id from public.draft_chapters where draft_id=$1',[another.id])).rows[0].id
+   await writerClients[0].query('begin')
+   const saved=(await writerClients[0].query("select public.save_writer_draft($1,$2,'QA save race','First','<p>New fictional revision</p>','{}'::jsonb,3,1,1) data",[another.id,chapter])).rows[0].data
+   assert.equal(saved.ok,true)
+   const stale=writerClients[1].query("select public.publish_writer_draft_checked($1,1,'QA stale publication','','GENERAL','ONGOING',array['QA Fandom'],array[]::text[],null,'pt-BR',true) id",[another.id]).then(()=>null,e=>e)
+   await new Promise(r=>setTimeout(r,75));await writerClients[0].query('commit')
+   assert.equal((await stale)?.message,'DRAFT_CHANGED')
+   assert.equal((await c.query('select content_html from public.draft_chapters where id=$1',[chapter])).rows[0].content_html,'<p>New fictional revision</p>')
+   console.log('Writer concurrency: four same-draft publish calls produce one work; stale publish waits for save then fails without deleting updated manuscript')
+ }finally{
+   await Promise.all(writerClients.map(client=>client.end()))
+   await c.query('delete from public.works where creator_id=$1',[publishActor]);await c.query('delete from auth.users where id=$1',[publishActor])
+ }
+
  const postActor=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-post-race@example.invalid')",[postActor])
  const postClients=Array.from({length:4},()=>pg.getPgClient())
@@ -387,7 +419,7 @@ try {
    assert.equal((await c.query('select count(*)::int n from public.drafts where id=$1',[draftId])).rows[0].n,0);securityChecks++
    assert.equal((await c.query('select count(*)::int n from public.draft_chapters where draft_id=$1',[draftId])).rows[0].n,0);securityChecks++
    await assert.rejects(c.query('select public.get_writer_draft($1)',[draftId]),/DRAFT_NOT_FOUND|NOT_OWNER|FORBIDDEN|42501/);securityChecks++
-   assert.equal((await c.query("update public.drafts set title='Unauthorized change' where id=$1",[draftId])).rowCount,0);securityChecks++
+   await assert.rejects(c.query("update public.drafts set title='Unauthorized change' where id=$1",[draftId]),e=>e.code==='42501');securityChecks++
    await assert.rejects(c.query('select public.writer_beta_preview($1)',[randomUUID()]),/INVITE_NOT_CLAIMED/);securityChecks++
    assert.equal((await c.query('select count(*)::int n from public.user_preferences where user_id=$1',[author])).rows[0].n,0);securityChecks++
    // A role change must fail or be neutralized by database guard.
