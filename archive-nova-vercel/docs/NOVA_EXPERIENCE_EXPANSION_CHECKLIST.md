@@ -14,6 +14,10 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [x] A10 Remover seletor de prévia e alternar objetos literários 3D a cada cinco segundos, com pausa e fallback estático.
 - [x] A11 Aumentar profundidade do modelo dos livros, folhas e objetos da landing através de faces 3D adicionais, iluminação e sombras, sem adicionar engine pesado.
 
+- [~] A12 Profundidade suave nos botões principais e ícones importantes; evitar excesso de contornos, sombras e movimento. (Primeira camada CSS; auditoria ampla pendente.)
+- [~] A13 Simplificar UI, agrupando ações avançadas e mantendo acesso por teclado e toque. (Biblioteca primeiro; restantes abas pendentes.)
+- [x] A14 Pesquisar referências de interfaces 3D e bibliotecas digitais (Stripe Press, Letturia, Complete Shelf, Spline, Linear, Apple).
+
 ## B. Estante 3D
 - [~] B01 Componente reutilizável de estante CSS 3D com capas reais das obras e título acessível. (Capas tipográficas com título real testadas; obras de ficção não possuem campo de capa no modelo atual.)
 - [x] B02 Espessura pelo número de palavras ou capítulos reais; limitar visualmente, nunca inventar métricas. Fallback neutro se não houver dados.
@@ -29,6 +33,9 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [x] B11 Prateleiras com volume e madeira, lombadas lado a lado; retirada e giro para revelar capa/contracapa, retorno e abertura da obra. Teste em bancada; aparência real a validar com Gabriel.
 - [~] B12 Organizar por arrastar e setas na biblioteca própria e no próprio perfil, com animação de assentamento. Ordem no navegador apenas; sincronização pública/autorizada por servidor ainda pendente.
 - [ ] B13 Adicionar modelo seguro de capa enviada pelo autor e ordem de estante por conta, com RLS, quotas, validação, rollback e teste de concorrência.
+
+- [x] B14 Biblioteca visual coerente em toda a aba, tema de sala de leitura, madeira/papel, índice de autores das obras favoritas, controles tradicionais preservados.
+- [x] B15 Livro aproxima-se e permite rotação manual 360° (slider e arrastar), com capa/contracapa e movimento reduzido.
 
 ## C. Personalização inspirada no Root
 - [ ] C01 Papel de parede próprio (foto local), ajuste de opacidade/enquadramento e reset.

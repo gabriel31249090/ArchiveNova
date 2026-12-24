@@ -45,6 +45,11 @@ const stub=createServer((req,res)=>{
     await p.mouse.move(0,0);await links.first().focus();await p.waitForFunction(title=>document.querySelector('.nova-shelf-preview-title')?.textContent===title,books[0].title);eq(await shelf.locator('.nova-shelf-preview-title').textContent(),books[0].title)
     await shelf.getByRole('button',{name:'Ver contracapa'}).click();eq(await shelf.locator('.showing-back').count(),1)
     await shelf.getByRole('button',{name:'Mostrar capa'}).click();eq(await shelf.locator('.showing-back').count(),0)
+    const slider=shelf.getByRole('slider',{name:'Girar livro em 360 graus'})
+    await slider.focus();await slider.press('End');eq(await shelf.locator('.nova-shelf-preview-stand').getAttribute('data-inspect-angle'),'360')
+    await slider.press('Home');eq(await shelf.locator('.nova-shelf-preview-stand').getAttribute('data-inspect-angle'),'0')
+    if(label==='library'){eq(await p.locator('.nova-library-world').count(),1);eq(await p.locator('.library-author-index a').count(),1);eq(await p.locator('.library-author-index a small').textContent(),'8 obras favoritas');eq(await p.locator('.library-catalog-drawer').getAttribute('open'),null);await p.locator('.library-catalog-drawer summary').click();eq(await p.getByRole('button',{name:'Remover',exact:true}).count(),16);await p.locator('.library-catalog-drawer summary').click();eq(await p.getByRole('button',{name:'Remover',exact:true}).count(),0)}
+
     await shelf.getByRole('button',{name:'Ocultar estante'}).click();eq(await links.count(),0)
     if(label==='library')eq(await p.getByRole('button',{name:'Remover',exact:true}).count(),16)
     if(label==='home')eq(await p.locator('.work-card').count(),3)
@@ -70,14 +75,29 @@ const stub=createServer((req,res)=>{
      await shelf.getByRole('button',{name:'Concluir organização'}).click()
 
     }
-    if(width===390){await p.addScriptTag({content:axe.source});const a=await p.evaluate(async()=>await axe.run('.nova-bookshelf',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));if(a.violations.length)console.error(JSON.stringify(a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))));eq(a.violations.length,0)}
+    if(width===390){await p.addScriptTag({content:axe.source});const a=await p.evaluate(async()=>await axe.run('.nova-bookshelf',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));if(a.violations.length)console.error(JSON.stringify(a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))));eq(a.violations.length,0);if(label==='library'){const whole=await p.evaluate(async()=>await axe.run('.library-immersive',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));if(whole.violations.length)console.error(JSON.stringify(whole.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))));eq(whole.violations.length,0)}}
     await links.first().focus()
     if(process.env.NOVA_QA_SCREENSHOTS){mkdirSync(process.env.NOVA_QA_SCREENSHOTS,{recursive:true});await shelf.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/shelf-'+label+'-'+width+'.png'})}
+    if(label==='library'&&process.env.NOVA_QA_SCREENSHOTS){
+     await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/library-room-light-'+width+'.png'})
+     await p.locator('.library-author-index').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/library-authors-'+width+'.png'})
+    }
     eq(errors.length,0)
    }
-   if(width===1366){await p.emulateMedia({reducedMotion:'no-preference'});await p.goto(origin+'/home');const mark=p.locator('.nova-shelf-book').first();await p.locator('.nova-shelf-link').first().waitFor();const before=await mark.evaluate(el=>getComputedStyle(el).transform);await p.locator('.nova-shelf-link').first().hover();await p.waitForTimeout(240);assert.notEqual(await mark.evaluate(el=>getComputedStyle(el).transform),before);checks++;eq(await p.locator('.nova-shelf-preview-title').textContent(),books[0].title)}
+   if(width===1366){await p.emulateMedia({reducedMotion:'no-preference'});await p.goto(origin+'/home');const mark=p.locator('.nova-shelf-book').first();await p.locator('.nova-shelf-link').first().waitFor();const before=await mark.evaluate(el=>getComputedStyle(el).transform);await p.locator('.nova-shelf-link').first().hover();await p.waitForTimeout(240);assert.notEqual(await mark.evaluate(el=>getComputedStyle(el).transform),before);checks++;eq(await p.locator('.nova-shelf-preview-title').textContent(),books[0].title);const stand=p.locator('.nova-shelf-preview-stand');const standRect=await stand.boundingBox();await p.mouse.move(standRect.x+standRect.width/2,standRect.y+standRect.height/2);await p.mouse.down();await p.mouse.move(standRect.x+standRect.width/2+70,standRect.y+standRect.height/2,{steps:8});await p.mouse.up();assert(Number(await stand.getAttribute('data-inspect-angle'))>0);checks++}
    for(const m of ['empty','one']){mode=m;await p.goto(origin+'/library');if(m==='empty'){await p.getByRole('heading',{name:'Nada aqui ainda.'}).waitFor();eq(await p.locator('.nova-bookshelf').count(),0)}else{await p.locator('.nova-shelf-link').waitFor();eq(await p.locator('.nova-shelf-link').count(),1)}}
    await ctx.close()
+  }
+  mode='full'
+  for(const width of [390,1366]){
+   const dark=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:'dark'})
+   await dark.addInitScript(()=>localStorage.setItem('archiveNovaTheme','dark'))
+   await dark.addCookies([{name:'sb-127-auth-token',value:cookie,url:origin,sameSite:'Lax'}]);await dark.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+   const p=await dark.newPage();await p.goto(origin+'/library');await p.locator('.nova-bookshelf').waitFor();await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark')
+   eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+   await p.addScriptTag({content:axe.source});const a=await p.evaluate(async()=>await axe.run('.nova-library-world',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));if(a.violations.length)console.error(JSON.stringify(a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))));eq(a.violations.length,0)
+   if(process.env.NOVA_QA_SCREENSHOTS){await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/library-room-dark-'+width+'.png'});await p.locator('.nova-shelf-link').first().focus();await p.locator('.nova-bookshelf').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/library-shelf-dark-'+width+'.png'})}
+   await dark.close()
   }
   mode='full';const touchContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block',reducedMotion:'reduce'})
   await touchContext.addCookies([{name:'sb-127-auth-token',value:cookie,url:origin,sameSite:'Lax'}]);await touchContext.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())

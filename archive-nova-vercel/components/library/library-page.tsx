@@ -39,6 +39,7 @@ export function LibraryPage() {
   const [tab,setTab] = useState<'ALL'|LibraryState|'HISTORY'>('ALL')
   const [loading,setLoading] = useState(true)
   const [message,setMessage] = useState('')
+  const [catalogOpen,setCatalogOpen] = useState(false)
 
   const load = useCallback(async () => {
     if (!supabase) { setLoading(false); return }
@@ -55,6 +56,7 @@ export function LibraryPage() {
   },[supabase])
 
   useEffect(() => { void load() },[load])
+  useEffect(()=>{const sync=()=>{try{setCatalogOpen(localStorage.getItem('archiveNovaShelfView:v1')==='list')}catch{}};sync();window.addEventListener('archive-nova:shelf-view',sync);window.addEventListener('storage',sync);return()=>{window.removeEventListener('archive-nova:shelf-view',sync);window.removeEventListener('storage',sync)}},[])
 
   async function setState(workId:string,state:LibraryState) {
     if (!supabase) return
@@ -69,17 +71,20 @@ export function LibraryPage() {
     await load()
   }
 
-  if (loading) return <><NovaHeader title="Biblioteca" /><main className="nova-library-page"><div className="studio-loading"><span /><h1>Abrindo sua biblioteca…</h1></div></main></>
-  if (!user) return <><NovaHeader title="Biblioteca" /><main className="nova-library-page"><section className="library-gate"><span>✦</span><h1>Sua biblioteca mora na sua conta.</h1><p>Entre para sincronizar leituras, estantes e progresso entre dispositivos.</p><Link className="primary-button" href="/explore?auth=login&return=%2Flibrary">Entrar</Link></section></main></>
+  if (loading) return <div className="nova-library-world"><NovaHeader title="Biblioteca" /><main className="nova-library-page library-immersive"><div className="studio-loading"><span /><h1>Abrindo sua biblioteca…</h1></div></main></div>
+  if (!user) return <div className="nova-library-world"><NovaHeader title="Biblioteca" /><main className="nova-library-page library-immersive"><section className="library-gate"><span>✦</span><h1>Sua biblioteca mora na sua conta.</h1><p>Entre para sincronizar leituras, estantes e progresso entre dispositivos.</p><Link className="primary-button" href="/explore?auth=login&return=%2Flibrary">Entrar</Link></section></main></div>
 
   const visible = tab === 'HISTORY' ? history : tab === 'ALL' ? entries : entries.filter(item => item.library_state === tab)
+  const authorIndex=new Map<string,{username:string;name:string;count:number}>()
+  for(const item of entries){if(item.library_state!=='FAVORITE'||!item.author_username)continue;const existing=authorIndex.get(item.author_username);if(existing)existing.count++;else authorIndex.set(item.author_username,{username:item.author_username,name:item.author_display_name||item.author_username,count:1})}
+  const favoriteAuthors=Array.from(authorIndex.values())
 
   return (
-    <>
+    <div className="nova-library-world">
       <NovaHeader title="Biblioteca" />
-      <main className="nova-library-page">
-        <header className="library-hero">
-          <div><p className="eyebrow">Biblioteca pessoal</p><h1>Suas histórias, do seu jeito.</h1><p>Continue de onde parou, organize por estado e monte estantes públicas, privadas ou não listadas.</p></div>
+      <main className="nova-library-page library-immersive">
+        <header className="library-hero"><div className="library-room-decoration" aria-hidden="true"><span>✦</span><i/><i/><i/><i/><i/><i/><span>✦</span></div>
+          <div><p className="eyebrow">BIBLIOTECA PESSOAL · ARCHIVE NOVA</p><h1>Suas histórias, do seu jeito.</h1><p>Continue de onde parou, organize por estado e monte estantes públicas, privadas ou não listadas.</p></div>
           <Link className="primary-button" href="/dashboard/library">Gerenciar estantes e séries</Link>
         </header>
 
@@ -97,7 +102,9 @@ export function LibraryPage() {
         </nav>
 
         {visible.length?<NovaBookShelf works={visible} title={tab==='HISTORY'?'Histórico de leitura':tab==='ALL'?'Sua estante':LABELS[tab]} continueReading orderKey={tab==='ALL'?'library:'+user.id:undefined}/>:null}
-        {visible.length ? <section className="library-grid">
+        {favoriteAuthors.length?<section className="library-author-index"><header><p className="eyebrow">ÍNDICE DE AUTORES</p><h2>Autores das suas favoritas</h2><p>Autores das obras que você marcou como favoritas.</p></header><div>{favoriteAuthors.map(author=><Link href={'/users/'+encodeURIComponent(author.username)} key={author.username}><span aria-hidden="true">✦</span><strong>{author.name}</strong><small>{author.count} obra{author.count===1?'':'s'} favorita{author.count===1?'':'s'}</small></Link>)}</div></section>:null}
+        {shelves.length ? <section className="library-shelves"><header><div><p className="eyebrow">Estantes</p><h2>Coleções com personalidade</h2></div><Link href="/dashboard/library">Gerenciar</Link></header><div>{shelves.map(shelf=><Link key={shelf.id} href={'/shelves/' + shelf.id}><strong>{shelf.name}</strong><span>{shelf.count} obras · {shelf.visibility==='PRIVATE'?'privada':shelf.visibility==='UNLISTED'?'não listada':'pública'}</span></Link>)}</div></section> : null}
+        {visible.length?<details className="library-catalog-drawer" open={catalogOpen} onToggle={event=>setCatalogOpen(event.currentTarget.open)}><summary><span><b>Fichas e progresso</b><small>{visible.length} obra{visible.length===1?'':'s'} · Gerenciar leitura e organização</small></span><span aria-hidden="true">⌄</span></summary><section className="library-grid">
           {visible.map(item => {
             const state = 'library_state' in item ? item.library_state : null
             const progress = Number(item.progress || 0)
@@ -120,11 +127,10 @@ export function LibraryPage() {
               </footer>
             </article>
           })}
-        </section> : <section className="library-empty"><span>☾</span><h2>Nada aqui ainda.</h2><p>Explore o arquivo e adicione histórias à sua biblioteca.</p><Link className="primary-button" href="/explore">Explorar histórias</Link></section>}
+        </section></details> : <section className="library-empty"><span>☾</span><h2>Nada aqui ainda.</h2><p>Explore o arquivo e adicione histórias à sua biblioteca.</p><Link className="primary-button" href="/explore">Explorar histórias</Link></section>}
 
-        {shelves.length ? <section className="library-shelves"><header><div><p className="eyebrow">Estantes</p><h2>Coleções com personalidade</h2></div><Link href="/dashboard/library">Gerenciar</Link></header><div>{shelves.map(shelf=><Link key={shelf.id} href={'/shelves/' + shelf.id}><strong>{shelf.name}</strong><span>{shelf.count} obras · {shelf.visibility==='PRIVATE'?'privada':shelf.visibility==='UNLISTED'?'não listada':'pública'}</span></Link>)}</div></section> : null}
         {message ? <div className="reader-page-toast" role="status">{message}</div> : null}
       </main>
-    </>
+    </div>
   )
 }

@@ -25,33 +25,34 @@ function readOrder(key:string|undefined):string[]{
 }
 function bookHref(work:ShelfBook,continueReading:boolean){return '/works/'+encodeURIComponent(work.id)+(continueReading&&work.last_chapter_id?'?chapter='+encodeURIComponent(work.last_chapter_id):'')}
 function metadata(work:ShelfBook){const words=validCount(work.word_count),chapters=validCount(work.chapter_count);return chapters?format.format(chapters)+' cap.':words?format.format(words)+' palavras':'Tamanho não informado'}
-function BookModel({work,preview=false,back=false}:{work:ShelfBook;preview?:boolean;back?:boolean}){
+function BookModel({work,preview=false,back=false,angle=0}:{work:ShelfBook;preview?:boolean;back?:boolean;angle?:number}){
  const depth=bookThickness(work.word_count,work.chapter_count)+18
  const author=work.author_display_name||work.author_username
- return <div className={'nova-shelf-book shelf-tone-'+colorIndex(work.id)+(preview?' nova-shelf-preview-model':'')+(back?' showing-back':'')} style={{'--book-depth':depth+'px'} as CSSProperties} aria-hidden={preview?'true':undefined}>
+ return <div className={'nova-shelf-book shelf-tone-'+colorIndex(work.id)+(preview?' nova-shelf-preview-model':'')+(back?' showing-back':'')} style={{'--book-depth':depth+'px','--inspect-angle':angle+'deg'} as CSSProperties} aria-hidden={preview?'true':undefined}>
   <div className="nova-shelf-spine"><span aria-hidden="true">✦</span><strong>{work.title}</strong><span aria-hidden="true">✧</span></div>
-  <div className="nova-shelf-pages" aria-hidden="true"/><div className="nova-shelf-top" aria-hidden="true"/>
+  <div className="nova-shelf-pages" aria-hidden="true"/><div className="nova-shelf-top" aria-hidden="true"/><div className="nova-shelf-bottom" aria-hidden="true"/>
   <div className="nova-shelf-cover" aria-hidden="true"><span className="nova-shelf-emblem">✦</span><strong>{work.title}</strong>{author?<small>{author}</small>:null}</div>
   <div className="nova-shelf-back" aria-hidden="true"><span>ARCHIVE NOVA</span><strong>{work.title}</strong><p>{work.summary||'Sem sinopse disponível.'}</p><span>✦</span></div>
  </div>
 }
 
 export function NovaBookShelf({works,title='Estante 3D',continueReading=false,orderKey}:{works:ShelfBook[];title?:string;continueReading?:boolean;orderKey?:string}){
- const id=useId(),[open,setOpen]=useState(true),[limit,setLimit]=useState(PAGE_SIZE),[selected,setSelected]=useState<string|null>(null),[back,setBack]=useState(false),[editing,setEditing]=useState(false),[order,setOrder]=useState<string[]>([]),[settling,setSettling]=useState<string|null>(null)
- const dragId=useRef<string|null>(null),touch=useRef(false),previewRef=useRef<HTMLElement>(null)
+ const id=useId(),[open,setOpen]=useState(true),[limit,setLimit]=useState(PAGE_SIZE),[selected,setSelected]=useState<string|null>(null),[angle,setAngle]=useState(0),[editing,setEditing]=useState(false),[order,setOrder]=useState<string[]>([]),[settling,setSettling]=useState<string|null>(null)
+ const dragId=useRef<string|null>(null),touch=useRef(false),previewRef=useRef<HTMLElement>(null),inspectDrag=useRef<{x:number;angle:number}|null>(null)
  const titles=useMemo(()=>{
    const all=Array.from(new Map(works.filter(w=>Boolean(w.id&&w.title)).map(w=>[w.id,w])).values())
    const rank=new Map(order.map((value,index)=>[value,index]))
    return all.sort((a,b)=>(rank.get(a.id)??Number.MAX_SAFE_INTEGER)-(rank.get(b.id)??Number.MAX_SAFE_INTEGER))
  },[works,order])
  const current=titles.find(w=>w.id===selected)
+ const back=angle>=110&&angle<=270
  useEffect(()=>{
   const sync=()=>setOpen(readView());sync();window.addEventListener('storage',sync);window.addEventListener('archive-nova:shelf-view',sync)
   return()=>{window.removeEventListener('storage',sync);window.removeEventListener('archive-nova:shelf-view',sync)}
  },[])
  useEffect(()=>{setOrder(readOrder(orderKey));setEditing(false)},[orderKey])
  useEffect(()=>{if(!settling)return;const timeout=window.setTimeout(()=>setSettling(null),480);return()=>window.clearTimeout(timeout)},[settling])
- function choose(work:ShelfBook){if(selected!==work.id){setSelected(work.id);setBack(false)}}
+ function choose(work:ShelfBook){if(selected!==work.id){setSelected(work.id);setAngle(0)}}
  function toggle(){
   const next=!open;setOpen(next);setLimit(PAGE_SIZE);setEditing(false)
   try{localStorage.setItem(KEY,next?'shelf':'list');window.dispatchEvent(new Event('archive-nova:shelf-view'))}catch{}
@@ -90,7 +91,8 @@ export function NovaBookShelf({works,title='Estante 3D',continueReading=false,or
      })}
     </ul>
     <aside ref={previewRef} className="nova-shelf-preview" aria-label="Prévia do livro selecionado">
-     {current?<><div className="nova-shelf-preview-stand"><BookModel key={current.id} work={current} preview back={back}/></div><strong className="nova-shelf-preview-title">{current.title}</strong><small>{metadata(current)}</small><div className="nova-shelf-preview-actions"><button className="secondary-button" type="button" onClick={()=>setBack(v=>!v)}>{back?'Mostrar capa':'Ver contracapa'}</button><Link className="primary-button" href={bookHref(current,continueReading)}>Abrir obra</Link></div>{back?<p className="nova-shelf-synopsis">{current.summary||'Sem sinopse disponível.'}</p>:null}</>:<><div className="nova-shelf-placeholder" aria-hidden="true">✧</div><strong>Retire um livro</strong><p>Passe o mouse ou toque numa lombada para ver a capa. A obra abre ao clicar no livro ou no botão.</p></>}
+     {current?<><div className="nova-shelf-preview-stand" data-inspect-angle={angle} onPointerDown={event=>{if(event.button!==0||!event.isPrimary)return;inspectDrag.current={x:event.clientX,angle};event.currentTarget.setPointerCapture(event.pointerId)}} onPointerMove={event=>{if(!inspectDrag.current)return;setAngle(((Math.round(inspectDrag.current.angle+(event.clientX-inspectDrag.current.x)*2)%360)+360)%360)}} onPointerUp={()=>{inspectDrag.current=null}} onPointerCancel={()=>{inspectDrag.current=null}} onLostPointerCapture={()=>{inspectDrag.current=null}}><BookModel key={current.id} work={current} preview back={back} angle={angle}/></div>
+     <label className="nova-inspect-range"><span>Girar livro em 360° <b>{angle}°</b></span><input type="range" min={0} max={360} step={1} value={angle} onChange={e=>setAngle(Number(e.target.value))} aria-label="Girar livro em 360 graus"/></label><strong className="nova-shelf-preview-title">{current.title}</strong><small>{metadata(current)}</small><div className="nova-shelf-preview-actions"><button className="secondary-button" type="button" onClick={()=>setAngle(back?0:180)}>{back?'Mostrar capa':'Ver contracapa'}</button><Link className="primary-button" href={bookHref(current,continueReading)}>Abrir obra</Link></div>{back?<p className="nova-shelf-synopsis">{current.summary||'Sem sinopse disponível.'}</p>:null}</>:<><div className="nova-shelf-placeholder" aria-hidden="true">✧</div><strong>Retire um livro</strong><p>Passe o mouse ou toque numa lombada para ver a capa. A obra abre ao clicar no livro ou no botão.</p></>}
     </aside></div>
     <p className="nova-shelf-count">{Math.min(limit,titles.length)} de {titles.length} obras nesta estante.</p>{limit<titles.length?<button className="secondary-button" type="button" onClick={()=>setLimit(v=>v+PAGE_SIZE)}>Ver mais livros</button>:null}</>:null}
   </div>

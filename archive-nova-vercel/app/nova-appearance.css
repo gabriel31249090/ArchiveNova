@@ -294,3 +294,85 @@
 .landing-stack-volume>span{z-index:1;position:relative}
 .landing-stack-volume>i{right:-10px;top:4px;transform:skewY(-8deg);transform-origin:left center;z-index:2}
 @media(max-width:720px){.landing-stack-volume::before{top:-10px;height:11px;left:5px;right:-1px}.landing-stack-volume>i{right:-5px;top:3px;height:calc(100% - 6px)}}
+
+/* Close-up model: a real 360-degree turn around the vertical axis, manual
+   dragging/slider independent of animation preferences. */
+.nova-shelf-bottom{position:absolute;width:100%;height:var(--book-depth);bottom:calc(var(--book-depth)/-2);left:0;transform:rotateX(-90deg);background:repeating-linear-gradient(0deg,#d8c6a6 0 1px,#ecddbf 1px 3px);border:1px solid #a88e72;backface-visibility:hidden}
+.nova-shelf-preview-stand{height:224px;touch-action:pan-y;cursor:grab;user-select:none}.nova-shelf-preview-stand:active{cursor:grabbing}
+.nova-shelf-preview-stand .nova-shelf-preview-model,.nova-shelf-preview-stand .nova-shelf-preview-model.showing-back{height:158px;width:116px;left:calc(50% - 58px);top:32px;transform-origin:center center;transform:perspective(600px) rotateX(7deg) rotateY(calc(var(--inspect-angle) - 15deg)) scale(1.22);animation:none}
+.nova-inspect-range{width:100%;display:grid;gap:4px;margin:0 0 8px;color:var(--muted);font-size:12px;text-align:left}.nova-inspect-range>span{display:flex;justify-content:space-between;gap:6px}.nova-inspect-range input{width:100%;min-height:36px;accent-color:var(--accent);cursor:ew-resize}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ :root[data-nova-effects=full] .nova-bookshelf-grid:not([data-organizing=true]) .nova-shelf-link:is(:hover,:focus-visible) .nova-shelf-book{transform:perspective(850px) translateY(-19px) translateZ(50px) rotateY(30deg) scale(1.1)}
+ :root[data-nova-effects=full] .nova-shelf-preview-stand .nova-shelf-preview-model{animation:nova-book-approach 340ms cubic-bezier(.2,.78,.23,1)}
+ @keyframes nova-book-approach{from{transform:perspective(600px) translateZ(-80px) rotateY(86deg) scale(.76);opacity:.75}to{transform:perspective(600px) rotateX(7deg) rotateY(calc(var(--inspect-angle) - 15deg)) scale(1.22);opacity:1}}
+}
+.nova-shelf-preview-stand .nova-shelf-preview-model.showing-back{animation:none}
+@media(max-width:720px){.nova-shelf-preview-stand{height:215px}.nova-shelf-preview-stand .nova-shelf-preview-model,.nova-shelf-preview-stand .nova-shelf-preview-model.showing-back{top:27px}}
+/* A coherent reading room on /library. Warm materials are scoped to this
+   room; the selected global palette and high-contrast mode remain available. */
+.nova-library-world{min-height:100vh;--library-wood:#846644;--library-rail:#ae8963;--library-brass:#76562e;--library-paper:#f7efe1;--library-ink:#392a1c;background:radial-gradient(ellipse at 50% 0%,#fef6e5 0%,#ece1d1 55%,#dfd0bb 100%);position:relative}
+:root[data-theme=dark] .nova-library-world{--library-wood:#60482f;--library-rail:#9a754b;--library-brass:#dfbe88;--library-paper:#30251e;--library-ink:#f5eadb;background:radial-gradient(ellipse at 56% 0%,#453329 0%,#271f1a 60%,#211a17 100%)}
+.nova-library-world::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 83px,#6146270a 84px 86px,transparent 87px 170px);opacity:.75}
+.nova-library-world .nova-header,.nova-library-world .nova-mobile-dock{background:var(--library-paper);border-color:var(--library-rail);color:var(--library-ink)}
+.nova-library-world .library-immersive{position:relative;color:var(--library-ink);padding-top:22px}
+.nova-library-world .library-hero{position:relative;isolation:isolate;padding:clamp(20px,4vw,43px);border:6px solid var(--library-wood);border-radius:12px;box-shadow:0 8px 20px #21170e24,inset 0 0 0 2px var(--library-rail);background:linear-gradient(120deg,var(--library-paper),color-mix(in srgb,var(--library-paper) 87%,var(--library-rail)));color:var(--library-ink);overflow:hidden}
+.nova-library-world .library-hero h1{font-family:Georgia,serif;letter-spacing:-.025em;color:var(--library-ink);margin:10px 0}
+.nova-library-world .library-hero p:not(.eyebrow){color:var(--library-ink);max-width:640px}
+.nova-library-world .eyebrow{color:var(--library-brass);font-weight:800;letter-spacing:.08em}
+.library-room-decoration{position:absolute;inset:9px 10px auto auto;display:flex;gap:3px;align-items:center;pointer-events:none;opacity:.38;z-index:-1}
+.library-room-decoration i{display:block;width:13px;height:52px;background:linear-gradient(90deg,#523323,#a47c52,#674b34);border:1px solid var(--library-rail);border-radius:2px}.library-room-decoration i:nth-child(2n){height:41px;background:linear-gradient(90deg,#38493a,#687d62,#344737)}.library-room-decoration span{color:var(--library-brass)}
+.nova-library-world .library-summary{gap:8px}
+.nova-library-world .library-summary article{background:var(--library-paper);border:1px solid var(--library-rail);border-radius:8px;box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--library-rail) 23%,transparent)}
+.nova-library-world .library-summary article strong{color:var(--library-ink);font-family:Georgia,serif}
+.nova-library-world .library-summary article span{color:var(--library-ink)}
+.nova-library-world .library-tabs{background:color-mix(in srgb,var(--library-paper) 92%,var(--library-rail));border:1px solid var(--library-wood);padding:8px;border-radius:8px;box-shadow:0 3px 0 var(--library-wood);gap:5px}
+.nova-library-world .library-tabs button{background:var(--library-paper);color:var(--library-ink);border:1px solid var(--library-rail);border-radius:5px;min-height:44px;font-weight:650}
+.nova-library-world .library-tabs button.active{background:#654327;color:#fff1d9;border-color:#9c7948}
+.nova-library-world .nova-bookshelf,.nova-library-world .library-shelves,.nova-library-world .library-author-index{background:var(--library-paper);border:3px solid var(--library-wood);border-radius:10px;box-shadow:0 6px 12px #21170e18,inset 0 0 0 1px var(--library-rail)}
+.nova-library-world .nova-bookshelf{color:var(--library-ink)}
+.nova-library-world .nova-bookshelf h3,.nova-library-world .nova-bookshelf p,.nova-library-world .nova-shelf-count{color:var(--library-ink)}
+.nova-library-world .nova-shelf-preview{background:color-mix(in srgb,var(--library-paper) 93%,var(--library-rail));border:1px solid var(--library-rail);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--library-rail) 22%,transparent)}
+.nova-library-world .nova-shelf-preview-title,.nova-library-world .nova-shelf-preview>small,.nova-library-world .nova-inspect-range{color:var(--library-ink)}
+.nova-library-world .nova-bookshelf-grid{border:8px ridge #96704c;border-radius:7px;background:repeating-linear-gradient(0deg,transparent 0 2px,#31221925 2px 3px,transparent 3px 6px),repeating-linear-gradient(to bottom,#36271c 0,#2d1f19 138px,#533824 139px,#b38b5d 149px,#6a492f 155px,#33231a 162px,#34231b 168px);box-shadow:inset 7px 0 14px #1b100ba0,inset -7px 0 14px #1b100ba0,0 7px 12px #0003}
+.library-catalog-heading{padding:14px 14px 8px;border-top:2px solid var(--library-rail);margin-top:24px;color:var(--library-ink)}.library-catalog-heading h2{font:600 28px Georgia,serif;margin:4px 0}.library-catalog-heading p{font-size:13px;margin:0;color:var(--library-ink)}
+.nova-library-world .library-work-card{background:var(--library-paper);border:1px solid var(--library-rail);border-radius:7px;box-shadow:0 5px 12px #26191013,inset 0 0 0 3px color-mix(in srgb,var(--library-rail) 13%,transparent);color:var(--library-ink)}
+.nova-library-world .library-work-card h2,.nova-library-world .library-work-card p,.nova-library-world .library-work-card small,.nova-library-world .library-card-meta,.nova-library-world .library-card-meta span{color:var(--library-ink)}
+.nova-library-world .library-work-card h2{font-family:Georgia,serif}
+.nova-library-world .library-author-index{padding:20px;margin:24px 0}.nova-library-world .library-author-index h2{font:600 27px Georgia,serif;margin:6px 0}.nova-library-world .library-author-index header p:not(.eyebrow){color:var(--library-ink);font-size:13px}
+.nova-library-world .library-author-index>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;max-width:100%}
+.nova-library-world .library-author-index a{display:grid;gap:5px;min-width:0;color:var(--library-ink);background:color-mix(in srgb,var(--library-paper) 85%,var(--library-rail));border:1px solid var(--library-rail);padding:13px;border-radius:5px;overflow-wrap:anywhere;text-decoration:none}.nova-library-world .library-author-index a:hover{text-decoration:underline}.nova-library-world .library-author-index a>span{color:var(--library-brass)}.nova-library-world .library-author-index a>small{color:var(--library-ink)}
+.nova-library-world .library-empty,.nova-library-world .library-gate{background:var(--library-paper);color:var(--library-ink);border:2px solid var(--library-rail)}
+:root[data-nova-palette=contrast] .nova-library-world{--library-paper:var(--surface);--library-ink:var(--text);--library-brass:var(--accent);--library-rail:var(--border);--library-wood:var(--border);background:var(--bg)}
+:root[data-nova-palette=contrast] .nova-library-world::before{display:none}
+@media(max-width:720px){.nova-library-world .library-hero{padding:16px;border-width:4px}.nova-library-world .library-immersive{padding-top:12px}.library-room-decoration{opacity:.18}.nova-library-world .library-author-index{padding:13px}.nova-library-world .library-tabs{gap:4px;padding:5px}.nova-library-world .nova-bookshelf-grid{border-width:5px}}
+/* The reading room should lead with books, not a large dashboard hero. */
+.nova-library-world .library-hero{min-height:0;padding:20px 26px;margin-bottom:15px;gap:18px;align-items:center}
+.nova-library-world .library-hero h1{font-size:clamp(30px,3.6vw,48px);line-height:1.06;margin:6px 0 9px}
+.nova-library-world .library-hero p:not(.eyebrow){font-size:14px;line-height:1.5;margin:0}
+.nova-library-world .library-hero>a{align-self:center;min-height:44px}
+.nova-library-world .library-summary{margin:0 0 14px}
+.nova-library-world .library-summary article{padding:12px 14px;min-height:68px}
+.nova-library-world .library-tabs{margin-bottom:16px}
+.nova-library-world .nova-bookshelf{margin-top:12px}
+.nova-library-world .nova-bookshelf>header h3{margin:2px 0;font-size:29px}
+.nova-library-world .nova-bookshelf-grid{background:repeating-linear-gradient(112deg,transparent 0 9px,#d0a05f09 10px 12px,transparent 13px 22px),repeating-linear-gradient(to bottom,#34251a 0,#2d1f19 138px,#533824 139px,#b38b5d 149px,#6a492f 155px,#33231a 162px,#34231b 168px)}
+.nova-library-world .nova-bookshelf-grid::before{content:none}
+.nova-library-world .library-hero::after{content:"";position:absolute;inset:9px;border-radius:3px;border:1px solid color-mix(in srgb,var(--library-rail) 45%,transparent);pointer-events:none}
+@media(max-width:720px){.nova-library-world .library-hero{padding:14px;gap:12px;align-items:start}.nova-library-world .library-hero h1{font-size:28px}.nova-library-world .library-summary article{padding:9px 10px;min-height:56px}.nova-library-world .library-tabs button{min-height:39px}.nova-library-world .library-tabs{margin-bottom:12px}.nova-library-world .nova-bookshelf>header h3{font-size:25px}}
+
+/* Restrained depth: prominent actions only; neutral text, icons and navigation
+   remain readable and still. No canvas, filters, or extra markup per button. */
+:root:not([data-nova-palette=contrast]) :is(.primary-button,.secondary-button,.landing-button,.nova-write-button){background-image:linear-gradient(to bottom,rgba(255,255,255,.11),transparent 58%,rgba(0,0,0,.055));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 0 rgba(39,23,28,.17),0 4px 9px rgba(28,17,20,.08)}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ :root[data-nova-effects=full]:not([data-nova-palette=contrast]) :is(.primary-button,.secondary-button,.landing-button,.nova-write-button):not([disabled]){transition:box-shadow 140ms ease,transform 140ms ease}
+ :root[data-nova-effects=full]:not([data-nova-palette=contrast]) :is(.primary-button,.secondary-button,.landing-button,.nova-write-button):not([disabled]):hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 3px 0 rgba(39,23,28,.18),0 6px 11px rgba(28,17,20,.12)}
+ :root[data-nova-effects=full]:not([data-nova-palette=contrast]) :is(.primary-button,.secondary-button,.landing-button,.nova-write-button):not([disabled]):active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgba(39,23,28,.15)}
+}
+:root[data-nova-effects=off] :is(.primary-button,.secondary-button,.landing-button,.nova-write-button),:root[data-nova-effects=reduced] :is(.primary-button,.secondary-button,.landing-button,.nova-write-button){transition:none!important;transform:none!important}
+.nova-library-world .library-catalog-drawer{border:2px solid var(--library-wood);border-radius:8px;background:var(--library-paper);margin:24px 0;padding:0;box-shadow:0 4px 0 var(--library-wood)}
+.nova-library-world .library-catalog-drawer>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:58px;padding:12px 18px;color:var(--library-ink)}
+.nova-library-world .library-catalog-drawer>summary::-webkit-details-marker{display:none}
+.nova-library-world .library-catalog-drawer>summary b{font:600 20px Georgia,serif;display:block}.nova-library-world .library-catalog-drawer>summary small{display:block;font-size:12px;margin-top:3px}
+.nova-library-world .library-catalog-drawer>summary>span:last-child{font-size:22px;color:var(--library-brass)}
+.nova-library-world .library-catalog-drawer[open]>summary{border-bottom:1px solid var(--library-rail)}.nova-library-world .library-catalog-drawer[open]>summary>span:last-child{transform:rotate(180deg)}
+.nova-library-world .library-catalog-drawer .library-grid{padding:12px;margin:0}
