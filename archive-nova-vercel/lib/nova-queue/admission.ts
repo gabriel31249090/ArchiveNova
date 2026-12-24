@@ -3,7 +3,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { issueAdmissionToken } from './token'
 
 export type QueueStatus =
-  | { state: 'disabled' }
+  | { state: 'disabled' | 'processing' | 'finished' }
+  | { state: 'rate_limited'; retryAfter: number }
   | { state: 'waiting'; position: number }
   | { state: 'admitted'; expiresAt: string; token: string }
 
@@ -17,7 +18,10 @@ export async function pollTrustedTicket(ticketId: string): Promise<QueueStatus> 
   if (!supabase) throw new Error('Queue backend unavailable')
   const { data, error } = await supabase.rpc('nova_queue_poll', { ticket_id: ticketId })
   if (error || !data || typeof data !== 'object') throw new Error('Queue backend unavailable')
-  if (data.state === 'disabled') return { state: 'disabled' }
+  if (data.state === 'disabled' || data.state === 'processing' || data.state === 'finished') return { state: data.state }
+  if (data.state === 'rate_limited' && Number.isSafeInteger(data.retry_after) && data.retry_after >= 8 && data.retry_after <= 60) {
+    return { state: 'rate_limited', retryAfter: data.retry_after }
+  }
   if (data.state === 'waiting' && Number.isSafeInteger(data.position) && data.position > 0) {
     return { state: 'waiting', position: data.position }
   }

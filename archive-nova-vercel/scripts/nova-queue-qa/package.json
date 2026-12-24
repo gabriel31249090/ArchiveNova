@@ -1,0 +1,10 @@
+{
+  "name": "archive-nova-queue-qa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:sql": "node sql.mjs",
+    "test:api": "node api.mjs"
+  },
+  "devDependencies": { "@electric-sql/pglite": "0.6.4" }
+}

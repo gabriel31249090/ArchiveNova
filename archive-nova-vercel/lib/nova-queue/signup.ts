@@ -1,4 +1,5 @@
 import 'server-only'
+import { randomUUID } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { verifyAdmissionToken } from './token'
 import { verifyVisitorIdentity } from './visitor'
@@ -17,7 +18,8 @@ export async function withSignupReservation<T>(
   }
   const admin = createAdminClient()
   if (!admin) throw new QueueAdmissionError('Queue unavailable')
-  const claim = await admin.rpc('nova_queue_claim_signup', { ticket_id: ticket })
+  const executionId = randomUUID()
+  const claim = await admin.rpc('nova_queue_claim_signup_v2', { ticket_id: ticket, execution_id: executionId })
   if (claim.error || claim.data !== true) {
     throw new QueueAdmissionError('Signup reservation unavailable or already used')
   }
@@ -26,7 +28,7 @@ export async function withSignupReservation<T>(
     return await signup()
   } finally {
     try {
-      const release = await admin.rpc('nova_queue_finish_signup', { ticket_id: ticket })
+      const release = await admin.rpc('nova_queue_finish_signup_v2', { ticket_id: ticket, execution_id: executionId })
       if (release.error || release.data !== true) console.warn('Nova Queue: reservation release not confirmed')
     } catch {
       console.warn('Nova Queue: reservation release failed')
