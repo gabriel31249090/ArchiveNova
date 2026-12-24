@@ -121,3 +121,46 @@
 }
 :root[data-nova-effects="off"] :is(.landing-brand-mark,.brand-mark,.nova-brand-spark),:root[data-nova-effects="reduced"] :is(.landing-brand-mark,.brand-mark,.nova-brand-spark){transform:none;box-shadow:none;transition:none}
 @media(prefers-reduced-motion:reduce){:is(.landing-brand-mark,.brand-mark,.nova-brand-spark){transform:none;transition:none}}
+
+/* The book is built out of six lightweight CSS surfaces, not a WebGL scene. */
+.landing-astral-stage{min-width:0;min-height:590px}
+.landing-astral-stage[data-hero-view="book"] :is(.landing-v4-app-preview,.landing-v4-float,.landing-v4-glow,.landing-v4-orbit){display:none}
+.landing-astral-stage[data-hero-view="preview"] .landing-astral-art{display:none}
+.landing-astral-stage[data-hero-view="preview"] .landing-hero-view-choice{z-index:6}
+.landing-astral-art{width:100%;height:530px;position:relative;display:grid;place-items:center;isolation:isolate;perspective:1000px;pointer-events:none}
+.landing-astral-halo{position:absolute;inset:8% 0 9%;border-radius:50%;background:radial-gradient(ellipse,rgba(205,97,145,.20),rgba(126,92,184,.10) 42%,transparent 72%);z-index:-2}
+.landing-astral-ring{position:absolute;width:87%;height:50%;border:1px solid rgba(231,172,199,.23);border-radius:50%;z-index:-1;transform:rotate(-27deg)}
+.landing-astral-ring.ring-two{width:93%;height:39%;transform:rotate(27deg);border-color:rgba(181,158,232,.18)}
+.landing-astral-book{width:clamp(178px,20vw,270px);height:clamp(243px,27vw,355px);position:relative;transform-style:preserve-3d;transform:rotateX(8deg) rotateY(-22deg) rotateZ(-9deg);filter:drop-shadow(7px 22px 22px rgba(0,0,0,.4));animation:nova-astral-book-drift 7s ease-in-out infinite;z-index:3}
+.landing-book-back,.landing-book-cover,.landing-book-pages,.landing-book-spine{position:absolute;inset:0;border-radius:7px 13px 13px 6px}
+.landing-book-back{background:#4e273e;border:1px solid #986477;transform:translateZ(-19px)}
+.landing-book-pages{inset:7px 3px 7px 6px;transform:translateZ(-11px);background:repeating-linear-gradient(0deg,#d6c4a5 0 1px,#baaa91 2px 3px);box-shadow:14px 2px 0 #d6c4a5,18px 1px 0 #877760}
+.landing-book-spine{inset:0 auto 0 0;width:24px;background:linear-gradient(90deg,#492238,#8d4265);border:1px solid #ac8294;transform-origin:left center;transform:rotateY(88deg) translateZ(-2px)}
+.landing-book-cover{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:18px;text-align:center;background:linear-gradient(145deg,#8e3b63,#592c4f 52%,#372b42);color:#f8dfc4;transform:translateZ(10px);border:1px solid #cb9eb0;box-shadow:inset 7px 0 12px rgba(30,10,18,.25),inset 0 0 0 9px #763c5966,inset 0 0 0 10px #cb9eb088}
+.landing-book-cover::before{content:"";inset:17px;position:absolute;border:1px solid #d5b7a266;border-radius:3px;pointer-events:none}
+.landing-book-corner{position:absolute;font-size:17px;color:#f0c89d}.corner-tl{top:12px;left:13px}.corner-tr{top:12px;right:13px}.corner-bl{bottom:12px;left:13px}.corner-br{bottom:12px;right:13px}
+.landing-book-emblem{font-size:47px;line-height:1;color:#f7d8bf;text-shadow:0 0 20px #fbb5cb44}
+.landing-book-title{font:600 clamp(23px,2.1vw,30px)/1.18 Georgia,serif;letter-spacing:.025em}
+.landing-book-rule{height:1px;width:45%;background:linear-gradient(90deg,transparent,#e8bfb2,transparent)}
+.landing-book-imprint{font-size:10px;letter-spacing:.18em;color:#f4d7c7;font-weight:700}
+.landing-mini-book{position:absolute;width:76px;height:100px;border-radius:4px 7px 7px 4px;display:grid;place-content:center;text-align:center;gap:7px;background:linear-gradient(140deg,#485a75,#273b54);color:#f1ddbc;border:1px solid #b5b7c9;box-shadow:6px 3px 0 #ab9a82,9px 5px 0 #302b3b,4px 16px 22px #0006;z-index:1}
+.landing-mini-book>span{font-size:29px}.landing-mini-book small{font-size:8px;letter-spacing:.09em;font-weight:700}
+.landing-mini-book.mini-one{left:9%;top:16%;transform:rotate(-17deg);background:linear-gradient(145deg,#637d76,#27443f)}
+.landing-mini-book.mini-two{right:8%;top:16%;width:65px;height:90px;transform:rotate(14deg);background:linear-gradient(145deg,#4e6687,#2b344d)}
+.landing-mini-book.mini-three{right:10%;bottom:17%;width:65px;height:89px;transform:rotate(18deg);background:linear-gradient(145deg,#97774e,#5d4836)}
+.landing-astral-star{position:absolute;font-style:normal;color:#f9d4d5;font-size:15px;text-shadow:0 0 12px #f5c2d988;z-index:1}
+.landing-astral-star.star-1{left:18%;top:11%;font-size:18px}.landing-astral-star.star-2{left:8%;top:48%;font-size:10px}.landing-astral-star.star-3{left:26%;bottom:17%;font-size:20px}.landing-astral-star.star-4{right:21%;top:8%;font-size:25px}.landing-astral-star.star-5{right:5%;top:48%;font-size:17px}.landing-astral-star.star-6{right:24%;bottom:10%;font-size:13px}.landing-astral-star.star-7{top:21%;left:36%;font-size:9px}.landing-astral-star.star-8{bottom:10%;left:8%;font-size:9px}.landing-astral-star.star-9{top:37%;right:22%;font-size:9px}
+.landing-astral-caption{position:absolute;bottom:3%;font-size:10px;letter-spacing:.16em;color:#d6bbc9;text-align:center;white-space:nowrap;font-weight:700}.landing-astral-caption span{margin-inline:4px;color:#eec4d8}
+.landing-hero-view-choice{position:absolute;bottom:0;z-index:5;display:flex;gap:6px;background:#19151e;border:1px solid #493b4c;border-radius:999px;padding:4px;align-items:center}
+.landing-hero-view-choice button{font:600 12px/1.2 Inter,system-ui,sans-serif;color:#e2d4de;background:none;border:1px solid transparent;border-radius:999px;padding:10px 15px;min-height:44px;cursor:pointer}
+.landing-hero-view-choice button[aria-pressed=true]{background:#382637;color:#ffe4ef;border-color:#80566d}
+.landing-hero-view-choice button:focus-visible{outline:2px solid #f5abc8;outline-offset:2px}
+@keyframes nova-astral-book-drift{0%,100%{transform:translateY(0) rotateX(8deg) rotateY(-22deg) rotateZ(-9deg)}50%{transform:translateY(-9px) rotateX(10deg) rotateY(-16deg) rotateZ(-8deg)}}
+:root[data-nova-effects="off"] .landing-astral-book,:root[data-nova-effects="reduced"] .landing-astral-book{animation:none!important}
+:root[data-nova-effects="off"] :is(.landing-astral-ring,.landing-astral-halo,.landing-astral-star,.landing-mini-book),:root[data-nova-background="plain"] .landing-astral-halo{display:none}
+@media(prefers-reduced-motion:reduce){.landing-astral-book{animation:none!important}}
+@media(max-width:1000px){.landing-astral-art{height:480px}.landing-astral-stage{min-height:535px}.landing-astral-book{width:230px;height:310px}}
+@media(max-width:720px){.landing-astral-stage{min-height:390px}.landing-astral-art{height:338px}.landing-astral-book{width:165px;height:224px;animation:none}.landing-book-cover{gap:10px}.landing-book-emblem{font-size:32px}.landing-book-title{font-size:20px}.landing-book-imprint{font-size:8px}.landing-mini-book{width:42px;height:62px;gap:2px}.landing-mini-book.mini-two,.landing-mini-book.mini-three{width:36px;height:49px}.landing-mini-book>span{font-size:19px}.landing-mini-book small{font-size:5px}.landing-mini-book.mini-one{left:5%}.landing-mini-book.mini-two,.landing-mini-book.mini-three{right:5%}.landing-astral-caption{font-size:8px;letter-spacing:.07em;bottom:1%}.landing-hero-view-choice{bottom:0;max-width:100%}.landing-hero-view-choice button{font-size:11px;padding:8px 12px}.landing-astral-stage[data-hero-view="preview"]{min-height:500px}}
+/* Keep the caption out of the toggle's hit area on every viewport. */
+.landing-astral-art{align-self:start}
+.landing-astral-caption{bottom:1.5%}

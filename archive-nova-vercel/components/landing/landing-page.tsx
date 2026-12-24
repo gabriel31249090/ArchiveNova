@@ -44,6 +44,7 @@ export function LandingPage() {
   const [fandoms, setFandoms] = useState<LandingFandom[]>([])
   const [dataReady, setDataReady] = useState(false)
   const [statsAvailable, setStatsAvailable] = useState(false)
+  const [heroView, setHeroView] = useState<'book'|'preview'>('book')
 
   useEffect(() => {
     if (!supabase) {
@@ -183,12 +184,38 @@ export function LandingPage() {
           </div>
         </div>
 
-        <div className="landing-v4-stage" aria-label="Prévia conceitual do Archive Nova">
+        <div className="landing-v4-stage landing-astral-stage" data-hero-view={heroView}>
+          <div className="landing-astral-art" aria-hidden="true">
+            <div className="landing-astral-halo" />
+            <div className="landing-astral-ring ring-one" />
+            <div className="landing-astral-ring ring-two" />
+            {Array.from({length:9},(_,i)=><i className={'landing-astral-star star-'+(i+1)} key={i}>✦</i>)}
+            <div className="landing-mini-book mini-one"><span>✧</span><small>POESIA</small></div>
+            <div className="landing-mini-book mini-two"><span>☾</span><small>FICÇÃO</small></div>
+            <div className="landing-mini-book mini-three"><span>✦</span><small>CLÁSSICOS</small></div>
+            <div className="landing-astral-book">
+              <div className="landing-book-back" />
+              <div className="landing-book-pages" />
+              <div className="landing-book-spine" />
+              <div className="landing-book-cover">
+                <span className="landing-book-corner corner-tl">✧</span><span className="landing-book-corner corner-tr">✧</span><span className="landing-book-corner corner-bl">✧</span><span className="landing-book-corner corner-br">✧</span>
+                <span className="landing-book-emblem">✦</span>
+                <span className="landing-book-title">O ARQUIVO<br/>DE<br/>HISTÓRIAS</span>
+                <span className="landing-book-rule" />
+                <span className="landing-book-imprint">ARCHIVE NOVA</span>
+              </div>
+            </div>
+            <div className="landing-astral-caption">A BIBLIOTECA ASTRAL <span>✧</span> INFINITAS HISTÓRIAS</div>
+          </div>
+          <div className="landing-hero-view-choice" role="group" aria-label="Ilustração da página inicial">
+            <button type="button" aria-pressed={heroView==='book'} onClick={()=>setHeroView('book')}>Biblioteca astral</button>
+            <button type="button" aria-pressed={heroView==='preview'} onClick={()=>setHeroView('preview')}>Prévia do site</button>
+          </div>
           <div className="landing-v4-glow" />
           <div className="landing-v4-orbit orbit-a" />
           <div className="landing-v4-orbit orbit-b" />
 
-          <div className="landing-v4-app-preview">
+          <div className="landing-v4-app-preview" aria-hidden={heroView!=='preview'}>
             <header>
               <div className="archive-dots"><span /><span /><span /></div>
               <strong>ARCHIVE NOVA / PRÉVIA</strong>

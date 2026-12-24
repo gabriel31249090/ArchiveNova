@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T20:29:00Z",
-  "tested_commit": "4d5915ce8580c4951e9adbeb2a71f5611d7b539e",
+  "as_of": "2026-12-24T20:33:00Z",
+  "tested_commit": "6ad2f1e15ea9cb71ba2476cf035b425dde968751",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1121,7 +1121,7 @@
     },
     "nova_experience": {
       "proposals": 62,
-      "local_tested_or_documented": 10,
+      "local_tested_or_documented": 11,
       "separate_from_original_checklist": true
     },
     "landing_plus": {
@@ -1144,6 +1144,28 @@
       "scope": "local Chromium, mock; no hosted or production changes",
       "additional_cost_brl": 0,
       "media_and_monetization": "roadmap only, no service or payment activated"
+    },
+    "astral_landing_book": {
+      "checks": 581,
+      "axe_scans": 17,
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "scope": "local Chrome mock",
+      "small_books": 3,
+      "stars": 9,
+      "preview_toggle": true,
+      "caption_overlap_fixed": true,
+      "extra_checklist": {
+        "total": 43,
+        "local_tested": 5,
+        "partial": 3,
+        "pending": 35
+      },
+      "production_changes": false,
+      "new_dependencies": 0
     }
   },
   "groups": [

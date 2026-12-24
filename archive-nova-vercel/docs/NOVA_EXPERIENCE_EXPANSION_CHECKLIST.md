@@ -1,0 +1,57 @@
+# Nova Experience — expansão de Gabriel (24/12)
+Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separado das 155 tarefas originais e das 62 propostas anteriores. Não implica prontidão para produção.
+
+## A. Identidade e interação
+- [x] A01 Landing com atmosfera de fundo, informações reais e navegação por áreas.
+- [x] A02 Contato de privacidade e denúncias, NovaCare, FAQ, apoio e publicidade; diretório com links reais.
+- [x] A03 Oito paletas, claro/escuro/sistema, configurações e restauração.
+- [x] A04 Tilt leve no logo e ícones do menu; alternativa sem movimento.
+- [x] A05 Livro CSS 3D na landing, três livros menores, estrelas e anéis; preservar alternância para prévia anterior.
+- [ ] A06 Polir a página principal (/home) e outras abas, mantendo a identidade, conteúdo e controles reais.
+- [ ] A07 Eventos raros e discretos: estrela cadente, gato na estante, brilho de livro; apenas em áreas decorativas.
+- [ ] A08 Controle gratuito para eventos/efeitos; frequência limitada, sem áudio, sem conteúdo essencial e sem distração em leitura/escrita.
+- [ ] A09 As melhorias não podem deslocar controles, bloquear cliques ou movimentar conteúdo durante a leitura.
+
+## B. Estante 3D
+- [ ] B01 Componente reutilizável de estante CSS 3D com capas reais das obras e título acessível.
+- [ ] B02 Espessura pelo número de palavras ou capítulos reais; limitar visualmente, nunca inventar métricas. Fallback neutro se não houver dados.
+- [ ] B03 Ao selecionar/focar, o livro se destaca suavemente; opções de teclado e toque; links originais continuam funcionais.
+- [ ] B04 Alternar entre estante e lista/cartões: preferência local, lista como fallback de desempenho.
+- [ ] B05 Aplicar no perfil de autor; apenas obras que o visitante pode ver.
+- [ ] B06 Aplicar na home, descoberta e vitrine, sem incluir histórias não autorizadas.
+- [ ] B07 Aplicar em favoritos, salvos para ler depois e biblioteca; manter filtros, ordenação, ações e progresso.
+- [ ] B08 Aplicar na página de obra como visual de capa e possíveis outras obras do autor, sem interferir no leitor.
+- [ ] B09 Carregar capas visíveis sob demanda; reservar tamanho, evitar downloads de obras invisíveis e manter responsividade.
+- [ ] B10 Testar com 0, 1, 10 e muitas obras, dados longos, teclado, toque, 320/390/1366 px, sem overflow ou vazamento de conteúdo privado.
+
+## C. Personalização inspirada no Root
+- [ ] C01 Papel de parede próprio (foto local), ajuste de opacidade/enquadramento e reset.
+- [ ] C02 Vídeo curto em loop opcional, mudo, com poster leve e nenhuma reprodução antes da interface.
+- [ ] C03 Pausar fora da tela/aba e respeitar movimento reduzido e economia de dados; fallback estático.
+- [~] C04 GIF no avatar e banner: URLs de imagens existem, falta upload seguro e animação controlada.
+- [ ] C05 Upload de mídia pública autenticado, validado, quotas gratuitas, autorização por dono e moderação.
+- [ ] C06 Poster/miniatura estática para listas e perfis; animação só quando habilitada e visível.
+- [ ] C07 Mais temas e cores/gradientes próprios com contraste validado, molduras e personalização estética.
+- [ ] C08 Privacidade: fundo privado separado do perfil público, dispositivo compartilhado explicado, exclusão/substituição fácil.
+- [ ] C09 Sincronização opcional de preferências entre dispositivos só depois de testar permissões e cotas.
+
+## D. Sustentabilidade sem cobrança de escrita/leitura básica
+- [~] D01 Apoio direto ao projeto e aos autores: rotas existem; revisar funcionamento e titular/responsável antes de ativar.
+- [ ] D02 Nova Patron (apoio voluntário tipo Buy Me a Coffee, valor livre e reconhecimento opcional).
+- [~] D03 Nova Partners: rota de publicidade existe; preparar proposta de patrocínio contextual, revisão e rotulagem identificada.
+- [ ] D04 Vitrine de obras originais/licenciadas: autor escolhe gratuito ou venda voluntária.
+- [ ] D05 Sinopse e pelo menos primeiro capítulo de graça; preço e regras de acesso transparentes.
+- [ ] D06 Compra/entrega/autorização por servidor e biblioteca de compras; não usar apenas ocultação visual.
+- [ ] D07 Revisar titularidade, responsabilidade, direitos autorais, reembolso, proteção de menores e meios de pagamento antes de ativar.
+- [ ] D08 Não cobrar criação, publicação, leitura das obras gratuitas ou personalização básica; não ativar anúncios invasivos nem cobrar sem validação.
+
+## E. Garantia de qualidade e otimização
+- [ ] E01 Auditoria de cada aba e função, manual e automatizada; prints diferentes, temas, desktop/tablet/celular.
+- [ ] E02 Medir CPU, RAM, LCP, INP, CLS, rede, consultas, bundle e cache em QA isolado; comparar antes/depois.
+- [ ] E03 Corrigir vazamentos de memória, listeners/timers/URLs de objeto; acompanhar navegação longa e repetida.
+- [ ] E04 Otimizar mídia e armazenamento, vídeo não deve atrasar a primeira renderização; testar aparelho lento.
+- [ ] E05 Testar políticas de acesso, cadastro, login, fila, proteção de dados e segurança no QA gratuito.
+- [ ] E06 Integrar banners somente após auditoria e definição do Gabriel.
+- [ ] E07 Regressão final, rollback, publicação autorizada e monitoramento; sem custos adicionais.
+
+**Estado:** desenvolvimento na branch nova-edges-security; nenhum merge para produção. Guia técnico de mídia/monetização em NOVA_MEDIA_AND_SUSTAINABILITY.md. Checklist original e roadmap permanecem independentes.

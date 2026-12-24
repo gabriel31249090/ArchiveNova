@@ -11,3 +11,6 @@
 - Microinterações CSS no logo e ícones da navegação, sem mover o alvo de clique, com fallback de preferências de movimento e dispositivo sem hover.
 - Compilação Next/TypeScript e 542 verificações Chromium em 320/390/1366, 17 varreduras axe (16 combinações tema/paleta da tela de aparência e uma landing mobile). Verificados 17 links da landing, endereço de contato, âncora, ausência de overflow, falha da API, transformação do logo e redução de movimento. Imagens da bancada usam dados fictícios. Não verificadas todas as rotas internas autenticadas nem dispositivos físicos; nenhuma mudança em produção.
 - Plano de mídia e monetização optativa: docs/NOVA_MEDIA_AND_SUSTAINABILITY.md, sem serviços contratados, cobrança, publicidade ativada ou armazenamento público de vídeo.
+
+## 24/12 — Biblioteca Astral na landing
+Implementada como ilustração CSS com capa, páginas, lombada, três livros menores, nove estrelas e duas órbitas, alternância para a prévia anterior. Em 320/390/1366, 581 verificações locais e 17 varreduras axe passaram, incluindo alternância, efeitos desligados, fallback sem movimento, e legenda sem sobrepor o controle. Sem bibliotecas/arquivos de mídia adicionais. A estante real dinâmica e eventos raros permanecem no checklist de expansão (43 itens).

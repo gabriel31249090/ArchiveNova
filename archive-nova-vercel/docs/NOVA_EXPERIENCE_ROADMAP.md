@@ -15,7 +15,7 @@ Manter rosa Nova, tipografia literária e superfícies de papel; atmosfera cósm
 ## NovaFX • ambientação e profundidade (P0–P1)
 - [x] N09 Prototipar nova home Biblioteca Astral com identidade atual, sem alterar produção.
 - [x] N10 Desenhar fundo cósmico discreto com CSS, estrelas estáticas e profundidade.
-- [ ] N11 Adicionar capa/livro orbital com perspectiva CSS e sombras consistentes. (Conceito CSS fora do site pronto; integração pendente.)
+- [x] N11 Adicionar capa/livro orbital com perspectiva CSS e sombras consistentes. (Integrado e testado localmente; alternância para a prévia existente.)
 - [ ] N12 Criar versão opcional de um livro ou constelação 3D real com Three/Fiber.
 - [ ] N13 Carregar 3D sob demanda apenas na home/experiência visual; evitar WebGL nas páginas de leitura.
 - [ ] N14 Fallback estático para celulares fracos, economia de dados e WebGL indisponível.
@@ -98,3 +98,5 @@ Usar diretrizes lidas de Vercel, Impeccable, Modern Web Guidance, Emil e Addy; n
 
 ## Ampliação solicitada em 24/12
 Três novas paletas, fundo da landing, seção de contato/ajuda, diretório e microinterações CSS disponíveis localmente. Ver docs/NOVA_APPEARANCE_QA.md. As novas propostas de mídia particular/pública, apoio, patrocínio e vitrine com capítulo de amostra estão em docs/NOVA_MEDIA_AND_SUSTAINABILITY.md; não contam como concluídas.
+
+Checklist de expansão posterior: docs/NOVA_EXPERIENCE_EXPANSION_CHECKLIST.md (43 itens, incluindo estante, eventos raros, mídia, monetização e otimização final).

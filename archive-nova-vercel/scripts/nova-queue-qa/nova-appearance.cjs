@@ -53,6 +53,14 @@ const contrast=(a,b)=>{const lum=h=>{if(/^#[0-9a-f]{3}$/i.test(h))h='#'+Array.fr
    await p.reload();await p.waitForFunction(()=>document.documentElement.dataset.novaPalette==='astral');eq(await rootEl.getAttribute('data-nova-effects'),'off')
    await p.goto(origin+'/');await p.waitForFunction(()=>document.documentElement.dataset.novaPalette==='astral')
    eq(await p.locator('.landing-v4-orbit').first().evaluate(el=>getComputedStyle(el).display),'none');eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+   const hero=p.locator('.landing-astral-stage'),book=p.locator('.landing-astral-book'),choice=p.getByRole('group',{name:'Ilustração da página inicial'})
+   eq(await hero.getAttribute('data-hero-view'),'book');eq(await book.isVisible(),true)
+   eq(await p.locator('.landing-mini-book').first().isVisible(),false)
+   await choice.getByRole('button',{name:'Prévia do site'}).click()
+   eq(await hero.getAttribute('data-hero-view'),'preview');eq(await p.locator('.landing-v4-app-preview').isVisible(),true);eq(await book.isVisible(),false)
+   await choice.getByRole('button',{name:'Biblioteca astral'}).click()
+   eq(await book.isVisible(),true);eq(await p.locator('.landing-v4-app-preview').isVisible(),false)
+
    await p.getByRole('navigation',{name:'Conheça as áreas do Archive Nova'}).waitFor()
    const directory=p.getByRole('navigation',{name:'Diretório do Archive Nova'})
    for(const href of ['/explore','/feed','/classics','/library','/write','/dashboard','/publish','/collaboration','/posts','/settings/profile','/settings/appearance','/settings/privacy','/faq','/trust','/sac','/support','/advertise'])eq(await directory.locator('a[href="'+href+'"]').count(),1)
@@ -64,6 +72,15 @@ const contrast=(a,b)=>{const lum=h=>{if(/^#[0-9a-f]{3}$/i.test(h))h='#'+Array.fr
    if(process.env.NOVA_QA_SCREENSHOTS){await p.locator('.landing-project-info').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-contact-'+width+'.png'});await p.locator('.landing-directory').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-footer-'+width+'.png'})}
    await p.evaluate(()=>{localStorage.setItem('archiveNovaAppearance:v1',JSON.stringify({palette:'astral',background:'default',effects:'full'}));window.dispatchEvent(new Event('archive-nova:appearance-change'));window.scrollTo(0,0)})
    await p.waitForFunction(()=>document.documentElement.dataset.novaEffects==='full')
+   eq(await p.locator('.landing-mini-book').count(),3)
+   eq(await p.locator('.landing-mini-book').first().isVisible(),true)
+   eq(await p.locator('.landing-astral-star').count(),9)
+   eq(await book.evaluate(el=>getComputedStyle(el).animationName),'none')
+   const captionBounds=await p.locator('.landing-astral-caption').boundingBox(),toggleBounds=await choice.boundingBox()
+   assert(captionBounds.y+captionBounds.height<=toggleBounds.y+1,'caption must not overlap hero choice');checks++
+
+   if(process.env.NOVA_QA_SCREENSHOTS)await hero.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-book-'+width+'.png'})
+
    if(process.env.NOVA_QA_SCREENSHOTS)await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-hero-'+width+'.png'})
    if(width===1366){
     await p.emulateMedia({reducedMotion:'no-preference'})
