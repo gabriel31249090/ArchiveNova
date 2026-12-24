@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T03:55:11.609Z",
-  "tested_commit": "1b3a24b987db973c905e69b675ce33921f2bd904",
+  "as_of": "2026-12-24T03:58:30.707Z",
+  "tested_commit": "6d52514dc5e2d28fae42d5e040a8d9d4d3d9c518",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -72,7 +72,7 @@
       "total_source_migrations_applied": 29
     },
     "full_schema": {
-      "local_migrations": 29,
+      "local_migrations": 31,
       "public_tables": 67,
       "public_policies": 157,
       "public_tables_missing_rls": 0,
@@ -97,7 +97,11 @@
       "technical_draft": "docs/NOVA_LEGAL_AGE_SAFETY.md",
       "official_sources_verified": true,
       "legal_review": false,
-      "age_gate_implemented": false
+      "age_gate_implemented": false,
+      "staged_guard_written": true,
+      "native_checks_per_run": 22,
+      "stage_disabled": true,
+      "hosted_applied": false
     },
     "qa_transaction": {
       "native_assertions_per_run": 16,
@@ -154,6 +158,12 @@
       "ui_assertions": 18,
       "grace_minutes": 10,
       "hosted_applied": true
+    },
+    "anonymous_reader": {
+      "qa_schema_privileges_verified": true,
+      "qa_missing_series_slug_verified": true,
+      "native_reader_fix_tested": true,
+      "hosted_applied": false
     }
   },
   "groups": [

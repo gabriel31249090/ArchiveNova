@@ -27,3 +27,7 @@ O Archive Nova reúne leitura, publicação de obras, conteúdo comunitário, co
 - [ANPD — escopo, orientações e cronograma ECA Digital](https://www.gov.br/anpd/pt-br/assuntos/eca-digital).
 
 **Bloqueios:** confirmar controlador e contato público; avaliar enquadramento do produto com orientação jurídica; definir solução gratuita confiável ou manter conteúdo de acesso restrito bloqueado. Não anunciar conformidade antes de revisão e testes.
+
+## Primeira etapa técnica (não ativada)
+
+A migração `20261224035900_nova_public_age_guard_stage.sql` cria uma configuração privada, desativada por padrão. Quando ativada no ambiente isolado, visitantes e contas sem verificação recebem apenas obras GENERAL/TEEN de outros autores; preserva acesso do autor às próprias obras para gestão, sem apagar registros. Não existe liberação de conteúdo restrito por autodeclaração ou por role administrativa. A proteção cobre a função central de leitura, a view de cartões (inclusive quando utilizada por funções privilegiadas), perfil público/obra destacada/estatísticas e sitemap de taxonomia. O teste utiliza rótulos de classificação e texto fictício inofensivo, sem conteúdo adulto. 22 verificações nativas passaram em duas execuções; processamento de conteúdo comunitário, clássicos, outros RPCs, uploads, caches locais, adequação editorial e revisão jurídica ainda são bloqueios para ativação. Não confundir esta etapa com verificação etária ou conformidade.

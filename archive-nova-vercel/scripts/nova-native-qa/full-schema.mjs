@@ -86,6 +86,60 @@ try {
    assert.equal('content' in rows[0],false)
    console.log('SEO database assertions: 4')
  } finally {await c.query('reset role')}
+ // Age restriction stage: use fictional placeholders only; no adult material.
+ const rated={}
+ for(const rating of ['TEEN','MATURE','EXPLICIT','NOT_RATED']){
+   const id=randomUUID();rated[rating]=id
+   await c.query("insert into public.works(id,creator_id,title,rating,visibility,status,published_at) values($1,$2,$3,$4,'PUBLIC','ONGOING',now())",[id,author,'Synthetic rating '+rating,rating])
+   await c.query("insert into public.chapters(work_id,chapter_number,title,content,status,published_at) values($1,1,'Placeholder','Fictional harmless QA text','PUBLISHED',now())",[id])
+ }
+ await c.query("update public.profiles set featured_work_id=$1 where id=$2",[rated.EXPLICIT,author])
+ await c.query("set role anon")
+ try{
+   // Disabled flag retains the existing public behavior in the isolated fixture.
+   assert.equal((await c.query('select public.can_read_work($1) ok',[rated.EXPLICIT])).rows[0].ok,true)
+ }finally{await c.query("reset role")}
+ const seriesId=randomUUID()
+ await c.query("insert into public.series(id,owner_id,title,visibility) values($1,$2,'Synthetic Series','PUBLIC')",[seriesId,author])
+ await c.query('update nova_security.public_age_guard set enabled=true where singleton')
+ await c.query("set role anon")
+ try{
+   for(const rating of ['MATURE','EXPLICIT','NOT_RATED']){
+     assert.equal((await c.query('select public.can_read_work($1) ok',[rated[rating]])).rows[0].ok,false)
+     assert.equal((await c.query('select count(*)::int n from public.chapters where work_id=$1',[rated[rating]])).rows[0].n,0)
+     await assert.rejects(c.query('select public.get_work_detail($1)',[rated[rating]]),/WORK_NOT_FOUND/)
+   }
+   assert.equal((await c.query('select public.can_read_work($1) ok',[rated.TEEN])).rows[0].ok,true)
+   const detail=(await c.query('select public.get_work_detail($1) detail',[rated.TEEN])).rows[0].detail
+   assert.equal(detail.work.subscribed,false)
+   assert.equal(detail.chapters.length,1)
+
+   const profile=(await c.query("select public.get_public_profile('qa_seo') profile")).rows[0].profile
+   assert.equal(profile.works.some(w=>w.id===rated.TEEN),true)
+   assert.equal(profile.works.some(w=>[rated.MATURE,rated.EXPLICIT,rated.NOT_RATED].includes(w.id)),false)
+   assert.equal(profile.profile.featured_work_id,null)
+   assert.equal(profile.featured_work,null)
+   assert.equal(profile.stats.works,2)
+   assert.equal(profile.series[0].slug,seriesId)
+   const search=(await c.query("select id from public.search_works('Synthetic rating')")).rows
+   assert.deepEqual(search.map(w=>w.id),[rated.TEEN])
+ }finally{await c.query("reset role")}
+ const reader=randomUUID()
+ await c.query("insert into auth.users(id,email) values($1,'qa-age-reader@example.invalid')",[reader])
+ await c.query("select set_config('request.jwt.claim.sub',$1,false)",[reader])
+ await c.query('set role authenticated')
+ try{
+   assert.equal((await c.query('select public.can_read_work($1) ok',[rated.EXPLICIT])).rows[0].ok,false)
+ }finally{await c.query('reset role')}
+ await c.query("select set_config('request.jwt.claim.sub',$1,false)",[author])
+ await c.query('set role authenticated')
+ try{
+   assert.equal((await c.query('select public.can_read_work($1) ok',[rated.EXPLICIT])).rows[0].ok,true)
+ }finally{await c.query('reset role')}
+ await c.query("select set_config('request.jwt.claim.sub','',false)")
+ await c.query('update nova_security.public_age_guard set enabled=false where singleton')
+ console.log('Staged public age guard assertions: 22')
+
 
 
  if(process.argv.includes('--audit')){
