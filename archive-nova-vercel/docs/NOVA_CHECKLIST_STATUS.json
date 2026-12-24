@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T04:07:56.693Z",
-  "tested_commit": "5118b45599fcbddf7bfc576f7fbb979e426a2cca",
+  "as_of": "2026-12-24T04:11:52.142Z",
+  "tested_commit": "0b07a57ed7fd91ffcc85d7e44d6eab8d15a638cc",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,8 +11,8 @@
     "total": 155,
     "T": 35,
     "E": 25,
-    "P": 56,
-    "N": 39
+    "P": 57,
+    "N": 38
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -69,7 +69,9 @@
       "authenticated_queue_poll": false,
       "service_role_queue_poll": true,
       "rpc_hardening_applied": true,
-      "total_source_migrations_applied": 29
+      "total_source_migrations_applied": 32,
+      "age_guard_enabled": false,
+      "queue_claim_v3": true
     },
     "full_schema": {
       "local_migrations": 32,
@@ -101,7 +103,7 @@
       "staged_guard_written": true,
       "native_checks_per_run": 22,
       "stage_disabled": true,
-      "hosted_applied": false
+      "hosted_applied": true
     },
     "qa_transaction": {
       "native_assertions_per_run": 16,
@@ -109,7 +111,7 @@
       "scope": "synthetic transactions rolled back; not GoTrue sign-up",
       "hosted_assertions": 16,
       "persisted_accounts": 0,
-      "hosted_regression_assertions_latest": 24,
+      "hosted_regression_assertions_latest": 29,
       "persisted_tickets": 0,
       "persisted_rate_events": 0
     },
@@ -165,7 +167,7 @@
       "qa_schema_privileges_verified": true,
       "qa_missing_series_slug_verified": true,
       "native_reader_fix_tested": true,
-      "hosted_applied": false
+      "hosted_applied": true
     },
     "real_auth_local": {
       "engine": "GoTrue v2.200.0 official binary verified SHA256; QA health same version",
@@ -177,7 +179,8 @@
       "hosted": false,
       "production": false,
       "prior_marker_failed_real_auth": true,
-      "claim_v3_user_uuid_fix": true
+      "claim_v3_user_uuid_fix": true,
+      "claim_v3_hosted_migration_applied": true
     },
     "defensive_security_tests": {
       "matrix": "docs/NOVA_SECURITY_TEST_MATRIX.md",
@@ -185,7 +188,15 @@
       "sql_injection_idor_rls_native_assertions_per_run": 22,
       "hosted_acl_verified": true,
       "real_DDoS": false,
-      "local_only": true
+      "local_only": true,
+      "story_xss": {
+        "assertions": 69,
+        "browser_reader_assertions": 17,
+        "import_http_regression": 23,
+        "build": true,
+        "typecheck": true,
+        "production": false
+      }
     }
   },
   "groups": [
@@ -290,7 +301,7 @@
           "task": "Proteção contra força bruta"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Proteção contra XSS"
         },
         {

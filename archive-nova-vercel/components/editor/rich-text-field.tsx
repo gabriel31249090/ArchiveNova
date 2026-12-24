@@ -1,5 +1,7 @@
 'use client'
 
+import { sanitizeStoryHtml } from '@/lib/safe-story-html'
+
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { createArchiveEditorExtensions, FONT_OPTIONS, FONT_SIZE_OPTIONS } from '@/components/editor/editor-extensions'
@@ -8,7 +10,7 @@ type TiptapEditor = NonNullable<ReturnType<typeof useEditor>>
 
 function normalizeEditorValue(value: string) {
   if (!value.trim()) return '<p></p>'
-  if (/<\/?(?:p|h[1-3]|ul|ol|li|blockquote|strong|em|u|s|hr|br|span|mark|a|table|sup|sub|div)\b/i.test(value)) return value
+  if (/<\/?(?:p|h[1-3]|ul|ol|li|blockquote|strong|em|u|s|hr|br|span|mark|a|table|sup|sub|div)\b/i.test(value)) return sanitizeStoryHtml(value)
   const escaped = value
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')

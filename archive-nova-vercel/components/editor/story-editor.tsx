@@ -5,7 +5,7 @@ import { MAX_IMPORT_FILE_BYTES, IMPORT_FILE_LIMIT_MESSAGE } from '@/lib/import-l
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { DRAFT_STORAGE_KEY, type LocalWriterDraft } from '@/lib/writer-draft'
+import { DRAFT_STORAGE_KEY, sanitizeStoryHtml, type LocalWriterDraft } from '@/lib/writer-draft'
 import { useNovaConfirm } from '@/components/ui/nova-confirm'
 import { createArchiveEditorExtensions } from '@/components/editor/editor-extensions'
 import {
@@ -106,7 +106,7 @@ export function StoryEditor() {
         setTitle(typeof draft.title === 'string' ? draft.title : '')
         setChapterTitle(typeof draft.chapterTitle === 'string' ? draft.chapterTitle : '')
         setContentHtml(savedContent)
-        editor.commands.setContent(savedContent, { emitUpdate: false })
+        editor.commands.setContent(sanitizeStoryHtml(savedContent), { emitUpdate: false })
         const text = editor.getText({ blockSeparator: '\n' })
         setWordCount(countWords(text))
         setCharacterCount(text.length)
@@ -235,7 +235,7 @@ export function StoryEditor() {
     if (importMode === 'append') {
       editor.chain().focus('end').insertContent('<hr>').insertContent(importResult.html).run()
     } else {
-      editor.commands.setContent(importResult.html)
+      editor.commands.setContent(sanitizeStoryHtml(importResult.html))
     }
     if (!title.trim() && importResult.title) setTitle(importResult.title)
     setImportOpen(false)

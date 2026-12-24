@@ -9,12 +9,12 @@ Legenda: [L] verificações locais passaram (escopo declarado); [H] verificaçã
 | # | Cenário | Estado | Critério de aprovação |
 |---|---|---|---|
 | 1 | SQL injection em busca, perfis e parâmetros de API | ~ | Valores tratados como dados; nenhum acesso indevido, alteração ou SQL bruto. Testes nativos iniciais aprovados; restantes endpoints pendentes. |
-| 2 | XSS armazenado em títulos, sinopses, comentários e capítulos | ~ | HTML não confiável sanitizado; conteúdo permitido preservado; nenhuma execução de script. |
-| 3 | XSS refletido e DOM em URLs, busca e metadados | [ ] | Conteúdo não interpretado como código em nenhum contexto. |
+| 2 | XSS armazenado em histórias, capítulos, colaboração e prévias | L | 69 verificações de sanitização e superfícies, 17 no leitor/offline. Conteúdo permitido preservado; outros campos ainda requerem auditoria. |
+| 3 | XSS refletido e DOM em URLs, busca e metadados | ~ | Conteúdo não interpretado como código em nenhum contexto. |
 | 4 | CSRF em cadastro, importação, recuperação e mutações | L | Origem externa rejeitada, cookies protegidos; ampliar para todas as mutações. |
 | 5 | IDOR/BOLA de obras privadas, rascunhos, capítulos e preferências | L | Conta fictícia B não lê nem altera registros de A; permissões de A preservadas (22 testes combinados). |
 | 6 | Escalada de privilégios e apropriação de função administrativa | H | RLS e RPC negam chamadas não autorizadas; cadastro nunca gera ADMIN. |
-| 7 | Contornar fila de cadastro diretamente no Auth | L | GoTrue real local rejeita cadastro direto/forjado e aceita apenas reserva vinculada ao UUID privado. Versão hospedada v3 pendente. |
+| 7 | Contornar fila de cadastro diretamente no Auth | L | GoTrue real local rejeita cadastro direto/forjado e aceita apenas reserva vinculada ao UUID privado. Migração v3 aplicada no QA; fluxo GoTrue hospedado ainda pendente. |
 | 8 | Reutilização de reserva, token ou cookie | L | Reserva de uso único; cookie adulterado e tentativa repetida rejeitados. |
 | 9 | Força bruta e credential stuffing | ~ | Simulação limitada apenas de contas fictícias; verificar limitação progressiva, mensagens genéricas e impacto em login legítimo. |
 | 10 | Enumeração de usuários e e-mails | ~ | Não revelar contas particulares; recuperar senha gera mensagem genérica. Perfil deliberadamente público é distinto. |

@@ -3,7 +3,7 @@ import { privateReply, sameOrigin } from '@/lib/nova-queue/request'
 import { MAX_IMPORT_FILE_BYTES, MAX_IMPORT_REQUEST_BYTES, MAX_IMPORT_RESPONSE_BYTES, IMPORT_FILE_LIMIT_MESSAGE } from '@/lib/import-limits'
 import { MultipartError, readBoundedMultipart, validateMultipartHeaders } from '@/lib/bounded-multipart'
 import { InvalidDocx, verifyDocxArchive } from '@/lib/docx-guard'
-import sanitizeHtml from 'sanitize-html'
+import { sanitizeStoryHtml as sanitizeImportedHtml } from '@/lib/safe-story-html'
 import { createClient } from '@/lib/supabase/server'
 
 export const runtime = 'nodejs'
@@ -120,52 +120,6 @@ function rtfToText(value: string) {
     .replace(/[{}]/g, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
-}
-
-function sanitizeImportedHtml(value: string) {
-  return sanitizeHtml(value, {
-    allowedTags: [
-      'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike', 'mark', 'span',
-      'sup', 'sub', 'h1', 'h2', 'h3', 'ul', 'ol', 'li', 'blockquote', 'hr',
-      'code', 'pre', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'div',
-    ],
-    allowedAttributes: {
-      a: ['href', 'title', 'target', 'rel'],
-      div: ['data-page-break', 'class'],
-      p: ['style'],
-      h1: ['style'],
-      h2: ['style'],
-      h3: ['style'],
-      span: ['style'],
-      mark: ['style', 'data-color'],
-      table: ['class'],
-      th: ['colspan', 'rowspan'],
-      td: ['colspan', 'rowspan'],
-    },
-    allowedStyles: {
-      '*': {
-        'text-align': [/^(left|right|center|justify)$/],
-        'text-indent': [/^\d+(?:\.\d+)?(?:px|em|rem|%)$/],
-        'font-family': [/^[\w\s,"'\-]+$/],
-        'font-size': [/^\d+(?:\.\d+)?(?:px|em|rem|%)$/],
-        'line-height': [/^\d+(?:\.\d+)?$/],
-        color: [/^#[0-9a-fA-F]{3,8}$/, /^rgba?\([^)]+\)$/],
-        'background-color': [/^#[0-9a-fA-F]{3,8}$/, /^rgba?\([^)]+\)$/],
-      },
-    },
-    allowedSchemes: ['http', 'https', 'mailto'],
-    allowedSchemesAppliedToAttributes: ['href'],
-    transformTags: {
-      a: (_tagName, attribs) => ({
-        tagName: 'a',
-        attribs: {
-          ...attribs,
-          target: '_blank',
-          rel: 'noopener noreferrer nofollow',
-        },
-      }),
-    },
-  }) || '<p></p>'
 }
 
 function stripHtml(value: string) {

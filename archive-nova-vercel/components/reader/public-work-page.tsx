@@ -92,6 +92,7 @@ export function PublicWorkPage({ workId }: { workId: string }) {
     setDetail(next)
     setError('')
     const candidate = makePublicOfflineCopy(workId, raw, next)
+    if (candidate) candidate.chapters = candidate.chapters.map(ch => ({ ...ch, content: sanitizeStoryHtml(ch.content) }))
     setOfflineCandidate(candidate)
     // Keep explicitly saved copies current; do not auto-save first visits.
     const previous = readOfflineCopy(offlineStorage(), workId)

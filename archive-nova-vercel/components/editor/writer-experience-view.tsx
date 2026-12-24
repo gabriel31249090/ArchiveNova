@@ -1,5 +1,7 @@
 'use client'
 
+import { sanitizeStoryHtml } from '@/lib/safe-story-html'
+
 import type { DragEvent } from 'react'
 import type { CloudDraftChapter } from '@/lib/cloud-drafts'
 import type { WriterActivity, WriterAnnotation, WriterAsset, WriterAssetKind, WriterBetaFeedback, WriterBetaInvite, WriterDraftVersion } from '@/lib/writer-experience'
@@ -45,6 +47,6 @@ export function WriterExperienceView({ ctx }: { ctx: any }) {
       {notice ? <div className="writer-xp-notice" role="status">{notice}</div> : null}
     </aside>
     {compareVersion && selectedChapter ? <div className="writer-xp-preview writer-xp-diff" role="dialog" aria-modal="true"><article><header><div><span>MODO REVISÃO</span><h2>Mudanças desde {new Date(compareVersion.created_at).toLocaleString('pt-BR')}</h2></div><button type="button" onClick={() => setCompareVersion(null)}>×</button></header><div className="writer-xp-diff-grid"><section><b>VERSÃO ANTERIOR</b><div>{stripWriterHtml(compareVersion.content_html)}</div></section><section><b>VERSÃO ATUAL · alterações marcadas</b><div>{renderWordDiff(compareVersion.content_html, selectedChapter.content_html)}</div></section></div></article></div> : null}
-    {previewChapter ? <div className="writer-xp-preview" role="dialog" aria-modal="true"><article><header><div><span>PRÉVIA DO LEITOR</span><h2>{previewChapter.title || `Capítulo ${previewChapter.position}`}</h2></div><button type="button" onClick={() => setPreviewChapter(null)}>×</button></header><div className="writer-xp-preview-text" dangerouslySetInnerHTML={{ __html: previewChapter.content_html }} /><footer>{stripWriterHtml(previewChapter.content_html).split(/\s+/u).filter(Boolean).length.toLocaleString('pt-BR')} palavras</footer></article></div> : null}
+    {previewChapter ? <div className="writer-xp-preview" role="dialog" aria-modal="true"><article><header><div><span>PRÉVIA DO LEITOR</span><h2>{previewChapter.title || `Capítulo ${previewChapter.position}`}</h2></div><button type="button" onClick={() => setPreviewChapter(null)}>×</button></header><div className="writer-xp-preview-text" dangerouslySetInnerHTML={{ __html: sanitizeStoryHtml(previewChapter.content_html) }} /><footer>{stripWriterHtml(previewChapter.content_html).split(/\s+/u).filter(Boolean).length.toLocaleString('pt-BR')} palavras</footer></article></div> : null}
   </>
 }

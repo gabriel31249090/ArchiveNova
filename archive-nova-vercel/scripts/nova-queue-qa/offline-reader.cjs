@@ -5,7 +5,7 @@ const {createServer}=require('node:http')
 const root=require('node:path').resolve(__dirname,'../..')
 const port=3104, origin='http://127.0.0.1:'+port, dbOrigin='http://127.0.0.1:3105'
 const id='00000000-0000-4000-8000-000000000001',chapter='00000000-0000-4000-8000-000000000002'
-const published={id:chapter,work_id:id,chapter_number:1,title:'Published chapter',content:'<p>PUBLIC-FIXTURE</p>',status:'PUBLISHED',word_count:1}
+const published={id:chapter,work_id:id,chapter_number:1,title:'Published chapter',content:'<p>PUBLIC-FIXTURE</p><img src=x onerror="window.__qaXss=1"><script>window.__qaXss=1</script>',status:'PUBLISHED',word_count:1}
 const draft={...published,id:'00000000-0000-4000-8000-000000000003',chapter_number:2,title:'Private draft',content:'<p>PRIVATE-FIXTURE</p>',status:'DRAFT'}
 const work={id,creator_id:'00000000-0000-4000-8000-000000000004',title:'Synthetic work',summary:'Synthetic test',visibility:'PUBLIC',status:'ONGOING',rating:'GENERAL',published_at:'2026-01-01',author_username:'qa',author_display_name:'QA',fandoms:[],tags:[],series:[{id:'private-series',title:'PRIVATE-SERIES-FIXTURE',position:1}],kudosed:true,bookmarked:true,subscribed:true}
 const payload={work,chapters:[published,draft]}
@@ -47,9 +47,11 @@ const server=createServer((request,response)=>{
  yes(await page.evaluate(k=>localStorage.getItem(k),legacy)===null)
  yes(await page.evaluate(()=>localStorage.getItem('archive-nova:writer:draft:v1'))==='KEEP')
  yes(await read()===null)
+ yes(await page.evaluate(()=>window.__qaXss)===undefined)
+ yes(await page.locator('.public-reader-rich img,.public-reader-rich script').count()===0)
  await page.getByRole('button',{name:'Salvar offline'}).click()
  await page.waitForFunction(k=>localStorage.getItem(k)!==null,key)
- const snapshot=await read();yes(snapshot.includes('PUBLIC-FIXTURE'));yes(!snapshot.includes('PRIVATE-FIXTURE'));yes(!snapshot.includes('PRIVATE-SERIES-FIXTURE'))
+ const snapshot=await read();yes(snapshot.includes('PUBLIC-FIXTURE'));yes(!snapshot.includes('PRIVATE-FIXTURE'));yes(!snapshot.includes('PRIVATE-SERIES-FIXTURE'));yes(!snapshot.includes('onerror'));yes(!snapshot.includes('<script'))
  mode='network'
  await page.reload()
  await page.getByText('Leitura offline',{exact:true}).waitFor({timeout:45000})

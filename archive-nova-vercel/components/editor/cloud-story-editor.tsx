@@ -1,5 +1,7 @@
 'use client'
 
+import { sanitizeStoryHtml } from '@/lib/safe-story-html'
+
 import { MAX_IMPORT_FILE_BYTES, IMPORT_FILE_LIMIT_MESSAGE } from '@/lib/import-limits'
 
 import Link from 'next/link'
@@ -101,7 +103,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
     setChapterTitle(chapter.title || '')
     setContentHtml(chapter.content_html || '<p></p>')
     setChapterRevision(Number(chapter.revision || 1))
-    editor.commands.setContent(chapter.content_html || '<p></p>', { emitUpdate: false })
+    editor.commands.setContent(sanitizeStoryHtml(chapter.content_html || '<p></p>'), { emitUpdate: false })
     const text = editor.getText({ blockSeparator: '\n' })
     setWordCount(countWords(text))
     setCharacterCount(text.length)
@@ -139,7 +141,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
       setChapterTitle(mirror.chapterTitle)
       setContentHtml(mirror.content)
       setChapterRevision(Number(chapter.revision || 1))
-      editor.commands.setContent(mirror.content || '<p></p>', { emitUpdate: false })
+      editor.commands.setContent(sanitizeStoryHtml(mirror.content || '<p></p>'), { emitUpdate: false })
       const text = editor.getText({ blockSeparator: '\n' })
       setWordCount(countWords(text))
       setCharacterCount(text.length)
@@ -392,7 +394,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
     setTitle(conflict.remote.title)
     setChapterTitle(conflict.remote.chapter_title)
     setContentHtml(conflict.remote.content_html)
-    editor.commands.setContent(conflict.remote.content_html || '<p></p>', { emitUpdate: false })
+    editor.commands.setContent(sanitizeStoryHtml(conflict.remote.content_html || '<p></p>'), { emitUpdate: false })
     const text = editor.getText({ blockSeparator: '\n' })
     setWordCount(countWords(text)); setCharacterCount(text.length)
     setDraftRevision(conflict.draftRevision); setChapterRevision(conflict.chapterRevision)
@@ -417,7 +419,7 @@ export function CloudStoryEditor({ draftId }: { draftId: string }) {
   function applyImport() {
     if (!editor || !importResult) return
     if (importMode === 'append') editor.chain().focus('end').insertContent('<hr>').insertContent(importResult.html).run()
-    else editor.commands.setContent(importResult.html)
+    else editor.commands.setContent(sanitizeStoryHtml(importResult.html))
     if (!title.trim() && importResult.title) setTitle(importResult.title)
     setImportOpen(false); setNotice(`${importResult.name} importado com sucesso.`)
   }
