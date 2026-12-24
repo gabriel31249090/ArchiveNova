@@ -1,3 +1,4 @@
+const {auditAccessibilityState}=require('./accessibility-state.cjs')
 const {chromium}=require('playwright'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
 const origin='http://127.0.0.1:3109',db='http://127.0.0.1:3119',reader='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',workId='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',first='cccccccc-cccc-4ccc-accc-cccccccccccc',second='dddddddd-dddd-4ddd-addd-dddddddddddd'
 const user={id:reader,email:'qa@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date(0).toISOString()}
@@ -62,6 +63,7 @@ const stub=createServer(async(req,res)=>{
    eq(maxConcurrent,1)
    eq(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
    if(process.env.NOVA_QA_SCREENSHOTS)await page.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/reader-chapter-'+width+'.png'})
+   await auditAccessibilityState(page,'reader-chapter-authenticated')
    // Explicit link to a different chapter never restores the previous chapter offset.
    await page.goto(origin+'/works/'+workId+'?chapter='+first)
    await page.getByRole('heading',{name:'QA capítulo 1',exact:true}).waitFor()

@@ -1,6 +1,7 @@
 // Local-only screenshot inventory. Does NOT certify authenticated features or real backend.
 const {spawn}=require('node:child_process'),{createServer}=require('node:http'),{readdirSync,mkdirSync,writeFileSync,readFileSync}=require('node:fs'),path=require('node:path'),engine=require('./browser-engine.cjs')
 const root=path.resolve(__dirname,'../..'),out=process.env.NOVA_QA_SCREENSHOTS
+const axe=process.env.NOVA_QA_ACCESSIBILITY==='1'?require('axe-core'):null
 if(!out) throw new Error('Specify a local screenshot output directory')
 const backend='http://127.0.0.1:3119',port=3108,base='http://127.0.0.1:'+port
 const uid='00000000-0000-4000-8000-000000000001'
@@ -49,15 +50,21 @@ const stub=createServer((req,res)=>{const r=response(new URL(req.url,backend));r
      await p.locator('body').waitFor({state:'visible',timeout:5000})
      await p.waitForTimeout(400)
      row.finalPath=new URL(p.url()).pathname
-     row.layout=await p.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,title:document.title,headings:[...document.querySelectorAll('h1')].map(x=>x.textContent?.trim()).filter(Boolean).slice(0,3),bodyChars:document.body.innerText.trim().length,overflow:[...document.querySelectorAll('body *')].filter(x=>{const r=x.getBoundingClientRect();return r.width>0&&r.right>innerWidth+4&&getComputedStyle(x).position!=='fixed'}).slice(0,5).map(x=>({tag:x.tagName,cls:typeof x.className==='string'?x.className.slice(0,80):'',right:Math.round(x.getBoundingClientRect().right)}))}))
+     row.layout=await p.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,actualTheme:document.documentElement.dataset.theme||'unset',background:getComputedStyle(document.body).backgroundColor,title:document.title,headings:[...document.querySelectorAll('h1')].map(x=>x.textContent?.trim()).filter(Boolean).slice(0,3),bodyChars:document.body.innerText.trim().length,overflow:[...document.querySelectorAll('body *')].filter(x=>{const r=x.getBoundingClientRect();return r.width>0&&r.right>innerWidth+4&&getComputedStyle(x).position!=='fixed'}).slice(0,5).map(x=>({tag:x.tagName,cls:typeof x.className==='string'?x.className.slice(0,80):'',right:Math.round(x.getBoundingClientRect().right)}))}))
      row.errors=[...errors]
-     await p.screenshot({path:path.join(out,row.screenshot),animations:'disabled',timeout:8000})
+     if(axe){
+       await p.evaluate(axe.source)
+       const report=await p.evaluate(async()=>window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}))
+       row.accessibility={violations:report.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),passes:report.passes.length,incomplete:report.incomplete.map(v=>({id:v.id,nodes:v.nodes.length}))}
+     }
+     if(process.env.NOVA_QA_SKIP_SCREENSHOTS!=='1')await p.screenshot({path:path.join(out,row.screenshot),animations:'disabled',timeout:8000})
     }catch(e){row.errors.push(e.message.slice(0,300))}
     results.push(row)
+    if(axe&&results.length%10===0)console.log('Accessibility views checked:',results.length)
    }
    await ctx.close()
   }
-  writeFileSync(path.join(out,'results.json'),JSON.stringify({scope:'compiled local app with anonymous mock backend; dynamic pages use missing fixtures, admin gates only',patterns:pages.length,expandedRoutes:routes.length,results},null,2))
-  console.log(JSON.stringify({patterns:pages.length,expandedRoutes:routes.length,screens:results.length,findings:results.filter(x=>x.errors.length||!x.layout||x.http>=500||x.layout.scroll>x.width+1||x.layout.bodyChars===0).map(x=>({route:x.route,theme:x.theme,http:x.http,errors:x.errors,layout:x.layout}))}))
+  writeFileSync(path.join(out,'results.json'),JSON.stringify({scope:'compiled local app with anonymous mock backend; dynamic pages use missing fixtures, admin gates only',patterns:pages.length,expandedRoutes:routes.length,axeVersion:axe?.version||null,results},null,2))
+  console.log(JSON.stringify({patterns:pages.length,expandedRoutes:routes.length,screens:process.env.NOVA_QA_SKIP_SCREENSHOTS==='1'?0:results.length,accessibility:axe?{viewsWithViolations:results.filter(x=>x.accessibility?.violations.length).length,violationInstances:results.reduce((n,x)=>n+(x.accessibility?.violations.reduce((c,v)=>c+v.nodes.length,0)||0),0),rules:[...new Set(results.flatMap(x=>x.accessibility?.violations.map(v=>v.id)||[]))]}:null,findings:results.filter(x=>x.errors.length||!x.layout||x.http>=500||x.layout.scroll>x.width+1||x.layout.bodyChars===0).map(x=>({route:x.route,theme:x.theme,http:x.http,errors:x.errors,layout:x.layout}))}))
  }finally{await browser?.close();await fixture?.close();app?.kill();stub.close()}
 })().catch(e=>{console.error(e.message);process.exitCode=1})

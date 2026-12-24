@@ -103,6 +103,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-writer-publish-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy writer missing revision and first schedule defects reproduced locally; rolled back')
    }
+   if(f==='20261224184500_nova_writer_literal_search.sql'){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-writer-tools-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy writer wildcard false match reproduced locally; rolled back')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -189,6 +193,8 @@ try {
  console.log('Community post integrity fixture: successful rollback')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-writer-publish.sql',import.meta.url)),'utf8'))
  console.log('Writer publish integrity fixture: successful rollback')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-writer-tools.sql',import.meta.url)),'utf8'))
+ console.log('Writer tools fixture: import, reorder, literal search/replace, snapshot restore, delete and owner protection passed')
  const publishActor=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-publish-race@example.invalid')",[publishActor])
  const writerClients=Array.from({length:4},()=>pg.getPgClient())

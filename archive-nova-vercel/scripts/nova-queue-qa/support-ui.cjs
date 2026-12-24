@@ -1,3 +1,4 @@
+const {auditAccessibilityState}=require('./accessibility-state.cjs')
 const {chromium}=require('playwright'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
 const origin='http://127.0.0.1:3109',db='http://127.0.0.1:3119',normal='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',admin='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',reqId='cccccccc-cccc-4ccc-accc-cccccccccccc'
 function account(id,role){
@@ -65,6 +66,7 @@ const stub=createServer(async(req,res)=>{
    eq(await modal.getByLabel('Assunto').inputValue(),'QA novo chamado')
    eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
    if(process.env.NOVA_QA_SCREENSHOTS)await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/support-modal-'+width+'.png'})
+   await auditAccessibilityState(p,'support-compose-error')
    mode='ok';await modal.locator('form').evaluate(el=>{el.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));el.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))})
    await p.getByText('Chamado aberto.',{exact:false}).waitFor();eq(createCalls,2);eq(await modal.count(),0)
    if(process.env.NOVA_QA_SCREENSHOTS){await buttons.nth(0).click();await p.locator('.novacare-thread h2').filter({hasText:'Chamado 1'}).waitFor();await p.locator('.novacare-thread').scrollIntoViewIfNeeded();await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/support-thread-'+width+'.png'})}

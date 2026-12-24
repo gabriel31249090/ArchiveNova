@@ -1,0 +1,40 @@
+/* WCAG AA automated contrast fixes: preserve the rose/burgundy identity. */
+:root{--muted:#6a6063}
+[data-theme="dark"]{
+  --muted:#b6aeb1;
+  --accent:#f17d99;
+  --accent-2:#ff9cb2;
+  --accent-fill:#9e2948;
+  --accent-fill-hover:#b53250;
+}
+[data-theme="dark"] .primary-button,
+[data-theme="dark"] .nova-write-button,
+[data-theme="dark"] .nova-mobile-dock>a.write,
+[data-theme="dark"] .post-comments-panel>form button,
+[data-theme="dark"] .pix-key-row button,
+[data-theme="dark"] .writer-xp-section .writer-xp-primary,
+[data-theme="dark"] .brand-mark,
+[data-theme="dark"] .publish-brand>span,
+[data-theme="dark"] .publish-steps li.active button>span,
+[data-theme="dark"] .publish-steps li.done button>span,
+[data-theme="dark"] .publish-gate>span:not(.publish-loader),
+[data-theme="dark"] .filter-trigger b,
+[data-theme="dark"] .nova-header-brand>span,
+[data-theme="dark"] .nova-notification-link b,
+[data-theme="dark"] .writer-cloud-loading>span{background:var(--accent-fill);color:#fff}
+[data-theme="dark"] .primary-button:hover,[data-theme="dark"] .nova-write-button:hover{background:var(--accent-fill-hover);color:#fff}
+.landing-page .landing-button:not(.secondary){color:#201219!important}
+.landing-v4-metrics>div>span,.landing-v4-save-state,.landing-strip-label{color:#ada0a7}
+.landing-v4-editor-sheet>small{color:#8a3a50}
+.landing-v4-post-card header>div>small,.landing-v4-post-card footer>span{color:#b4a6ad}
+.landing-v4-contribution-card small{color:#ce95a7}
+.landing-v4-contribution-card p{color:#b5a7ae}
+.writer-paper-footer{color:#6d6267}
+.writer-action-button.primary,.writer-action-button.primary:hover{color:#211219}
+[data-theme="dark"] .auth-dialog .primary-button:not(:disabled){background:var(--accent);color:#201b1c}
+[data-theme="dark"] .auth-dialog .primary-button:not(:disabled):hover{background:var(--accent-2);color:#201b1c}
+/* Reading paper preferences are independent of the application's theme. */
+.reader-theme-light .public-chapter-paper{--text:#292326;--muted:#6a6063;--accent:#8d1d35;--surface-2:#eeeae4;--border:#ddd6d2;color:var(--text);background:#fff}
+.reader-theme-sepia .public-chapter-paper{--text:#3b3027;--muted:#655549;--accent:#863149;--surface-2:#dfd1b7;--border:#bcae93;color:var(--text);background:#f1e6cf}
+.reader-theme-dark .public-chapter-paper{--text:#f4eef0;--muted:#b6aeb1;--accent:#f17d99;--surface-2:#252126;--border:#393238;color:var(--text);background:#1c191d}
+.reader-pro .public-chapter-paper .reader-rich-text{color:var(--text)}

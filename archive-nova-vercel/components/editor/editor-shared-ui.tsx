@@ -39,7 +39,7 @@ function ToolbarButton({
       className={`writer-tool-button ${active ? 'active' : ''} ${className}`}
       type="button"
       title={title}
-      aria-label={title}
+      aria-label={`${title} ${label}`}
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}

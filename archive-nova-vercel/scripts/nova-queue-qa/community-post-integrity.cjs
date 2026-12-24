@@ -1,3 +1,4 @@
+const {auditAccessibilityState}=require('./accessibility-state.cjs')
 const {chromium}=require('playwright'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
 const origin='http://127.0.0.1:3109',db='http://127.0.0.1:3119',owner='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',postId='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',commentId='cccccccc-cccc-4ccc-accc-cccccccccccc'
 const user={id:owner,email:'qa@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date(0).toISOString()}
@@ -52,6 +53,7 @@ const stub=createServer(async(req,res)=>{
    eq(await post.getByLabel('Comentário da publicação').inputValue(),'')
    eq(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
    if(width<600){eq(await like.evaluate(el=>el.getBoundingClientRect().height>=44),true);eq(await post.getByLabel('Comentário da publicação').evaluate(el=>el.getBoundingClientRect().height>=44),true)}
+   await auditAccessibilityState(page,'community-post-expanded')
    if(process.env.NOVA_QA_SCREENSHOTS){await post.scrollIntoViewIfNeeded();await page.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/community-'+width+'.png'})}
    await form.getByLabel('Texto da publicação').fill('QA follower image')
    await form.getByLabel('Visibilidade da publicação').selectOption('FOLLOWERS')

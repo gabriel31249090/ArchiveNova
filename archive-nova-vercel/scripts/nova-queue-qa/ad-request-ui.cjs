@@ -1,3 +1,4 @@
+const {auditAccessibilityState}=require('./accessibility-state.cjs')
 const {chromium}=require('playwright'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
 const origin='http://127.0.0.1:3109',db='http://127.0.0.1:3119',normal='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',admin='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',reqId='cccccccc-cccc-4ccc-accc-cccccccccccc'
 function account(id,role){
@@ -70,6 +71,7 @@ const stub=createServer(async(req,res)=>{
      eq(await p.locator('#nova-header-navigation').getByRole('link',{name:'Admin Center'}).isVisible(),true)
      await p.getByRole('button',{name:'Fechar menu',exact:true}).click()
      {const layout=await p.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,over:[...document.querySelectorAll('body *')].filter(x=>x.getBoundingClientRect().right>innerWidth+4).slice(0,8).map(x=>[x.tagName,x.className,x.getBoundingClientRect().right])}));if(layout.scroll>width+1)console.log('overflow',width,role,layout);eq(layout.scroll<=width+1,true)}
+     await auditAccessibilityState(p,'admin-ad-request')
      if(process.env.NOVA_QA_SCREENSHOTS){await select.scrollIntoViewIfNeeded();await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/proposal-admin-'+width+'.png'})}
     }
     await ctx.close()

@@ -842,9 +842,9 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
       <div className="app-shell">
         <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Navegação principal">
-          <Link className="brand brand-link" href="/" aria-label="Voltar para a página inicial">
+          <Link className="brand brand-link" href="/" aria-labelledby="legacy-brand-title legacy-brand-subtitle">
             <div className="brand-mark" aria-hidden="true">✦</div>
-            <div><strong>Archive Nova</strong><span>histórias, bem organizadas</span></div>
+            <div><strong id="legacy-brand-title">Archive Nova</strong>{' '}<span id="legacy-brand-subtitle">histórias, bem organizadas</span></div>
           </Link>
 
           <nav className="nav-stack">
@@ -869,8 +869,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
           </div>
 
           <div className="sidebar-bottom">
-            <button className="theme-toggle" onClick={toggleTheme} aria-label="Alternar tema">
-              <span>{theme === 'dark' ? <NovaIcon name="sun" size={18} /> : <NovaIcon name="moon" size={18} />}</span><span>{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</span>
+            <button className="theme-toggle" onClick={toggleTheme} aria-labelledby="legacy-theme-label">
+              <span aria-hidden="true">{theme === 'dark' ? <NovaIcon name="sun" size={18} /> : <NovaIcon name="moon" size={18} />}</span><span id="legacy-theme-label">{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</span>
             </button>
             <button className="profile-mini profile-button" onClick={() => { if (profile) { window.location.href = `/users/${encodeURIComponent(profile.username)}`; return } setAuthError(''); authDialog.current?.showModal() }}>
               <div className="avatar">{profile?.username?.slice(0, 1).toUpperCase() || '?'}</div>

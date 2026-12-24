@@ -20,7 +20,7 @@ function normalizeEditorValue(value: string) {
 }
 
 function RichButton({ editor, name, label, title, action }: { editor: TiptapEditor | null; name?: string; label: string; title: string; action: () => void }) {
-  return <button type="button" title={title} aria-label={title} className={name && editor?.isActive(name) ? 'active' : ''} onClick={action}>{label}</button>
+  return <button type="button" title={title} aria-label={`${title} ${label}`} className={name && editor?.isActive(name) ? 'active' : ''} onClick={action}>{label}</button>
 }
 
 export function RichTextField({
@@ -42,7 +42,7 @@ export function RichTextField({
     content: normalizeEditorValue(value),
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
-    editorProps: { attributes: { class: 'manage-rich-content story-editor-pro', spellcheck: 'true' } },
+    editorProps: { attributes: { class: 'manage-rich-content story-editor-pro', spellcheck: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Texto formatado' } },
     onUpdate: ({ editor: currentEditor }: { editor: TiptapEditor }) => onChange(currentEditor.getHTML()),
   })
 

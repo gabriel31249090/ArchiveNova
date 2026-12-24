@@ -129,7 +129,7 @@ export function LandingPage() {
     <main className="landing-page landing-v4">
       <header className="landing-nav-wrap">
         <nav className="landing-nav" aria-label="Navegação da página inicial">
-          <Link className="landing-brand" href="/" aria-label="Archive Nova — início">
+          <Link className="landing-brand" href="/">
             <span className="landing-brand-mark" aria-hidden="true">✦</span>
             <span>
               <strong>Archive Nova</strong>

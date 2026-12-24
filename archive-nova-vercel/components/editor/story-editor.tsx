@@ -65,7 +65,7 @@ export function StoryEditor() {
       attributes: {
         class: 'story-editor-content story-editor-pro',
         spellcheck: 'true',
-        'aria-label': 'Texto do capítulo',
+        'aria-label': 'Texto do capítulo', role: 'textbox', 'aria-multiline': 'true',
       },
     },
     onUpdate: ({ editor: currentEditor }: { editor: TiptapEditor }) => {
@@ -270,7 +270,7 @@ export function StoryEditor() {
     >
       <header className="writer-topbar writer-topbar-v5">
         <div className="writer-topbar-left">
-          <Link className="writer-brand" href="/" aria-label="Voltar para a página inicial"><span>✦</span><strong>Archive Nova</strong></Link>
+          <Link className="writer-brand" href="/" aria-label="Archive Nova — voltar à página inicial"><span aria-hidden="true">✦</span><strong>Archive Nova</strong></Link>
           <span className="writer-top-divider" />
           <div className="writer-document-meta">
             <input className="writer-document-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Obra sem título" aria-label="Título da obra" maxLength={180} />

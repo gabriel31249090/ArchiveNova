@@ -1,3 +1,4 @@
+const {auditAccessibilityState}=require('./accessibility-state.cjs')
 const {chromium}=require('playwright'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
 const origin='http://127.0.0.1:3109',db='http://127.0.0.1:3119',owner='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',did='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',cid='cccccccc-cccc-4ccc-accc-cccccccccccc',wid='dddddddd-dddd-4ddd-addd-dddddddddddd'
 const user={id:owner,email:'qa@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date(0).toISOString()}
@@ -38,6 +39,7 @@ const stub=createServer(async(req,res)=>{
    await page.getByRole('button',{name:'Continuar →'}).click()
    await page.getByRole('button',{name:'Continuar →'}).click()
    await page.getByText('Capítulos agendados',{exact:true}).waitFor()
+   await auditAccessibilityState(page,'writer-publication-review')
    const final=page.getByRole('button',{name:'Publicar obra ✦'})
    eq(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
    if(width<680){await page.waitForTimeout(350);eq(await page.getByRole('link',{name:'← Voltar ao editor'}).isVisible(),true);const h=await final.evaluate(el=>({height:el.getBoundingClientRect().height,min:getComputedStyle(el).minHeight,transform:getComputedStyle(el).transform}));console.log('mobile target',width,h);eq(h.height>=43.99,true)}

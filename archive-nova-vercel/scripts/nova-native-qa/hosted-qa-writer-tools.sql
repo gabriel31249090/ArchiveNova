@@ -1,0 +1,33 @@
+begin;
+do $$
+declare a uuid:=gen_random_uuid();b uuid:=gen_random_uuid();d jsonb;did uuid;c1 uuid;c2 uuid;c3 uuid;v uuid;results jsonb;r bigint;cr bigint;
+begin
+ if exists(select 1 from auth.users) then raise exception 'EMPTY_QA_REQUIRED';end if;
+ insert into auth.users(id,email,raw_user_meta_data) values(a,'qa-writer-tools-a@example.invalid','{"username":"qa_writer_tools_a"}'),(b,'qa-writer-tools-b@example.invalid','{"username":"qa_writer_tools_b"}');
+ perform set_config('request.jwt.claim.sub',a::text,true);set local role authenticated;
+ d:=public.create_writer_draft('QA tools','First','<p>Fictional plain text</p>','{}'::jsonb,3);did:=(d->>'id')::uuid;
+ select id into c1 from public.draft_chapters where draft_id=did;
+ if public.writer_import_chapters(did,'[{"title":"Second","html":"<p>QA second 100% chapter</p>"},{"title":"Third","html":"<p>QA third _ chapter</p>"}]'::jsonb)<>2 then raise exception 'import failed';end if;
+ select id into c2 from public.draft_chapters where draft_id=did and position=2;
+ select id into c3 from public.draft_chapters where draft_id=did and position=3;
+ perform public.reorder_writer_draft_chapters(did,array[c3,c2,c1]);
+ if (select position from public.draft_chapters where id=c3)<>1 then raise exception 'reorder failed';end if;
+ results:=public.writer_search_draft(did,'%');
+ if jsonb_array_length(results)<>1 or (results->0->>'matches')::int<>1 then raise exception 'search wildcard mistaken';end if;
+ results:=public.writer_replace_draft(did,'_','QA',false);
+ if (results->>'chapters')::int<>1 or (results->>'replacements')::int<>1 then raise exception 'preview wildcard mistaken';end if;
+ v:=public.writer_create_snapshot(c2);
+ results:=public.writer_replace_draft(did,'100%','75%',true);
+ if (results->>'replacements')::int<>1 or (select content_html from public.draft_chapters where id=c2) not like '%75%%' then raise exception 'replace failed';end if;
+ perform public.writer_restore_snapshot(v);
+ if (select content_html from public.draft_chapters where id=c2)<>'<p>QA second 100% chapter</p>' then raise exception 'restore failed';end if;
+ perform public.delete_writer_draft_chapter(c3);
+ if (select position from public.draft_chapters where id=c2)<>1 or (select position from public.draft_chapters where id=c1)<>2 then raise exception 'delete renumber failed';end if;
+ reset role;
+ perform set_config('request.jwt.claim.sub',b::text,true);set local role authenticated;
+ begin perform public.writer_restore_snapshot(v);raise exception 'foreign restore';exception when raise_exception then if SQLERRM<>'VERSION_NOT_FOUND' then raise;end if;end;
+ begin perform public.writer_import_chapters(did,'[{"title":"Steal","html":"<p>Fictional</p>"}]'::jsonb);raise exception 'foreign import';exception when insufficient_privilege then null;end;
+ begin perform public.writer_replace_draft(did,'QA','bad',true);raise exception 'foreign replace';exception when insufficient_privilege then null;end;
+ reset role;
+end $$;
+rollback;

@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T18:36:25.163Z",
-  "tested_commit": "a3ab61b541efaaa198dd0c9c3b0b92699bdf894c",
+  "as_of": "2026-12-24T18:59:43.109Z",
+  "tested_commit": "9e5692404087041c48fbb8faf29d71657c089cd1",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -74,7 +74,7 @@
       "queue_claim_v3": true
     },
     "full_schema": {
-      "local_migrations": 59,
+      "local_migrations": 60,
       "public_tables": 67,
       "public_policies": 160,
       "public_tables_missing_rls": 0,
@@ -979,6 +979,28 @@
       "typecheck": true,
       "build": true,
       "hosted_applied": false,
+      "production": false
+    },
+    "writer_tools": {
+      "literal_search_replace": true,
+      "native_migrations": 60,
+      "import_reorder_restore_delete_transaction": true,
+      "hosted_applied": false
+    },
+    "accessibility_preaudit": {
+      "axe_core": "4.14.1",
+      "routes": 73,
+      "anonymous_views": 146,
+      "requested_theme_verified": 146,
+      "baseline_automated_violations": 68,
+      "final_automated_violations": 0,
+      "authenticated_mock_states": 38,
+      "authenticated_automated_violations": 0,
+      "manual_incomplete_guest": 750,
+      "manual_incomplete_auth": 332,
+      "functional_mock_assertions": 282,
+      "typecheck": true,
+      "build": true,
       "production": false
     }
   },

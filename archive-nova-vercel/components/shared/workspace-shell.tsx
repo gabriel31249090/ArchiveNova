@@ -53,9 +53,9 @@ export function WorkspaceShell({
     <a className="skip-link" href="#main">Pular para o conteúdo</a>
     <div className="app-shell novadrop-shell">
       <aside className={`sidebar ${sidebarOpen?'open':''}`} aria-label="Navegação principal">
-        <Link className="brand brand-link" href="/" aria-label="Voltar para a página inicial">
+        <Link className="brand brand-link" href="/" aria-label="Archive Nova histórias, bem organizadas — início">
           <div className="brand-mark" aria-hidden="true">✦</div>
-          <div><strong>Archive Nova</strong><span>histórias, bem organizadas</span></div>
+          <div><strong>Archive Nova</strong>{' '}<span>histórias, bem organizadas</span></div>
         </Link>
 
         <nav className="nav-stack">
@@ -78,7 +78,7 @@ export function WorkspaceShell({
         </div>
 
         <div className="sidebar-bottom">
-          <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label="Alternar tema">
+          <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={theme==='dark'?'Tema claro':'Tema escuro'}>
             <span>{theme==='dark'?<NovaIcon name="sun" size={18}/>:<NovaIcon name="moon" size={18}/>}</span>
             <span>{theme==='dark'?'Tema claro':'Tema escuro'}</span>
           </button>

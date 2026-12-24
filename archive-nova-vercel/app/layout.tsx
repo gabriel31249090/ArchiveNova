@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { JsonLd } from '@/components/seo/json-ld'
 import { absoluteUrl, getSiteUrl } from '@/lib/site'
+import { SiteTheme } from '@/components/shared/site-theme'
 import { PwaRegistrar } from '@/components/pwa/pwa-registrar'
 import './globals.css'
 import './community-v4.css'
@@ -9,6 +10,7 @@ import './design-system.css'
 import './novadrop-v48.css'
 import './novadrop-v49-a.css'
 import './novadrop-v49-b.css'
+import './accessibility.css'
 
 const siteUrl = getSiteUrl()
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim()
@@ -30,5 +32,5 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const websiteJsonLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Archive Nova', alternateName: 'ArchiveNova', url: absoluteUrl('/'), description: 'Arquivo comunitário para ler, escrever, publicar e colaborar em histórias.', inLanguage: 'pt-BR' }
-  return <html lang="pt-BR" suppressHydrationWarning><body><JsonLd value={websiteJsonLd}/><PwaRegistrar/>{children}</body></html>
+  return <html lang="pt-BR" suppressHydrationWarning><body><SiteTheme/><JsonLd value={websiteJsonLd}/><PwaRegistrar/>{children}</body></html>
 }
