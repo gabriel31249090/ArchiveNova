@@ -83,6 +83,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-ads-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy sponsored metric defects reproduced locally; rolled back')
    }
+   if(f==='20261224163500_nova_ad_request_integrity.sql'){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-ad-requests-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy ad request defect reproduced locally; rolled back')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -159,6 +163,19 @@ try {
  console.log('Library progress fixture: successful rollback')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-sponsored-metrics.sql',import.meta.url)),'utf8'))
  console.log('Sponsored metric fixture: successful rollback')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-ad-requests.sql',import.meta.url)),'utf8'))
+ console.log('Ad request fixture: successful rollback')
+ const proposalActor=randomUUID()
+ await c.query("insert into auth.users(id,email) values($1,'qa-proposal-race@example.invalid')",[proposalActor])
+ const proposalClients=Array.from({length:8},()=>pg.getPgClient())
+ try{
+   await Promise.all(proposalClients.map(async client=>{await client.connect();await client.query("select set_config('request.jwt.claim.sub',$1,false)",[proposalActor]);await client.query('set role authenticated')}))
+   const submissions=await Promise.all(proposalClients.map(client=>client.query("select public.nova_submit_ad_request('QA','qa@example.invalid','Concurrent proposal','https://example.invalid','FEED',null) id")))
+   assert.equal(new Set(submissions.map(x=>x.rows[0].id)).size,1)
+   assert.equal(Number((await c.query('select count(*) from public.ad_requests where requester_id=$1',[proposalActor])).rows[0].count),1)
+   assert.equal(Number((await c.query("select count(*) from public.rate_limit_events where actor_id=$1 and bucket='AD_REQUEST'",[proposalActor])).rows[0].count),1)
+   console.log('Ad request concurrency: 8 simultaneous retries, one proposal and quota event')
+ }finally{await Promise.all(proposalClients.map(client=>client.end()));await c.query('delete from public.ad_requests where requester_id=$1',[proposalActor]);await c.query('delete from auth.users where id=$1',[proposalActor])}
  const testCampaign=randomUUID(),metricNet='e'.repeat(64),metricVisitor='f'.repeat(64)
  await c.query("insert into public.ad_campaigns(id,advertiser_name,title,target_url,status) values($1,'QA','Concurrent synthetic','https://example.invalid','ACTIVE')",[testCampaign])
  const metricClients=Array.from({length:8},()=>pg.getPgClient())

@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T16:32:43.042Z",
-  "tested_commit": "28c88ae010b29674180fe355885f7b85bf77bcc1",
+  "as_of": "2026-12-24T16:40:22.350Z",
+  "tested_commit": "acd1e52861807f6240111b3aac6c54b2ec8b7155",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -74,7 +74,7 @@
       "queue_claim_v3": true
     },
     "full_schema": {
-      "local_migrations": 54,
+      "local_migrations": 55,
       "public_tables": 67,
       "public_policies": 160,
       "public_tables_missing_rls": 0,
@@ -903,6 +903,23 @@
       "hosted": false,
       "production": false,
       "scope": "native isolated synthetic database and browser; no campaign activated, paid service, raw IP/UA or real traffic; final banners pending"
+    },
+    "ad_request_integrity": {
+      "legacy_defect_reproduced": true,
+      "local_migrations": 55,
+      "public_tables": 67,
+      "public_policies": 160,
+      "public_tables_missing_rls": 0,
+      "concurrent_retries_per_mode": 8,
+      "proposal_and_quota_count": 1,
+      "browser_assertions": 45,
+      "library_regression_assertions": 39,
+      "sponsored_regression_assertions": 38,
+      "build": true,
+      "typecheck": true,
+      "hosted": false,
+      "production": false,
+      "scope": "native synthetic database and mock browser; authenticated admin vs user; no campaign, external email or production traffic"
     }
   },
   "groups": [

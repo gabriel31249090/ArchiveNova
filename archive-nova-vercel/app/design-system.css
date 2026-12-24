@@ -393,3 +393,26 @@ body:has(.reader-focus-mode) .nova-header,body:has(.reader-focus-mode) .nova-mob
 .library-work-card>p a { color:var(--accent); text-decoration:none; }
 .library-work-card :is(h2,p) a:hover { text-decoration:underline; }
 .library-work-card :is(h2,p) a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+
+/* Authenticated navigation has more destinations than the guest header.
+   A scrollable accessible menu preserves every destination at laptop widths. */
+@media (min-width:901px) and (max-width:1600px) {
+  .nova-header[data-signed-in="true"] .nova-header-actions { margin-left:auto; }
+  .nova-header[data-signed-in="true"] .nova-menu-button { display:grid; place-items:center; }
+  .nova-header[data-signed-in="true"] .nova-header-nav {
+    position:absolute; right:16px; top:calc(100% + 6px); left:auto;
+    width:min(360px,calc(100vw - 32px)); display:none;
+    flex-direction:column; align-items:stretch; padding:8px;
+    border:1px solid var(--border); border-radius:16px;
+    background:var(--surface); box-shadow:var(--shadow);
+    max-height:calc(100dvh - 90px); overflow-y:auto;
+  }
+  .nova-header[data-signed-in="true"] .nova-header-nav.open { display:flex; }
+  .nova-header[data-signed-in="true"] .nova-header-nav>a { min-height:44px; display:flex; align-items:center; }
+}
+@media (max-width:900px) {
+  .nova-header .nova-header-nav.open { max-height:calc(100dvh - 145px); overflow-y:auto; }
+}
+.ad-admin-lists article a { color:var(--accent); text-decoration:none; }
+.ad-admin-lists article a:hover { text-decoration:underline; }
+.ad-admin-lists article a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }

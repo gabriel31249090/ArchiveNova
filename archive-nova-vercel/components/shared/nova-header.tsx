@@ -64,13 +64,13 @@ export function NovaHeader({ title }: { title?: string }) {
 
   return (
     <>
-      <header className="nova-header">
+      <header className="nova-header" data-signed-in={Boolean(user)}>
         <Link className="nova-header-brand" href="/" aria-label="Archive Nova — página inicial">
           <span className="nova-brand-spark" aria-hidden="true">✦</span>
           <strong>Archive Nova</strong>
         </Link>
         {title ? <div className="nova-header-context">{title}</div> : null}
-        <nav className={`nova-header-nav ${menuOpen ? 'open' : ''}`} aria-label="Navegação">
+        <nav id="nova-header-navigation" className={`nova-header-nav ${menuOpen ? 'open' : ''}`} aria-label="Navegação">
           <Link href="/explore" onClick={() => setMenuOpen(false)}>Explorar</Link>
           <Link href="/feed" onClick={() => setMenuOpen(false)}>Feed</Link>
           <Link href="/posts" onClick={() => setMenuOpen(false)}>Posts</Link>
@@ -93,7 +93,7 @@ export function NovaHeader({ title }: { title?: string }) {
               <button className="nova-account-button" type="button" onClick={signOut} aria-label="Sair da conta" title="Sair da conta">{(profile?.display_name || profile?.username || user.email || 'U').slice(0, 1).toUpperCase()}</button>
             </>
           ) : <Link className="nova-write-button" href={`/explore?auth=login&return=${encodeURIComponent(returnPath)}`} aria-label="Entrar"><NovaIcon name="user" size={17} />Entrar</Link>}
-          <button className="nova-menu-button" type="button" aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}>
+          <button className="nova-menu-button" type="button" aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menuOpen} aria-controls="nova-header-navigation" onClick={() => setMenuOpen((value) => !value)}>
             <NovaIcon name="menu" size={21} />
           </button>
         </div>
