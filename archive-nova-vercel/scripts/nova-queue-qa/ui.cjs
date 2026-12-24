@@ -18,7 +18,7 @@ const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start
    await page.route('**/api/nova-queue',async route=>{
     polls++
     check(route.request().postData()==='{}')
-    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({state:'waiting',position:23})})
+    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({state:'waiting',position:23,etaSeconds:125})})
    })
    await page.route('**/api/nova-signup',async route=>{signups++;await route.fulfill({status:500,body:'{}'})})
    await page.goto('http://127.0.0.1:3102/explore?auth=register',{waitUntil:'domcontentloaded'})
@@ -33,6 +33,7 @@ const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start
    await dialog.locator('input[name=acceptedTerms]').check()
    await dialog.locator('button[type=submit]').click()
    await dialog.getByText('Posição na fila de cadastro: 23.',{exact:false}).waitFor()
+   check(await dialog.getByText('Estimativa aproximada: 3 min.',{exact:false}).isVisible())
    check(polls===1);check(signups===0)
    check(await dialog.locator('button[type=submit]').isDisabled())
    const box=await dialog.boundingBox()

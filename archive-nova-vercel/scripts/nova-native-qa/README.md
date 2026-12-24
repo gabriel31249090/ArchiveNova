@@ -28,3 +28,7 @@ The schema fixture also creates a synthetic author and five works with distinct 
 ## Distributed abuse defense race
 
 Run `npm --prefix scripts/nova-native-qa run test:rate`. The test reproduces the old count-before-insert race deterministically with two transactions (both accepted at a configured limit of one), then verifies the new transaction lock makes the second wait and reject. Concurrent bursts, deduplication, actor/category isolation, bounded cleanup and RPC grants: 17 assertions passed. This is independent native PostgreSQL QA; the new migration is not yet on the hosted QA database or production. The full-schema runner now passes 28 migrations in sequence and 24 in the grouped remainder.
+
+## Abandoned signup recovery and ETA
+
+Run `npm --prefix scripts/nova-native-qa run test:queue-recovery` (20 assertions). Claimed tickets stay counted for 10 minutes; the next poll can recover an abandoned claim only when its ticket row is not locked by an in-flight Auth transaction. The Auth trigger rejects late or reused claims, no existing account is deleted. ETA is shown only after 10 successful, non-abandoned completions observed over at least 30 seconds; it is approximate. Native 3,000 synthetic request regression (32 connections): 6,175 assertions, 300 active maximum, 2,091 ms initial, p50 836 ms, p95 1,912 ms, 4,873 ms ten batches. Not actual hosted Auth throughput. Total 29 migrations from a clean local fixture.

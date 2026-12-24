@@ -5,7 +5,7 @@ import { issueAdmissionToken } from './token'
 export type QueueStatus =
   | { state: 'disabled' | 'processing' | 'finished' }
   | { state: 'rate_limited'; retryAfter: number }
-  | { state: 'waiting'; position: number }
+  | { state: 'waiting'; position: number; etaSeconds?: number }
   | { state: 'admitted'; expiresAt: string; token: string }
 
 // Internal only: callers must validate ticket ownership and rate limit first.
@@ -23,7 +23,8 @@ export async function pollTrustedTicket(ticketId: string): Promise<QueueStatus> 
     return { state: 'rate_limited', retryAfter: data.retry_after }
   }
   if (data.state === 'waiting' && Number.isSafeInteger(data.position) && data.position > 0) {
-    return { state: 'waiting', position: data.position }
+    const eta = data.eta_seconds
+    return { state: 'waiting', position: data.position, ...(Number.isSafeInteger(eta) && eta >= 5 && eta <= 3600 ? { etaSeconds: eta } : {}) }
   }
   if (data.state === 'admitted' && typeof data.expires_at === 'string') {
     const ttl = Math.min(300, Math.floor((Date.parse(data.expires_at) - Date.now()) / 1000))

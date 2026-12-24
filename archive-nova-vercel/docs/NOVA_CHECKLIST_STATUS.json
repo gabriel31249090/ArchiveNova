@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T03:51:35.418Z",
-  "tested_commit": "8f21f2aea6aec8901b32238bc41d76ac12db28d3",
+  "as_of": "2026-12-24T03:53:53.143Z",
+  "tested_commit": "358c152a99f7f0484bb17e8bbaadc20dea0ee724",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,10 +9,10 @@
   },
   "counts": {
     "total": 155,
-    "T": 24,
+    "T": 27,
     "E": 26,
-    "P": 64,
-    "N": 41
+    "P": 62,
+    "N": 40
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -31,10 +31,10 @@
       "max_active_reservations": 300,
       "initial_admitted": 300,
       "initial_waiting": 2700,
-      "initial_elapsed_ms": 1911,
-      "initial_p50_ms": 764,
-      "initial_p95_ms": 1741,
-      "total_elapsed_ms": 4555,
+      "initial_elapsed_ms": 2091,
+      "initial_p50_ms": 836,
+      "initial_p95_ms": 1912,
+      "total_elapsed_ms": 4873,
       "full_auth": false,
       "production": false
     },
@@ -71,7 +71,7 @@
       "rpc_hardening_applied": true
     },
     "full_schema": {
-      "local_migrations": 28,
+      "local_migrations": 29,
       "public_tables": 67,
       "public_policies": 157,
       "public_tables_missing_rls": 0,
@@ -142,6 +142,13 @@
       "legacy_race_reproduced": true,
       "native_assertions": 17,
       "local_schema_migrations": 28,
+      "hosted_applied": false
+    },
+    "queue_recovery_eta": {
+      "native_assertions": 20,
+      "http_mock_assertions": 41,
+      "ui_assertions": 18,
+      "grace_minutes": 10,
       "hosted_applied": false
     }
   },
@@ -364,7 +371,7 @@
           "task": "Criar interface da sala de espera"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Implementar recuperação de vagas expiradas"
         },
         {
@@ -392,7 +399,7 @@
           "task": "Atualizar posição automaticamente"
         },
         {
-          "status": "N",
+          "status": "T",
           "task": "Calcular tempo estimado de espera"
         },
         {
@@ -700,7 +707,7 @@
           "task": "Testar falhas durante cadastro"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Testar recuperação de vagas"
         },
         {

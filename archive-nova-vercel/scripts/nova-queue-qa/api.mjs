@@ -8,7 +8,7 @@ const db=new PGlite()
 await db.waitReady
 await db.exec("create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key, raw_app_meta_data jsonb, raw_user_meta_data jsonb);")
 const root=fileURLToPath(new URL('../../', import.meta.url))
-for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql'])await db.exec(readFileSync(root+'/supabase/migrations/'+f,'utf8'))
+for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql','20261224035500_nova_queue_expired_claim_recovery.sql'])await db.exec(readFileSync(root+'/supabase/migrations/'+f,'utf8'))
 await db.exec('update nova_queue.settings set enabled=true,capacity=1')
 let calls=0; let fail=false; let creations=0; let createdPayload=null
 const stub=createServer(async(req,res)=>{
@@ -57,6 +57,12 @@ try{
  const bJar=b.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ')
  await db.exec("update nova_queue.tickets set last_polled_at=clock_timestamp()-interval '9 seconds'")
  eq((await post({},bJar)).data.state,'waiting')
+ await db.exec(`insert into nova_queue.tickets(id,waiting_until,claimed_at,finished_at,signup_used_at)
+  select gen_random_uuid(),clock_timestamp(),clock_timestamp()-interval '3 minutes',clock_timestamp()-g*interval '8 seconds',clock_timestamp()-g*interval '8 seconds' from generate_series(1,12) g`)
+ await db.exec("update nova_queue.tickets set last_polled_at=clock_timestamp()-interval '9 seconds' where finished_at is null")
+ const estimated=await post({},bJar)
+ eq(estimated.data.state,'waiting');eq(Number.isSafeInteger(estimated.data.etaSeconds)&&estimated.data.etaSeconds>=5,true)
+
  const altered=jar.replace(/nova_queue_visitor=./,'nova_queue_visitor=z')
  const invalid=await post({},altered);eq(invalid.data.state,'waiting')
  eq(invalid.headers.getSetCookie().some(x=>x.startsWith('nova_queue_visitor=')),true)

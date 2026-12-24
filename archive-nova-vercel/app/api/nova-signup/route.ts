@@ -64,8 +64,8 @@ export async function POST(request: NextRequest) {
     })
     const response = reply({ state: outcome.state }, outcome.status)
     // A consumed ticket never authorizes another signup, regardless of the outcome.
-    response.cookies.set(ADMISSION_COOKIE, '', { ...visitorCookieOptions, maxAge: 0 })
-    response.cookies.set(VISITOR_COOKIE, '', { ...visitorCookieOptions, maxAge: 0 })
+    response.cookies.set(ADMISSION_COOKIE, '', { ...visitorCookieOptions, maxAge: 0, expires: new Date(0) })
+    response.cookies.set(VISITOR_COOKIE, '', { ...visitorCookieOptions, maxAge: 0, expires: new Date(0) })
     return response
   } catch (error) {
     if (error instanceof QueueAdmissionError) return reply({ state: 'reservation_required' }, 409)

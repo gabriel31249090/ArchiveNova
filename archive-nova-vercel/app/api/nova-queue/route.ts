@@ -58,8 +58,8 @@ export async function POST(request: NextRequest) {
       const ttl = Math.floor((Date.parse(status.expiresAt) - Date.now()) / 1000)
       response.cookies.set(ADMISSION_COOKIE, status.token, { ...visitorCookieOptions, maxAge: Math.max(0, Math.min(300, ttl)) })
     } else if (status.state === 'finished') {
-      response.cookies.set(ADMISSION_COOKIE, '', { ...visitorCookieOptions, maxAge: 0 })
-      response.cookies.set(VISITOR_COOKIE, '', { ...visitorCookieOptions, maxAge: 0 })
+      response.cookies.set(ADMISSION_COOKIE, '', { ...visitorCookieOptions, maxAge: 0, expires: new Date(0) })
+      response.cookies.set(VISITOR_COOKIE, '', { ...visitorCookieOptions, maxAge: 0, expires: new Date(0) })
     }
     return response
   } catch {

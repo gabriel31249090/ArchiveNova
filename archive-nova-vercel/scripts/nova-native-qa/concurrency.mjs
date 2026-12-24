@@ -23,7 +23,7 @@ try{
  pool=new Pool({host:'127.0.0.1',port:DB_PORT,user:'postgres',password,database:'postgres',max:connections,statement_timeout:30000})
  pool.on('error',error=>{ if(!shuttingDown){ console.error('Unexpected pool error:',error.message);process.exitCode=1 } })
  await pool.query("create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key, raw_app_meta_data jsonb, raw_user_meta_data jsonb);")
- for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql'])await pool.query(readFileSync(root+'/'+f,'utf8'))
+ for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql','20261224035500_nova_queue_expired_claim_recovery.sql'])await pool.query(readFileSync(root+'/'+f,'utf8'))
  const call=async(name,args)=> (await pool.query('select public.'+name+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as result',args)).rows[0].result
  const poll=async(id)=>{const start=performance.now();const result=await call('nova_queue_poll',[id]);latency.push(performance.now()-start);return result}
  const claim=(id,exec)=>call('nova_queue_claim_signup_v2',[id,exec])

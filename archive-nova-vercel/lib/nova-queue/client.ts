@@ -30,9 +30,13 @@ export async function waitForSignupSlot(signal: AbortSignal, onStatus: (message:
     if (response.ok && data.state === 'admitted') return
     if (response.ok && data.state === 'waiting') {
       const position = Number(data.position)
-      onStatus(Number.isSafeInteger(position) && position > 0
+      const eta = Number(data.etaSeconds)
+      const estimate = Number.isSafeInteger(eta) && eta>=5 && eta<=3600
+        ? eta>=3600 ? ' Estimativa: uma hora ou mais.' : ' Estimativa aproximada: '+(eta<60?'menos de um minuto':Math.ceil(eta/60)+' min')+'.'
+        : ' Calculando o tempo de espera.'
+      onStatus((Number.isSafeInteger(position) && position > 0
         ? 'Posição na fila de cadastro: ' + position + '. Aguarde; você não precisa atualizar.'
-        : 'Aguardando uma vaga de cadastro.')
+        : 'Aguardando uma vaga de cadastro.') + estimate)
       await wait(10000 + Math.random() * 4000, signal)
       continue
     }
