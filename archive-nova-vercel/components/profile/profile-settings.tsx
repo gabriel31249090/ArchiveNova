@@ -107,7 +107,7 @@ export function ProfileSettings({privacyRequestsEnabled=false}:{privacyRequestsE
       <form className="profile-settings-grid-v47" onSubmit={submit}>
         {profileV2?<aside className="profile-settings-preview-v47">
           <div className="profile-settings-banner-v47" style={safeBanner?{backgroundImage:'linear-gradient(180deg,transparent,rgba(0,0,0,.22)),url("'+safeBanner.replaceAll('"','%22')+'")'}:undefined}/>
-          <div className="profile-settings-avatar-v47">{safeAvatar?<img src={safeAvatar} alt="Prévia do avatar"/>:<span>{previewLetter}</span>}<i>✦</i></div>
+          <div className="profile-settings-avatar-v47">{safeAvatar?<img src={safeAvatar} alt="Prévia do avatar" decoding="async" referrerPolicy="no-referrer"/>:<span>{previewLetter}</span>}<i>✦</i></div>
           <strong>{displayName||username}</strong><small>@{username}</small>
           {location?<p><NovaIcon name="user" size={14}/> {location}</p>:null}
           {safeWebsite?<a href={safeWebsite} target="_blank" rel="noreferrer noopener"><NovaIcon name="external" size={14}/> Site</a>:null}

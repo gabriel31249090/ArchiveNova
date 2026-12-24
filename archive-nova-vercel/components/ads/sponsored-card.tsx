@@ -45,7 +45,7 @@ export function SponsoredCard({ placement = 'FEED', compact = false }: { placeme
     <aside className={`sponsored-card ${compact ? 'compact' : ''}`} aria-label="Publicidade">
       <div className="sponsored-label"><span>Patrocinado</span><small>Publicidade</small></div>
       <a href={safeTarget} target="_blank" rel="sponsored noopener noreferrer" onClick={() => void click()}>
-        {safeImage ? <img src={safeImage} alt="" /> : <div className="sponsored-art">✦</div>}
+        {safeImage ? <img src={safeImage} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <div className="sponsored-art">✦</div>}
         <div className="sponsored-copy"><span>{ad.advertiser_name}</span><h3>{ad.title}</h3>{ad.body ? <p>{ad.body}</p> : null}<b>Saiba mais →</b></div>
       </a>
     </aside>
