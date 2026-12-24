@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T04:42:45.366Z",
-  "tested_commit": "b2c9434656746de6ad9b92db72c6ea7bb9495756",
+  "as_of": "2026-12-24T04:45:44.817Z",
+  "tested_commit": "e131e92f47ee08bc27ced3c2d93103ba6066d6ed",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -234,7 +234,7 @@
     "real_local_gotrue_assertions": 155,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
     "hosted_qa_legal_assertions": 16,
-    "qa_migrations_applied": 36,
+    "qa_migrations_applied": 38,
     "npm_audit_before": {
       "critical": 1,
       "high": 1,
@@ -291,7 +291,16 @@
     "private_media_http_mock_checks": 13,
     "private_media_browser_checks": 16,
     "session_cache_assertions": 29,
-    "notification_preference_defect": "reproduced from SQL schema; fixed and hosted QA rollback tested"
+    "notification_preference_defect": "reproduced from SQL schema; fixed and hosted QA rollback tested",
+    "unused_table_grants_revoked": {
+      "anon": 45,
+      "authenticated": 18
+    },
+    "hosted_qa_table_grants_checks": 95,
+    "remaining_no_policy_grants": {
+      "anon": 0,
+      "authenticated": 0
+    }
   },
   "groups": [
     {

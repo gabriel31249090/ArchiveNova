@@ -1,0 +1,22 @@
+do $$
+declare rec record; checks int:=0;
+begin
+ for rec in select * from (values
+ ('ad_requests','delete'),('post_comments','delete'),('reports','delete'),('work_contributions','delete'),
+ ('chapter_hits','insert'),('chapter_hits','update'),('chapter_hits','delete'),
+ ('chapter_versions','insert'),('chapter_versions','update'),('chapter_versions','delete'),
+ ('draft_collaborators','insert'),('draft_collaborators','update'),('draft_collaborators','delete'),
+ ('contribution_reviews','update'),('contribution_reviews','delete'),('kudos','update'),('post_likes','update'),('post_poll_votes','update')) v(tbl,op)
+ loop
+  if has_table_privilege('authenticated','public.'||rec.tbl,rec.op) then raise exception 'Unused auth grant remains: % %',rec.tbl,rec.op;end if;checks:=checks+1;
+ end loop;
+ if checks<>18 then raise exception 'Unexpected count: %',checks;end if;
+ for rec in select * from (values
+ ('chapter_hits','select'),('chapter_versions','select'),('draft_collaborators','select'),
+ ('contribution_reviews','select'),('contribution_reviews','insert'),('kudos','insert'),('kudos','delete'),
+ ('post_likes','insert'),('post_likes','delete'),('post_poll_votes','insert'),('post_poll_votes','delete'),
+ ('post_comments','insert'),('post_comments','update'),('reports','insert'),('work_contributions','insert')) v(tbl,op)
+ loop
+  if not has_table_privilege('authenticated','public.'||rec.tbl,rec.op) then raise exception 'Authorized feature grant removed: % %',rec.tbl,rec.op;end if;
+ end loop;
+end $$;
