@@ -17,7 +17,8 @@ try {
  -- Mimic Supabase hosted function default privileges, observed via QA advisors.
  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
- create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}');
+ create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}',raw_app_meta_data jsonb default '{}');
+ grant usage on schema auth to anon,authenticated,service_role;
  create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets(id),name text not null);
  alter table storage.objects enable row level security;
@@ -66,6 +67,22 @@ try {
    const {rows:[p]}=await c.query("select has_function_privilege('anon',$1,'EXECUTE') ok",[sig]);assert.equal(p.ok,true,sig);rpcChecks++
  }
  console.log('RPC permission assertions:',rpcChecks)
+ // Real views and RLS on synthetic works, not a mock REST response.
+ const author=randomUUID()
+ await c.query("insert into auth.users(id,email) values($1,'qa-seo@example.invalid')",[author])
+ assert.equal((await c.query("select role from public.profiles where id=$1",[author])).rows[0].role,'USER')
+ for(const [title,visibility,status] of [['Public QA','PUBLIC','ONGOING'],['Private QA','PRIVATE','ONGOING'],['Unlisted QA','UNLISTED','ONGOING'],['Registered QA','REGISTERED','ONGOING'],['Draft QA','PUBLIC','DRAFT']]){
+   await c.query("insert into public.works(creator_id,title,rating,visibility,status,published_at) values($1,$2,'GENERAL',$3,$4,now())",[author,title,visibility,status])
+ }
+ await c.query('set role anon')
+ try {
+   const {rows}=await c.query("select id,title,summary,language,visibility,status,author_username,author_display_name,fandoms,tags,published_at,updated_at from public.public_work_cards where visibility='PUBLIC' and status in ('ONGOING','COMPLETE','HIATUS') and published_at is not null")
+   assert.deepEqual(rows.map(x=>x.title),['Public QA'])
+   assert.equal(rows[0].author_username,'qa_seo')
+   assert.equal('content' in rows[0],false)
+   console.log('SEO database assertions: 4')
+ } finally {await c.query('reset role')}
+
 
  if(process.argv.includes('--audit')){
    const result=await c.query(`select p.proname,pg_get_function_identity_arguments(p.oid) as args,
