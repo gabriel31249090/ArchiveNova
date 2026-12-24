@@ -52,31 +52,31 @@ async function makePage(browser,route,random,width=390,motion='no-preference',op
   const screenshots=process.env.NOVA_QA_SCREENSHOTS
   if(screenshots)mkdirSync(screenshots,{recursive:true})
   const flagOff=process.env.NOVA_QA_FLAG_OFF==='1'
-  if(flagOff){for(const route of ['/','/home','/library','/users/autorqa','/does-not-exist-qa']){const {ctx,p,net}=await makePage(browser,route,.12);eq(await p.locator('.nova-surprise-with-mascot,.nova-mascot-lost,.nova-mascot-teaser').count(),0);eq(net.some(u=>u.includes('/visit-')),false);await ctx.close()}return}
-  for(const [route,location,random,kind,width] of [['/','landing',.10,'wave',1366],['/home','teaser',.15,'jump',390],['/library','shelf',.02,'read',390],['/users/autorqa','shelf',.12,'read',320]]){
+  if(flagOff){for(const route of ['/','/home','/library','/users/autorqa','/does-not-exist-qa']){const {ctx,p,net}=await makePage(browser,route,.12);eq(await p.locator('.nova-surprise-with-mascot,.nova-mascot-lost,.nova-mascot-teaser').count(),0);eq(net.some(u=>u.includes('/visit-')&&!u.includes('-poster.webp')),false);await ctx.close()}return}
+  for(const [route,location,random,kind,width] of [['/','landing',.16,'bow',1366],['/home','home-teaser',.02,'delight',390],['/library','shelf',.09,'sleepy',390],['/library','shelf',.02,'read-context',320],['/library','shelf',.16,'retrieve',390],['/home','home-teaser',.07,'idle-free',1366],['/home','home-teaser',.16,'run-circle',390],['/users/autorqa','author-shelf',.12,'recommend',320],['/does-not-exist-qa','lost',.02,'lost',390]]){
    const {ctx,p,net,errors}=await makePage(browser,route,random,width)
-   const slot=p.locator('.nova-surprise-'+location);await slot.waitFor();eq(net.some(u=>u.includes('/visit-')),false);
+   const slot=p.locator('.nova-surprise-'+location);await slot.waitFor();eq(net.some(u=>u.includes('/visit-')&&!u.includes('-poster.webp')),false);
    await slot.scrollIntoViewIfNeeded()
-   try{await p.waitForFunction(({location,kind})=>{const e=document.querySelector('.nova-surprise-'+location);return e?.dataset.surprise==='mascot-'+kind&&e.dataset.ready==='true'},{location,kind},{timeout:12000})}catch(e){console.error(route,location,kind,await p.locator('.nova-surprise-slot').evaluateAll(els=>els.map(el=>({class:el.className,data:el.dataset.surprise,ready:el.dataset.ready,rect:el.getBoundingClientRect().toJSON()}))),await p.evaluate(()=>localStorage.getItem('archiveNovaSurprise:last:v1')),net.filter(u=>u.includes('/visit-')),errors);throw e}
+   try{await p.waitForFunction(({location,kind})=>{const e=document.querySelector('.nova-surprise-'+location);return e?.dataset.surprise==='mascot-'+kind&&e.dataset.ready==='true'},{location,kind},{timeout:12000})}catch(e){console.error(route,location,kind,await p.locator('.nova-surprise-slot').evaluateAll(els=>els.map(el=>({class:el.className,data:el.dataset.surprise,ready:el.dataset.ready,rect:el.getBoundingClientRect().toJSON()}))),await p.evaluate(()=>localStorage.getItem('archiveNovaSurprise:last:v1')),net.filter(u=>u.includes('/visit-')&&!u.includes('-poster.webp')),errors);throw e}
    const sprite=slot.locator('img.nova-surprise-mascot')
    eq(await sprite.evaluate(el=>el.naturalWidth),224);eq(await sprite.evaluate(el=>el.naturalHeight),224)
    eq(await net.filter(u=>u.endsWith('/visit-'+kind+'.webp')).length,1)
    eq(net.some(u=>u.endsWith('.glb')),false)
    eq(await slot.evaluate(e=>getComputedStyle(e).pointerEvents),'none')
    eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
-   if(location==='teaser')eq(await p.locator('.nova-mascot-compact .nova-mascot-poster').evaluate(el=>getComputedStyle(el).opacity),'0')
-   if(location==='shelf')eq(await p.locator('.nova-shelf-placeholder-star').evaluate(el=>getComputedStyle(el).opacity),'0')
+   if(location==='home-teaser')eq(await p.locator('.nova-mascot-compact .nova-mascot-poster').evaluate(el=>getComputedStyle(el).opacity),'0')
+   if((location==='shelf'||location==='author-shelf'))eq(await p.locator('.nova-shelf-placeholder-star').evaluate(el=>getComputedStyle(el).opacity),'0')
    await p.waitForTimeout(350)
    const a=await slot.screenshot();await p.waitForTimeout(450);const b=await slot.screenshot();eq(a.equals(b),false)
    if(screenshots){await p.screenshot({path:screenshots+'/'+location+'-'+width+'-'+kind+'.png'})}
-   if(location==='shelf'){await p.locator('.nova-shelf-link').first().focus();await p.waitForFunction(()=>!document.querySelector('.nova-surprise-shelf'));eq(await p.locator('.nova-shelf-preview-title').textContent(),books[0].title)}
-   else{await p.emulateMedia({reducedMotion:'reduce'});await p.waitForFunction(location=>document.querySelector('.nova-surprise-'+location)?.dataset.surprise==='none',location);eq(await slot.locator('img').count(),0);if(location==='teaser')eq(await p.locator('.nova-mascot-poster').evaluate(el=>getComputedStyle(el).opacity),'1')}
+   if((location==='shelf'||location==='author-shelf')){await p.locator('.nova-shelf-link').first().focus();await p.waitForFunction(location=>!document.querySelector('.nova-surprise-'+location),location);eq(await p.locator('.nova-shelf-preview-title').textContent(),books[0].title)}
+   else{await p.emulateMedia({reducedMotion:'reduce'});await p.waitForFunction(location=>document.querySelector('.nova-surprise-'+location)?.dataset.surprise==='none',location);eq(await slot.locator('img').count(),0);if(location==='home-teaser')eq(await p.locator('.nova-mascot-poster').evaluate(el=>getComputedStyle(el).opacity),'1')}
    eq(errors.length,0);await ctx.close()
   }
   for(const [motion,opts] of [['reduce',{}],['no-preference',{surprises:false}],['no-preference',{effects:'off'}]]){
-   const {ctx,p,net}=await makePage(browser,'/users/autorqa',.02,390,motion,opts);await p.locator('.nova-surprise-shelf').scrollIntoViewIfNeeded();await p.waitForTimeout(2500);eq(net.some(u=>u.includes('/visit-')),false);eq(await p.locator('.nova-surprise-shelf').getAttribute('data-surprise'),'none');await ctx.close()
+   const {ctx,p,net}=await makePage(browser,'/users/autorqa',.02,390,motion,opts);await p.locator('.nova-surprise-author-shelf').scrollIntoViewIfNeeded();await p.waitForTimeout(2500);eq(net.some(u=>u.includes('/visit-')&&!u.includes('-poster.webp')),false);eq(await p.locator('.nova-surprise-author-shelf').getAttribute('data-surprise'),'none');await ctx.close()
   }
-  const {ctx,p,net}=await makePage(browser,'/does-not-exist-qa',.02,390);eq(await p.locator('.nova-mascot-lost').count(),1);eq(net.some(u=>u.includes('/visit-')),false);eq(await p.getByRole('link',{name:'Voltar ao início'}).getAttribute('href'),'/home');if(screenshots)await p.screenshot({path:screenshots+'/not-found-390.png'});await ctx.close()
+  const {ctx,p,net}=await makePage(browser,'/does-not-exist-qa',.02,390);eq(await p.locator('.nova-mascot-lost').count(),1);eq(net.some(u=>u.includes('/visit-')&&!u.includes('-poster.webp')),false);eq(await p.getByRole('link',{name:'Voltar ao início'}).getAttribute('href'),'/home');if(screenshots)await p.screenshot({path:screenshots+'/not-found-390.png'});await ctx.close()
   for(const [state,width] of [['guest',320],['member',390],['error',390],['slow',390],['guest',1366]]){
    homeState=state
    const {ctx,p}=await makePage(browser,'/home',.9,width,'reduce');const pulse=p.locator('.home-v47-pulse');await pulse.waitFor()
@@ -92,7 +92,45 @@ async function makePage(browser,route,random,width=390,motion='no-preference',op
    if(screenshots&&['guest','member','error'].includes(state))await p.screenshot({path:screenshots+'/home-'+state+'-'+width+'.png'})
    await ctx.close()
   }
+  for(const width of [320,390,1366]){
+   const {ctx,p,net,errors}=await makePage(browser,'/mascot',.9,width)
+   const collection=p.locator('.nova-mascot-scenes');await collection.waitFor()
+   await collection.scrollIntoViewIfNeeded()
+   eq(await collection.locator('.nova-mascot-scene-choices>button').count(),17)
+   eq(net.some(u=>u.includes('.glb')),false)
+   eq(net.some(u=>/\/(?:visit|sticker)-[^/]+(?<!-poster)\.webp$/.test(u)),false)
+   const preview=collection.locator('.nova-mascot-scene-preview')
+   const play=preview.getByRole('button',{name:'Reproduzir animação'})
+   await preview.scrollIntoViewIfNeeded()
+   await collection.getByRole('button',{name:'Bravo',exact:true}).click()
+   await preview.scrollIntoViewIfNeeded()
+   eq(await preview.locator('img').getAttribute('src'),'/nova-mascot/sticker-angry-poster.webp')
+   await play.click()
+   await preview.locator('img[src="/nova-mascot/sticker-angry.webp"]').waitFor()
+   await p.waitForTimeout(250)
+   const first=await preview.locator('img').screenshot();await p.waitForTimeout(350);const second=await preview.locator('img').screenshot();eq(first.equals(second),false)
+   await p.emulateMedia({reducedMotion:'reduce'})
+   await preview.locator('img[src="/nova-mascot/sticker-angry-poster.webp"]').waitFor()
+   eq(await play.isDisabled(),true)
+   eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+   eq(errors.length,0)
+   if(screenshots){await collection.scrollIntoViewIfNeeded();await p.screenshot({path:screenshots+'/gallery-'+width+'.png'})}
+   await p.emulateMedia({reducedMotion:'no-preference'})
+   for(const [label,url] of [['Escrevendo','writing-note'],['Consulta','paper-note'],['Corridinha','run-circle']]){
+    await collection.getByRole('button',{name:label,exact:true}).click()
+    await preview.scrollIntoViewIfNeeded()
+    await p.waitForFunction(path=>document.querySelector('.nova-mascot-scene-preview img')?.getAttribute('src')===path&&document.querySelector('.nova-mascot-scene-preview img')?.naturalWidth===224,'/nova-mascot/visit-'+url+'-poster.webp')
+    eq(await preview.locator('img').evaluate(e=>e.naturalWidth),224)
+    await play.click()
+    await preview.locator('img[src="/nova-mascot/visit-'+url+'.webp"]').waitFor()
+    eq(await preview.locator('img').getAttribute('src'),'/nova-mascot/visit-'+url+'.webp')
+    await p.emulateMedia({reducedMotion:'reduce'})
+    await preview.locator('img[src="/nova-mascot/visit-'+url+'-poster.webp"]').waitFor()
+    await p.emulateMedia({reducedMotion:'no-preference'})
+   }
+   await ctx.close()
+  }
   homeState='guest'
-  for(const route of ['/write','/works/'+books[0].id]){const {ctx,p,net}=await makePage(browser,route,.02);eq(await p.locator('.nova-surprise-slot').count(),0);eq(net.some(u=>u.includes('/visit-')),false);await ctx.close()}
+  for(const route of ['/write','/works/'+books[0].id]){const {ctx,p,net}=await makePage(browser,route,.02);eq(await p.locator('.nova-surprise-slot').count(),0);eq(net.some(u=>u.includes('/visit-')&&!u.includes('-poster.webp')),false);await ctx.close()}
  }finally{await browser?.close();app.kill();stub.close();console.log('Mascot visitor browser assertions:',checks)}
 })().catch(e=>{console.error(e.stack);process.exitCode=1})

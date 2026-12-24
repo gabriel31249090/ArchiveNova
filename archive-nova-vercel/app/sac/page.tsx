@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import '../novadrop-v48.css'
+import '../nova-sachelp.css'
 import { NovaCareCenter } from '@/components/support/novacare-center'
 
 export const metadata: Metadata = {

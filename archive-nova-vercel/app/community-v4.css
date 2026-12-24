@@ -539,3 +539,36 @@
  .post-actions button{padding:8px 12px}
  .community-tabs button{min-height:44px}
 }
+
+/* Built-in Nova mascot reactions, independent of the text comment composer. */
+.nova-post-stickers{margin-top:8px;min-width:0}
+.nova-sticker-toggle,.nova-sticker-grid button,.nova-sticker-mode button,.nova-comment-sticker button{
+  color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:6px 10px;font:inherit;cursor:pointer;min-height:44px
+}
+.nova-sticker-toggle{display:inline-flex;align-items:center;gap:7px;font-weight:700}
+.nova-sticker-toggle img{width:28px;height:28px;object-fit:contain}
+.nova-sticker-toggle>span{margin-inline-start:4px;color:var(--muted)}
+.nova-sticker-picker{display:grid;gap:10px;padding:12px;margin-top:8px;border:1px solid var(--border);border-radius:14px;background:var(--bg)}
+.nova-sticker-picker-header{display:grid;gap:3px}
+.nova-sticker-picker-header span,.nova-sticker-picker p{font-size:12px;color:var(--muted);line-height:1.45;margin:0}
+.nova-sticker-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.nova-sticker-grid button{display:grid;justify-items:center;gap:4px;padding:6px 2px;font-size:11px;font-weight:700;min-width:0}
+.nova-sticker-grid img{display:block;width:min(100%,72px);height:auto;aspect-ratio:1;object-fit:contain}
+.nova-sticker-mode{display:flex;flex-wrap:wrap;gap:6px}
+.nova-sticker-grid button[aria-pressed="true"],.nova-sticker-mode button[aria-pressed="true"]{
+  border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)
+}
+.nova-sticker-toggle:focus-visible,.nova-sticker-grid button:focus-visible,.nova-sticker-mode button:focus-visible,.nova-comment-sticker button:focus-visible,.nova-sticker-send:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px
+}
+.nova-post-stickers button:disabled,.nova-comment-sticker button:disabled{cursor:not-allowed;opacity:.65}
+.nova-sticker-send{justify-self:start;min-height:44px;max-width:100%}
+.nova-comment-sticker{display:grid;justify-items:start;gap:4px;margin:5px 0 8px;max-width:100%}
+.nova-comment-sticker img{display:block;width:min(160px,100%);height:auto;aspect-ratio:1;object-fit:contain}
+.nova-comment-sticker button{font-size:12px;max-width:100%}
+@media(max-width:600px){
+ .nova-sticker-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .nova-sticker-picker{padding:8px}
+ .nova-sticker-send{justify-self:stretch}
+}

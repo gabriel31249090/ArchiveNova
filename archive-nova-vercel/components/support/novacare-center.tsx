@@ -6,6 +6,7 @@ import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
+import { NovaHelpAssistant } from '@/components/support/nova-help-assistant'
 
 type TicketSummary={id:number;code:string;category:string;priority:string;status:string;subject:string;last_message_at:string;created_at:string;unread_staff_messages:number}
 type TicketMessage={id:number;author_role:'USER'|'STAFF'|'SYSTEM';author_username:string|null;author_display_name:string|null;body:string;created_at:string}
@@ -130,7 +131,7 @@ export function NovaCareCenter(){
   }
 
   if(loading)return <><NovaHeader title="SAC"/><main className="novacare-page"><div className="studio-loading"><span/><h1>Abrindo NovaCare…</h1></div></main></>
-  if(!user)return <><NovaHeader title="SAC"/><main className="novacare-page"><section className="novacare-gate"><span><NovaIcon name="help" size={34}/></span><p className="eyebrow">NovaCare</p><h1>Suporte dentro do Archive Nova.</h1><p>Entre para abrir chamados, acompanhar respostas e manter todo o histórico do atendimento em um só lugar.</p><Link className="primary-button large" href="/explore?auth=login&return=/sac">Entrar para abrir chamado</Link></section></main></>
+  if(!user)return <><NovaHeader title="SAC"/><main className="novacare-page"><section className="novacare-gate"><span><NovaIcon name="help" size={34}/></span><p className="eyebrow">NovaCare</p><h1>Suporte dentro do Archive Nova.</h1><p>Entre para abrir chamados, acompanhar respostas e manter todo o histórico do atendimento em um só lugar.</p><Link className="primary-button large" href="/explore?auth=login&return=/sac">Entrar para abrir chamado</Link></section><NovaHelpAssistant key="public" supabase={supabase}/></main></>
 
   return <>
     <NovaHeader title="SAC"/>
@@ -139,6 +140,7 @@ export function NovaCareCenter(){
         <div><p className="eyebrow">NovaCare · SAC</p><h1>Como podemos ajudar?</h1><p>Conta, bugs, moderação, privacidade ou sugestões: abra um chamado e acompanhe a conversa sem depender de e-mail perdido.</p></div>
         <button className="primary-button large" disabled={Boolean(busy)} onClick={()=>setComposerOpen(true)}><NovaIcon name="plus" size={17}/> Novo chamado</button>
       </section>
+      <NovaHelpAssistant key={user.id} supabase={supabase} openTicket={()=>setComposerOpen(true)} disabled={Boolean(busy)}/>
       {error&&!composerOpen?<div role="alert" className="studio-alert error">{error}</div>:null}
       {notice?<div role="status" className="studio-alert success">{notice}</div>:null}
 

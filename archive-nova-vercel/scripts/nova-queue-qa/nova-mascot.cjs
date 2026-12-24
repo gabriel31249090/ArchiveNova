@@ -1,9 +1,9 @@
 const {chromium}=require('playwright'),{mkdirSync}=require('node:fs'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
-const origin='http://127.0.0.1:3149',db='http://127.0.0.1:3129';let checks=0
+const origin='http://127.0.0.1:3149',fixturePort=Number(process.env.NOVA_TEST_FIXTURE_PORT||3129),db='http://127.0.0.1:'+fixturePort;let checks=0
 const eq=(a,b)=>{assert.equal(a,b);checks++}
 const stub=createServer(async(req,res)=>{for await(const _ of req){};res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');if(req.method==='OPTIONS'){res.end();return}res.setHeader('Content-Type','application/json');if(req.url.endsWith('/auth/v1/user')){res.statusCode=401;res.end(JSON.stringify({message:'QA visitor'}));return}res.end('[]')})
 ;(async()=>{
- await new Promise(ok=>stub.listen(3129,'127.0.0.1',ok))
+ await new Promise(ok=>stub.listen(fixturePort,'127.0.0.1',ok))
  const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3149'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1',NOVA_PROFILE_MEDIA_ENABLED:'true',SUPABASE_URL:db,SUPABASE_SECRET_KEY:'qa-only'},stdio:'ignore'})
  try{
   for(let i=0;i<80;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
@@ -41,7 +41,7 @@ const stub=createServer(async(req,res)=>{for await(const _ of req){};res.setHead
     eq(await page.locator('model-viewer').evaluate(e=>e.animationName),'Aceno')
     if(process.env.NOVA_QA_SCREENSHOTS&&width!==320){await page.locator('.nova-mascot-gallery').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/mascot-active-'+width+'.png'})}
     if(width===1366){
-     for(const [label,name] of [['Leitura','Leitura'],['Pulo','Pulo'],['Em pé','Em pe']]){
+     for(const [label,name] of [['Mostrar livro','Leitura'],['Pulo','Pulo'],['Em pé','Em pe']]){
       await page.getByRole('button',{name:label,exact:true}).click()
       await page.waitForFunction(expected=>{const e=document.querySelector('model-viewer');return e.animationName===expected&&!e.paused&&e.currentTime>.2},name)
       if(name==='Pulo')await page.waitForTimeout(500)

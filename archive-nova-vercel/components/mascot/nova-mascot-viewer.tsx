@@ -1,8 +1,9 @@
 'use client'
 import {createElement,useEffect,useRef,useState} from 'react'
 import Link from 'next/link'
+import {NovaMascotScenes} from './nova-mascot-scenes'
 type Viewer=HTMLElement&{animationName:string;availableAnimations:string[];play:(options?:{repetitions?:number})=>void;pause:()=>void;currentTime:number}
-const CLIPS:Record<string,string>={'Em pe':'Em pé',Idle:'Descanso',Aceno:'Aceno',Leitura:'Leitura',Pulo:'Pulo'}
+const CLIPS:Record<string,string>={'Em pe':'Em pé',Idle:'Descanso com livro',Aceno:'Aceno',Leitura:'Mostrar livro',Pulo:'Pulo'}
 const POSTER='/nova-mascot/mascot.webp',MODEL='/nova-mascot/mascot.glb'
 export function NovaMascotViewer(){
  const stage=useRef<HTMLDivElement>(null),viewer=useRef<Viewer|null>(null)
@@ -53,6 +54,7 @@ export function NovaMascotViewer(){
    {loaded&&!allowed?<small>Movimento reduzido ou economia de dados estão ativos; você pode girar o modelo manualmente.</small>:null}
    <small>Imagem estática por padrão. O modelo e seu renderizador só são carregados por sua escolha; não há reprodução automática.</small>
   </section>
+  <NovaMascotScenes/>
   <section className="nova-mascot-future"><h2>🧸 Nova Plushie</h2><p>Uma versão de pelúcia do nosso mascote está planejada para o futuro. Ainda não está disponível para compra.</p></section>
  </main>
 }

@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-24T23:15:00Z",
+  "as_of": "2026-12-24T23:53:00Z",
   "tested_commit": "2201e84538fd3326992507264ea7acc8693a5cd7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
@@ -1549,6 +1549,39 @@
         "partial": 17,
         "pending": 15
       }
+    },
+    "mascot_context_and_sac": {
+      "body_clips": 11,
+      "head_stickers": 6,
+      "source_frames": 584,
+      "encoded_distinct_frames": 577,
+      "asset_bytes": 2185410,
+      "context_policy_assertions": 42,
+      "context_browser_assertions": 195,
+      "glb_browser_assertions": 49,
+      "legacy_svg_assertions": 54,
+      "sticker_policy_assertions": 161,
+      "sticker_browser_assertions": 157,
+      "community_regression_assertions": 62,
+      "sac_retrieval_assertions": 76,
+      "sac_browser_assertions": 138,
+      "support_regression_assertions": 52,
+      "flag_off_assertions": 17,
+      "axe_runs": 16,
+      "axe_violations": 0,
+      "reported_assertions": 1003,
+      "build": true,
+      "typecheck": true,
+      "expansion": {
+        "total": 64,
+        "tested": 31,
+        "partial": 18,
+        "pending": 15
+      },
+      "hosted_qa": false,
+      "production_changes": false,
+      "additional_cost_brl": 0,
+      "scope": "Local synthetic browser fixtures; no trained LLM, no hosted capacity claim. Human accessibility review remains pending."
     }
   },
   "groups": [

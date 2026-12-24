@@ -11,6 +11,8 @@ import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import type { CommunityPost } from '@/lib/types'
+import { MascotCommentBody, MascotStickerPicker } from '@/components/community/nova-mascot-stickers'
+import { MASCOT_STICKERS_ENABLED, parseMascotSticker } from '@/lib/nova-mascot-stickers'
 
 type FeedMode = 'RECOMMENDED' | 'FOLLOWING' | 'RECENT'
 type PostComment = { id: string; user_id: string; body: string; created_at: string; username: string; display_name: string }
@@ -235,21 +237,37 @@ export function PostsFeed() {
     await fetchComments(postId)
   }
 
-  async function addComment(event: FormEvent<HTMLFormElement>, postId: string) {
-    event.preventDefault()
-    if (!supabase || !user || !viewer.current) { requireLogin(); return }
-    const form = event.currentTarget
-    const input = new FormData(form).get('comment')?.toString().trim() || ''
+  async function saveComment(input: string, postId: string, onSuccess?: () => void) {
+    if (!supabase || !user || viewer.current !== user.id) { requireLogin(); return false }
     const key='comment:'+postId,accountEpoch=identityVersion.current
-    if (!input||!beginAction(key)) return
+    if (!input || input.length>10000 || !beginAction(key)) return false
     try{
       const { error } = await supabase.from('post_comments').insert({ post_id: postId, user_id: user.id, body: input })
-      if(accountEpoch!==identityVersion.current)return
-      if(error){setMessage('Não foi possível comentar.');return}
-      form.reset()
+      if(accountEpoch!==identityVersion.current)return false
+      if(error){
+        setMessage(error.message==='RATE_LIMITED'?'Muitos comentários em pouco tempo. Tente novamente em instantes.':'Não foi possível comentar.')
+        return false
+      }
+      onSuccess?.()
       setPosts(current=>current.map(post=>post.id===postId?{...post,comments_count:post.comments_count+1}:post))
       await fetchComments(postId)
+      return accountEpoch===identityVersion.current
+    }catch{
+      if(accountEpoch===identityVersion.current)setMessage('Não foi possível confirmar o comentário. Atualize antes de tentar de novo.')
+      return false
     }finally{if(accountEpoch===identityVersion.current)endAction(key)}
+  }
+
+  async function addComment(event: FormEvent<HTMLFormElement>, postId: string) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const input = new FormData(form).get('comment')?.toString().trim() || ''
+    await saveComment(input,postId,()=>form.reset())
+  }
+
+  function sendMascotSticker(body: string, postId: string) {
+    if (!MASCOT_STICKERS_ENABLED || !parseMascotSticker(body)) return Promise.resolve(false)
+    return saveComment(body,postId)
   }
 
   const totalVotes = (post: CommunityPost) => post.poll_options.reduce((sum, option) => sum + option.votes, 0)
@@ -291,7 +309,7 @@ export function PostsFeed() {
             {filterPostMediaUrls(post.image_urls).length ? <div className={`post-image-grid count-${filterPostMediaUrls(post.image_urls).length}`}>{filterPostMediaUrls(post.image_urls).map((url, index) => <a href={url} target="_blank" rel="noopener noreferrer" key={url}><img src={url} alt={`Imagem ${index + 1} do post`} loading="lazy" decoding="async" referrerPolicy="no-referrer" /></a>)}</div> : null}
             {post.poll_question ? <div className="post-poll"><strong>{post.poll_question}</strong><div>{post.poll_options.map((option) => { const percent = votes ? Math.round(option.votes / votes * 100) : 0; const selected = post.viewer_poll_option === option.id; return <button key={option.id} className={selected ? 'selected' : ''} onClick={() => void vote(post.id, option.id)} disabled={!user||pendingKeys.includes('vote:'+post.id)} aria-pressed={selected}><span className="poll-fill" style={{ width: `${percent}%` }} /><span>{option.text}</span><b>{post.viewer_poll_option ? `${percent}%` : ''}</b></button> })}</div><small>{votes} voto{votes === 1 ? '' : 's'}{!user ? ' · entre para votar' : ''}</small></div> : null}
             <footer className="post-actions"><button className={post.liked ? 'active' : ''} aria-label={`Curtir publicação ${post.likes_count}`} aria-pressed={post.liked} disabled={pendingKeys.includes('like:'+post.id)} onClick={() => void toggleLike(post)}><NovaIcon name="heart" size={17} /> <span>{post.likes_count}</span></button><button aria-label={`Comentários da publicação ${post.comments_count}`} aria-expanded={openComments===post.id} onClick={() => void loadComments(post.id)}><NovaIcon name="comment" size={17} /> <span>{post.comments_count}</span></button><button onClick={async()=>{try{if(!navigator.clipboard)throw new Error('clipboard');await navigator.clipboard.writeText(`${window.location.origin}/posts#${post.id}`);setMessage('Link do post copiado.')}catch{setMessage('Não foi possível copiar o link.')}}}><NovaIcon name="share" size={16} /> Compartilhar</button></footer>
-            {openComments === post.id ? <section className="post-comments-panel">{post.comments_enabled ? <form onSubmit={(event) => void addComment(event, post.id)}><input name="comment" aria-label="Comentário da publicação" maxLength={10000} placeholder={user ? 'Adicionar comentário…' : 'Entre para comentar'} disabled={!user||pendingKeys.includes('comment:'+post.id)} /><button disabled={!user||pendingKeys.includes('comment:'+post.id)}>Enviar</button></form> : <p>Comentários desativados.</p>}<div>{(comments[post.id] || []).map((comment) => <article key={comment.id}><Link href={`/users/${encodeURIComponent(comment.username)}`}>{comment.display_name}</Link><p>{comment.body}</p><small>{postDate(comment.created_at)}</small></article>)}</div></section> : null}
+            {openComments === post.id ? <section className="post-comments-panel">{post.comments_enabled ? <><form onSubmit={(event) => void addComment(event, post.id)}><input name="comment" aria-label="Comentário da publicação" maxLength={10000} placeholder={user ? 'Adicionar comentário…' : 'Entre para comentar'} disabled={!user||pendingKeys.includes('comment:'+post.id)} /><button disabled={!user||pendingKeys.includes('comment:'+post.id)}>Enviar</button></form>{user && MASCOT_STICKERS_ENABLED ? <MascotStickerPicker key={user.id+':'+post.id} disabled={pendingKeys.includes('comment:'+post.id)} send={body=>sendMascotSticker(body,post.id)}/> : null}</> : <p>Comentários desativados.</p>}<div>{(comments[post.id] || []).map((comment) => <article key={comment.id}><Link href={`/users/${encodeURIComponent(comment.username)}`}>{comment.display_name}</Link><MascotCommentBody body={comment.body}/><small>{postDate(comment.created_at)}</small></article>)}</div></section> : null}
           </article>
         })}</section> : null}
 
