@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
+import {WorkCoverThumb} from '@/components/shared/work-cover-thumb'
 import { NovaBookShelf } from '@/components/shared/nova-bookshelf'
 import type { WorkCardData } from '@/lib/types'
 
@@ -114,7 +115,7 @@ export function LibraryPage() {
                 <span className="rating-badge">{item.rating==='GENERAL'?'G':item.rating==='TEEN'?'T':item.rating==='MATURE'?'M':item.rating==='EXPLICIT'?'E':'?'}</span>
                 <small>{item.fandoms?.[0] || 'História'}</small>
               </div>
-              <h2><Link href={'/works/' + item.id}>{item.title}</Link></h2>
+              <h2><Link className="nova-list-work-heading" href={'/works/' + item.id}><WorkCoverThumb key={item.id} id={item.id}/><span>{item.title}</span></Link></h2>
               <p>por <Link href={'/users/' + encodeURIComponent(item.author_username)}>@{item.author_username}</Link></p>
               <div className="library-progress" role="progressbar" aria-label="Progresso do capítulo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(progress,100))}><span style={{width: Math.max(2,Math.min(progress,100)) + '%'}} /><b>{Math.round(progress)}% do capítulo</b></div>
               <div className="library-card-meta"><span>{item.chapter_count} cap.</span><span>{item.word_count.toLocaleString('pt-BR')} palavras</span></div>

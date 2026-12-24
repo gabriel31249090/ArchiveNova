@@ -42,22 +42,39 @@ function BookModel({work,preview=false,back=false,angle=0,cover,revealed=false}:
 }
 
 export function NovaBookShelf({works,title='Estante 3D',continueReading=false,orderKey}:{works:ShelfBook[];title?:string;continueReading?:boolean;orderKey?:string}){
- const id=useId(),[open,setOpen]=useState(true),[limit,setLimit]=useState(PAGE_SIZE),[selected,setSelected]=useState<string|null>(null),[angle,setAngle]=useState(0),[editing,setEditing]=useState(false),[order,setOrder]=useState<string[]>([]),[settling,setSettling]=useState<string|null>(null),[manifest,setManifest]=useState<Record<string,CoverManifest>>({})
- const dragId=useRef<string|null>(null),touch=useRef(false),previewRef=useRef<HTMLElement>(null),inspectDrag=useRef<{x:number;angle:number}|null>(null)
+ const id=useId(),[open,setOpen]=useState(true),[limit,setLimit]=useState(PAGE_SIZE),[selected,setSelected]=useState<string|null>(null),[angle,setAngle]=useState(0),[editing,setEditing]=useState(false),[order,setOrder]=useState<string[]>([]),[settling,setSettling]=useState<string|null>(null),[manifest,setManifest]=useState<Record<string,CoverManifest>>({}),[activated,setActivated]=useState(false),[authEpoch,setAuthEpoch]=useState(0)
+ const dragId=useRef<string|null>(null),touch=useRef(false),previewRef=useRef<HTMLElement>(null),shelfRef=useRef<HTMLElement>(null),inspectDrag=useRef<{x:number;angle:number}|null>(null),authVersion=useRef(0),authScope=useRef<string|null|undefined>(undefined)
  const titles=useMemo(()=>{
    const all=Array.from(new Map(works.filter(w=>Boolean(w.id&&w.title)).map(w=>[w.id,w])).values())
    const rank=new Map(order.map((value,index)=>[value,index]))
    return all.sort((a,b)=>(rank.get(a.id)??Number.MAX_SAFE_INTEGER)-(rank.get(b.id)??Number.MAX_SAFE_INTEGER))
  },[works,order])
- const idKey=COVER_ENABLED&&open?titles.slice(0,Math.min(60,limit)).map(w=>w.id).filter(id=>/^[0-9a-f-]{36}$/.test(id)).sort().join(','):''
+ useEffect(()=>{
+  if(!COVER_ENABLED||!open||!titles.length){setActivated(false);return}
+  if(!shelfRef.current)return
+  if(typeof IntersectionObserver==='undefined'){setActivated(true);return}
+  const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){setActivated(true);observer.disconnect()}},{rootMargin:'180px 0px'})
+  observer.observe(shelfRef.current);return()=>observer.disconnect()
+ },[open,titles.length])
+ useEffect(()=>{
+  if(!COVER_ENABLED||!activated)return
+  let sub:{unsubscribe:()=>void}|undefined
+  try{sub=createClient().auth.onAuthStateChange((_event,session)=>{
+    const next=session?.user.id||null
+    if(authScope.current!==undefined&&authScope.current!==next){authVersion.current++;setManifest({});setAuthEpoch(v=>v+1)}
+    authScope.current=next
+  }).data.subscription}catch{}
+  return()=>sub?.unsubscribe()
+ },[activated])
+ const idKey=COVER_ENABLED&&open&&activated?titles.slice(0,Math.min(60,limit)).map(w=>w.id).filter(id=>/^[0-9a-f-]{36}$/.test(id)).sort().join(','):''
  useEffect(()=>{
   if(!idKey){setManifest({});return}
-  let active=true
+  let active=true;const generation=authVersion.current
   try{const client=createClient();void client.from('work_cover_assets').select('work_id,face,spine_color').in('work_id',idKey.split(',')).then(({data,error})=>{
-   if(!active)return;const next:Record<string,CoverManifest>={};if(!error)for(const row of data||[]){if(!['front','back','spine'].includes(row.face))continue;const item=next[row.work_id]||{faces:[]};item.faces.push(row.face);if(/^#[0-9a-f]{6}$/.test(row.spine_color)&&(row.face==='front'||!item.color))item.color=row.spine_color;next[row.work_id]=item}setManifest(next)
+   if(!active||generation!==authVersion.current)return;const next:Record<string,CoverManifest>={};if(!error)for(const row of data||[]){if(!['front','back','spine'].includes(row.face))continue;const item=next[row.work_id]||{faces:[]};item.faces.push(row.face);if(/^#[0-9a-f]{6}$/.test(row.spine_color)&&(row.face==='front'||!item.color))item.color=row.spine_color;next[row.work_id]=item}setManifest(next)
   })}catch{setManifest({})}
   return()=>{active=false}
- },[idKey])
+ },[idKey,authEpoch])
  const current=titles.find(w=>w.id===selected)
  const back=angle>=110&&angle<=270
  useEffect(()=>{
@@ -79,7 +96,7 @@ export function NovaBookShelf({works,title='Estante 3D',continueReading=false,or
   try{localStorage.setItem('archiveNovaShelfOrder:v1:'+orderKey,JSON.stringify(ids.slice(0,1000)))}catch{}
  }
  if(!titles.length)return null
- return <section className="nova-bookshelf" aria-labelledby={id+'-title'}>
+ return <section ref={shelfRef} className="nova-bookshelf" aria-labelledby={id+'-title'}>
   <header><div><p className="eyebrow">BIBLIOTECA ASTRAL</p><h3 id={id+'-title'}>{title}</h3><p>Selecione uma lombada para retirar o livro da estante. Clique para abrir a obra.</p></div><button type="button" className="secondary-button nova-shelf-toggle" aria-expanded={open} aria-controls={id+'-books'} onClick={toggle}>{open?'Ocultar estante':'Mostrar estante 3D'}</button></header>
   <div id={id+'-books'} hidden={!open}>
     {open?<>{orderKey?<div className="nova-shelf-organize"><button className="secondary-button" type="button" aria-pressed={editing} onClick={()=>setEditing(v=>!v)}>{editing?'Concluir organização':'Organizar estante'}</button>{editing?<p>Arraste os livros ou use as setas. Ordem privada neste navegador; não muda a ordem pública.</p>:null}</div>:null}

@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-24T21:46:30Z",
+  "as_of": "2026-12-24T21:57:30Z",
   "tested_commit": "0c1864ffd5d201182350f8e286ec46b06aac0120",
   "legend": {
     "T": "Testado isoladamente (não produção)",
@@ -1393,6 +1393,37 @@
       "stale_suggestion_overlay_fixed": true,
       "extra_dependencies": 0,
       "production_changes": false
+    },
+    "nova_cover_card_thumbnails": {
+      "browser_mock_assertions": 113,
+      "shelf_regressions": 239,
+      "api_reader_studio_regressions": 46,
+      "flag_off_regressions": 4,
+      "search_regressions": 8,
+      "axe_scans": 1,
+      "viewports": [
+        320,
+        390,
+        1366
+      ],
+      "initial_manifest_queries_per_view": 1,
+      "initial_manifest_ids": [
+        1,
+        2,
+        6
+      ],
+      "test_results_total": 18,
+      "local_auth_broadcast_fixture": true,
+      "click_cover_opens_work": true,
+      "manifest_rls_existing_local": true,
+      "hosted_storage_verified": false,
+      "production_changes": false,
+      "extra_checklist": {
+        "total": 60,
+        "local_tested": 26,
+        "partial": 13,
+        "pending": 21
+      }
     }
   },
   "groups": [

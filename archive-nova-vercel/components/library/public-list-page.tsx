@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import {WorkCoverThumb} from '@/components/shared/work-cover-thumb'
 import { NovaHeader } from '@/components/shared/nova-header'
 import type { WorkCardData } from '@/lib/types'
 
@@ -51,7 +52,7 @@ export function PublicListPage({kind,id}:{kind:Kind;id:string}){
       <section className="public-list-grid">
         {works.map((work,index)=><article key={work.id}>
           <div className="public-list-index">{String((work.series_position||index+1)).padStart(2,'0')}</div>
-          <div><p className="eyebrow">{work.fandoms?.[0]||'História'}</p><h2><Link href={'/works/'+work.id}>{work.title}</Link></h2><p>{work.summary||'Sem resumo.'}</p><small>{work.chapter_count} cap. · {work.word_count.toLocaleString('pt-BR')} palavras · {work.kudos_count.toLocaleString('pt-BR')} kudos</small></div>
+          <div><p className="eyebrow">{work.fandoms?.[0]||'História'}</p><h2><Link className="nova-list-work-heading" href={'/works/'+work.id}><WorkCoverThumb key={work.id} id={work.id}/><span>{work.title}</span></Link></h2><p>{work.summary||'Sem resumo.'}</p><small>{work.chapter_count} cap. · {work.word_count.toLocaleString('pt-BR')} palavras · {work.kudos_count.toLocaleString('pt-BR')} kudos</small></div>
         </article>)}
       </section>
     </main>

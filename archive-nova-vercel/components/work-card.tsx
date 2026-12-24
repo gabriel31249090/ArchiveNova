@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import type { WorkCardData } from '@/lib/types'
+import {WorkCoverThumb} from '@/components/shared/work-cover-thumb'
 import { NovaIcon } from '@/components/ui/nova-icon'
 
 function ratingShort(rating: WorkCardData['rating']) {
@@ -48,6 +49,7 @@ export function WorkCard({
       </div>
 
       <div className="work-title-wrap">
+        <WorkCoverThumb key={work.id} id={work.id}/>
         <h3>{work.title}</h3>
         <button className="open-work" type="button" aria-label={`Abrir ${work.title}`} onClick={() => onOpen(work.id)} />
       </div>

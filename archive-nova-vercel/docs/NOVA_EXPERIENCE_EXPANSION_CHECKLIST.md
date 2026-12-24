@@ -19,27 +19,27 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [x] A14 Pesquisar referências de interfaces 3D e bibliotecas digitais (Stripe Press, Letturia, Complete Shelf, Spline, Linear, Apple).
 
 ## B. Estante 3D
-- [~] B01 Componente reutilizável de estante CSS 3D com capas reais das obras e título acessível. (Capas tipográficas com título real testadas; obras de ficção não possuem campo de capa no modelo atual.)
+- [~] B01 Componente reutilizável de estante CSS 3D com capas reais das obras e título acessível. (Capas reais a partir de work_cover_assets, fallback tipográfico e RLS testados localmente; Storage hospedado pendente.)
 - [x] B02 Espessura pelo número de palavras ou capítulos reais; limitar visualmente, nunca inventar métricas. Fallback neutro se não houver dados.
 - [~] B03 Ao selecionar/focar, o livro se destaca suavemente; opções de teclado e toque; links originais continuam funcionais. (Versão 24/12: lombadas, retirada, prévia com capa/contracapa, toque e teclado em bancada; aparelhos físicos pendentes.)
 - [x] B04 Alternar entre estante e lista/cartões: preferência local, lista como fallback de desempenho.
 - [x] B05 Aplicar no perfil de autor; apenas obras que o visitante pode ver.
-- [~] B06 Aplicar na home, descoberta e vitrine, sem incluir histórias não autorizadas. (Home usa payload existente; descoberta e vitrine pendentes.)
+- [~] B06 Aplicar na home, descoberta e vitrine, sem incluir histórias não autorizadas. (Home usa payload existente; descoberta tem miniaturas nos cartões; estante completa na descoberta/vitrine pendente.)
 - [x] B07 Aplicar em favoritos, salvos para ler depois e biblioteca; manter filtros, ordenação, ações e progresso.
-- [ ] B08 Aplicar na página de obra como visual de capa e possíveis outras obras do autor, sem interferir no leitor.
-- [ ] B09 Carregar capas visíveis sob demanda; reservar tamanho, evitar downloads de obras invisíveis e manter responsividade.
+- [~] B08 Aplicar na página de obra como visual de capa e possíveis outras obras do autor, sem interferir no leitor. (Capa/contracapa pública verificadas localmente; outras obras do autor e QA hospedado pendentes.)
+- [x] B09 Carregar capas visíveis sob demanda; reservar tamanho, evitar downloads de obras invisíveis e manter responsividade. (Bancada: miniaturas dos cartões ativadas perto do viewport, 18 resultados com consultas iniciais únicas de 1/2/6 obras conforme viewport; estante só consulta ao aproximar, RLS e endpoint protegido; prova hospedada/cotas em E04/E05.)
 - [~] B10 Testar com 0, 1, 10 e muitas obras, dados longos, teclado, toque, 320/390/1366 px, sem overflow ou vazamento de conteúdo privado. (0, 1 e 16 obras fictícias, 320/390/1366; validação de papéis reais e dispositivos físicos pendente.)
 
 - [x] B11 Prateleiras com volume e madeira, lombadas lado a lado; retirada e giro para revelar capa/contracapa, retorno e abertura da obra. Teste em bancada; aparência real a validar com Gabriel.
 - [~] B12 Organizar por arrastar e setas na biblioteca própria e no próprio perfil, com animação de assentamento. Ordem no navegador apenas; sincronização pública/autorizada por servidor ainda pendente.
-- [ ] B13 Adicionar modelo seguro de capa enviada pelo autor e ordem de estante por conta, com RLS, quotas, validação, rollback e teste de concorrência.
+- [~] B13 Adicionar modelo seguro de capa enviada pelo autor e ordem de estante por conta, com RLS, quotas, validação, rollback e teste de concorrência. (Modelo de capa/limites testados localmente; ordem sincronizada por conta, concorrência real e limpeza de órfãos pendentes.)
 
 - [x] B14 Biblioteca visual coerente em toda a aba, tema de sala de leitura, madeira/papel, índice de autores das obras favoritas, controles tradicionais preservados.
 - [x] B15 Livro aproxima-se e permite rotação manual 360° (slider e arrastar), com capa/contracapa e movimento reduzido.
 
 - [x] B16 Nova Cover Studio: criação manual de capa, lombada e contracapa com medidas e prévia 3D, exportação PNG em alta resolução.
 - [x] B17 Importar imagens próprias/autorizadas de frente e verso, enquadrar, alertar sobre baixa resolução, ajustar revestimento e tipografia.
-- [~] B18 Vincular as capas à obra do autor, armazenar e servir miniaturas seguras com RLS e regras de visibilidade. Atualizar estante e página da obra sem expor rascunhos. (Rota, vínculo, SQL/RLS em bancada e visualização pública anônima testados localmente; QA hospedado, limpeza de órfãos e cartões de busca pendentes.)
+- [~] B18 Vincular as capas à obra do autor, armazenar e servir miniaturas seguras com RLS e regras de visibilidade. Atualizar estante e página da obra sem expor rascunhos. (Rota, vínculo, SQL/RLS em bancada e visualização pública anônima testados localmente; Cartões de busca e listas com miniaturas sob demanda testados localmente; QA hospedado e limpeza de órfãos pendentes.)
 
 - [x] B19 Modo CSS limitado e validado: dimensões, cores, gradientes, padrões, moldura, fonte e alinhamento; importar e exportar sem executar CSS arbitrário.
 - [x] B20 Capas estáticas: recusar GIF/vídeo/APNG/WebP animado e arquivos falsos; decodificar e reexportar sem metadados. Validação do upload público é uma etapa separada.
