@@ -79,6 +79,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-library-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy library privacy and completion defects reproduced locally; rolled back')
    }
+   if(f==='20261224163000_nova_sponsored_metrics_integrity.sql'){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-ads-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy sponsored metric defects reproduced locally; rolled back')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -153,6 +157,18 @@ try {
  console.log('Chapter notification privacy fixture: successful rollback')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-library-progress.sql',import.meta.url)),'utf8'))
  console.log('Library progress fixture: successful rollback')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-sponsored-metrics.sql',import.meta.url)),'utf8'))
+ console.log('Sponsored metric fixture: successful rollback')
+ const testCampaign=randomUUID(),metricNet='e'.repeat(64),metricVisitor='f'.repeat(64)
+ await c.query("insert into public.ad_campaigns(id,advertiser_name,title,target_url,status) values($1,'QA','Concurrent synthetic','https://example.invalid','ACTIVE')",[testCampaign])
+ const metricClients=Array.from({length:8},()=>pg.getPgClient())
+ try{
+   await Promise.all(metricClients.map(async client=>{await client.connect();await client.query('set role service_role')}))
+   const additions=await Promise.all(metricClients.map(client=>client.query("select public.nova_record_ad_metric($1,'IMPRESSION',$2,$3) ok",[testCampaign,metricNet,metricVisitor])))
+   assert.equal(additions.filter(x=>x.rows[0].ok).length,1)
+   assert.equal(Number((await c.query('select impressions from public.ad_campaigns where id=$1',[testCampaign])).rows[0].impressions),1)
+   console.log('Sponsored concurrency: 8 synthetic simultaneous events, one count')
+ }finally{await Promise.all(metricClients.map(client=>client.end()));await c.query('delete from public.ad_campaigns where id=$1',[testCampaign]);await c.query('delete from nova_security.ad_metric_windows where network_key=$1',[metricNet])}
  // Concurrent reversed-direction follow/block with independent DB sessions.
  // Synthetic accounts in the disposable local database only.
  const socialA=randomUUID(),socialB=randomUUID()

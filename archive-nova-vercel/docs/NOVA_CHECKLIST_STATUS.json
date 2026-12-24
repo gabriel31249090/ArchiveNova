@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T16:27:46.136Z",
-  "tested_commit": "b93a60da7aafa1bd8f052288617fbf42315bdc12",
+  "as_of": "2026-12-24T16:32:43.042Z",
+  "tested_commit": "28c88ae010b29674180fe355885f7b85bf77bcc1",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -74,7 +74,7 @@
       "queue_claim_v3": true
     },
     "full_schema": {
-      "local_migrations": 53,
+      "local_migrations": 54,
       "public_tables": 67,
       "public_policies": 160,
       "public_tables_missing_rls": 0,
@@ -888,6 +888,21 @@
       "typecheck": true,
       "scope": "local browser with synthetic mocked account/data; hosted auth and complete legacy functions pending",
       "production": false
+    },
+    "sponsored_metrics_integrity": {
+      "legacy_defects_reproduced": 2,
+      "local_migrations": 54,
+      "public_tables": 67,
+      "public_policies": 160,
+      "public_tables_missing_rls": 0,
+      "concurrent_events_per_mode": 8,
+      "accepted_duplicate_group": 1,
+      "http_browser_assertions": 38,
+      "build": true,
+      "typecheck": true,
+      "hosted": false,
+      "production": false,
+      "scope": "native isolated synthetic database and browser; no campaign activated, paid service, raw IP/UA or real traffic; final banners pending"
     }
   },
   "groups": [
