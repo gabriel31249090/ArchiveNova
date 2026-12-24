@@ -164,3 +164,68 @@
 /* Keep the caption out of the toggle's hit area on every viewport. */
 .landing-astral-art{align-self:start}
 .landing-astral-caption{bottom:1.5%}
+
+/* Optional shelves are an extra view of already authorized work data; no network
+   or art assets. Original card actions remain available below the shelf. */
+.nova-bookshelf{margin:20px 0 26px;padding:clamp(12px,2.2vw,24px);border:1px solid var(--border);border-radius:18px;background:linear-gradient(150deg,var(--surface),var(--surface-2));min-width:0}
+.nova-bookshelf>header{display:flex;justify-content:space-between;gap:18px;align-items:center;margin:0 0 14px}
+.nova-bookshelf>header h3{font:600 clamp(24px,3vw,34px)/1.15 Georgia,serif;margin:4px 0;color:var(--text)}
+.nova-bookshelf>header p:not(.eyebrow){margin:4px 0;color:var(--muted);font-size:13px;line-height:1.5}
+.nova-bookshelf .nova-shelf-toggle{flex:0 0 auto;min-height:44px}
+.nova-bookshelf-grid{list-style:none;margin:0;padding:16px 10px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:18px 14px;align-items:stretch;background:color-mix(in srgb,var(--surface-2) 80%,var(--text) 5%);border-radius:12px;border:1px solid var(--border)}
+.nova-shelf-slot{min-width:0;text-align:center;display:flex;align-items:stretch;padding:6px 6px 8px;border-bottom:5px solid color-mix(in srgb,var(--muted) 36%,var(--surface));border-radius:0 0 6px 6px}
+.nova-shelf-link{min-width:0;width:100%;display:flex;align-items:center;flex-direction:column;gap:8px;text-decoration:none;padding:6px 2px;border-radius:9px;color:var(--text);justify-content:flex-start}
+.nova-shelf-link:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.nova-shelf-book{height:145px;width:100px;max-width:85%;position:relative;transform:perspective(650px) rotateY(-13deg) rotateZ(-2deg);transform-style:preserve-3d;margin:3px auto 4px}
+.nova-shelf-pages{position:absolute;inset:4px 0 4px 5px;background:repeating-linear-gradient(0deg,#deceb0 0 2px,#baaa91 2px 3px);border-radius:4px 7px 7px 4px;box-shadow:calc(var(--book-depth)*.54) 2px 0 #d0bd9d,calc(var(--book-depth)*.65) 3px 0 #8b7766;transform:translateZ(-4px)}
+.nova-shelf-cover{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;border-radius:4px 7px 7px 4px;padding:12px 9px;color:#fff0dd;background:linear-gradient(140deg,#743b5a,#49283f);box-shadow:inset 0 0 0 1px #e3afbf77,inset 4px 0 0 #0002,0 12px 14px #0003;transform:translateZ(3px)}
+.shelf-tone-1 .nova-shelf-cover{background:linear-gradient(140deg,#405c72,#233a52)}.shelf-tone-2 .nova-shelf-cover{background:linear-gradient(140deg,#496b5b,#28493d)}.shelf-tone-3 .nova-shelf-cover{background:linear-gradient(140deg,#805b38,#513b27)}.shelf-tone-4 .nova-shelf-cover{background:linear-gradient(140deg,#635075,#40304e)}
+.nova-shelf-cover:before{content:"";position:absolute;inset:7px;border:1px solid #f3ddc454;border-radius:2px;pointer-events:none}
+.nova-shelf-emblem{font-size:19px;line-height:1}.nova-shelf-cover strong{font:600 13px/1.2 Georgia,serif;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.nova-shelf-cover small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:8px}
+.nova-shelf-label{display:grid;gap:3px;width:100%;min-width:0}
+.nova-shelf-label strong{font-size:13px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;color:var(--text)}
+.nova-shelf-label small,.nova-shelf-count{font-size:12px;line-height:1.4;color:var(--muted)}
+.nova-shelf-count{margin:12px 0 8px}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){:root[data-nova-effects="full"] .nova-shelf-book{transition:transform 180ms ease}:root[data-nova-effects="full"] .nova-shelf-link:is(:hover,:focus-visible) .nova-shelf-book{transform:perspective(650px) rotateY(-4deg) translateY(-8px)}}
+:root[data-nova-effects="off"] .nova-shelf-book,:root[data-nova-effects="reduced"] .nova-shelf-book{transform:none;transition:none}
+@media(prefers-reduced-motion:reduce){.nova-shelf-book{transform:none;transition:none}}
+@media(max-width:600px){.nova-bookshelf>header{flex-direction:column;align-items:stretch;gap:8px}.nova-bookshelf-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 7px;padding:9px 5px}.nova-shelf-book{width:84px;height:117px}.nova-shelf-slot{padding:4px}.nova-shelf-cover{padding:9px 6px;gap:5px}.nova-shelf-cover strong{font-size:11px}.nova-shelf-cover small{font-size:7px}}
+
+/* Rotating literary objects, five seconds per scene. Pause or reduce motion
+   retains a fully readable static illustration. No WebGL or remote assets. */
+.landing-astral-scene{position:absolute;inset:0;display:grid;place-items:center;perspective:1000px}
+.landing-astral-stage[data-scene-motion="running"] .landing-astral-scene{animation:nova-scene-in .5s ease-out both}
+@keyframes nova-scene-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.landing-astral-stage[data-scene-motion="paused"] .landing-astral-book{animation:none!important}
+.landing-astral-pause{position:absolute;bottom:3px;right:12px;font:600 11px/1.2 system-ui,sans-serif;padding:8px 12px;min-height:44px;color:#e5d2df;background:#241c2a;border:1px solid #59445c;border-radius:999px;cursor:pointer}
+.landing-astral-pause:hover{color:#fff;background:#37273d}
+.landing-astral-pause:focus-visible{outline:2px solid #f5abc8;outline-offset:3px}
+.landing-writing-scene{position:relative;width:80%;height:78%;max-width:500px;transform-style:preserve-3d;transform:perspective(700px) rotateX(6deg) rotateZ(-10deg);filter:drop-shadow(5px 18px 18px #05040888)}
+.landing-paper{position:absolute;width:59%;height:79%;left:13%;top:10%;border-radius:3px;background:#f0e3c8;border:1px solid #ac967b;box-shadow:4px 5px 0 #b6a58a,7px 8px 0 #786952}
+.landing-paper.paper-bottom{transform:rotate(-10deg) translate(-9px,6px);background:#e0cdae}
+.landing-paper.paper-top{display:flex;flex-direction:column;padding:clamp(18px,4vw,46px) 13%;text-align:left;color:#463720;gap:13px;transform:translateZ(4px)}
+.landing-paper.paper-top>span{font-size:9px;font-weight:800;letter-spacing:.14em;white-space:nowrap}
+.landing-paper.paper-top>strong{font:600 clamp(20px,2.4vw,31px)/1.12 Georgia,serif;white-space:nowrap}
+.landing-paper.paper-top>i{display:block;height:1px;width:100%;background:#78644688;flex:none}
+.landing-paper.paper-top>i:nth-of-type(3n){width:80%}
+.landing-paper.paper-top>em{font:italic 12px Georgia,serif;white-space:nowrap}
+.landing-inkwell{position:absolute;right:7%;top:13%;width:55px;height:62px;border-radius:12px;background:linear-gradient(90deg,#282c45,#5b6285 40%,#171d33);border:1px solid #77809c;box-shadow:0 7px 0 #12172a,4px 15px 18px #0007;transform:rotate(7deg)}
+.landing-inkwell>span{position:absolute;width:65%;height:14px;left:17%;top:-8px;border-radius:50%;background:#151b2c;border:4px solid #9e947a}
+.landing-fountain-pen{position:absolute;right:17%;bottom:15%;width:19px;height:58%;border-radius:10px 10px 3px 3px;background:linear-gradient(90deg,#2b213c,#76608d 34%,#352344 65%,#1d142b);border:1px solid #b3a0b6;transform:rotate(27deg);box-shadow:4px 8px 12px #0006;z-index:3}
+.landing-fountain-pen>b{position:absolute;bottom:-20px;left:3px;width:12px;height:24px;background:linear-gradient(90deg,#a99150,#ffe5a4,#8d7545);clip-path:polygon(0 0,100% 0,50% 100%)}
+.landing-fountain-pen>i{position:absolute;left:0;right:0;bottom:16%;height:5px;background:#d2b47c}
+.landing-fountain-pen>span{position:absolute;left:-3px;top:15%;height:26%;width:4px;background:#dcc79c;border-radius:3px}
+.landing-pencil{position:absolute;left:2%;height:55%;width:11px;bottom:14%;background:linear-gradient(90deg,#936123,#efbc69,#aa752f);border:1px solid #d7ad70;transform:rotate(-24deg);border-radius:3px;z-index:2}
+.landing-pencil>i{position:absolute;top:-11px;left:0;width:100%;height:15px;background:#eacdaa;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.landing-pencil>b{position:absolute;top:-12px;left:3px;width:4px;height:6px;background:#282525;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.landing-book-stack{width:65%;height:66%;position:relative;transform:perspective(700px) rotateX(8deg) rotateZ(-8deg);filter:drop-shadow(8px 20px 18px #05040877)}
+.landing-stack-volume{position:absolute;left:9%;width:80%;height:70px;border-radius:7px 13px 13px 7px;color:#f5dbc2;border:1px solid #d0aab088;background:linear-gradient(160deg,#804263,#542d46);box-shadow:0 5px 0 #382438,7px 10px 16px #0006;display:flex;align-items:center;justify-content:center;letter-spacing:.13em;font:700 15px Georgia,serif}
+.landing-stack-volume>i{position:absolute;right:-10px;top:5px;width:24px;height:calc(100% - 10px);background:repeating-linear-gradient(0deg,#d2c1a4 0 2px,#a89578 2px 3px);border-radius:3px 7px 7px 3px;transform:skewY(-8deg);border:1px solid #957b63}
+.landing-stack-volume.stack-bottom{bottom:19%;width:89%;left:6%;background:linear-gradient(145deg,#8b6647,#503922)}
+.landing-stack-volume.stack-middle{bottom:39%;left:11%;transform:rotate(4deg);background:linear-gradient(140deg,#455e78,#24374f)}
+.landing-stack-volume.stack-top{bottom:57%;left:17%;width:70%;transform:rotate(-4deg);background:linear-gradient(140deg,#805071,#482a42)}
+.landing-stack-tiny{position:absolute;top:8%;left:42%;font-size:60px;color:#f4d7b9;text-shadow:0 0 30px #edacd899}
+@media(max-width:720px){.landing-astral-pause{right:0;bottom:0}.landing-writing-scene{width:88%;height:82%}.landing-paper.paper-top{gap:8px;padding:19px 9%}.landing-paper.paper-top>span{font-size:8px}.landing-paper.paper-top>strong{font-size:19px}.landing-paper.paper-top>em{font-size:9px}.landing-inkwell{width:36px;height:40px}.landing-fountain-pen{width:13px}.landing-fountain-pen>b{width:8px;height:19px;bottom:-16px;left:1px}.landing-pencil{width:8px}.landing-stack-volume{height:45px;font-size:10px}.landing-stack-volume>i{width:14px;right:-5px}.landing-stack-tiny{font-size:39px}}
+@media(prefers-reduced-motion:reduce){.landing-astral-scene{animation:none!important}}
+@media(max-width:720px){.landing-pencil{left:9%;height:47%;bottom:17%;transform:rotate(-15deg)}}

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
+import { NovaBookShelf } from '@/components/shared/nova-bookshelf'
 import type { WorkCardData } from '@/lib/types'
 
 type LibraryState = 'TO_READ' | 'READING' | 'COMPLETED' | 'FAVORITE'
@@ -95,6 +96,7 @@ export function LibraryPage() {
           <button className={tab==='HISTORY'?'active':''} onClick={()=>setTab('HISTORY')}>Histórico</button>
         </nav>
 
+        {visible.length?<NovaBookShelf works={visible} title={tab==='HISTORY'?'Histórico de leitura':tab==='ALL'?'Sua estante':LABELS[tab]} continueReading/>:null}
         {visible.length ? <section className="library-grid">
           {visible.map(item => {
             const state = 'library_state' in item ? item.library_state : null

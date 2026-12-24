@@ -36,7 +36,7 @@ const contrast=(a,b)=>{const lum=h=>{if(/^#[0-9a-f]{3}$/i.test(h))h='#'+Array.fr
      const colors=await rootEl.evaluate(el=>{const s=getComputedStyle(el);return Object.fromEntries(['--bg','--surface','--surface-2','--text','--muted','--accent','--accent-fill'].map(key=>[key,s.getPropertyValue(key).trim()]))})
      for(const [a,b] of [['--text','--bg'],['--text','--surface'],['--muted','--surface'],['--muted','--surface-2'],['--accent','--surface']]){const ratio=contrast(colors[a],colors[b]);assert(ratio>=4.5,mode+' '+id+' '+a+'/'+b+' ratio '+ratio);checks++}
      const fill=mode==='dark'?colors['--accent-fill']:colors['--accent'];assert(contrast(fill,'#ffffff')>=4.5,mode+' '+id+' button');checks++
-     if(axe&&width===390){await p.addScriptTag({content:axe.source});const result=await p.evaluate(async()=>await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));assert.equal(result.violations.length,0,JSON.stringify(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))));axeScans++}
+   if(axe&&width===390){await p.addScriptTag({content:axe.source});const result=await p.evaluate(async()=>await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));assert.equal(result.violations.length,0,JSON.stringify(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))));axeScans++}
      eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
      if(process.env.NOVA_QA_SCREENSHOTS&&width===1366&&mode==='dark'){mkdirSync(process.env.NOVA_QA_SCREENSHOTS,{recursive:true});await p.locator('.nova-appearance-hero').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/appearance-palette-'+id+'.png'})}
     }
@@ -52,15 +52,11 @@ const contrast=(a,b)=>{const lum=h=>{if(/^#[0-9a-f]{3}$/i.test(h))h='#'+Array.fr
    if(process.env.NOVA_QA_SCREENSHOTS){mkdirSync(process.env.NOVA_QA_SCREENSHOTS,{recursive:true});await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/appearance-effects-'+width+'.png'});await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/appearance-astral-'+width+'.png'})}
    await p.reload();await p.waitForFunction(()=>document.documentElement.dataset.novaPalette==='astral');eq(await rootEl.getAttribute('data-nova-effects'),'off')
    await p.goto(origin+'/');await p.waitForFunction(()=>document.documentElement.dataset.novaPalette==='astral')
-   eq(await p.locator('.landing-v4-orbit').first().evaluate(el=>getComputedStyle(el).display),'none');eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
-   const hero=p.locator('.landing-astral-stage'),book=p.locator('.landing-astral-book'),choice=p.getByRole('group',{name:'Ilustração da página inicial'})
-   eq(await hero.getAttribute('data-hero-view'),'book');eq(await book.isVisible(),true)
+   const hero=p.locator('.landing-astral-stage'),book=p.locator('.landing-astral-book')
+   eq(await hero.getAttribute('data-hero-scene'),'book');eq(await book.isVisible(),true)
    eq(await p.locator('.landing-mini-book').first().isVisible(),false)
-   await choice.getByRole('button',{name:'Prévia do site'}).click()
-   eq(await hero.getAttribute('data-hero-view'),'preview');eq(await p.locator('.landing-v4-app-preview').isVisible(),true);eq(await book.isVisible(),false)
-   await choice.getByRole('button',{name:'Biblioteca astral'}).click()
-   eq(await book.isVisible(),true);eq(await p.locator('.landing-v4-app-preview').isVisible(),false)
-
+   eq(await p.getByRole('button',{name:'Pausar ilustração'}).count(),0)
+   eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
    await p.getByRole('navigation',{name:'Conheça as áreas do Archive Nova'}).waitFor()
    const directory=p.getByRole('navigation',{name:'Diretório do Archive Nova'})
    for(const href of ['/explore','/feed','/classics','/library','/write','/dashboard','/publish','/collaboration','/posts','/settings/profile','/settings/appearance','/settings/privacy','/faq','/trust','/sac','/support','/advertise'])eq(await directory.locator('a[href="'+href+'"]').count(),1)
@@ -76,23 +72,48 @@ const contrast=(a,b)=>{const lum=h=>{if(/^#[0-9a-f]{3}$/i.test(h))h='#'+Array.fr
    eq(await p.locator('.landing-mini-book').first().isVisible(),true)
    eq(await p.locator('.landing-astral-star').count(),9)
    eq(await book.evaluate(el=>getComputedStyle(el).animationName),'none')
-   const captionBounds=await p.locator('.landing-astral-caption').boundingBox(),toggleBounds=await choice.boundingBox()
-   assert(captionBounds.y+captionBounds.height<=toggleBounds.y+1,'caption must not overlap hero choice');checks++
-
    if(process.env.NOVA_QA_SCREENSHOTS)await hero.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-book-'+width+'.png'})
 
    if(process.env.NOVA_QA_SCREENSHOTS)await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-hero-'+width+'.png'})
    if(width===1366){
     await p.emulateMedia({reducedMotion:'no-preference'})
+    await hero.scrollIntoViewIfNeeded()
     const mark=p.locator('.landing-nav .landing-brand-mark')
     const before=await mark.evaluate(el=>getComputedStyle(el).transform)
     await p.locator('.landing-nav .landing-brand').hover()
     await p.waitForTimeout(300)
     assert.notEqual(await mark.evaluate(el=>getComputedStyle(el).transform),before);checks++
+    const pause=p.getByRole('button',{name:'Pausar ilustração'})
+    await pause.waitFor()
+    const captionBounds=await p.locator('.landing-astral-caption').boundingBox(),toggleBounds=await pause.boundingBox()
+    assert(captionBounds.y+captionBounds.height<=toggleBounds.y+1,'caption must not overlap pause control');checks++
+    await p.waitForFunction(()=>document.querySelector('.landing-astral-stage')?.dataset.heroScene==='writing',{},{timeout:9000})
+    eq(await p.locator('.landing-writing-scene').isVisible(),true)
+    if(process.env.NOVA_QA_SCREENSHOTS){await p.waitForTimeout(600);await hero.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-writing-1366.png'})}
+    await pause.click();await p.waitForTimeout(5200);eq(await hero.getAttribute('data-hero-scene'),'writing')
+    await p.getByRole('button',{name:'Retomar ilustração'}).click()
+    await p.waitForFunction(()=>document.querySelector('.landing-astral-stage')?.dataset.heroScene==='stack',{},{timeout:9000})
+    eq(await p.locator('.landing-stack-volume').count(),3)
+    if(process.env.NOVA_QA_SCREENSHOTS){await p.waitForTimeout(600);await hero.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-stack-1366.png'})}
+    await p.locator('.landing-directory').scrollIntoViewIfNeeded()
+    await p.waitForFunction(()=>document.querySelector('.landing-astral-stage')?.dataset.sceneMotion==='paused')
+    await p.waitForTimeout(5200);eq(await hero.getAttribute('data-hero-scene'),'stack')
     await p.emulateMedia({reducedMotion:'reduce'})
+    await p.waitForFunction(()=>document.querySelector('.landing-astral-stage')?.dataset.heroScene==='book')
     eq(await mark.evaluate(el=>getComputedStyle(el).transform),'none')
+    eq(await pause.count(),0)
    }
-
+   if(width===390){
+    await p.emulateMedia({reducedMotion:'no-preference'});await hero.scrollIntoViewIfNeeded()
+    await p.waitForFunction(()=>document.querySelector('.landing-astral-stage')?.dataset.heroScene==='writing',{},{timeout:9000})
+    await p.waitForTimeout(600);eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+    const pencil=await p.locator('.landing-pencil').boundingBox(),sceneBounds=await hero.boundingBox();assert(pencil.x>=sceneBounds.x&&pencil.x+pencil.width<=sceneBounds.x+sceneBounds.width,'pencil fully in scene');checks++
+    if(process.env.NOVA_QA_SCREENSHOTS)await hero.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-writing-390.png'})
+    await p.waitForFunction(()=>document.querySelector('.landing-astral-stage')?.dataset.heroScene==='stack',{},{timeout:9000})
+    await p.waitForTimeout(600);eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+    if(process.env.NOVA_QA_SCREENSHOTS)await hero.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-stack-390.png'})
+    await p.emulateMedia({reducedMotion:'reduce'});await p.waitForFunction(()=>document.querySelector('.landing-astral-stage')?.dataset.heroScene==='book')
+   }
    if(axe&&width===390){await p.addScriptTag({content:axe.source});const result=await p.evaluate(async()=>await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));assert.equal(result.violations.length,0,JSON.stringify(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))));axeScans++}
    await p.route('**/rpc/platform_stats',r=>r.fulfill({status:500,contentType:'application/json',body:'{}',headers:{'Access-Control-Allow-Origin':origin}}))
    await Promise.all([p.waitForResponse(r=>r.url().endsWith('/rpc/platform_stats')&&r.status()===500),p.reload()]);await p.waitForFunction(()=>document.querySelector('.landing-v4-metrics strong')?.textContent==='—')

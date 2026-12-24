@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { WorkspaceShell } from '@/components/shared/workspace-shell'
 import { WorkCard } from '@/components/work-card'
+import { NovaBookShelf } from '@/components/shared/nova-bookshelf'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import { normalizeWorkCard } from '@/lib/work-normalize'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
@@ -109,6 +110,8 @@ export function PersonalizedHome(){
 
       {error?<div className="community-message error">{error}<button type="button" onClick={()=>void load()}>Tentar novamente</button></div>:null}
       {loading?<div className="feed-skeleton home-v47-skeleton">{Array.from({length:6}).map((_,i)=><div key={i}/>)}</div>:null}
+
+      {!loading&&recent.length?<NovaBookShelf works={recent.map(item=>item.work)} title="Estante de novidades"/>:null}
 
       {!loading&&enabled('personalized_home')&&continueReading.length?<section className="home-v47-section">
         <header><div><p className="eyebrow">Continue lendo</p><h2>Volte exatamente de onde parou.</h2></div><Link href="/library">Abrir biblioteca →</Link></header>

@@ -6,23 +6,24 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [x] A02 Contato de privacidade e denúncias, NovaCare, FAQ, apoio e publicidade; diretório com links reais.
 - [x] A03 Oito paletas, claro/escuro/sistema, configurações e restauração.
 - [x] A04 Tilt leve no logo e ícones do menu; alternativa sem movimento.
-- [x] A05 Livro CSS 3D na landing, três livros menores, estrelas e anéis; preservar alternância para prévia anterior.
+- [x] A05 Livro CSS 3D na landing, três livros menores, estrelas e anéis; ilustração aprovada por Gabriel.
 - [ ] A06 Polir a página principal (/home) e outras abas, mantendo a identidade, conteúdo e controles reais.
 - [ ] A07 Eventos raros e discretos: estrela cadente, gato na estante, brilho de livro; apenas em áreas decorativas.
 - [ ] A08 Controle gratuito para eventos/efeitos; frequência limitada, sem áudio, sem conteúdo essencial e sem distração em leitura/escrita.
 - [ ] A09 As melhorias não podem deslocar controles, bloquear cliques ou movimentar conteúdo durante a leitura.
+- [x] A10 Remover seletor de prévia e alternar objetos literários 3D a cada cinco segundos, com pausa e fallback estático.
 
 ## B. Estante 3D
-- [ ] B01 Componente reutilizável de estante CSS 3D com capas reais das obras e título acessível.
-- [ ] B02 Espessura pelo número de palavras ou capítulos reais; limitar visualmente, nunca inventar métricas. Fallback neutro se não houver dados.
-- [ ] B03 Ao selecionar/focar, o livro se destaca suavemente; opções de teclado e toque; links originais continuam funcionais.
-- [ ] B04 Alternar entre estante e lista/cartões: preferência local, lista como fallback de desempenho.
-- [ ] B05 Aplicar no perfil de autor; apenas obras que o visitante pode ver.
-- [ ] B06 Aplicar na home, descoberta e vitrine, sem incluir histórias não autorizadas.
-- [ ] B07 Aplicar em favoritos, salvos para ler depois e biblioteca; manter filtros, ordenação, ações e progresso.
+- [~] B01 Componente reutilizável de estante CSS 3D com capas reais das obras e título acessível. (Capas tipográficas com título real testadas; obras de ficção não possuem campo de capa no modelo atual.)
+- [x] B02 Espessura pelo número de palavras ou capítulos reais; limitar visualmente, nunca inventar métricas. Fallback neutro se não houver dados.
+- [~] B03 Ao selecionar/focar, o livro se destaca suavemente; opções de teclado e toque; links originais continuam funcionais. (Hover e fallback testados; teclado/toque físico pendentes.)
+- [x] B04 Alternar entre estante e lista/cartões: preferência local, lista como fallback de desempenho.
+- [x] B05 Aplicar no perfil de autor; apenas obras que o visitante pode ver.
+- [~] B06 Aplicar na home, descoberta e vitrine, sem incluir histórias não autorizadas. (Home usa payload existente; descoberta e vitrine pendentes.)
+- [x] B07 Aplicar em favoritos, salvos para ler depois e biblioteca; manter filtros, ordenação, ações e progresso.
 - [ ] B08 Aplicar na página de obra como visual de capa e possíveis outras obras do autor, sem interferir no leitor.
 - [ ] B09 Carregar capas visíveis sob demanda; reservar tamanho, evitar downloads de obras invisíveis e manter responsividade.
-- [ ] B10 Testar com 0, 1, 10 e muitas obras, dados longos, teclado, toque, 320/390/1366 px, sem overflow ou vazamento de conteúdo privado.
+- [~] B10 Testar com 0, 1, 10 e muitas obras, dados longos, teclado, toque, 320/390/1366 px, sem overflow ou vazamento de conteúdo privado. (0, 1 e 16 obras fictícias, 320/390/1366; validação de papéis reais e dispositivos físicos pendente.)
 
 ## C. Personalização inspirada no Root
 - [ ] C01 Papel de parede próprio (foto local), ajuste de opacidade/enquadramento e reset.

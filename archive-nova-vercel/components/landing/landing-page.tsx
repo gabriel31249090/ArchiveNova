@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { compactNumber, fullNumber } from '@/lib/format'
 import { NovaIcon, type NovaIconName } from '@/components/ui/nova-icon'
+import { AstralIllustration } from './astral-illustration'
 
 type LandingStats = {
   works: number
@@ -44,7 +45,6 @@ export function LandingPage() {
   const [fandoms, setFandoms] = useState<LandingFandom[]>([])
   const [dataReady, setDataReady] = useState(false)
   const [statsAvailable, setStatsAvailable] = useState(false)
-  const [heroView, setHeroView] = useState<'book'|'preview'>('book')
 
   useEffect(() => {
     if (!supabase) {
@@ -184,84 +184,7 @@ export function LandingPage() {
           </div>
         </div>
 
-        <div className="landing-v4-stage landing-astral-stage" data-hero-view={heroView}>
-          <div className="landing-astral-art" aria-hidden="true">
-            <div className="landing-astral-halo" />
-            <div className="landing-astral-ring ring-one" />
-            <div className="landing-astral-ring ring-two" />
-            {Array.from({length:9},(_,i)=><i className={'landing-astral-star star-'+(i+1)} key={i}>✦</i>)}
-            <div className="landing-mini-book mini-one"><span>✧</span><small>POESIA</small></div>
-            <div className="landing-mini-book mini-two"><span>☾</span><small>FICÇÃO</small></div>
-            <div className="landing-mini-book mini-three"><span>✦</span><small>CLÁSSICOS</small></div>
-            <div className="landing-astral-book">
-              <div className="landing-book-back" />
-              <div className="landing-book-pages" />
-              <div className="landing-book-spine" />
-              <div className="landing-book-cover">
-                <span className="landing-book-corner corner-tl">✧</span><span className="landing-book-corner corner-tr">✧</span><span className="landing-book-corner corner-bl">✧</span><span className="landing-book-corner corner-br">✧</span>
-                <span className="landing-book-emblem">✦</span>
-                <span className="landing-book-title">O ARQUIVO<br/>DE<br/>HISTÓRIAS</span>
-                <span className="landing-book-rule" />
-                <span className="landing-book-imprint">ARCHIVE NOVA</span>
-              </div>
-            </div>
-            <div className="landing-astral-caption">A BIBLIOTECA ASTRAL <span>✧</span> INFINITAS HISTÓRIAS</div>
-          </div>
-          <div className="landing-hero-view-choice" role="group" aria-label="Ilustração da página inicial">
-            <button type="button" aria-pressed={heroView==='book'} onClick={()=>setHeroView('book')}>Biblioteca astral</button>
-            <button type="button" aria-pressed={heroView==='preview'} onClick={()=>setHeroView('preview')}>Prévia do site</button>
-          </div>
-          <div className="landing-v4-glow" />
-          <div className="landing-v4-orbit orbit-a" />
-          <div className="landing-v4-orbit orbit-b" />
-
-          <div className="landing-v4-app-preview" aria-hidden={heroView!=='preview'}>
-            <header>
-              <div className="archive-dots"><span /><span /><span /></div>
-              <strong>ARCHIVE NOVA / PRÉVIA</strong>
-              <span className="landing-v4-preview-live"><i /> DEMO</span>
-            </header>
-            <div className="landing-v4-preview-body">
-              <aside>
-                <span className="active"><NovaIcon name="archive" size={15} /></span>
-                <span><NovaIcon name="search" size={15} /></span>
-                <span><NovaIcon name="posts" size={15} /></span>
-                <span><NovaIcon name="heart" size={15} /></span>
-                <span><NovaIcon name="write" size={15} /></span>
-              </aside>
-              <section>
-                <div className="landing-v4-preview-search"><NovaIcon name="search" size={14} /> <span>buscar histórias, tags, fandoms…</span></div>
-                <div className="landing-v4-preview-reason">✦ Porque você acompanha este fandom</div>
-                <article>
-                  <div className="landing-v4-preview-cover">A</div>
-                  <div>
-                    <small>FANDOM · EM ANDAMENTO</small>
-                    <h3>Uma história esperando para ser encontrada</h3>
-                    <p>Tags legíveis, leitura confortável e contexto antes de você abrir.</p>
-                    <div><span>slow burn</span><span>found family</span><span>aventura</span></div>
-                  </div>
-                </article>
-                <article className="secondary-preview">
-                  <div className="landing-v4-preview-cover alt">N</div>
-                  <div>
-                    <small>RECÉM-PUBLICADA</small>
-                    <h3>Novas vozes entram no arquivo todos os dias</h3>
-                  </div>
-                </article>
-              </section>
-            </div>
-          </div>
-
-          <div className="landing-v4-float float-cloud">
-            <span><NovaIcon name="cloud" size={17} /></span><div><strong>Writer Cloud</strong><small>salvo automaticamente</small></div><b><NovaIcon name="check" size={15} /></b>
-          </div>
-          <div className="landing-v4-float float-collab">
-            <span><NovaIcon name="branch" size={17} /></span><div><strong>Exemplo de contribuição</strong><small>pronta para revisão</small></div><b><NovaIcon name="check" size={15} /></b>
-          </div>
-          <div className="landing-v4-float float-post">
-            <span><NovaIcon name="posts" size={17} /></span><div><strong>Comunidade</strong><small>posts, enquetes e comentários</small></div>
-          </div>
-        </div>
+        <AstralIllustration/>
       </section>
 
       <nav className="landing-quick-nav" aria-label="Conheça as áreas do Archive Nova">

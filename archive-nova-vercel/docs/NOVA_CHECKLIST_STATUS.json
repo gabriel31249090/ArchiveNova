@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T20:33:00Z",
-  "tested_commit": "6ad2f1e15ea9cb71ba2476cf035b425dde968751",
+  "as_of": "2026-12-24T20:42:00Z",
+  "tested_commit": "27b0aab600ed0a0b4b5385bc14acd77244334a5c",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1166,6 +1166,36 @@
       },
       "production_changes": false,
       "new_dependencies": 0
+    },
+    "astral_rotation_bookshelf": {
+      "appearance_checks": 572,
+      "appearance_axe": 17,
+      "shelf_checks": 139,
+      "shelf_axe": 3,
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "scenes": [
+        "book",
+        "writing",
+        "stack"
+      ],
+      "shelf_routes": [
+        "/home",
+        "/users/autorqa",
+        "/library"
+      ],
+      "extra_checklist": {
+        "total": 44,
+        "local_tested": 10,
+        "partial": 7,
+        "pending": 27
+      },
+      "scope": "local mock; no hosted or production changes",
+      "cover": "typographic from existing title/author; fiction cover uploads not implemented",
+      "no_new_dependencies": true
     }
   },
   "groups": [

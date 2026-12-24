@@ -1,0 +1,67 @@
+const {chromium}=require('playwright'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),{mkdirSync}=require('node:fs'),root=require('node:path').resolve(__dirname,'../..')
+const axe=require('axe-core')
+const origin='http://127.0.0.1:3109',db='http://127.0.0.1:3119',viewer='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',author='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb'
+const user={id:viewer,email:'qa@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date(0).toISOString()}
+const claims={sub:viewer,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000),iss:db+'/auth/v1'}
+const token=[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify(claims)).toString('base64url'),'qa-fixture-signature'].join('.')
+const cookie='base64-'+Buffer.from(JSON.stringify({access_token:token,refresh_token:'qa-only',expires_at:claims.exp,expires_in:3600,token_type:'bearer',user})).toString('base64url')
+const titles=['Cartas ao céu','O jardim de vidro','Notas de uma viagem','A biblioteca da lua','Marés silenciosas','O último farol','Contos de primavera','Papel e tinta','Diário de inverno','Estrelas de papel','O bosque do fim','Três mundos','Um título extremamente longo que continua por diversas palavras para testar a quebra de linhas e o layout','Livro sem métricas','A vida das pedras','Entre capítulos']
+const book=(title,i)=>({id:'00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),creator_id:author,title,author_username:'autorqa',author_display_name:'Autor QA',summary:'Texto de exemplo fictício.',rating:'GENERAL',status:'COMPLETE',visibility:'PUBLIC',fandoms:['Original'],tags:[],word_count:i===13?0:500*Math.pow(1.6,i),chapter_count:i===13?0:i+1,library_state:i%2?'TO_READ':'FAVORITE',progress:i===0?25:0,last_chapter_id:i===0?'cccccccc-cccc-4ccc-accc-cccccccccccc':null,created_at:new Date(0).toISOString(),updated_at:new Date(0).toISOString(),kudos_count:0,hits_count:0,bookmarks_count:0,comments_count:0})
+const books=titles.map(book);let checks=0,mode='full'
+const eq=(a,b)=>{assert.equal(a,b);checks++}
+const stub=createServer((req,res)=>{
+ const p=new URL(req.url,db).pathname
+ res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS,HEAD');res.setHeader('Content-Type','application/json')
+ if(req.method==='OPTIONS'){res.end();return}
+ if(p==='/auth/v1/user'){if(!req.headers.authorization?.includes(token)){res.statusCode=401;res.end('{}');return}res.end(JSON.stringify(user));return}
+ const chosen=mode==='empty'?[]:mode==='one'?books.slice(0,1):books
+ if(p.endsWith('/my_library')){res.end(JSON.stringify({entries:chosen,history:chosen.slice(0,2),shelves:[]}));return}
+ if(p.endsWith('/personalized_home')){res.end(JSON.stringify({recent:chosen.map(work=>({work,reason:'Recentemente publicada'})),stats:{works:16,users:2,fandoms:1,words:50000}}));return}
+ if(p.endsWith('/get_public_profile')){res.end(JSON.stringify({profile:{id:author,username:'autorqa',display_name:'Autor QA',created_at:new Date(0).toISOString()},stats:{works:chosen.length,words:50000,hits:0,kudos:0,followers:0},viewer:{is_self:false,following:false,blocked:false},works:chosen}));return}
+ if(p.endsWith('/public_feature_flags')||p.endsWith('/platform_public_settings')){res.end('{}');return}
+ res.end('[]')
+})
+;(async()=>{
+ await new Promise(ok=>stub.listen(3119,'127.0.0.1',ok))
+ const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
+ let browser
+ try{
+  for(let i=0;i<40;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
+  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
+  for(const width of [320,390,1366]){
+   const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
+   await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+   const p=await ctx.newPage();let errors=[];p.on('pageerror',e=>errors.push(e.message))
+   mode='full'
+   for(const [route,label] of [['/home','home'],['/users/autorqa','profile'],['/library','library']]){
+    await p.goto(origin+route);const shelf=p.locator('.nova-bookshelf');await shelf.waitFor();const links=shelf.locator('.nova-shelf-link')
+    eq(await links.count(),12);const depths=await links.evaluateAll(els=>els.map(x=>Number(x.dataset.bookDepth)));assert(depths[0]<depths[10]);checks++
+    eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+    eq(await shelf.locator('.nova-shelf-book').first().evaluate(e=>getComputedStyle(e).transform),'none')
+    await shelf.getByRole('button',{name:'Ver mais livros'}).click();eq(await links.count(),16)
+    eq(await links.nth(13).getAttribute('data-book-depth'),'7')
+    eq(await links.nth(13).locator('.nova-shelf-label small').innerText(),'Tamanho não informado')
+    eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+    await shelf.getByRole('button',{name:'Ocultar estante'}).click();eq(await links.count(),0)
+    if(label==='library')eq(await p.getByRole('button',{name:'Remover',exact:true}).count(),16)
+    if(label==='home')eq(await p.locator('.work-card').count(),3)
+    if(label==='profile')eq(await p.locator('.profile-work-card').count(),16)
+    await p.reload();await shelf.getByRole('button',{name:'Mostrar estante 3D'}).waitFor();eq(await links.count(),0)
+    await shelf.getByRole('button',{name:'Mostrar estante 3D'}).click();eq(await links.count(),12)
+    if(label==='library'){
+     eq(await links.first().getAttribute('href'),'/works/'+books[0].id+'?chapter='+books[0].last_chapter_id)
+     await p.getByRole('button',{name:'Favoritas',exact:true}).click();eq(await links.count(),8)
+     await p.getByRole('button',{name:'Quero ler',exact:true}).click();eq(await links.count(),8)
+     await p.getByRole('button',{name:'Todas',exact:true}).click();eq(await links.count(),12)
+    }
+    if(width===390){await p.addScriptTag({content:axe.source});const a=await p.evaluate(async()=>await axe.run('.nova-bookshelf',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));if(a.violations.length)console.error(JSON.stringify(a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))));eq(a.violations.length,0)}
+    if(process.env.NOVA_QA_SCREENSHOTS){mkdirSync(process.env.NOVA_QA_SCREENSHOTS,{recursive:true});await shelf.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/shelf-'+label+'-'+width+'.png'})}
+    eq(errors.length,0)
+   }
+   if(width===1366){await p.emulateMedia({reducedMotion:'no-preference'});await p.goto(origin+'/home');const mark=p.locator('.nova-shelf-book').first();await mark.waitFor();const before=await mark.evaluate(el=>getComputedStyle(el).transform);await p.locator('.nova-shelf-link').first().hover();await p.waitForTimeout(240);assert.notEqual(await mark.evaluate(el=>getComputedStyle(el).transform),before);checks++}
+   for(const m of ['empty','one']){mode=m;await p.goto(origin+'/library');if(m==='empty'){await p.getByRole('heading',{name:'Nada aqui ainda.'}).waitFor();eq(await p.locator('.nova-bookshelf').count(),0)}else{await p.locator('.nova-shelf-link').waitFor();eq(await p.locator('.nova-shelf-link').count(),1)}}
+   await ctx.close()
+  }
+  console.log('Nova Bookshelf assertions:',checks)
+ }finally{await browser?.close();app.kill();stub.close()}
+})().catch(e=>{console.error(e.stack);process.exitCode=1})
