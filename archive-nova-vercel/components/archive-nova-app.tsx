@@ -97,6 +97,10 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
 
   const readerDialog = useRef<HTMLDialogElement>(null)
+  const readerRequest = useRef<AbortController|null>(null)
+  const readerViewer = useRef<string|null>(null)
+  const readerWrites = useRef<Promise<void>>(Promise.resolve())
+  const commentRequest = useRef<AbortController|null>(null)
   const authDialog = useRef<HTMLDialogElement>(null)
   const queueAbort = useRef<AbortController | null>(null)
   const signupProcessing = useRef(false)
@@ -174,6 +178,10 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
     if(requestViewer.current!==nextViewer){
       requestViewer.current=nextViewer;featuredRequest.current?.abort();resultsRequest.current?.abort();
       setFeatured([]);setResults([]);setResultTotal(0);setProfile(null);setLibrary([]);setHistory([]);
+      if(readerViewer.current!==nextViewer){
+        readerRequest.current?.abort(); commentRequest.current?.abort(); readerViewer.current=null;
+        readerDialog.current?.close(); setReader(null);setCurrentChapterId(null);setComments([]);
+      }
     }
     setAuthUser(user)
     if (!supabase || !user) {
@@ -298,6 +306,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
   const loadHistory = useCallback(async () => {
     if (!supabase || !profile) return
+    await readerWrites.current
+    if(requestViewer.current!==profile.id)return
     const { data, error } = await supabase.rpc('my_history', { limit_count: 100 })
     if(requestViewer.current!==profile.id)return
     if (error) {
@@ -438,44 +448,69 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
     window.localStorage.setItem('archiveNovaTheme', next)
   }
 
+  function queueLegacyHistory(accountId:string|null,workId:string,chapter:Chapter|null) {
+    if (!supabase || !accountId || !chapter || chapter.status!=='PUBLISHED') return
+    const target_chapter=chapter.id
+    readerWrites.current=readerWrites.current.catch(()=>undefined).then(async()=>{
+      const session=(await supabase.auth.getSession()).data.session
+      if(session?.user.id!==accountId)return
+      await supabase.rpc('record_history',{target_work:workId,target_chapter})
+    }).catch(()=>undefined)
+  }
+
   async function openWork(id: string) {
     if (!ensureConfigured() || !supabase) return
+    readerRequest.current?.abort()
+    const controller=new AbortController()
+    readerRequest.current=controller
     try {
-      const { data, error } = await supabase.rpc('get_work_detail', { target_work: id })
+      const accountId=(await supabase.auth.getSession()).data.session?.user.id||null
+      if(controller.signal.aborted)return
+      readerViewer.current=accountId
+      const { data, error } = await supabase.rpc('get_work_detail', { target_work: id }).abortSignal(controller.signal)
+      if(controller.signal.aborted)return
       if (error) throw error
-      const raw = data as { work: Record<string, unknown>; chapters: Record<string, unknown>[] }
+      const raw = data as { work: Record<string, unknown>; chapters: Record<string, unknown>[] }|null
+      if(!raw?.work || String(raw.work.id)!==id || !Array.isArray(raw.chapters))throw new Error('WORK_NOT_FOUND')
       const detail: WorkDetail = {
         work: normalizeWork(raw.work),
-        chapters: (raw.chapters || []).map(normalizeChapter),
+        chapters: raw.chapters.map(normalizeChapter),
       }
-      setReader(detail)
-      setCurrentChapterId(detail.chapters[0]?.id || null)
-      requestAnimationFrame(() => readerDialog.current?.showModal())
-      void fetch(`/api/works/${id}/hit`, { method: 'POST' })
-      if (profile) {
-        void supabase.rpc('record_history', {
-          target_work: id,
-          target_chapter: detail.chapters[0]?.id || null,
-        })
+      let selected=detail.chapters[0]||null
+      if(accountId){
+        const {data:progress}=await supabase.rpc('get_reading_progress',{target_work:id}).abortSignal(controller.signal)
+        const resume=(progress as {chapter_id?:string}|null)?.chapter_id
+        selected=detail.chapters.find(ch=>ch.id===resume&&ch.status==='PUBLISHED')||selected
       }
+      if(controller.signal.aborted||(await supabase.auth.getSession()).data.session?.user.id!== (accountId||undefined))return
+      commentRequest.current?.abort()
+      setComments([]);setReader(detail)
+      setCurrentChapterId(selected?.id || null)
+      requestAnimationFrame(() => {if(!controller.signal.aborted&&!readerDialog.current?.open)readerDialog.current?.showModal()})
+      void fetch(selected ? `/api/works/${id}/chapters/${selected.id}/hit` : `/api/works/${id}/hit`, { method: 'POST' }).catch(()=>undefined)
+      queueLegacyHistory(accountId,id,selected)
     } catch (error) {
+      if(controller.signal.aborted)return
       console.error(error)
       notify('Não foi possível abrir essa obra.')
     }
   }
 
   const loadComments = useCallback(async () => {
+    commentRequest.current?.abort()
     if (!supabase || !currentChapter) {
       setComments([])
       return
     }
+    const controller=new AbortController();commentRequest.current=controller
     const { data, error } = await supabase
       .from('comments')
       .select('id,chapter_id,user_id,parent_id,body,status,created_at,updated_at,profile:profiles!comments_user_id_fkey(username,display_name)')
       .eq('chapter_id', currentChapter.id)
       .eq('status', 'VISIBLE')
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: true }).abortSignal(controller.signal)
 
+    if(controller.signal.aborted)return
     if (error) {
       console.error(error)
       setComments([])
@@ -489,16 +524,21 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   }, [supabase, currentChapter])
 
   useEffect(() => {
-    if (readerDialog.current?.open && currentChapter) void loadComments()
-  }, [currentChapter, loadComments])
+    setComments([])
+    if (currentChapter) void loadComments()
+    return ()=>commentRequest.current?.abort()
+  }, [currentChapter?.id, loadComments])
 
   async function refreshReader() {
     if (!supabase || !reader) return
     const current = currentChapterId
-    const { data, error } = await supabase.rpc('get_work_detail', { target_work: reader.work.id })
-    if (error) return
-    const raw = data as { work: Record<string, unknown>; chapters: Record<string, unknown>[] }
-    const detail: WorkDetail = { work: normalizeWork(raw.work), chapters: (raw.chapters || []).map(normalizeChapter) }
+    const request=readerRequest.current
+    if(!request||request.signal.aborted)return
+    const { data, error } = await supabase.rpc('get_work_detail', { target_work: reader.work.id }).abortSignal(request.signal)
+    if (error || request.signal.aborted || readerRequest.current!==request) return
+    const raw = data as { work: Record<string, unknown>; chapters: Record<string, unknown>[] }|null
+    if(!raw?.work||String(raw.work.id)!==reader.work.id||!Array.isArray(raw.chapters))return
+    const detail: WorkDetail = { work: normalizeWork(raw.work), chapters: raw.chapters.map(normalizeChapter) }
     setReader(detail)
     setCurrentChapterId(detail.chapters.some((chapter) => chapter.id === current) ? current : detail.chapters[0]?.id || null)
   }
@@ -1114,7 +1154,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
         </main>
       </div>
 
-      <dialog ref={readerDialog} className="reader-dialog" onClose={() => { setReader(null); setCurrentChapterId(null); setComments([]) }}>
+      <dialog ref={readerDialog} className="reader-dialog" onClose={() => { readerRequest.current?.abort();commentRequest.current?.abort();setReader(null);setCurrentChapterId(null);setComments([]) }}>
         <div className="reader-toolbar">
           <button className="icon-button" onClick={() => readerDialog.current?.close()} aria-label="Fechar">←</button>
           <div className="reader-title">
@@ -1138,7 +1178,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                   onChange={(event) => {
                     const next = event.target.value
                     setCurrentChapterId(next)
-                    if (profile && supabase) void supabase.rpc('record_history', { target_work: reader.work.id, target_chapter: next })
+                    queueLegacyHistory(readerViewer.current,reader.work.id,reader.chapters.find(ch=>ch.id===next)||null)
                   }}
                 >
                   {reader.chapters.map((chapter) => <option key={chapter.id} value={chapter.id}>{chapter.chapter_number}. {chapter.title || `Capítulo ${chapter.chapter_number}`}</option>)}

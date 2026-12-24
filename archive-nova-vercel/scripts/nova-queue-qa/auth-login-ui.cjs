@@ -14,7 +14,7 @@ const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start
    let code='invalid_credentials',status=400,attempts=0
    await page.clock.install()
    // All backend requests are intercepted; never send synthetic login to a real provider.
-   await page.route('http://127.0.0.1:3107/**',async route=>{
+   await page.route((process.env.NOVA_QA_LOGIN_BACKEND||'http://127.0.0.1:3107')+'/**',async route=>{
      if(route.request().url().includes('/auth/v1/token')){attempts++;return route.fulfill({status,contentType:'application/json',body:JSON.stringify({code,error_code:code,msg:'PRIVATE_PROVIDER_DETAIL_QA'})})}
      return route.fulfill({status:200,contentType:'application/json',body:'[]'})
    })

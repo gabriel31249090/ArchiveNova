@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T16:06:47.438Z",
-  "tested_commit": "7eaabcdd732b880e0653254759a64fdd9055bcc9",
+  "as_of": "2026-12-24T16:27:46.136Z",
+  "tested_commit": "b93a60da7aafa1bd8f052288617fbf42315bdc12",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -873,6 +873,20 @@
       "build": true,
       "typecheck": true,
       "scope": "local browser with synthetic mocked account and data; no hosted QA, physical devices or full legacy reader validation",
+      "production": false
+    },
+    "legacy_reader_history": {
+      "legacy_no_history_writes_reproduced": true,
+      "history_mock_assertions": 16,
+      "login_regression_assertions": 40,
+      "search_regression_assertions": 7,
+      "viewports": [
+        390,
+        1366
+      ],
+      "build": true,
+      "typecheck": true,
+      "scope": "local browser with synthetic mocked account/data; hosted auth and complete legacy functions pending",
       "production": false
     }
   },
