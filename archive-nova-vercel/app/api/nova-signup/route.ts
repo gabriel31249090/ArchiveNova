@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { privateReply as reply, sameOrigin, readBoundedJson, InvalidRequest } from '@/lib/nova-queue/request'
 import { withSignupReservation, QueueAdmissionError } from '@/lib/nova-queue/signup'
+import { configuredLegalVersion } from '@/lib/nova-legal'
 import { VISITOR_COOKIE, visitorCookieOptions } from '@/lib/nova-queue/visitor'
 
 export const runtime = 'nodejs'
@@ -9,12 +10,6 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 const ADMISSION_COOKIE = 'nova_queue_admission'
-
-function legalVersion() {
-  // Activate only when the reviewed document version has been configured.
-  const version = process.env.NOVA_LEGAL_VERSION
-  return version && /^[a-zA-Z0-9._-]{1,64}$/.test(version) ? version : null
-}
 
 function validate(body: Record<string, unknown>, version: string) {
   if (Object.keys(body).some(key => !['username','displayName','email','password','acceptedTerms','termsVersion'].includes(key))) return null
@@ -31,7 +26,7 @@ function validate(body: Record<string, unknown>, version: string) {
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return reply({ state: 'forbidden' }, 403)
-  const version = legalVersion()
+  const version = configuredLegalVersion()
   if (process.env.NOVA_SIGNUP_ENABLED !== 'true' || process.env.NOVA_QUEUE_ENABLED !== 'true' || process.env.NOVA_LEGAL_APPROVED !== 'true' || !version) {
     return reply({ state: 'unavailable' }, 503)
   }

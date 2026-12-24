@@ -10,3 +10,7 @@
   .nova-legal-page .trust-orbit { display:none; }
   .nova-legal-card { scroll-margin-top:70px; }
 }
+
+.nova-legal-checkbox { display:flex; align-items:flex-start; gap:12px; margin:16px 0; line-height:1.6; max-width:68ch; }
+.nova-legal-checkbox input { flex:0 0 auto; width:18px; height:18px; margin-top:4px; accent-color:var(--accent); }
+.nova-legal-card button:disabled { opacity:.6; cursor:not-allowed; }

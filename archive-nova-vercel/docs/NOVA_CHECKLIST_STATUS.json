@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T04:18:49.141Z",
-  "tested_commit": "4963d9ea4091fc61394f30c83e42f74176675bc1",
+  "as_of": "2026-12-24T04:23:35.456Z",
+  "tested_commit": "b598069533145f2cb9f106cd56ffcbdadd9b70fc",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,10 +9,10 @@
   },
   "counts": {
     "total": 155,
-    "T": 36,
+    "T": 37,
     "E": 25,
     "P": 59,
-    "N": 35
+    "N": 34
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -20,7 +20,7 @@
     "chromium_viewport_assertions": 16,
     "production_changes": false,
     "additional_cost_brl": 0,
-    "legal_preview_assertions": 10,
+    "legal_preview_assertions": 14,
     "offline_snapshot_assertions": 46,
     "offline_reader_browser_assertions": 13,
     "offline_scope": "Snapshot privacy and network fallback tested with local stub; full airplane-mode navigation still pending.",
@@ -228,7 +228,11 @@
       "firewall_default": true,
       "status_probe_written": true,
       "previous_protected_preview_ready": true
-    }
+    },
+    "preview_qa_probe": "HTTP 200; isolated; signup/recovery disabled",
+    "legal_native_schema_assertions": 32,
+    "real_local_gotrue_assertions": 78,
+    "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending"
   },
   "groups": [
     {
@@ -586,7 +590,7 @@
           "task": "Registrar data e horário do consentimento"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Solicitar novo aceite quando necessário"
         },
         {
@@ -866,7 +870,7 @@
           "task": "Preparar procedimento de rollback"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Publicar ambiente de testes"
         },
         {

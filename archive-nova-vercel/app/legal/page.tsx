@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import './legal.css'
+import { LegalAcceptance } from './acceptance'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -68,6 +69,7 @@ export default function LegalDraftPage() {
         <div className="trust-section-heading"><p className="eyebrow">Nova Legal</p><h2>{section.title}</h2><p>{section.description}</p></div>
         {section.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
       </section>)}
+      <LegalAcceptance approvedVersion={null} />
       <section className="trust-section nova-legal-card">
         <h2>Ajuda e referências</h2>
         <p>Se você já possui conta, pode consultar os canais de suporte e moderação existentes. Para denúncias e solicitações de privacidade, inclusive de visitantes sem conta, utilize o canal público indicado abaixo.</p>
