@@ -1,3 +1,4 @@
+import { securityEvent } from '@/lib/nova-queue/security-events'
 import type { NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { privateReply as reply, sameOrigin, readBoundedJson, InvalidRequest } from '@/lib/nova-queue/request'
@@ -25,20 +26,20 @@ function validate(body: Record<string, unknown>, version: string) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!sameOrigin(request)) return reply({ state: 'forbidden' }, 403)
+  if (!sameOrigin(request)) { securityEvent('signup_origin_rejected'); return reply({ state: 'forbidden' }, 403) }
   const version = configuredLegalVersion()
   if (process.env.NOVA_SIGNUP_ENABLED !== 'true' || process.env.NOVA_QUEUE_ENABLED !== 'true' || process.env.NOVA_LEGAL_APPROVED !== 'true' || !version) {
     return reply({ state: 'unavailable' }, 503)
   }
   let body: Record<string, unknown>
   try { body = await readBoundedJson(request, 8192) }
-  catch (err) { return reply({ state: 'invalid_request' }, err instanceof InvalidRequest ? err.status : 400) }
+  catch (err) { securityEvent('signup_invalid_request'); return reply({ state: 'invalid_request' }, err instanceof InvalidRequest ? err.status : 400) }
   const input = validate(body, version)
-  if (!input) return reply({ state: 'invalid_request' }, 400)
+  if (!input) { securityEvent('signup_invalid_request'); return reply({ state: 'invalid_request' }, 400) }
   const admission = request.cookies.get(ADMISSION_COOKIE)?.value
-  if (!admission) return reply({ state: 'reservation_required' }, 409)
+  if (!admission) { securityEvent('signup_reservation_rejected'); return reply({ state: 'reservation_required' }, 409) }
   const admin = createAdminClient()
-  if (!admin) return reply({ state: 'unavailable' }, 503)
+  if (!admin) { securityEvent('signup_backend_unavailable'); return reply({ state: 'unavailable' }, 503) }
   try {
     const outcome = await withSignupReservation(request.cookies.get(VISITOR_COOKIE)?.value, admission, async (reservation) => {
       const availability = await admin.rpc('is_username_available', { candidate: input.username })
@@ -56,14 +57,17 @@ export async function POST(request: NextRequest) {
       if (error || !data.user) return { state: 'signup_failed', status: 400 }
       return { state: 'created', status: 201 }
     })
+    if(outcome.state === 'unavailable') securityEvent('signup_backend_unavailable')
+    if(outcome.state === 'signup_failed') securityEvent('signup_auth_rejected')
     const response = reply({ state: outcome.state }, outcome.status)
     // A consumed ticket never authorizes another signup, regardless of the outcome.
     response.cookies.set(ADMISSION_COOKIE, '', { ...visitorCookieOptions, maxAge: 0, expires: new Date(0) })
     response.cookies.set(VISITOR_COOKIE, '', { ...visitorCookieOptions, maxAge: 0, expires: new Date(0) })
     return response
   } catch (error) {
-    if (error instanceof QueueAdmissionError) return reply({ state: 'reservation_required' }, 409)
+    if (error instanceof QueueAdmissionError) { securityEvent('signup_reservation_rejected'); return reply({ state: 'reservation_required' }, 409) }
     // Do not log input, password, e-mail or raw backend errors.
+    securityEvent('signup_backend_unavailable')
     return reply({ state: 'unavailable' }, 503)
   }
 }

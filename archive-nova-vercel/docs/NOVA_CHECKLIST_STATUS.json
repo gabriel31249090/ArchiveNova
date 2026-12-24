@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T05:07:49.242Z",
-  "tested_commit": "e3da23689dbffd3c1341c0a97cf00ebd7a39feb1",
+  "as_of": "2026-12-24T05:33:26.832Z",
+  "tested_commit": "68ddeed59164f492721bbf03210648a4d0441a8d",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,8 +11,8 @@
     "total": 155,
     "T": 43,
     "E": 29,
-    "P": 60,
-    "N": 23
+    "P": 61,
+    "N": 22
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -229,7 +229,7 @@
       "status_probe_written": true,
       "previous_protected_preview_ready": true
     },
-    "preview_qa_probe": "HTTP 200; isolated; signup/recovery disabled",
+    "preview_qa_probe": "68ddeed59164f492721bbf03210648a4d0441a8d READY; HTTP 200; isolated; signup/recovery disabled",
     "legal_native_schema_assertions": 32,
     "real_local_gotrue_assertions": 155,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
@@ -316,7 +316,17 @@
     "hosted_qa_admin_queue_assertions": 20,
     "queue_admin_ui_checks": 21,
     "hosted_qa_adaptive_capacity_checks": 14,
-    "adaptive_capacity_note": "controller disabled, no cron installed, hysteresis tested with synthetic data; actual threshold calibration and schedule pending"
+    "adaptive_capacity_note": "controller disabled, no cron installed, hysteresis tested with synthetic data; actual threshold calibration and schedule pending",
+    "security_event_monitoring": {
+      "unit_assertions": 14,
+      "http_regressions": 62,
+      "observed_event_categories": 7,
+      "bounded_availability_requests": 114,
+      "bounded_availability_assertions": 15,
+      "turnstile_fail_closed_assertions": 13,
+      "scope": "local compiled routes; fixed schema, no personal identifiers or raw request data; per-instance suppression; hosted alerting pending",
+      "production": false
+    }
   },
   "groups": [
     {
@@ -452,7 +462,7 @@
           "task": "Prevenção de vazamento de informações"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Monitoramento de atividades suspeitas"
         },
         {
