@@ -476,3 +476,72 @@
  .public-work-hero:has(.nova-public-cover) h1{font-size:32px;line-height:1.1;overflow-wrap:anywhere}
  .public-work-hero:has(.nova-public-cover) .public-work-summary{font-size:14px;margin:16px auto}
 }
+
+/* Nova Frame Collection: independent shape tokens, not a second palette.
+   No remote assets, extra JS or background layout changes. Text colors and
+   semantic primary/danger/selected states stay with existing palette. */
+:root[data-nova-frame=medieval],[data-frame-sample=medieval]{
+ --frame-radius:4px;--frame-panel-radius:7px;--frame-edge:#806344;
+ --frame-shadow:inset 0 0 0 1px #e0bd783b,inset 0 2px 1px #ffffff32,inset 0 -3px 0 #2b1a2233,0 3px 0 #35271955,0 4px 7px #0002;
+ --frame-panel-shadow:inset 0 0 0 2px #ad8e5738,0 5px 14px #0002;
+ --frame-detail:radial-gradient(circle at 5px 5px,#cfa56b 0 1px,transparent 2px),radial-gradient(circle at calc(100% - 5px) 5px,#cfa56b 0 1px,transparent 2px),radial-gradient(circle at 5px calc(100% - 5px),#cfa56b 0 1px,transparent 2px),radial-gradient(circle at calc(100% - 5px) calc(100% - 5px),#cfa56b 0 1px,transparent 2px)
+}
+:root[data-nova-frame=victorian],[data-frame-sample=victorian]{
+ --frame-radius:14px 4px 14px 4px;--frame-panel-radius:23px 7px 23px 7px;--frame-edge:#896b45;
+ --frame-shadow:inset 0 0 0 1px #d9ba8466,inset 0 0 0 4px #9d7c442c,0 0 0 1px #9a7b4650,0 4px 8px #0002;
+ --frame-panel-shadow:inset 0 0 0 2px #ceae7738,inset 0 0 0 5px #ac895b1a,0 4px 12px #0001;
+ --frame-detail:radial-gradient(ellipse at left top,#c4a17066 0 3px,transparent 4px),radial-gradient(ellipse at right bottom,#c4a17066 0 3px,transparent 4px)
+}
+:root[data-nova-frame=cozy],[data-frame-sample=cozy]{
+ --frame-radius:18px;--frame-panel-radius:22px;--frame-edge:#b68070;
+ --frame-shadow:inset 0 0 0 2px #fff7e023,inset 0 -2px 0 #8a504416,0 3px 0 #b680702f,0 5px 9px #bd948d29;
+ --frame-panel-shadow:inset 0 0 0 3px #b680701d,0 5px 18px #bd948d20;
+ --frame-detail:linear-gradient(180deg,#fff8e916,transparent 45%)
+}
+:root[data-nova-frame=lofi],[data-frame-sample=lofi]{
+ --frame-radius:5px;--frame-panel-radius:8px;--frame-edge:#635775;
+ --frame-shadow:inset 0 1px 0 #fff2,3px 3px 0 #57476c66;--frame-panel-shadow:4px 4px 0 #65567346;
+ --frame-detail:linear-gradient(180deg,#ffffff12,transparent 35%)
+}
+:root[data-nova-frame=beach],[data-frame-sample=beach]{
+ --frame-radius:24px;--frame-panel-radius:28px;--frame-edge:#4b8b91;
+ --frame-shadow:inset 0 2px 0 #e2fbff51,inset 0 -2px 0 #236b7230,0 2px 0 #247b7952,0 5px 11px #529b9c24;
+ --frame-panel-shadow:inset 0 0 0 3px #9ac5b72e,0 5px 17px #438a8c20;
+ --frame-detail:radial-gradient(ellipse at 50% 0,#e9f8e72b,transparent 70%)
+}
+[data-frame-sample=archive]{--frame-radius:12px;--frame-edge:var(--border);--frame-shadow:inset 0 1px 0 #ffffff35,0 2px 0 #28201d25,0 5px 10px #0002;--frame-detail:none}
+.nova-frame-panel{grid-column:1/-1}
+.nova-frame-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.nova-frame-card{min-width:0;width:100%;min-height:140px;padding:13px;display:flex;flex-direction:column;gap:7px;text-align:left;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:13px;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+.nova-frame-card strong{font-size:15px}.nova-frame-card small{color:var(--muted);font-size:13px;line-height:1.4}
+.nova-frame-sample{display:grid;place-items:center;min-height:62px;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.nova-frame-sample>span{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:7px 13px;max-width:100%;border:1px solid var(--frame-edge);border-radius:var(--frame-radius);box-shadow:var(--frame-shadow);background-color:var(--accent);background-image:var(--frame-detail);color:#fff;font-weight:750;font-size:13px}
+:root[data-theme=dark] .nova-frame-sample>span{background-color:var(--accent-fill)}
+:root[data-theme=dark][data-nova-frame=medieval],:root[data-theme=dark] [data-frame-sample=medieval]{--frame-edge:#ad8e57}
+:root[data-theme=dark][data-nova-frame=victorian],:root[data-theme=dark] [data-frame-sample=victorian]{--frame-edge:#c4a471}
+:root[data-theme=dark][data-nova-frame=cozy],:root[data-theme=dark] [data-frame-sample=cozy]{--frame-edge:#b38b82}
+:root[data-theme=dark][data-nova-frame=lofi],:root[data-theme=dark] [data-frame-sample=lofi]{--frame-edge:#b7a4ca}
+:root[data-theme=dark][data-nova-frame=beach],:root[data-theme=dark] [data-frame-sample=beach]{--frame-edge:#83b8be}
+:root:not([data-nova-palette=contrast]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.primary-button,.secondary-button,.reader-social-button,.nova-menu-button,.nova-write-button,.nova-header-actions .nova-account-button,.nova-appearance-preview-button,.nova-public-cover-faces button,.landing-button,.landing-astral-pause,.nav-stack .nav-item.active){
+ border-radius:var(--frame-radius);border-color:var(--frame-edge);box-shadow:var(--frame-shadow);background-image:var(--frame-detail)
+}
+:root:not([data-nova-palette=contrast]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.nova-header,.nova-mobile-dock,.nova-appearance-hero,.nova-appearance-panel,.nova-appearance-reset,.studio-panel,.settings-card,.nova-cover-preview-panel,.nova-cover-design,.nova-shelf-preview){
+ border-color:var(--frame-edge);box-shadow:var(--frame-panel-shadow);border-radius:var(--frame-panel-radius)
+}
+:root:not([data-nova-palette=contrast]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.primary-button,.secondary-button,.reader-social-button,.nova-menu-button,.nova-write-button,.nova-public-cover-faces button):focus-visible{
+ outline:3px solid var(--accent);outline-offset:3px
+}
+:root:not([data-nova-palette=contrast]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.primary-button,.secondary-button,.reader-social-button,.nova-menu-button,.nova-write-button):active:not(:disabled){
+ box-shadow:inset 0 1px 3px #0003
+}
+:root[data-nova-frame=cozy]:not([data-nova-palette=contrast]) .nova-appearance-panel{outline:1px dashed #b6807060;outline-offset:-6px}
+@media(max-width:700px){.nova-frame-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.nova-frame-card{padding:9px}}
+@media(max-width:360px){.nova-frame-sample>span{padding:6px 9px;font-size:12px}}
+@media(forced-colors:active){
+ .nova-frame-sample>span{background:ButtonFace;color:ButtonText;border:1px solid ButtonText;box-shadow:none;background-image:none}
+ :root:not([data-nova-palette=contrast]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.primary-button,.secondary-button,.reader-social-button,.nova-menu-button,.nova-write-button,.nova-header,.nova-mobile-dock,.nova-appearance-panel,.nova-appearance-hero){box-shadow:none;background-image:none;border-color:ButtonText}
+}
+.nova-frame-combination{margin-top:16px;padding:13px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)}
+.nova-frame-combination strong{color:var(--text)}.nova-frame-combination p{font-size:13px;margin:4px 0 0}
+.nova-frame-combination button{min-height:44px;flex-shrink:0}
+@media(max-width:600px){.nova-frame-combination{flex-direction:column;align-items:stretch}.nova-frame-combination>button{text-align:center}}

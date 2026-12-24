@@ -4,7 +4,7 @@ import { publicLoginError, publicLoginRetrySeconds } from '@/lib/auth-public-err
 import { NovaQueueChallenge } from '@/components/shared/nova-queue-challenge'
 
 import Link from 'next/link'
-import {readThemeMode,resolvedTheme,saveThemeMode,subscribeAppearance} from '@/lib/nova-appearance'
+import {readThemeMode,resolvedTheme,saveThemeMode,subscribeAppearance,initializeNewAppearanceAccount} from '@/lib/nova-appearance'
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
@@ -699,6 +699,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
           setAuthError('Conta criada. Entre com o e-mail e a senha escolhidos.')
           return
         }
+        initializeNewAppearanceAccount(login.data.user?.id)
         formElement.reset()
         authDialog.current?.close()
         notify('Conta criada e conectada.')
@@ -747,6 +748,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
       formElement.reset()
       if (data.session) {
+        initializeNewAppearanceAccount(data.session.user.id)
         authDialog.current?.close()
         notify('Conta criada e conectada.')
         const returnTo = new URLSearchParams(window.location.search).get('return')

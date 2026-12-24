@@ -3,24 +3,46 @@ export const THEME_KEY='archiveNovaTheme'
 export const APPEARANCE_EVENT='archive-nova:appearance-change'
 export const PALETTES=['classic','astral','paper','aurora','contrast','ocean','sakura','noir'] as const
 export const BACKGROUNDS=['default','stars','paper','plain','custom'] as const
+export const FRAMES=['archive','medieval','victorian','cozy','lofi','beach'] as const
+export type Frame=typeof FRAMES[number]
 export const EFFECTS=['full','reduced','off'] as const
 export type Palette=typeof PALETTES[number]
 export type Background=typeof BACKGROUNDS[number]
 export type Effects=typeof EFFECTS[number]
 export type ThemeMode='light'|'dark'|'system'
-export type Appearance={palette:Palette;background:Background;effects:Effects}
-export const DEFAULT_APPEARANCE:Appearance={palette:'classic',background:'default',effects:'full'}
+export type Appearance={palette:Palette;background:Background;effects:Effects;frame:Frame}
+export const DEFAULT_APPEARANCE:Appearance={palette:'classic',background:'default',effects:'full',frame:'archive'}
 export function validateAppearance(value:unknown):Appearance{
  const v=value&&typeof value==='object'?value as Record<string,unknown>:{}
- return {palette:PALETTES.includes(v.palette as Palette)?v.palette as Palette:'classic',background:BACKGROUNDS.includes(v.background as Background)?v.background as Background:'default',effects:EFFECTS.includes(v.effects as Effects)?v.effects as Effects:'full'}
+ return {palette:PALETTES.includes(v.palette as Palette)?v.palette as Palette:'classic',background:BACKGROUNDS.includes(v.background as Background)?v.background as Background:'default',effects:EFFECTS.includes(v.effects as Effects)?v.effects as Effects:'full',frame:FRAMES.includes(v.frame as Frame)?v.frame as Frame:'archive'}
 }
+let activeAppearanceAccount:string|null=null
+const validAccount=(id:string|null|undefined)=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)
+const scopedKey=(key:string)=>activeAppearanceAccount?key+':account:'+activeAppearanceAccount:key
+export function setAppearanceAccount(id:string|null){
+ const next=validAccount(id)?id:null
+ if(next===activeAppearanceAccount)return
+ activeAppearanceAccount=next
+ if(typeof window!=='undefined'){applyAppearance();window.dispatchEvent(new Event(APPEARANCE_EVENT))}
+}
+export function initializeNewAppearanceAccount(id:string|null|undefined){
+ if(!validAccount(id)||typeof window==='undefined')return
+ // The verified signup path knows this is a new account. Do not overwrite
+ // another account's local choice or the device guest defaults.
+ activeAppearanceAccount=id!
+ const key=scopedKey(APPEARANCE_KEY),modeKey=scopedKey(THEME_KEY)
+ try{if(window.localStorage.getItem(key)===null){window.localStorage.setItem(key,JSON.stringify(DEFAULT_APPEARANCE));window.localStorage.setItem(modeKey,'light')}}catch{}
+ applyAppearance()
+ window.dispatchEvent(new Event(APPEARANCE_EVENT))
+}
+function readScoped(key:string){return window.localStorage.getItem(scopedKey(key))??window.localStorage.getItem(key)}
 export function readAppearance():Appearance{
  if(typeof window==='undefined')return DEFAULT_APPEARANCE
- try{return validateAppearance(JSON.parse(window.localStorage.getItem(APPEARANCE_KEY)||'null'))}catch{return DEFAULT_APPEARANCE}
+ try{return validateAppearance(JSON.parse(readScoped(APPEARANCE_KEY)||'null'))}catch{return DEFAULT_APPEARANCE}
 }
 export function readThemeMode():ThemeMode{
  if(typeof window==='undefined')return 'light'
- try{const v=window.localStorage.getItem(THEME_KEY);return v==='dark'||v==='system'?v:'light'}catch{return 'light'}
+ try{const v=readScoped(THEME_KEY);return v==='dark'||v==='system'?v:'light'}catch{return 'light'}
 }
 export function resolvedTheme(mode:ThemeMode):'dark'|'light'{
  return mode==='dark'||(mode==='system'&&typeof window!=='undefined'&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'
@@ -32,11 +54,12 @@ export function applyAppearance(pref=readAppearance(),mode=readThemeMode()){
  root.dataset.novaPalette=pref.palette
  root.dataset.novaBackground=pref.background
  root.dataset.novaEffects=pref.effects
+ root.dataset.novaFrame=pref.frame
 }
 export function saveAppearance(pref:Appearance,mode:ThemeMode){
  let persisted=true
  const valid=validateAppearance(pref)
- try{window.localStorage.setItem(APPEARANCE_KEY,JSON.stringify(valid));window.localStorage.setItem(THEME_KEY,mode)}catch{persisted=false}
+ try{window.localStorage.setItem(scopedKey(APPEARANCE_KEY),JSON.stringify(valid));window.localStorage.setItem(scopedKey(THEME_KEY),mode)}catch{persisted=false}
  applyAppearance(valid,mode)
  if(persisted)window.dispatchEvent(new Event(APPEARANCE_EVENT))
  return persisted

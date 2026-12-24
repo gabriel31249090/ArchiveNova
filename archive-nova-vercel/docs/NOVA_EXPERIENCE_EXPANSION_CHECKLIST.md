@@ -53,6 +53,8 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [ ] C06 Poster/miniatura estática para listas e perfis; animação só quando habilitada e visível.
 - [ ] C07 Mais temas e cores/gradientes próprios com contraste validado, molduras e personalização estética.
 - [x] C08 Privacidade: fundo privado separado do perfil público, dispositivo compartilhado explicado, exclusão/substituição fácil.
+- [x] C10 Coleção de molduras independentes em CSS: Archive original, Medieval, Vitoriano, Cozy, Lo-fi, Praia; sugestões de paleta e estado de alto contraste.
+- [x] C11 Cadastro confirmado inicia no Archive original neste navegador; não sobrescrever personalizações dos outros perfis; preferência local por conta.
 - [ ] C09 Sincronização opcional de preferências entre dispositivos só depois de testar permissões e cotas.
 
 ## D. Sustentabilidade sem cobrança de escrita/leitura básica
