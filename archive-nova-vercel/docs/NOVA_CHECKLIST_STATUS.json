@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T10:05:00Z",
-  "tested_commit": "c0d83409e77092d3650c30531b80cdd89bcec208",
+  "as_of": "2026-12-24T10:33:00Z",
+  "tested_commit": "d5de83b17a00316bad576cc664afbd1d897ca553",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,10 +9,10 @@
   },
   "counts": {
     "total": 155,
-    "T": 46,
+    "T": 47,
     "E": 29,
-    "P": 67,
-    "N": 13
+    "P": 68,
+    "N": 11
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -229,7 +229,7 @@
       "status_probe_written": true,
       "previous_protected_preview_ready": true
     },
-    "preview_qa_probe": "c0d83409e77092d3650c30531b80cdd89bcec208 READY; HTTP 200; isolated; signup/recovery disabled",
+    "preview_qa_probe": "d5de83b17a00316bad576cc664afbd1d897ca553 READY; HTTP 200; isolated; signup/recovery disabled",
     "legal_native_schema_assertions": 32,
     "real_local_gotrue_assertions": 849,
     "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
@@ -621,6 +621,23 @@
       "vercel_observability_api_status": 402,
       "paid_upgrade": false,
       "private_metrics_preserved": true
+    },
+    "import_memory": {
+      "node": "24.24.0",
+      "concurrency": 3,
+      "file_bytes": 4194304,
+      "processes_per_variant": 5,
+      "array_buffers_peak_delta_before": 75498828,
+      "array_buffers_peak_delta_after": 37749075,
+      "rss_peak_delta_before": 73138176,
+      "rss_peak_delta_after": 35651584,
+      "guard_assertions": 25,
+      "http_assertions": 35,
+      "benchmark_checks_per_process": 9,
+      "build": true,
+      "typecheck": true,
+      "scope": "local parser fixture; no hosted memory proof",
+      "production": false
     }
   },
   "groups": [
@@ -1060,7 +1077,7 @@
           "task": "Otimizar imagens"
         },
         {
-          "status": "N",
+          "status": "T",
           "task": "Reduzir consumo de memória"
         },
         {
@@ -1068,7 +1085,7 @@
           "task": "Reduzir consumo de banda"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Otimizar funções da Vercel"
         },
         {

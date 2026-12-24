@@ -21,30 +21,42 @@ export async function readBoundedMultipart(request: Request, maxBytes: number) {
   const contentType = validateMultipartHeaders(request, maxBytes)
   const reader = request.body?.getReader()
   if (!reader) throw new MultipartError(400, 'Nenhum arquivo foi enviado.')
-  const chunks: Uint8Array[] = []
   let size = 0
-  try {
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      size += value.byteLength
-      if (size > maxBytes) {
-        // Stop reading immediately even if the client omitted/falsified Content-Length.
-        await reader.cancel().catch(()=>undefined)
-        throw new MultipartError(413, 'A requisição excede o limite permitido.')
+  let bodyFailure: MultipartError | undefined
+  let finished = false
+  // The native multipart parser already buffers its result. Do not also keep
+  // every network chunk and make a second full-size contiguous body first.
+  const bounded = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read()
+        if (done) { finished = true; controller.close(); return }
+        size += value.byteLength
+        if (size > maxBytes) {
+          bodyFailure = new MultipartError(413, 'A requisição excede o limite permitido.')
+          await reader.cancel().catch(() => undefined)
+          finished = true
+          controller.error(bodyFailure)
+          return
+        }
+        controller.enqueue(value)
+      } catch {
+        bodyFailure ??= new MultipartError(400, 'Não foi possível receber o arquivo.')
+        controller.error(bodyFailure)
       }
-      chunks.push(value)
-    }
-  } catch (error) {
-    if (error instanceof MultipartError) throw error
-    throw new MultipartError(400, 'Não foi possível receber o arquivo.')
-  } finally { reader.releaseLock() }
-  const bytes = new Uint8Array(size)
-  let offset = 0
-  for (const chunk of chunks) { bytes.set(chunk,offset); offset += chunk.byteLength }
+    },
+    async cancel(reason) {
+      await reader.cancel(reason).catch(() => undefined)
+      finished = true
+    },
+  }, { highWaterMark: 0 })
   try {
-    return await new Response(bytes,{headers:{'Content-Type':contentType}}).formData()
+    return await new Response(bounded, {headers:{'Content-Type':contentType}}).formData()
   } catch {
-    throw new MultipartError(400, 'O formulário de importação é inválido.')
+    // Native formData() may wrap stream errors, so preserve the precise cause.
+    throw bodyFailure ?? new MultipartError(400, 'O formulário de importação é inválido.')
+  } finally {
+    if (!finished) await reader.cancel().catch(() => undefined)
+    reader.releaseLock()
   }
 }

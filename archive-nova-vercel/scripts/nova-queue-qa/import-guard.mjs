@@ -24,6 +24,21 @@ let stopped=false
 const oversized=new ReadableStream({pull(controller){controller.enqueue(new Uint8Array(100));},cancel(){stopped=true}})
 await rejects(readBoundedMultipart(req(oversized),250),MultipartError,413)
 eq(stopped,true)
+const exact=req(new ReadableStream({start(c){for(const byte of body)c.enqueue(Uint8Array.of(byte));c.close()}}))
+eq(await (await readBoundedMultipart(exact,body.length)).get('file').text(),'Hello QA')
+eq(exact.body.locked,false)
+let overflowCancelled=false
+const overflowReq=req(new ReadableStream({pull(c){c.enqueue(new Uint8Array(100))},cancel(){overflowCancelled=true}}),{'Content-Length':'1'})
+await rejects(readBoundedMultipart(overflowReq,199),MultipartError,413)
+eq(overflowCancelled,true)
+eq(overflowReq.body.locked,false)
+const failed=req(new ReadableStream({pull(c){c.error(new Error('synthetic interrupted upload'))}}))
+await rejects(readBoundedMultipart(failed,1000),MultipartError,400)
+eq(failed.body.locked,false)
+const malformed=req(new TextEncoder().encode('bad boundary'))
+await rejects(readBoundedMultipart(malformed,1000),MultipartError,400)
+eq(malformed.body.locked,false)
+
 async function zip(files){const z=new JSZip();for(const [name,data] of Object.entries(files))z.file(name,data);return z.generateAsync({type:'nodebuffer',compression:'DEFLATE'})}
 const valid={'[Content_Types].xml':'<Types/>','word/document.xml':'<document>synthetic</document>'}
 await verifyDocxArchive(await zip(valid));checks++
