@@ -28,6 +28,13 @@ export function ExploreV47(){
   const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase=useMemo(()=>configured?createClient():null,[configured])
   const searchRef=useRef<HTMLInputElement>(null)
+  const searchRequest=useRef<AbortController|null>(null)
+  const suggestionRequest=useRef<AbortController|null>(null)
+  const viewerRef=useRef<string|null>(null)
+  const viewerEpoch=useRef(0)
+  const [viewerId,setViewerId]=useState<string|null>(null)
+  const [authReady,setAuthReady]=useState(false)
+  const [urlReady,setUrlReady]=useState(false)
   const [query,setQuery]=useState('')
   const [debouncedQuery,setDebouncedQuery]=useState('')
   const [filters,setFilters]=useState<WorkFilters>(EMPTY_FILTERS)
@@ -56,6 +63,7 @@ export function ExploreV47(){
     setSortMode(urlSort(params.get('sort')))
     const fandom=params.get('fandom')||''
     if(fandom)setFilters(current=>({...current,fandom}))
+    setUrlReady(true)
   },[])
 
   useEffect(()=>{
@@ -75,34 +83,46 @@ export function ExploreV47(){
   },[])
 
   useEffect(()=>{
-    if(!supabase)return
+    if(!supabase){setAuthReady(true);return}
     let active=true
-    void Promise.all([
-      supabase.rpc('active_fandoms',{limit_count:30}),
-      supabase.auth.getUser(),
-    ]).then(async([fandomResponse,authResponse])=>{
-      if(!active)return
-      setFandoms(((fandomResponse.data||[]) as Record<string,unknown>[]).map(row=>({
-        id:String(row.id),
-        name:String(row.name),
-        slug:String(row.slug),
-        work_count:Number(row.work_count||0),
-        total_words:Number(row.total_words||0),
+    const controller=new AbortController()
+    void supabase.rpc('active_fandoms',{limit_count:30}).abortSignal(controller.signal).then(response=>{
+      if(!active||response.error)return
+      setFandoms(((response.data||[]) as Record<string,unknown>[]).map(row=>({
+        id:String(row.id),name:String(row.name),slug:String(row.slug),
+        work_count:Number(row.work_count||0),total_words:Number(row.total_words||0),
       })))
-      const isAuthed=Boolean(authResponse.data.user)
-      setAuthenticated(isAuthed)
-      if(isAuthed&&savedSearchesEnabled){
-        const {data}=await supabase.rpc('saved_searches_list')
-        if(active)setSaved((data||[]) as SavedSearch[])
-      }else if(active){
-        setSaved([])
-      }
     })
-    return()=>{active=false}
-  },[supabase,savedSearchesEnabled])
+    const receive=(id:string|null)=>{
+      if(!active)return
+      if(viewerRef.current!==id){
+        viewerRef.current=id;searchRequest.current?.abort();suggestionRequest.current?.abort()
+        setResults([]);setTotal(0);setSuggestions({});setSuggestionsOpen(false);setSaved([])
+      }
+      setViewerId(id);setAuthenticated(!!id);setAuthReady(true)
+    }
+    const epoch=++viewerEpoch.current
+    void supabase.auth.getUser().then(({data})=>{if(epoch===viewerEpoch.current)receive(data.user?.id||null)}).catch(()=>{if(epoch===viewerEpoch.current)receive(null)})
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+      if(event==='INITIAL_SESSION')return
+      ++viewerEpoch.current;receive(session?.user.id||null)
+    })
+    return()=>{active=false;++viewerEpoch.current;controller.abort();subscription.unsubscribe()}
+  },[supabase])
+
+  useEffect(()=>{
+    if(!supabase||!viewerId||!savedSearchesEnabled){setSaved([]);return}
+    const controller=new AbortController()
+    void supabase.rpc('saved_searches_list').abortSignal(controller.signal).then(({data,error})=>{
+      if(!controller.signal.aborted&&!error&&viewerRef.current===viewerId)setSaved((data||[]) as SavedSearch[])
+    })
+    return()=>controller.abort()
+  },[supabase,viewerId,savedSearchesEnabled])
 
   const load=useCallback(async()=>{
     if(!supabase){setError('Supabase não configurado.');setLoading(false);return}
+    if(!urlReady||!authReady)return
+    searchRequest.current?.abort();const controller=new AbortController();searchRequest.current=controller
     setLoading(true)
     setError('')
     const {data,error:searchError}=await supabase.rpc('search_works',{
@@ -117,7 +137,8 @@ export function ExploreV47(){
       sort_mode:sortMode,
       page_size:PAGE_SIZE,
       page_offset:page*PAGE_SIZE,
-    })
+    }).abortSignal(controller.signal)
+    if(controller.signal.aborted)return
     if(searchError){
       console.error(searchError)
       setError('Não foi possível carregar a busca.')
@@ -129,25 +150,25 @@ export function ExploreV47(){
     setResults(rows)
     setTotal(rows[0]?.total_count||0)
     setLoading(false)
-  },[supabase,debouncedQuery,filters,sortMode,page])
+  },[supabase,debouncedQuery,filters,sortMode,page,urlReady,authReady])
 
-  useEffect(()=>{void load()},[load])
+  useEffect(()=>{void load();return()=>searchRequest.current?.abort()},[load,viewerId])
 
   useEffect(()=>{
-    if(!supabase||!discoveryV2||debouncedQuery.length<2){
+    if(!supabase||!urlReady||!authReady||!discoveryV2||debouncedQuery.length<2){
       setSuggestions({})
       setSuggestionsOpen(false)
       return
     }
-    let active=true
-    void supabase.rpc('search_suggestions',{search_text:debouncedQuery,limit_count:5}).then(({data})=>{
-      if(active){
+    suggestionRequest.current?.abort();const controller=new AbortController();suggestionRequest.current=controller
+    void supabase.rpc('search_suggestions',{search_text:debouncedQuery,limit_count:5}).abortSignal(controller.signal).then(({data,error})=>{
+      if(!controller.signal.aborted&&!error){
         setSuggestions((data||{}) as SuggestionPayload)
         setSuggestionsOpen(true)
       }
     })
-    return()=>{active=false}
-  },[supabase,debouncedQuery,discoveryV2])
+    return()=>controller.abort()
+  },[supabase,debouncedQuery,discoveryV2,urlReady,authReady,viewerId])
 
   async function toggleBookmark(work:WorkCardData){
     if(!supabase)return

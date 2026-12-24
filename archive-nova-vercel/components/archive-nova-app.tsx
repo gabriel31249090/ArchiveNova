@@ -100,6 +100,9 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   const authDialog = useRef<HTMLDialogElement>(null)
   const queueAbort = useRef<AbortController | null>(null)
   const signupProcessing = useRef(false)
+  const featuredRequest = useRef<AbortController | null>(null)
+  const resultsRequest = useRef<AbortController | null>(null)
+  const requestViewer = useRef<string | null>(null)
   const searchInput = useRef<HTMLInputElement>(null)
 
   const [view, setView] = useState<ArchiveView>(initialView)
@@ -150,6 +153,11 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   }, [])
 
   const loadProfile = useCallback(async (user: User | null) => {
+    const nextViewer=user?.id||null
+    if(requestViewer.current!==nextViewer){
+      requestViewer.current=nextViewer;featuredRequest.current?.abort();resultsRequest.current?.abort();
+      setFeatured([]);setResults([]);setResultTotal(0);setProfile(null);setLibrary([]);setHistory([]);
+    }
     setAuthUser(user)
     if (!supabase || !user) {
       setProfile(null)
@@ -161,12 +169,13 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       .eq('id', user.id)
       .single()
 
+    if(requestViewer.current!==user.id)return
     if (error) {
       console.error(error)
       setProfile(null)
       return
     }
-    setProfile(data as Profile)
+    if(requestViewer.current===user.id)setProfile(data as Profile)
   }, [supabase])
 
   const loadStatsAndFandoms = useCallback(async () => {
@@ -197,18 +206,20 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   }, [supabase])
 
   const runWorkSearch = useCallback(async ({
-    search = debouncedQuery,
-    filterState = filters,
-    sort = sortMode,
-    requestedPage = page,
+    search,
+    filterState,
+    sort,
+    requestedPage,
     size = PAGE_SIZE,
+    signal,
   }: {
-    search?: string
-    filterState?: WorkFilters
-    sort?: SortMode
-    requestedPage?: number
+    search: string
+    filterState: WorkFilters
+    sort: SortMode
+    requestedPage: number
     size?: number
-  } = {}) => {
+    signal: AbortSignal
+  }) => {
     if (!supabase) return { works: [] as WorkCardData[], total: 0 }
 
     const { data, error } = await supabase.rpc('search_works', {
@@ -223,40 +234,43 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       sort_mode: sort,
       page_size: size,
       page_offset: requestedPage * size,
-    })
+    }).abortSignal(signal)
 
     if (error) throw error
     const works = ((data || []) as Record<string, unknown>[]).map(normalizeWork)
     const total = works[0]?.total_count || 0
     return { works, total }
-  }, [supabase, debouncedQuery, filters, sortMode, page])
+  }, [supabase])
 
   const loadFeatured = useCallback(async () => {
+    featuredRequest.current?.abort()
+    const controller=new AbortController();featuredRequest.current=controller
     try {
-      const { works } = await runWorkSearch({ search: '', filterState: EMPTY_FILTERS, sort: sortMode, requestedPage: 0, size: 6 })
-      setFeatured(works)
+      const { works } = await runWorkSearch({ search: '', filterState: EMPTY_FILTERS, sort: sortMode, requestedPage: 0, size: 6, signal:controller.signal })
+      if(!controller.signal.aborted)setFeatured(works)
     } catch (error) {
-      console.error(error)
+      if(!controller.signal.aborted)console.error(error)
     }
   }, [runWorkSearch, sortMode])
 
   const loadResults = useCallback(async () => {
+    resultsRequest.current?.abort()
+    const controller=new AbortController();resultsRequest.current=controller
     setResultsLoading(true)
     try {
-      const { works, total } = await runWorkSearch()
-      setResults(works)
-      setResultTotal(total)
+      const { works, total } = await runWorkSearch({search:debouncedQuery,filterState:filters,sort:sortMode,requestedPage:page,signal:controller.signal})
+      if(!controller.signal.aborted){setResults(works);setResultTotal(total)}
     } catch (error) {
-      console.error(error)
-      notify('Não foi possível carregar as obras.')
+      if(!controller.signal.aborted){console.error(error);notify('Não foi possível carregar as obras.')}
     } finally {
-      setResultsLoading(false)
+      if(!controller.signal.aborted)setResultsLoading(false)
     }
-  }, [runWorkSearch, notify])
+  }, [runWorkSearch, notify, debouncedQuery, filters, sortMode, page])
 
   const loadLibrary = useCallback(async () => {
     if (!supabase || !profile) return
     const { data, error } = await supabase.rpc('my_bookmarks', { limit_count: 100 })
+    if(requestViewer.current!==profile.id)return
     if (error) {
       console.error(error)
       notify('Não foi possível carregar sua biblioteca.')
@@ -268,6 +282,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   const loadHistory = useCallback(async () => {
     if (!supabase || !profile) return
     const { data, error } = await supabase.rpc('my_history', { limit_count: 100 })
+    if(requestViewer.current!==profile.id)return
     if (error) {
       console.error(error)
       notify('Não foi possível carregar seu histórico.')
@@ -277,8 +292,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   }, [supabase, profile, notify])
 
   const refreshPublic = useCallback(async () => {
-    await Promise.all([loadStatsAndFandoms(), loadFeatured()])
-    if (view === 'explore') await loadResults()
+    await Promise.all([loadStatsAndFandoms(),view==='home'?loadFeatured():view==='explore'?loadResults():Promise.resolve()])
   }, [loadStatsAndFandoms, loadFeatured, loadResults, view])
 
   useEffect(() => {
@@ -334,15 +348,21 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   }, [supabase, loadStatsAndFandoms])
 
   useEffect(() => {
-    if (!supabase) return
+    if (!supabase||view!=='home') return
     void loadFeatured()
-  }, [supabase, loadFeatured])
+    return ()=>featuredRequest.current?.abort()
+  }, [supabase,view,loadFeatured,authUser?.id])
 
   useEffect(() => {
-    if (view === 'explore') void loadResults()
+    if (!supabase||view!=='explore') return
+    void loadResults()
+    return ()=>resultsRequest.current?.abort()
+  }, [supabase,view,loadResults,authUser?.id])
+
+  useEffect(() => {
     if (view === 'library' && profile) void loadLibrary()
     if (view === 'history' && profile) void loadHistory()
-  }, [view, profile, loadResults, loadLibrary, loadHistory, page, filters, debouncedQuery])
+  }, [view, profile, loadLibrary, loadHistory])
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {

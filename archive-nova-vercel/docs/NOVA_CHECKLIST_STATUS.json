@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T08:05:38.289Z",
-  "tested_commit": "88a5a37790b8d237a223602fbdfa50681a8c0a8d",
+  "as_of": "2026-12-24T08:10:31.650Z",
+  "tested_commit": "7e400a1b84b3a6082e6b9874a3d8d007c2eb2eff",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,9 +9,9 @@
   },
   "counts": {
     "total": 155,
-    "T": 44,
+    "T": 45,
     "E": 29,
-    "P": 67,
+    "P": 66,
     "N": 15
   },
   "evidence": {
@@ -505,6 +505,21 @@
       "actual_browser_offline": true,
       "physical_os_installation": false,
       "production": false
+    },
+    "search_request_optimization": {
+      "legacy_initial_before": 2,
+      "legacy_initial_after": 1,
+      "legacy_total_before": 8,
+      "legacy_total_after": 4,
+      "modern_initial_before": 2,
+      "modern_initial_after": 1,
+      "modern_total_before": 5,
+      "modern_total_after": 4,
+      "stale_response_before": true,
+      "stale_response_after": false,
+      "browser_assertions": 15,
+      "queue_ui_regressions": 36,
+      "production": false
     }
   },
   "groups": [
@@ -928,7 +943,7 @@
           "task": "Otimizar consultas pesadas"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Reduzir requisições redundantes"
         },
         {
