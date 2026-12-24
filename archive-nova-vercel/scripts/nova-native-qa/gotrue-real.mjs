@@ -281,19 +281,40 @@ try{
  eq(legitimate.status,200);eq(legitimate.authenticated,true)
  console.log('Local Auth throttling: fixed wrong fixture; requests before 429:',attempted,'; separate legitimate fixture allowed')
  // Optional bounded actual Auth integration load. Hardcoded loopback, fresh data,
- // 100 unique synthetic accounts maximum, no external e-mail or real credentials.
- if(process.argv.includes('--signup-ramp')){
-  const size=100,parallel=8,startChecks=checks
+ // Up to 300 fresh synthetic accounts, eight concurrent actions, no external e-mail.
+ if(process.argv.includes('--signup-ramp') || process.argv.includes('--signup-ramp-300')){
+  const size=process.argv.includes('--signup-ramp-300')?300:100,parallel=8,startChecks=checks
   await c.query('update nova_queue.settings set capacity=8')
   const before=(await c.query('select count(*)::int n from auth.users')).rows[0].n
   const initialMailCount=capturedMail.length,signupTimes=[],loginTimes=[],navigationTimes=[],started=performance.now()
   const active=async()=>(await c.query("select count(*)::int n from nova_queue.tickets where finished_at is null and (claimed_at is not null or admitted_until>clock_timestamp())")).rows[0].n
-  let maxSampled=0
+  let maxSampled=0, rateLimitedTickets=0, rateWaitMs=0
   for(let offset=0;offset<size;offset+=parallel){
    const indices=Array.from({length:Math.min(parallel,size-offset)},(_,i)=>offset+i)
    // The batch demand is released together, but each batch is bounded to eight.
    const slots=await Promise.all(indices.map(()=>post('/api/nova-queue',{})))
-   for(const slot of slots){eq(slot.status,200);eq(slot.data.state,'admitted')}
+   // Respect the actual per-network identity quota. Do not disable it or impersonate
+   // a new network. When the local shared-network fixture reaches the cap, honor
+   // the server's retry delay once; existing reservations remain valid.
+   const delayed=[]
+   for(const [j,slot] of slots.entries()){
+    if(slot.status===429){
+     eq(slot.data.state,'rate_limited')
+     eq(slot.headers.getSetCookie().length,0)
+     eq(Number(slot.headers.get('retry-after')),60)
+     eq(slot.data.retryAfter,60)
+     delayed.push(j)
+    }
+   }
+   if(delayed.length){
+    rateLimitedTickets+=delayed.length
+    const waitStart=performance.now()
+    await new Promise(resolve=>setTimeout(resolve,60000))
+    rateWaitMs+=Math.round(performance.now()-waitStart)
+    const retried=await Promise.all(delayed.map(()=>post('/api/nova-queue',{})))
+    delayed.forEach((j,k)=>{slots[j]=retried[k]})
+   }
+   for(const slot of slots){if(slot.status!==200)console.error('Bounded ramp slot failed at offset',offset,'status',slot.status,'state',slot.data.state);eq(slot.status,200);eq(slot.data.state,'admitted')}
    const sampled=await active();eq(sampled,indices.length);maxSampled=Math.max(maxSampled,sampled)
    const submissions=Promise.all(indices.map(async(i,j)=>{
     const username='qa_ramp_'+i,email=username+'@example.invalid',password='qa-'+randomBytes(18).toString('hex')
@@ -303,7 +324,7 @@ try{
     signupTimes.push(performance.now()-t)
     eq(created.status,201);eq(created.data.state,'created')
     const loginStart=performance.now()
-    const login=await loginLimit(email,password,'198.51.100.'+(i+1))
+    const login=await loginLimit(email,password,(i<254?'198.51.100.'+(i+1):'203.0.113.'+(i-253)))
     loginTimes.push(performance.now()-loginStart)
     eq(login.status,200);eq(login.authenticated,true)
     return username
@@ -323,7 +344,7 @@ try{
   eq((await c.query("select count(*)::int n from public.profiles where username ~ '^qa_ramp_[0-9]+$' and role='USER'")).rows[0].n,size)
   eq(capturedMail.length,initialMailCount)
   const p95=xs=>Math.round(xs.sort((a,b)=>a-b)[Math.ceil(xs.length*.95)-1])
-  console.log(JSON.stringify({fixture:'actual local GoTrue signup ramp',accounts:size,maxConcurrentBatch:parallel,maxSampledReservations:maxSampled,signupP95Ms:p95(signupTimes),loginP95Ms:p95(loginTimes),publicReads:navigationTimes.length,publicReadP95Ms:p95(navigationTimes),elapsedMs:Math.round(performance.now()-started),assertions:checks-startChecks,externalMail:0,hosted:false,production:false}))
+  console.log(JSON.stringify({fixture:'actual local GoTrue signup ramp',accounts:size,maxConcurrentBatch:parallel,maxSampledReservations:maxSampled,rateLimitedTickets,rateWaitMs,signupP95Ms:p95(signupTimes),loginP95Ms:p95(loginTimes),publicReads:navigationTimes.length,publicReadP95Ms:p95(navigationTimes),elapsedMs:Math.round(performance.now()-started),assertions:checks-startChecks,externalMail:0,hosted:false,production:false}))
  }
  console.log('Real local GoTrue v2.200.0 assertions:',checks,'; actual Next signup + recovery, local SMTP sink only, no hosted Auth credentials')
 

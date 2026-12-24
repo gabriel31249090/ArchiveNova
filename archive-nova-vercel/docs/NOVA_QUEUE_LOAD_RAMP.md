@@ -32,3 +32,18 @@ Com Next já compilado para a origem de teste local:
 ```sh
 GOTRUE_QA_BINARY=/caminho/para/auth node scripts/nova-native-qa/gotrue-real.mjs --signup-ramp
 ```
+
+## Rampa adicional — 300 cadastros Auth reais locais, rede compartilhada
+
+Na primeira tentativa, o limite de identidade por rede (180 novas identidades/minuto) respondeu HTTP 429, como projetado, e o teste parou. Isso é relevante para visitantes atrás do mesmo roteador/NAT. O limite não foi aumentado, manipulado ou desativado. O runner foi corrigido para verificar ausência de cookies de reserva na resposta 429, conferir Retry-After de 60 segundos e repetir somente as solicitações recusadas depois da espera real. As reservas já recebidas permanecem intactas.
+
+Segunda execução (300 contas fictícias em 38 lotes, no máximo 8 ativos; GoTrue oficial + Next compilado + PostgreSQL descartável): 300 cadastros e logins válidos, pico amostrado de 8, 7 solicitações inicialmente limitadas (todas recuperadas), espera real de 60.010 ms, p95 cadastro 151 ms, login 99 ms, 76 leituras públicas concorrentes (p95 31 ms), total 69.814 ms. 2.097 verificações da rampa, 2.252 incluindo regressões anteriores. Zero e-mails externos, nenhuma falha final. As latências de cadastro/login excluem a espera da fila; o tempo total a inclui. Não se trata de 300 usuários simultâneos nem de um teste do provedor hospedado.
+
+A proteção prevê atraso para redes compartilhadas, não perda da vaga de um usuário que já recebeu cookie. O resultado não estabelece que 300 pessoas no mesmo NAT serão admitidas em um único minuto, nem que os serviços gratuitos suportam 3.000 logins simultâneos.
+
+Reprodução local, sem credenciais reais:
+```sh
+GOTRUE_QA_BINARY=/caminho/para/auth node scripts/nova-native-qa/gotrue-real.mjs --signup-ramp-300
+```
+
+Complemento de interface: 26 verificações adicionais em Chromium (390 e 1280 pixels) usando API simulada e relógio virtual do navegador: aguarda os 60 segundos indicados antes de repetir, recupera posição, não envia senha ao polling, não grava credenciais na sessão, e cancelar impede nova tentativa. As 36 regressões anteriores da interface da fila também passaram. Isso não altera o tempo real do aplicativo.
