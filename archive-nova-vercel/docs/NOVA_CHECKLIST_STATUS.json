@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T15:15:55.221Z",
-  "tested_commit": "f3e954ff9cf7316afd7fff2e8292834100a2c2d4",
+  "as_of": "2026-12-24T15:34:35.543Z",
+  "tested_commit": "8f1fbc281b72f9cd0747da72c2d14d0f74eab666",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -74,9 +74,9 @@
       "queue_claim_v3": true
     },
     "full_schema": {
-      "local_migrations": 52,
+      "local_migrations": 53,
       "public_tables": 67,
-      "public_policies": 157,
+      "public_policies": 160,
       "public_tables_missing_rls": 0,
       "fixtures": "GoTrue, Storage and cron stubs; actual hosted platform validation separate"
     },
@@ -842,6 +842,22 @@
       "typecheck": true,
       "scope": "anonymous and selected simulated auth UI local; final all-role real QA, banners, actual devices and browser coverage pending",
       "production": false
+    },
+    "library_progress_integrity": {
+      "legacy_defects_reproduced": [
+        "first chapter marked work complete",
+        "stale unpublished chapter pointer",
+        "private work progress"
+      ],
+      "local_migrations": 53,
+      "public_tables": 67,
+      "public_policies": 160,
+      "public_tables_missing_rls": 0,
+      "synthetic_transaction_regression_passed": true,
+      "typecheck": true,
+      "hosted": false,
+      "production": false,
+      "scope": "native isolated synthetic SQL; work title already protected; old rows preserved; hosted UI/Auth pending"
     }
   },
   "groups": [
