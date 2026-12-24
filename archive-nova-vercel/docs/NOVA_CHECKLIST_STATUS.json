@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T04:05:12.758Z",
-  "tested_commit": "dd3622a63766563a8d020a67f6fffc5cbd3cdc72",
+  "as_of": "2026-12-24T04:07:56.693Z",
+  "tested_commit": "5118b45599fcbddf7bfc576f7fbb979e426a2cca",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -178,6 +178,14 @@
       "production": false,
       "prior_marker_failed_real_auth": true,
       "claim_v3_user_uuid_fix": true
+    },
+    "defensive_security_tests": {
+      "matrix": "docs/NOVA_SECURITY_TEST_MATRIX.md",
+      "scenarios": 25,
+      "sql_injection_idor_rls_native_assertions_per_run": 22,
+      "hosted_acl_verified": true,
+      "real_DDoS": false,
+      "local_only": true
     }
   },
   "groups": [

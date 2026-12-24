@@ -16,6 +16,8 @@ try {
  create schema auth; create schema storage; create schema extensions; create schema cron;
  -- Mimic Supabase hosted function default privileges, observed via QA advisors.
  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+ alter default privileges in schema public grant select,insert,update,delete on tables to anon, authenticated, service_role;
+ alter default privileges in schema public grant usage,select on sequences to anon, authenticated, service_role;
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}',raw_app_meta_data jsonb default '{}');
  grant usage on schema auth to anon,authenticated,service_role;
@@ -71,6 +73,8 @@ try {
  console.log('QA transaction assertions: 16; all synthetic changes rolled back')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-recovery-rate.sql',import.meta.url)),'utf8'))
  console.log('QA rate/recovery transaction assertions: 8; all synthetic changes rolled back')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-age-reader.sql',import.meta.url)),'utf8'))
+ console.log('QA age/reader transaction assertions: 5; all synthetic changes rolled back')
  // Real views and RLS on synthetic works, not a mock REST response.
  const author=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-seo@example.invalid')",[author])
@@ -139,6 +143,45 @@ try {
  await c.query("select set_config('request.jwt.claim.sub','',false)")
  await c.query('update nova_security.public_age_guard set enabled=false where singleton')
  console.log('Staged public age guard assertions: 22')
+ // Defensive tests: cross-account objects and inert injection-like input in local QA only.
+ let securityChecks=0
+ const privateWork=(await c.query("select id from public.works where title='Private QA'")).rows[0].id
+ await c.query("select set_config('request.jwt.claim.sub',$1,false)",[author])
+ await c.query('set role authenticated')
+ let draftId
+ try{
+   draftId=(await c.query("select public.create_writer_draft('Private synthetic draft','QA chapter','<p>Harmless fixture text</p>','{}'::jsonb,3) id")).rows[0].id.id
+   assert.equal(typeof draftId,'string');securityChecks++
+   assert.equal((await c.query('select count(*)::int n from public.drafts where id=$1',[draftId])).rows[0].n,1);securityChecks++
+ }finally{await c.query('reset role')}
+ await c.query("select set_config('request.jwt.claim.sub',$1,false)",[reader])
+ await c.query('set role authenticated')
+ try {
+   assert.equal((await c.query('select count(*)::int n from public.works where id=$1',[privateWork])).rows[0].n,0);securityChecks++
+   await assert.rejects(c.query('select public.get_work_detail($1)',[privateWork]),/WORK_NOT_FOUND/);securityChecks++
+   assert.equal((await c.query("update public.works set title='Unauthorized change' where id=$1",[privateWork])).rowCount,0);securityChecks++
+   await assert.rejects(c.query("insert into public.works(creator_id,title,rating) values($1,'Impersonation','GENERAL')",[author]),e=>e.code==='42501');securityChecks++
+   assert.equal((await c.query('select count(*)::int n from public.drafts where id=$1',[draftId])).rows[0].n,0);securityChecks++
+   assert.equal((await c.query('select count(*)::int n from public.draft_chapters where draft_id=$1',[draftId])).rows[0].n,0);securityChecks++
+   await assert.rejects(c.query('select public.get_writer_draft($1)',[draftId]),/DRAFT_NOT_FOUND|NOT_OWNER|FORBIDDEN|42501/);securityChecks++
+   assert.equal((await c.query("update public.drafts set title='Unauthorized change' where id=$1",[draftId])).rowCount,0);securityChecks++
+   await assert.rejects(c.query('select public.writer_beta_preview($1)',[randomUUID()]),/INVITE_NOT_CLAIMED/);securityChecks++
+   assert.equal((await c.query('select count(*)::int n from public.user_preferences where user_id=$1',[author])).rows[0].n,0);securityChecks++
+   // A role change must fail or be neutralized by database guard.
+   try{await c.query("update public.profiles set role='ADMIN' where id=$1",[reader])}catch(e){assert.equal(e.code,'42501')}
+   assert.equal((await c.query('select role from public.profiles where id=$1',[reader])).rows[0].role,'USER');securityChecks++
+   await assert.rejects(c.query('select public.admin_users($1,1,0)',['QA']),/ADMIN_ONLY|STAFF_ONLY|AUTH_REQUIRED/);securityChecks++
+   for(const value of ["QA' OR 'x'='x","QA\\test","QA; -- comment","QA'","QA_ç漢字"]){
+     const {rows}=await c.query('select id from public.search_works($1)',[value])
+     assert.equal(rows.some(r=>r.id===privateWork),false);securityChecks++
+   }
+   await assert.rejects(c.query("select public.get_public_profile($1)",["QA' OR 'x'='x"]),/PROFILE_NOT_FOUND/);securityChecks++
+ }finally{await c.query('reset role')}
+ assert.equal((await c.query("select title from public.works where id=$1",[privateWork])).rows[0].title,'Private QA');securityChecks++
+ assert.equal((await c.query("select title from public.drafts where id=$1",[draftId])).rows[0].title,'Private synthetic draft');securityChecks++
+ await c.query("select set_config('request.jwt.claim.sub','',false)")
+ console.log('Defensive SQL injection/IDOR/RLS assertions:',securityChecks)
+
 
 
 

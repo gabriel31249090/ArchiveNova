@@ -1,0 +1,44 @@
+# Nova Edges — checklist de testes defensivos (24/12/2026)
+
+Anexo de verificação das 155 tarefas existentes: estes 25 cenários detalham Nova Edges e os testes de qualidade/carga, sem duplicar o contador geral.
+
+**Escopo:** somente sistemas do Archive Nova autorizados pelo proprietário, instâncias locais descartáveis e projeto QA isolado. Usar contas e conteúdo fictícios. Não executar ataques distribuídos reais, tráfego de alto volume na Vercel/Supabase hospedado, exploração de sistemas terceiros, acesso a dados de produção, ou payloads destrutivos. Simular saturação local com limites explícitos e parada à primeira instabilidade. Nunca anunciar defesa “100%” sem validação do cenário. O objetivo é reproduzir falhas, corrigi-las e preservar a disponibilidade de visitantes reais.
+
+Legenda: [L] verificações locais passaram (escopo declarado); [H] verificação limitada no QA hospedado também passou; [~] parcial; [ ] pendente.
+
+| # | Cenário | Estado | Critério de aprovação |
+|---|---|---|---|
+| 1 | SQL injection em busca, perfis e parâmetros de API | ~ | Valores tratados como dados; nenhum acesso indevido, alteração ou SQL bruto. Testes nativos iniciais aprovados; restantes endpoints pendentes. |
+| 2 | XSS armazenado em títulos, sinopses, comentários e capítulos | ~ | HTML não confiável sanitizado; conteúdo permitido preservado; nenhuma execução de script. |
+| 3 | XSS refletido e DOM em URLs, busca e metadados | [ ] | Conteúdo não interpretado como código em nenhum contexto. |
+| 4 | CSRF em cadastro, importação, recuperação e mutações | L | Origem externa rejeitada, cookies protegidos; ampliar para todas as mutações. |
+| 5 | IDOR/BOLA de obras privadas, rascunhos, capítulos e preferências | L | Conta fictícia B não lê nem altera registros de A; permissões de A preservadas (22 testes combinados). |
+| 6 | Escalada de privilégios e apropriação de função administrativa | H | RLS e RPC negam chamadas não autorizadas; cadastro nunca gera ADMIN. |
+| 7 | Contornar fila de cadastro diretamente no Auth | L | GoTrue real local rejeita cadastro direto/forjado e aceita apenas reserva vinculada ao UUID privado. Versão hospedada v3 pendente. |
+| 8 | Reutilização de reserva, token ou cookie | L | Reserva de uso único; cookie adulterado e tentativa repetida rejeitados. |
+| 9 | Força bruta e credential stuffing | ~ | Simulação limitada apenas de contas fictícias; verificar limitação progressiva, mensagens genéricas e impacto em login legítimo. |
+| 10 | Enumeração de usuários e e-mails | ~ | Não revelar contas particulares; recuperar senha gera mensagem genérica. Perfil deliberadamente público é distinto. |
+| 11 | Sessão forjada, expirada ou revogada | ~ | Token inválido rejeitado, sessão nova isolada; verificar revogação e JWT residual no ambiente hospedado. |
+| 12 | Vazamento de cache/SSR e PWA | L | Sessão e exportações privadas nunca cacheadas pelo app; refresh com no-store; CDN hospedada e offline completo pendentes. |
+| 13 | Redirecionamento para domínio externo e callback adulterado | L | Destino relativo seguro; parâmetros de credencial removidos; tipos OTP validados. |
+| 14 | Upload malicioso, arquivo corrompido e ZIP/DOCX de expansão excessiva | L | Limites de bytes, entradas e expansão; parser e erros protegidos. Storage/políticas hospedadas pendentes. |
+| 15 | Path traversal, links locais e formatos de documento | L | Não ler caminhos externos do documento, rejeitar entradas inseguras; ampliar Storage e exportação. |
+| 16 | SSRF em imagens, links, importadores e integrações | ~ | Nenhuma busca de URL arbitrária para rede interna; auditar cada rota que acessa recursos externos. |
+| 17 | Sobrecarga/DoS local controlado, corpos grandes e conexões limitadas | ~ | Serviço responde com 413/429/503, sem travar ou perder dados. Não gerar DDoS real. |
+| 18 | Limitação distribuída e disputa de requisições simultâneas | H | Contagem atômica; duas transações não superam o limite; 17 testes locais + QA. |
+| 19 | 3.000 solicitações sintéticas na fila | L | 300 reservas máximas, sem perda/duplicação; 6.175 verificações locais. Não prova capacidade real de Auth nem de Vercel. |
+| 20 | Falha do backend, reserva abandonada e repetição | H | Liberação segura, expiração, não duplicar cadastro, estimativa só com amostra; testar falhas real hospedadas. |
+| 21 | Bots, Turnstile e automação abusiva | ~ | Desafio seletivo, rate limiting e proteção contra replay; não exigir CAPTCHA na navegação normal. |
+| 22 | Segurança do armazenamento, RLS e URLs públicas | ~ | Permissões por pasta/objeto, arquivos privados inacessíveis, revisão de 157 políticas no QA e 167 no ambiente original. |
+| 23 | Dependências vulneráveis, segredos e configuração | ~ | Auditar lockfiles, não expor chaves no frontend/repositório; manter as correções de dependências testadas. |
+| 24 | Proteção etária e acesso a conteúdo restrito | ~ | Regra server-side inicial sem autodeclaração, revisão de todos os caminhos e política de proteção; guardião ainda desligado. |
+| 25 | Recuperação de conta, link expirado/reutilizado e abuso de SMTP | L | GoTrue real local e SMTP sink: troca de senha correta, link reutilizado recusado, sessão encerrada; provedor real pendente. |
+
+### Fontes de referência
+
+- [OWASP Web Security Testing Guide](https://owasp.org/www-project-web-security-testing-guide/) — metodologia para autenticação, autorização, sessões, validação e segurança de API.
+- [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) — critérios de verificação de controles.
+- [Vercel Firewall e DDoS](https://vercel.com/docs/vercel-firewall/ddos-mitigation) — proteção base da plataforma e modo de emergência. Não testar com tráfego de ataque real.
+- [Vercel WAF: preços e limites](https://vercel.com/docs/vercel-firewall/vercel-waf/usage-and-pricing) — verificar recursos gratuitos e proibir configuração que gere cobrança.
+
+A cobertura deve ser recalculada após cada rodada; L/H significam evidência parcial de um cenário, nunca garantia universal de segurança.
