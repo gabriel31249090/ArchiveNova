@@ -67,6 +67,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-hits-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy analytics defects reproduced locally: 3; rolled back')
    }
+   if(f==='20261224150000_nova_social_integrity.sql'){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-social-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy social defects reproduced locally: 2; rolled back')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -135,6 +139,33 @@ try {
  console.log('Comment integrity fixture: successful rollback')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-hit-integrity.sql',import.meta.url)),'utf8'))
  console.log('Hit integrity fixture: successful rollback')
+ await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-social-integrity.sql',import.meta.url)),'utf8'))
+ console.log('Social integrity fixture: successful rollback')
+ // Concurrent reversed-direction follow/block with independent DB sessions.
+ // Synthetic accounts in the disposable local database only.
+ const socialA=randomUUID(),socialB=randomUUID()
+ await c.query("insert into auth.users(id,email) values($1,'qa-social-race-a@example.invalid'),($2,'qa-social-race-b@example.invalid')",[socialA,socialB])
+ const followClient=pg.getPgClient(),blockClient=pg.getPgClient()
+ await Promise.all([followClient.connect(),blockClient.connect()])
+ try {
+   for(const [client,id] of [[followClient,socialB],[blockClient,socialA]]){
+     await client.query("select set_config('request.jwt.claim.sub',$1,false)",[id])
+     await client.query('set role authenticated')
+   }
+   for(let i=0;i<10;i++){
+     const outcomes=await Promise.allSettled([
+       followClient.query('select public.toggle_user_subscription($1) ok',[socialA]),
+       blockClient.query('select public.toggle_user_block($1) ok',[socialB])
+     ])
+     assert.equal(outcomes[1].status,'fulfilled');assert.equal(outcomes[1].value.rows[0].ok,true)
+     if(outcomes[0].status==='rejected') assert.equal(outcomes[0].reason.code,'42501')
+     const conflict=(await c.query('select count(*)::int n from public.user_subscriptions where subscriber_id=$1 and author_id=$2',[socialB,socialA])).rows[0].n
+     assert.equal(conflict,0)
+     assert.equal((await blockClient.query('select public.toggle_user_block($1) ok',[socialB])).rows[0].ok,false)
+   }
+ } finally {await Promise.all([followClient.end(),blockClient.end()]);await c.query('delete from auth.users where id in ($1,$2)',[socialA,socialB])}
+ console.log('Social concurrency: 10 reversed-direction races, 0 conflicting follows')
+
  console.log('QA report integrity assertions: synthetic data rolled back')
  // Real views and RLS on synthetic works, not a mock REST response.
  const author=randomUUID()

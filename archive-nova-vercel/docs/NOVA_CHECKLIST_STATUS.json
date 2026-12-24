@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T14:33:44.143Z",
-  "tested_commit": "7e7f5c7ad4fc38cb970bdd0d53de6b6162ee5607",
+  "as_of": "2026-12-24T15:02:12.544Z",
+  "tested_commit": "1f5f791dac07a788c5deeb10b868d40bd3fc5f5f",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -74,7 +74,7 @@
       "queue_claim_v3": true
     },
     "full_schema": {
-      "local_migrations": 32,
+      "local_migrations": 51,
       "public_tables": 67,
       "public_policies": 157,
       "public_tables_missing_rls": 0,
@@ -794,6 +794,21 @@
       "hosted": false,
       "production": false,
       "scope": "Native PostgreSQL rollback fixtures and compiled HTTP/browser fixture, service-only atomic work/chapter hit, verified viewer, visibility and daily deduplication, no production or hosted claims."
+    },
+    "social_integrity": {
+      "legacy_defects_reproduced": 2,
+      "local_migrations": 51,
+      "public_tables": 67,
+      "public_policies": 157,
+      "public_tables_missing_rls": 0,
+      "concurrent_follow_block_races_per_mode": 10,
+      "conflicts": 0,
+      "new_follow_limit_per_minute": 30,
+      "notification_dedup_hours": 24,
+      "typecheck": true,
+      "hosted": false,
+      "production": false,
+      "scope": "local synthetic native PostgreSQL; UI/Auth hosted pending; migration aborts on historic block conflicts"
     }
   },
   "groups": [
