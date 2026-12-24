@@ -32,12 +32,15 @@ function wait(milliseconds: number, signal: AbortSignal) {
   })
 }
 
-export async function waitForSignupSlot(signal: AbortSignal, onStatus: (message: string) => void) {
+export class QueueChallengeRequired extends Error {}
+export async function waitForSignupSlot(signal: AbortSignal, onStatus: (message: string) => void, challengeToken?: string) {
+  let challenge=challengeToken
   for (;;) {
     const response = await fetch('/api/nova-queue', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: '{}', cache: 'no-store', credentials: 'same-origin', signal,
+      body: JSON.stringify(challenge?{challenge}:{}), cache: 'no-store', credentials: 'same-origin', signal,
     })
+    challenge=undefined // A challenge token is single-use; never resend it.
     const data = await response.json()
     if (response.ok && data.state === 'admitted') return
     if (response.ok && data.state === 'waiting') {
@@ -63,7 +66,7 @@ export async function waitForSignupSlot(signal: AbortSignal, onStatus: (message:
       continue
     }
     if (data.state === 'processing') throw new Error('Um cadastro anterior ainda está sendo processado. Aguarde e tente entrar.')
-    if (data.state === 'challenge_required') throw new Error('A proteção contra bots exige uma verificação. Tente novamente mais tarde.')
+    if (data.state === 'challenge_required') throw new QueueChallengeRequired('A proteção contra bots solicita uma verificação.')
     throw new Error('O cadastro está temporariamente indisponível. Você pode continuar navegando.')
   }
 }

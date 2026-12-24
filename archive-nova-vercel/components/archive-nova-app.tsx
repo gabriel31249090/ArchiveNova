@@ -1,6 +1,7 @@
 'use client'
 
 import { publicLoginError } from '@/lib/auth-public-error'
+import { NovaQueueChallenge } from '@/components/shared/nova-queue-challenge'
 
 import Link from 'next/link'
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
@@ -24,7 +25,7 @@ import type {
 } from '@/lib/types'
 import { compactNumber, formatDate, fullNumber, ratingLabel } from '@/lib/format'
 import { sanitizeStoryHtml } from '@/lib/writer-draft'
-import { QUEUED_SIGNUP, LEGAL_VERSION, waitForSignupSlot, safeReturnPath, setQueueResume, hasQueueResume, readQueueResume } from '@/lib/nova-queue/client'
+import { QUEUED_SIGNUP, LEGAL_VERSION, waitForSignupSlot, safeReturnPath, setQueueResume, hasQueueResume, readQueueResume, QueueChallengeRequired } from '@/lib/nova-queue/client'
 import '@/app/nova-signup.css'
 
 const PAGE_SIZE = 12
@@ -128,6 +129,9 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   const [authError, setAuthError] = useState('')
   const [queueStatus, setQueueStatus] = useState('')
   const [resumeStatus,setResumeStatus]=useState('')
+  const [challengeRequired,setChallengeRequired]=useState(false)
+  const [challengeToken,setChallengeToken]=useState<string|null>(null)
+  const [challengeAttempt,setChallengeAttempt]=useState(0)
   useEffect(()=>{
     if(!QUEUED_SIGNUP||authMode!=='register'||!hasQueueResume()){setResumeStatus('');return}
     const controller=new AbortController()
@@ -584,8 +588,11 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       setQueueResume(true)
       setQueueStatus('Verificando disponibilidade para o cadastro…')
       try {
-        await waitForSignupSlot(controller.signal, setQueueStatus)
+        const oneTimeChallenge=challengeToken||undefined
+        setChallengeToken(null)
+        await waitForSignupSlot(controller.signal, setQueueStatus,oneTimeChallenge)
         if (controller.signal.aborted) return
+        setChallengeRequired(false);setChallengeToken(null)
         signupProcessing.current = true
         setQueueStatus('Criando a sua conta…')
         // Do not automatically retry account creation on an ambiguous network failure.
@@ -614,9 +621,13 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
         const safeReturn = safeReturnPath(new URLSearchParams(window.location.search).get('return'))
         if (safeReturn) window.location.href = safeReturn
       } catch (error) {
-        if (!controller.signal.aborted) setAuthError(signupProcessing.current
-          ? 'Não foi possível confirmar o cadastro. Tente entrar antes de repetir.'
-          : error instanceof Error ? error.message : 'O cadastro está temporariamente indisponível.')
+        if (!controller.signal.aborted && error instanceof QueueChallengeRequired) {setChallengeRequired(true);setChallengeToken(null);setChallengeAttempt(n=>n+1);setAuthError('Conclua a verificação para continuar.')}
+        else if (!controller.signal.aborted) {
+          if(challengeRequired&&!signupProcessing.current)setChallengeAttempt(n=>n+1)
+          setAuthError(signupProcessing.current
+            ? 'Não foi possível confirmar o cadastro. Tente entrar antes de repetir.'
+            : error instanceof Error ? error.message : 'O cadastro está temporariamente indisponível.')
+        }
       } finally {
         signupProcessing.current = false
         if (queueAbort.current === controller) {
@@ -1138,7 +1149,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
         )}
       </dialog>
 
-      <dialog ref={authDialog} className="publish-dialog auth-dialog" onCancel={(event) => { if (signupProcessing.current) event.preventDefault(); else {setQueueResume(false);queueAbort.current?.abort()} }} onClose={() => {setQueueResume(false);queueAbort.current?.abort()}}>
+      <dialog ref={authDialog} className="publish-dialog auth-dialog" onCancel={(event) => { if (signupProcessing.current) event.preventDefault(); else {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);queueAbort.current?.abort()} }} onClose={() => {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);queueAbort.current?.abort()}}>
         <div className="auth-shell">
           <div className="modal-head"><div><p className="eyebrow">Conta</p><h2>{profile ? (profile.display_name || profile.username) : authMode === 'login' ? 'Entrar' : 'Criar conta'}</h2></div><button type="button" className="icon-button" onClick={() => { if (!signupProcessing.current) authDialog.current?.close() }} aria-label="Fechar">×</button></div>
           {profile ? (
@@ -1163,10 +1174,11 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                   <label>E-mail<input name="email" disabled={busy} type="email" required autoComplete="email" /></label>
                   <label>Senha<input name="password" disabled={busy} type="password" minLength={10} maxLength={120} required autoComplete="new-password" /></label>
                    {QUEUED_SIGNUP ? <label className="nova-legal-consent"><input name="acceptedTerms" disabled={busy} type="checkbox" required /><span>Li a política de privacidade e aceito os <Link href="/legal" target="_blank" rel="noopener">termos de uso</Link>.</span></label> : null}
+                  {QUEUED_SIGNUP&&challengeRequired?<NovaQueueChallenge key={challengeAttempt} onToken={setChallengeToken}/>:null}
                   {resumeStatus&&!queueStatus?<p role="status" aria-live="polite" className="account-summary">{resumeStatus}</p>:null}
                   {queueStatus ? <p role="status" aria-live="polite" className="account-summary">{queueStatus}</p> : null}
-                  <button className="primary-button" disabled={busy} type="submit">{queueStatus ? 'Aguarde…' : 'Criar conta'}</button>
-                  {queueStatus && queueStatus !== 'Criando a sua conta…' ? <button type="button" className="ghost-button full-width" onClick={() => { if (!signupProcessing.current) {setQueueResume(false);queueAbort.current?.abort()}  }}>Cancelar espera</button> : null}
+                  <button className="primary-button" disabled={busy||(challengeRequired&&!challengeToken)} type="submit">{queueStatus ? 'Aguarde…' : 'Criar conta'}</button>
+                  {queueStatus && queueStatus !== 'Criando a sua conta…' ? <button type="button" className="ghost-button full-width" onClick={() => { if (!signupProcessing.current) {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);queueAbort.current?.abort()}  }}>Cancelar espera</button> : null}
                 </form>
               )}
               <p className="form-error">{authError}</p>

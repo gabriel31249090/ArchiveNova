@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-24T04:56:56.807Z",
-  "tested_commit": "fb3fea13125925edd7b5706b77eb18e9ebd8695d",
+  "as_of": "2026-12-24T04:59:18.377Z",
+  "tested_commit": "1b8cb6254a8a83f3dacf890589fd949fdf426469",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -11,8 +11,8 @@
     "total": 155,
     "T": 41,
     "E": 29,
-    "P": 57,
-    "N": 28
+    "P": 58,
+    "N": 27
   },
   "evidence": {
     "sql_isolated_assertions": 217,
@@ -284,7 +284,7 @@
       "lockfile_packages": 257,
       "known_vulnerabilities": 0
     },
-    "qa_preview_guard_assertions": 14,
+    "qa_preview_guard_assertions": 15,
     "hosted_qa_storage_visibility_notification_checks": 17,
     "local_storage_rls_fixture_checks": 11,
     "private_media_url_checks": 24,
@@ -309,7 +309,10 @@
     "queue_http_mock_assertions": 59,
     "queue_ui_refresh_assertions": 36,
     "free_capacity_evaluation": "Official quotas verified; no new service or billing; hosted capacity unproven",
-    "queue_resume_note": "existing identity status; waiting lease renewal only; no extending admission or allocating a new slot"
+    "queue_resume_note": "existing identity status; waiting lease renewal only; no extending admission or allocating a new slot",
+    "turnstile_mock_ui": 18,
+    "turnstile_verifier_mock": 41,
+    "turnstile_fail_closed_http": 13
   },
   "groups": [
     {
@@ -716,7 +719,7 @@
           "task": "Verificar cotas atuais dos planos gratuitos"
         },
         {
-          "status": "N",
+          "status": "P",
           "task": "Configurar Cloudflare Turnstile"
         },
         {
