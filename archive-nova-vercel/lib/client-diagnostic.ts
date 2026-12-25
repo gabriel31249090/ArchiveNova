@@ -10,7 +10,7 @@ const operations = [
   'legacy-comment-load','legacy-bookmark','legacy-comment-write','signup-provider',
   'signup-unexpected','collaboration-invite','collaboration-submit','collaboration-accept',
   'community-publish','reader-load','reader-comments','creator-dashboard','writer-load',
-  'writer-sync','writer-fullscreen','taxonomy-load','local-draft-save','local-draft-restore',
+  'writer-sync','writer-image-insert','writer-fullscreen','taxonomy-load','local-draft-save','local-draft-restore',
   'local-editor-fullscreen','writer-start','writer-dock-load','writer-dock-import',
   'explore-search','faq-save','landing-stats','work-update','chapter-update',
   'chapter-delete','chapter-reorder','chapter-add','work-delete','moderation-load','root-error',

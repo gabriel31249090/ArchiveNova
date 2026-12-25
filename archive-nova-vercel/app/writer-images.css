@@ -25,6 +25,7 @@
  .an-writer-image.is-selected{min-width:min(100%,240px)}
  .writer-image-controls input,.writer-image-controls select,.writer-image-controls button{min-height:44px}
  .writer-image-insert-button{min-height:44px}
+ .writer-image-insert-error{box-sizing:border-box;width:min(260px,calc(100vw - 120px));overflow-wrap:anywhere}
 }
 
 /* Import confirmation must stay above the floating Workspace launcher/dock,

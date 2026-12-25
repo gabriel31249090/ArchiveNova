@@ -52,6 +52,31 @@ const stub=createServer(async(req,res)=>{
    }
    console.log('Writer public import message/unchanged text assertions:',checks,'; baseline',baseline);return
   }
+  if(process.env.NOVA_QA_WRITER_IMAGE_PREFLIGHT==='1'){
+   const sharp=require('sharp'),base=sharp({create:{width:96,height:64,channels:3,background:'#9a4264'}})
+   const wide=await sharp({create:{width:6001,height:32,channels:3,background:'#9a4264'}}).png().toBuffer()
+   const ordinary=[['qa.png','image/png',await base.clone().png().toBuffer()],['qa.jpg','image/jpeg',await base.clone().jpeg({progressive:true}).toBuffer()],['qa.webp','image/webp',await base.clone().webp().toBuffer()]]
+   for(const width of [320,390,1366]){
+    html=initial;revision=1;uploads=[];saveCalls=0;mode='allow'
+    const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
+    await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:origin,sameSite:'Lax'}])
+    await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+    await ctx.addInitScript(()=>{window.qaDecodeCount=0;const original=window.createImageBitmap;window.createImageBitmap=function(blob,...args){if(blob instanceof File&&blob.name.startsWith('qa.'))window.qaDecodeCount++;return original.call(this,blob,...args)}})
+    const p=await ctx.newPage();await p.goto(origin+'/write/'+did)
+    const textbox=p.getByRole('textbox',{name:'Texto do capítulo'});await textbox.waitFor()
+    const input=p.locator('.writer-image-insert input[type=file]').first(),error=p.locator('.writer-image-insert-error'),textBefore=await textbox.innerText()
+    for(const [name,mimeType,buffer,expected] of [
+     ['qa.txt','text/plain',Buffer.from('Amostra fictícia.'),'Escolha JPEG, PNG ou WebP estático de até 10 MB.'],
+     ['qa.png','image/png',Buffer.from('Amostra fictícia.'),'Use uma imagem JPEG, PNG ou WebP estática e válida.'],
+     ['qa.png','image/png',wide,'Imagem grande demais ou inválida. Use até 6.000 px por lado e 24 megapixels.']]){
+      await input.setInputFiles({name,mimeType,buffer});await error.waitFor();eq(await error.innerText(),expected);eq(await p.evaluate(()=>window.qaDecodeCount),0);eq(uploads.length,0);eq(await textbox.innerText(),textBefore);eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);eq(await error.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1}),true)
+    }
+    if(process.env.NOVA_QA_SCREENSHOTS)await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/writer-image-preflight-'+width+'.png'})
+    for(const [name,mimeType,buffer] of ordinary){const expected=uploads.length+1;await p.locator('.tiptap p').last().click();await p.keyboard.press('End');await input.setInputFiles({name,mimeType,buffer});await p.waitForFunction(expected=>document.querySelectorAll('.tiptap figure.an-writer-image').length===expected||document.querySelector('.writer-image-insert-error')!==null,expected,{timeout:7000});eq(await error.count(),0);eq(await p.evaluate(()=>window.qaDecodeCount),uploads.length);eq(uploads.at(-1).size<=1024*1024,true)}
+    eq(uploads.length,ordinary.length);eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await ctx.close()
+   }
+   console.log('Writer image preflight and successful insert assertions:',checks);return
+  }
   for(const width of [390,1366]){
    html=initial;revision=1;uploads=[];saveCalls=0;mode='allow'
    const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})

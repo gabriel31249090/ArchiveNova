@@ -1,0 +1,7 @@
+# Writer image insertion — pre-decode validation (isolated local QA)
+
+The Writer formerly decoded an image into a bitmap before checking pixel count. It now reads the bounded compressed file first, verifies a static JPEG/PNG/WebP container, then enforces 6,000 pixels per side and 24 million pixels before invoking the browser decoder. It checks actual dimensions after decoding too, closes the bitmap, and keeps the existing 1,600px WebP conversion and 1 MiB output limit. Input remains limited to 10 MiB. A user receives a concise Portuguese error rather than an arbitrary decoder/provider detail. This is not a replacement for server-side upload limits or storage authorization.
+
+A genuine synthetic 6,001×32 panoramic PNG, an ordinary text file and a mislabeled invalid image were rejected before the decoder ran or an upload was attempted. The manuscript was unchanged. Valid generated PNG, progressive JPEG and WebP all inserted successfully. The mobile error tooltip previously crossed the edge at 320px; its width and wrapping were corrected.
+
+Evidence: 87 browser assertions (Chromium, 320/390/1366px; no real Supabase traffic), 64 existing editing/positioning/storage/reading regressions, 21 existing static header checks, 72 diagnostic/message checks. TypeScript and local build passed. Screenshots reviewed at 320px before and after. Hosted QA and physical devices remain pending; no production settings, payments or database migrations changed. This extends existing upload partial validation; it does not advance the 155-task count.
