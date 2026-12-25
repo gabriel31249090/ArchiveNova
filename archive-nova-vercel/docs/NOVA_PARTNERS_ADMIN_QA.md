@@ -1,0 +1,5 @@
+# Nova Partners — QA draft editor
+
+The admin /ads area now contains a private local draft editor for community banners and dismissible popup mockups. It uses only bundled assets, text, type, position and schedule; QA_READY means ready for preview, not published. Each admin account's drafts are stored separately in its browser; no cross-device synchronization, external ad links, real campaign activation, live scheduling or tracking. The existing /advertise and ad event API are unchanged. The QA flag is derived by qaAdPreviewEnabled and disabled in production.
+
+Validation: isolated build, TypeScript, 14 QA flag tests, 20 draft unit tests and 49 browser assertions across 320, 390 and 1366 px. Includes role rejection, separate accounts, save/reload, invalid date, duplicate/delete, popup dismissal and focus restoration, no horizontal overflow and no ad writes/external requests. Real publishing depends on verified permissions, safe content review and age eligibility where appropriate. No data or production changes.
