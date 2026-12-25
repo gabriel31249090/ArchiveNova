@@ -5,6 +5,15 @@ type Env=Record<string,string|undefined>
 function isDedicatedQa(env:Env){
  return env.VERCEL_ENV==='preview'&&env.VERCEL_GIT_COMMIT_REF==='nova-edges-security'&&env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,'')===QA_ORIGIN&&env.SUPABASE_URL?.replace(/\/$/,'')===QA_ORIGIN
 }
+// The QA owner's write-only credential is injected under its own name. Never
+// use it outside the exact protected QA preview, or fall back to a production
+// credential if the dedicated QA configuration is missing or invalid.
+export function resolveAdminSecret(env:Env){
+ if(env.VERCEL_ENV==='preview'&&env.VERCEL_GIT_COMMIT_REF==='nova-edges-security'){
+  return isDedicatedQa(env)?env.archive_nova_qa:undefined
+ }
+ return env.SUPABASE_SECRET_KEY
+}
 export function qaSignupTestEnabled(env:Env){
  return isDedicatedQa(env)&&env.NOVA_QA_SIGNUP_TEST==='true'&&env.NOVA_LEGAL_DRAFT_PREVIEW==='true'&&env.NOVA_LEGAL_APPROVED==='false'&&env.NOVA_QUEUE_ENABLED==='true'&&env.NOVA_SIGNUP_ENABLED==='true'&&env.NEXT_PUBLIC_NOVA_SIGNUP_ENABLED==='true'&&env.NOVA_LEGAL_VERSION===QA_SIGNUP_VERSION&&env.NEXT_PUBLIC_NOVA_LEGAL_VERSION===QA_SIGNUP_VERSION
 }
