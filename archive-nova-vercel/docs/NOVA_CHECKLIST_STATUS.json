@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T11:04:49Z",
-  "tested_commit": "49d9f7320efbd2b1cc37e5995a1a40bcab95d383",
+  "as_of": "2026-12-25T11:34:20Z",
+  "tested_commit": "365c60ff2a8b6c877da0a0f23d41ee4360dd6007",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2776,6 +2776,29 @@
       "build_default_off": true,
       "production": false,
       "scope": "Ordinary local navigation with fictional data; tiny transparent PNG fixtures, not image visual-quality or hosted capacity measurement."
+    },
+    "work_card_navigation_performance": {
+      "baseline_chromium_views": 8,
+      "final_chromium_views": 8,
+      "final_wpe_webkit_views": 8,
+      "initial_auth_calls_before": 84,
+      "initial_auth_calls_after": 16,
+      "after_scroll_auth_calls_before": 120,
+      "after_scroll_auth_calls_after": 16,
+      "initial_prefetch_requests_before": 68,
+      "after_scroll_prefetch_requests_before": 104,
+      "after_scroll_prefetch_requests_after": 0,
+      "directed_browser_assertions": 144,
+      "search_regressions": 15,
+      "feed_lifecycle_regressions": 27,
+      "shelf_flag_off_regressions": 6,
+      "shelf_flag_on_regressions": 90,
+      "sample_work_count": 12,
+      "typecheck": true,
+      "build_default_off": true,
+      "build_flags_on": true,
+      "production": false,
+      "scope": "Normal fixture navigation only; actual author and work URL transitions verified, not hosted content or capacity."
     }
   },
   "groups": [

@@ -54,7 +54,7 @@ export function WorkCard({
         <button className="open-work" type="button" aria-label={`Abrir ${work.title}`} onClick={() => onOpen(work.id)} />
       </div>
 
-      <p className="author">por <Link href={`/users/${encodeURIComponent(work.author_username)}`}>{work.author_display_name || work.author_username}</Link></p>
+      <p className="author">por <Link prefetch={false} href={`/users/${encodeURIComponent(work.author_username)}`}>{work.author_display_name || work.author_username}</Link></p>
       <p className="summary">{work.summary || 'Sem resumo.'}</p>
 
       <div className="tags">

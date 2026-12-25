@@ -42,11 +42,11 @@ export function DiscoveryFeed() {
       <NovaHeader title="Feed" />
       <main className="discovery-page">
         <section className="discovery-hero"><div><p className="eyebrow">Descoberta</p><h1>Seu próximo arquivo favorito.</h1><p>Descubra histórias e saiba por que elas aparecem.</p></div><div className="feed-philosophy"><span>✦</span><div><strong>Por que isto apareceu?</strong><p>Tags, fandoms, autores que você segue ou destaque da comunidade.</p></div></div></section>
-        <nav className="discovery-tabs"><button className={mode === 'RECOMMENDED' ? 'active' : ''} onClick={() => setMode('RECOMMENDED')}>Para você</button><button className={mode === 'RECENT' ? 'active' : ''} onClick={() => setMode('RECENT')}>Recém-publicadas</button><Link href="/posts">Posts da comunidade</Link></nav>
+        <nav className="discovery-tabs"><button className={mode === 'RECOMMENDED' ? 'active' : ''} onClick={() => setMode('RECOMMENDED')}>Para você</button><button className={mode === 'RECENT' ? 'active' : ''} onClick={() => setMode('RECENT')}>Recém-publicadas</button><Link prefetch={false} href="/posts">Posts da comunidade</Link></nav>
         {loading ? <div className="feed-skeleton">{Array.from({ length: 6 }).map((_, index) => <div key={index} />)}</div> : null}
         {error||actionError ? <div className="community-message error" role="status">{error||actionError}</div> : null}
         {!loading && !error ? <section className="discovery-grid">{items.map((item, index) => <div className="discovery-item" key={item.work.id}><div className="recommendation-reason"><span>✦</span>{item.reason}</div><WorkCard work={item.work} onOpen={(id) => { window.location.href = `/works/${id}` }} onBookmark={(work) => void toggleBookmark(work)} />{index === 4 ? <SponsoredCard placement="FEED" /> : null}</div>)}</section> : null}
-        {!loading && !error && !items.length ? <div className="studio-empty large"><span><NovaIcon name="search" size={30} /></span><h2>Ainda estamos conhecendo seus gostos</h2><p>Leia, salve e siga autores. O feed fica melhor conforme você usa o Archive Nova.</p><Link className="primary-button" href="/explore">Explorar histórias</Link></div> : null}
+        {!loading && !error && !items.length ? <div className="studio-empty large"><span><NovaIcon name="search" size={30} /></span><h2>Ainda estamos conhecendo seus gostos</h2><p>Leia, salve e siga autores. O feed fica melhor conforme você usa o Archive Nova.</p><Link prefetch={false} className="primary-button" href="/explore">Explorar histórias</Link></div> : null}
       </main>
     </>
   )
