@@ -96,7 +96,7 @@ export function WorkspaceShell({
           </div>
         </div>
 
-        <div className="sidebar-bottom"><UiLanguageSwitch/>
+        <div className="sidebar-bottom">
           <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={theme==='dark'?t("Tema claro"):t("Tema escuro")}>
             <span>{theme==='dark'?<NovaIcon name="sun" size={18}/>:<NovaIcon name="moon" size={18}/>}</span>
             <span>{theme==='dark'?t("Tema claro"):t("Tema escuro")}</span>
@@ -119,10 +119,12 @@ export function WorkspaceShell({
       </aside>
 
       <main className="main" id="main">
-        <header className="topbar novadrop-topbar">
+        <header className="topbar novadrop-topbar nova-discovery-topbar">
           <button ref={sidebar.triggerRef} className="icon-button menu-button" type="button" aria-controls="nova-sidebar-navigation" aria-expanded={sidebarOpen} onClick={()=>setSidebarOpen(v=>!v)} aria-label={sidebarOpen?t("Fechar menu"):t("Abrir menu")}><NovaIcon name="menu" size={20}/></button>
-          {topbar||<form className="global-search" action="/explore"><span aria-hidden="true"><NovaIcon name="search" size={18}/></span><input name="q" type="search" placeholder={t("Buscar obras, autores, fandoms ou tags…")} autoComplete="off"/><kbd>Ctrl K</kbd></form>}
-          <Link prefetch={false} className="primary-button nova-button-with-icon" href="/write"><NovaIcon name="write" size={17}/>{' '}{t("Escrever")}</Link>
+          <Link prefetch={false} className="nova-mobile-wordmark" href="/" aria-label={t("Archive Nova — página inicial")}><span aria-hidden="true">✦</span><strong>Archive Nova</strong></Link>
+          {topbar||<form className="global-search" action="/explore"><span aria-hidden="true"><NovaIcon name="search" size={18}/></span><input name="q" type="search" placeholder={t("Buscar obras, autores, fandoms ou tags…")} aria-label={t("Buscar obras, autores, fandoms ou tags")} autoComplete="off"/><kbd>Ctrl K</kbd></form>}
+          <UiLanguageSwitch/>
+          <Link prefetch={false} className="primary-button nova-button-with-icon" href="/write" aria-label={t("Escrever")}><NovaIcon name="write" size={17}/>{' '}{t("Escrever")}</Link>
         </header>
         {children}
       </main>

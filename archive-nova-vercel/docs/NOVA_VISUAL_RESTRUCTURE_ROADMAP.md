@@ -67,3 +67,6 @@ Visual sources verified for this study: Astryx MIT design-system architecture an
 - Landing feature index implemented in three editorial chapters with all eight original destinations retained. 69 local browser assertions at 320/390/1366, EN/PT and normal/reduced motion; TypeScript/full build pass. Public managed banner is unchanged. Screenshot review confirmed desktop/mobile layouts.
 - Released reviewed URL editor carried forward into the development candidate, without depending on unrelated preview flags. 101 local browser regression assertions passed after combining landing/index and bilingual interface; 35 URL parser assertions. No actual external campaign or review created.
 - Home/Explore redesign in progress in a separate QA workspace.
+
+### Tranche 2 checkpoint
+Home and Explore redesigned and merged over the released reviewed-link-compatible QA trunk. Continue reading is prioritized, metric tiles compact, mobile header search/language/filters coherent, result controls grouped, work card copy contrast improved. Actual authored content and existing RPC handlers/links retained. Final integrated 145 synthetic assertions passed on 320/390/1366, light/dark, guest, keyboard, reduced motion, filters, bookmarks and no overflow. No new package. TypeScript and full build passed.

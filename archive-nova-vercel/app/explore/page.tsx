@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { UiLanguageSwitch, UiText } from '@/components/shared/ui-locale'
 import '../novadrop-v47.css'
+import '../nova-discovery-polish.css'
 import { ExploreEntry } from '@/components/explore/explore-entry'
 
 export const metadata: Metadata = {

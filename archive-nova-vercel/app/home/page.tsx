@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import '../novadrop-v47.css'
+import '../nova-discovery-polish.css'
 import { PersonalizedHome } from '@/components/home/personalized-home'
 
 export const metadata: Metadata = {

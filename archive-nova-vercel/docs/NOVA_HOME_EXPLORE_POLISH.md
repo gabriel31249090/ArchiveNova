@@ -1,0 +1,24 @@
+# Archive Nova — Home and Explore reference-led redesign (QA tranche)
+
+Baseline: isolated copy of archive-nova-i18n-managed/archive-nova-vercel, supplied by root as c541975e2e29aef50e99c77c0234e8c89a8feb29. No production files or settings changed.
+
+## Visual reference lock
+Applied the existing reference decision ledger (NOVA_REFERENCE_DESIGN.md): editorial whitespace and serif hierarchy; clear navigation and one obvious primary action; compact actual metrics; deliberate motion and feedback; theme-aware surfaces rather than new gradient decoration. Did not copy footage, templates, music, models or private reference assets. No package/dependency change or paid tool.
+
+## Changes
+- Home: a single editorial masthead, a compact grouped panel with actual metric values/icons, language-appropriate number formatting, one dominant Explore action and two secondary writing/feed actions. Root community link remains visible and unchanged in destination.
+- Continue reading appears before optional mascot, shelves and recommendation/discovery content, with an accessible progress indicator and existing chapter URL. Recent shelf, recommendations, followed authors, fandom hubs, recent works and feature gates remain. Real empty/error/loading states preserved and an explicit empty state added; no production metrics or story examples invented.
+- Explore: clear compact header, result total and sorting/view controls in one group, existing desktop filters and initially collapsed mobile filters, explicit filter count/clear action, accessible labels and pressed state. Search, filter, sort, saved searches, pagination, grid/list and 3D bookshelf use their existing handlers and destinations; no new RPC.
+- Mobile discovery shell uses two rows: compact brand/menu/EN-PT/write above full-width search and optional filter; language switch is now directly reachable. Desktop navigation is quieter without removing existing links. Existing theme controls/palettes retained.
+- Shared work cards and view picker now use typed localized controls and locale-aware display formatting without changing the underlying work data. All titles, summaries, usernames and database-generated recommendation explanations remain original. Card spacing and recommendation text contrast scoped to Home and Explore; shared cards on other routes receive only localized labels, not redesign styles.
+- Scoped stylesheet uses the existing theme variables, no external assets or new JavaScript dependencies. Primary controls are touch-friendly, with 120ms press and 190ms transitions, reduced-motion/no-effect overrides and visible focus. Compact language buttons trade width for a usable 320px top bar; physical device accessibility validation remains separate.
+
+## QA
+- Baseline fixture: 36 assertions, 18 screenshots across 320/390/1366 × light/dark.
+- Final fixture: 145 assertions, all passed, 31 screenshots across the same six combinations plus signed-out Home. Synthetic localhost data only; no real users or network traffic beyond the local fixture. Verified actual metrics, reading destination, default light/dark theme, no horizontal page overflow, no page exceptions, keyboard Ctrl+K and focus, mobile menu Enter/Escape focus restoration, filter open/selection and RPC, sort RPC and aria-pressed, list and shelf switches without refetch, shelf overflow, EN/PT switching, authored title unchanged, reduced motion, bookmark save and removal, search empty/restore, work navigation, and guest isolation.
+- TypeScript passed, git diff --check passed, full Next.js Webpack build passed with synthetic loopback environment. Existing locale tests: 5 unit + 11 SSR checks passed. Turbopack not used due isolated dependency symlinks; no production deployment.
+- Manually inspected representative before/after screenshots at 320, 390 and 1366 in both themes. Fixed desktop number overflow, title/summary spacing, dark recommendation reason contrast, and mobile layout. Browser screenshots use original CSS and mock fixture, not the private reference footage.
+- New CSS is 17,232 bytes raw / 3,946 bytes gzip (measurement only, not a performance benchmark). No added runtime dependency. No full-site visual/accessibility certification, physical-device/other-browser checks, or real production load test. Saved-search editor, signed-in account transitions and other routes remain separate regression scope.
+
+Build/test reproduction:
+Set NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3399, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=synthetic-local-key, NEXT_PUBLIC_NOVA_DISCOVERY_SHELVES=true and NEXT_TELEMETRY_DISABLED=1; npm run build -- --webpack. Then run scripts/nova-home-explore-visual-qa.cjs using Chromium (CHROMIUM_EXECUTABLE), NOVA_QA_PHASE=after and NOVA_QA_SCREENSHOTS output directory. The script starts its own synthetic localhost stub on 3399 and compiled Next app on 3398; blocks external browser requests. Screenshots are artifacts, not committed to the patch.
