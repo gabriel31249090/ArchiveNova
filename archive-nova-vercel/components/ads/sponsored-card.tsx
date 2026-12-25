@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { AdCampaign } from '@/lib/types'
 
@@ -8,7 +8,6 @@ export function SponsoredCard({ placement = 'FEED', compact = false }: { placeme
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
   const [ad, setAd] = useState<AdCampaign | null>(null)
-  const tracked = useRef(false)
 
   useEffect(() => {
     if (!supabase) return
@@ -26,22 +25,15 @@ export function SponsoredCard({ placement = 'FEED', compact = false }: { placeme
     return () => { active = false }
   }, [placement, supabase])
 
-  useEffect(() => {
-    if (!ad || !supabase || tracked.current) return
-    tracked.current = true
-    void supabase.rpc('track_ad_event', { target_ad: ad.id, event_type: 'IMPRESSION' })
-  }, [ad, supabase])
-
+  // During the compatibility window, display sponsorships without counting
+  // impressions or clicks via the retired client RPC. The new app uses its
+  // bounded server-side metric service after the migration.
   if (!ad) return null
-
-  async function click() {
-    if (supabase && ad) void supabase.rpc('track_ad_event', { target_ad: ad.id, event_type: 'CLICK' })
-  }
 
   return (
     <aside className={`sponsored-card ${compact ? 'compact' : ''}`} aria-label="Publicidade">
       <div className="sponsored-label"><span>Patrocinado</span><small>Publicidade</small></div>
-      <a href={ad.target_url} target="_blank" rel="sponsored noopener noreferrer" onClick={() => void click()}>
+      <a href={ad.target_url} target="_blank" rel="sponsored noopener noreferrer">
         {ad.image_url ? <img src={ad.image_url} alt="" /> : <div className="sponsored-art">✦</div>}
         <div className="sponsored-copy"><span>{ad.advertiser_name}</span><h3>{ad.title}</h3>{ad.body ? <p>{ad.body}</p> : null}<b>Saiba mais →</b></div>
       </a>

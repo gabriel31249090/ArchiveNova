@@ -8,6 +8,8 @@ import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import type { CommunityPost } from '@/lib/types'
 
+const PRIVATE_MEDIA_BRIDGE_NOTICE = 'Durante a atualização, imagens para seguidores ficam temporariamente indisponíveis. Remova as imagens para publicar texto ou enquete. Para usar o editor atualizado, copie seu texto e atualize a página quando a nova versão estiver disponível.'
+
 type FeedMode = 'RECOMMENDED' | 'FOLLOWING' | 'RECENT'
 type PostComment = { id: string; user_id: string; body: string; created_at: string; username: string; display_name: string }
 
@@ -84,7 +86,19 @@ export function PostsFeed() {
     return false
   }
 
+  function clearImages() {
+    previews.forEach((url) => URL.revokeObjectURL(url))
+    setFiles([])
+    setPreviews([])
+    if (fileInput.current) fileInput.current.value = ''
+  }
+
   function chooseImages(event: ChangeEvent<HTMLInputElement>) {
+    if (visibility === 'FOLLOWERS') {
+      if (fileInput.current) fileInput.current.value = ''
+      setMessage(PRIVATE_MEDIA_BRIDGE_NOTICE)
+      return
+    }
     const selected = Array.from(event.target.files || []).filter((file) => file.type.startsWith('image/')).slice(0, 4)
     previews.forEach((url) => URL.revokeObjectURL(url))
     setFiles(selected)
@@ -93,6 +107,9 @@ export function PostsFeed() {
 
   async function uploadImages() {
     if (!supabase || !user || files.length === 0) return [] as string[]
+    // Never stage a followers-only image in the public bucket, even if a
+    // submission reaches this function without the disabled composer control.
+    if (visibility === 'FOLLOWERS') throw new Error('FOLLOWERS_MEDIA_PAUSED')
     const urls: string[] = []
     for (const file of files) {
       const safe = file.name.replace(/[^A-Za-z0-9._-]/g, '-').slice(-90)
@@ -106,7 +123,11 @@ export function PostsFeed() {
 
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!supabase || !requireLogin()) return
+    if (!supabase || !requireLogin() || busy) return
+    if (visibility === 'FOLLOWERS' && files.length > 0) {
+      setMessage(PRIVATE_MEDIA_BRIDGE_NOTICE)
+      return
+    }
     const cleanOptions = pollOpen ? pollOptions.map((item) => item.trim()).filter(Boolean) : []
     if (!body.trim() && files.length === 0 && (!pollOpen || !pollQuestion.trim())) { setMessage('Escreva algo, adicione uma imagem ou crie uma enquete.'); return }
     if (pollOpen && (!pollQuestion.trim() || cleanOptions.length < 2)) { setMessage('A enquete precisa de uma pergunta e pelo menos duas opções.'); return }
@@ -186,11 +207,12 @@ export function PostsFeed() {
           <div className="post-composer-avatar">{(user.email || 'U').slice(0, 1).toUpperCase()}</div>
           <div className="post-composer-main">
             <textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={12000} rows={4} placeholder="Compartilhe uma atualização com a comunidade…" />
-            {previews.length ? <div className={`post-preview-grid count-${previews.length}`}>{previews.map((url) => <img key={url} src={url} alt="Prévia da imagem do post" />)}</div> : null}
+            {previews.length ? <><div className={`post-preview-grid count-${previews.length}`}>{previews.map((url) => <img key={url} src={url} alt="Prévia da imagem do post" />)}</div><button type="button" className="text-button" disabled={busy} onClick={clearImages}>Remover imagens</button></> : null}
             {pollOpen ? <div className="post-poll-editor"><input value={pollQuestion} onChange={(event) => setPollQuestion(event.target.value)} maxLength={300} placeholder="Pergunta da enquete" />{pollOptions.map((option, index) => <div key={index}><input value={option} onChange={(event) => setPollOptions((items) => items.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} maxLength={180} placeholder={`Opção ${index + 1}`} />{pollOptions.length > 2 ? <button type="button" aria-label={`Remover opção ${index + 1}`} onClick={() => setPollOptions((items) => items.filter((_, itemIndex) => itemIndex !== index))}><NovaIcon name="close" size={15} /></button> : null}</div>)}{pollOptions.length < 8 ? <button type="button" className="text-button" onClick={() => setPollOptions((items) => [...items, ''])}><NovaIcon name="plus" size={15} /> Adicionar opção</button> : null}</div> : null}
+            {visibility === 'FOLLOWERS' ? <p role="status">{PRIVATE_MEDIA_BRIDGE_NOTICE}</p> : null}
             <div className="post-composer-footer">
-              <div><input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={chooseImages} /><button type="button" onClick={() => fileInput.current?.click()}><NovaIcon name="image" size={16} /> Imagem</button><button type="button" className={pollOpen ? 'active' : ''} onClick={() => setPollOpen((value) => !value)}><NovaIcon name="poll" size={16} /> Enquete</button><select value={visibility} onChange={(event) => setVisibility(event.target.value as 'PUBLIC' | 'FOLLOWERS')}><option value="PUBLIC">Público</option><option value="FOLLOWERS">Seguidores</option></select></div>
-              <div><small>{body.length}/12000</small><button className="primary-button" disabled={busy}>{busy ? 'Publicando…' : 'Publicar'}</button></div>
+              <div><input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={chooseImages} /><button type="button" disabled={busy || visibility === 'FOLLOWERS'} onClick={() => fileInput.current?.click()}><NovaIcon name="image" size={16} /> Imagem</button><button type="button" className={pollOpen ? 'active' : ''} onClick={() => setPollOpen((value) => !value)}><NovaIcon name="poll" size={16} /> Enquete</button><select aria-label="Visibilidade da publicação" disabled={busy} value={visibility} onChange={(event) => setVisibility(event.target.value as 'PUBLIC' | 'FOLLOWERS')}><option value="PUBLIC">Público</option><option value="FOLLOWERS">Seguidores</option></select></div>
+              <div><small>{body.length}/12000</small><button className="primary-button" disabled={busy || (visibility === 'FOLLOWERS' && files.length > 0)}>{busy ? 'Publicando…' : 'Publicar'}</button></div>
             </div>
           </div>
         </form> : <div className="post-login-card"><span>✦</span><div><strong>Participe da comunidade</strong><p>Entre para publicar atualizações, votar em enquetes e comentar.</p></div><Link className="primary-button" href={`/explore?auth=login&return=${encodeURIComponent('/posts')}`}>Entrar</Link></div>}
