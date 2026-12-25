@@ -44,3 +44,15 @@ export function usePrivateViewer(client:Client|null,routeKey:string){
   },[client,id,isCurrent])
   return {ready:!client||Boolean(state&&isCurrent()),viewer:client&&id&&isCurrent()?{id,epoch:epoch!,isCurrent,authorize}:null}
 }
+
+/** RPC scoped to a verified viewer with a bearer pinned before dispatch.
+ * No request or UI result is accepted once the account or route changed. */
+export function usePrivateRpc(client:Client,viewer:PrivateViewer){
+  const {authorize,isCurrent}=viewer
+  return useCallback(async(name:string,args?:Record<string,unknown>)=>{
+    const token=await authorize()
+    if(!token)return {data:null,error:{message:'SESSION_CHANGED'}}
+    const result=await client.rpc(name,args).setHeader('Authorization','Bearer '+token)
+    return isCurrent()?result:{data:null,error:{message:'SESSION_CHANGED'}}
+  },[client,authorize,isCurrent])
+}

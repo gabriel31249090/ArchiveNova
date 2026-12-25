@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T04:37:01Z",
-  "tested_commit": "a893aca05b4110b8067d4c07a395f733bee89871",
+  "as_of": "2026-12-25T04:41:05Z",
+  "tested_commit": "492eccd7e05c8f9f5b5a9d0094832d29df3bfe3a",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1976,6 +1976,28 @@
       "queue_admin_regression": 21,
       "profile_media_regression": 184,
       "scope": "isolated local fictional users; owner/role changes and stale actions; hosted QA pending; production unchanged"
+    },
+    "author_session_privacy": {
+      "baseline_reproductions": 5,
+      "chromium_assertions": 43,
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "surfaces": [
+        "Writer Start",
+        "My Works",
+        "Creator Studio",
+        "Work Manager",
+        "Beta Reader"
+      ],
+      "explicit_legacy_guest_import": true,
+      "scope": "local synthetic QA; no hosted or production changes",
+      "report": "docs/NOVA_AUTHOR_SESSION_QA.md",
+      "build": true,
+      "typecheck": true,
+      "regression_assertions": 246
     }
   },
   "groups": [

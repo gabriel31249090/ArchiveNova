@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { User } from '@supabase/supabase-js'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {usePrivateViewer,usePrivateRpc,type PrivateViewer} from '@/hooks/use-private-viewer'
 import { createClient } from '@/lib/supabase/client'
 import { RichTextField } from '@/components/editor/rich-text-field'
 import { TaxonomyPicker } from '@/components/taxonomy/taxonomy-picker'
@@ -64,11 +64,22 @@ function chapterLabel(chapter: Chapter) {
 }
 
 export function WorkManager({ workId }: { workId: string }) {
-  const router = useRouter()
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
+  const {ready,viewer}=usePrivateViewer(supabase,'manage-work:'+workId)
+  if(!configured)return <main className="manage-page"><div className="manage-gate"><h1>Supabase não configurado.</h1></div></main>
+  if(!ready)return <WorkLoading/>
+  if(!supabase||!viewer)return <main className="manage-page"><div className="manage-gate"><p className="eyebrow">Gerenciamento</p><h1>Entre para editar sua obra.</h1><Link className="primary-button large" href={`/explore?auth=login&return=/works/${encodeURIComponent(workId)}/manage`}>Entrar</Link></div></main>
+  return <WorkSession key={workId+':'+viewer.epoch} workId={workId} supabase={supabase} viewer={viewer}/>
+}
+function WorkLoading(){return <main className="manage-page"><div className="manage-gate"><span className="publish-loader"/><h1>Carregando sua obra…</h1></div></main>}
+function WorkSession({workId,supabase,viewer}:{workId:string;supabase:ReturnType<typeof createClient>;viewer:PrivateViewer}){
+  const {id:viewerId,authorize,isCurrent}=viewer,rpc=usePrivateRpc(supabase,viewer)
+  const router=useRouter()
   const { ask: confirmAction, dialog: confirmDialog } = useNovaConfirm()
-  const [user, setUser] = useState<User | null>(null)
+  const request=useRef<AbortController|null>(null),mutation=useRef(false),toast=useRef<number|undefined>(undefined)
+  useEffect(()=>()=>{request.current?.abort();window.clearTimeout(toast.current)},[])
+
   const [work, setWork] = useState<WorkCardData | null>(null)
   const [chapters, setChapters] = useState<Chapter[]>([])
   const [tab, setTab] = useState<'overview' | 'chapters' | 'danger'>('overview')
@@ -94,48 +105,25 @@ export function WorkManager({ workId }: { workId: string }) {
   const [newChapterContent, setNewChapterContent] = useState('<p></p>')
   const [newChapterStatus, setNewChapterStatus] = useState<'PUBLISHED' | 'DRAFT'>('PUBLISHED')
 
-  const load = useCallback(async () => {
-    if (!supabase) {
-      setLoading(false)
-      return
-    }
-    const client = supabase
-    setLoading(true)
-    setError('')
-
-    const { data: authData } = await client.auth.getUser()
-    const currentUser = authData.user || null
-    setUser(currentUser)
-    if (!currentUser) {
-      setLoading(false)
-      return
-    }
-
-    const [workResponse, chaptersResponse] = await Promise.all([
-      client.from('public_work_cards').select('*').eq('id', workId).maybeSingle(),
-      client.from('chapters').select('*').eq('work_id', workId).order('chapter_number', { ascending: true }),
-    ])
-
-    if (workResponse.error) {
-      console.error(workResponse.error)
-      setError('Não foi possível carregar essa obra.')
-      setLoading(false)
-      return
-    }
-    if (!workResponse.data) {
-      setError('Obra não encontrada ou sem permissão para gerenciá-la.')
-      setLoading(false)
-      return
-    }
-
-    const normalized = normalizeWork(workResponse.data as Record<string, unknown>)
-    if (normalized.creator_id !== currentUser.id) {
-      setError('Somente o autor pode gerenciar esta obra.')
-      setLoading(false)
-      return
-    }
-
-    const normalizedChapters = ((chaptersResponse.data || []) as Record<string, unknown>[]).map(normalizeChapter)
+  const load=useCallback(async()=>{
+    if(!isCurrent())return
+    request.current?.abort();const controller=new AbortController();request.current=controller
+    const valid=()=>isCurrent()&&!controller.signal.aborted
+    setLoading(true);setError('')
+    const fail=(message:string)=>{if(valid()){setWork(null);setChapters([]);setError(message);setLoading(false)}}
+    const token=await authorize()
+    if(!valid())return
+    if(!token){fail('Não foi possível confirmar sua sessão.');return}
+    const workResponse=await supabase.from('public_work_cards').select('*').eq('id',workId).setHeader('Authorization','Bearer '+token).abortSignal(controller.signal).maybeSingle()
+    if(!valid())return
+    if(workResponse.error||!workResponse.data){fail('Obra não encontrada ou sem permissão para gerenciá-la.');return}
+    const normalized=normalizeWork(workResponse.data as Record<string,unknown>)
+    if(normalized.id!==workId||normalized.creator_id!==viewerId){fail('Somente o autor pode gerenciar esta obra.');return}
+    // Do not even request chapter bodies until the work owner is verified.
+    const chaptersResponse=await supabase.from('chapters').select('*').eq('work_id',workId).order('chapter_number',{ascending:true}).setHeader('Authorization','Bearer '+token).abortSignal(controller.signal)
+    if(!valid())return
+    if(chaptersResponse.error){fail('Não foi possível carregar os capítulos desta obra.');return}
+    const normalizedChapters=((chaptersResponse.data||[]) as Record<string,unknown>[]).map(normalizeChapter).filter(ch=>ch.work_id===workId)
     setWork(normalized)
     setChapters(normalizedChapters)
     setTitle(normalized.title)
@@ -149,23 +137,32 @@ export function WorkManager({ workId }: { workId: string }) {
     setFandoms(normalized.fandoms)
     setTags(normalized.tags)
     setLoading(false)
-  }, [supabase, workId])
+  },[supabase,workId,viewerId,authorize,isCurrent])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(()=>{void load();return()=>request.current?.abort()},[load])
 
   const notify = (value: string) => {
+    if(!isCurrent())return
     setMessage(value)
-    window.setTimeout(() => setMessage((current) => current === value ? '' : current), 3200)
+    window.clearTimeout(toast.current)
+    toast.current=window.setTimeout(() => setMessage((current) => current === value ? '' : current), 3200)
+  }
+
+  async function write(name:string,args:Record<string,unknown>){
+    if(mutation.current||!isCurrent())return {data:null,error:{message:'SESSION_CHANGED'}}
+    mutation.current=true;setBusy(true)
+    try{return await rpc(name,args)}
+    finally{mutation.current=false;if(isCurrent())setBusy(false)}
   }
 
   async function saveOverview() {
-    if (!supabase || !work) return
+    if (!isCurrent()||mutation.current||!work) return
     if (!title.trim()) return setError('O título da obra é obrigatório.')
     if (!fandoms.length) return setError('A obra precisa ter pelo menos um fandom.')
 
     setBusy(true)
     setError('')
-    const { error: updateError } = await supabase.rpc('update_work', {
+    const { error: updateError } = await write('update_work', {
       target_work: work.id,
       work_title: title.trim(),
       work_summary: summary.trim(),
@@ -178,6 +175,7 @@ export function WorkManager({ workId }: { workId: string }) {
       work_language: language,
       allow_comments_input: allowComments,
     })
+    if(!isCurrent())return
     setBusy(false)
 
     if (updateError) {
@@ -190,10 +188,10 @@ export function WorkManager({ workId }: { workId: string }) {
   }
 
   async function saveChapter(chapter: Chapter) {
-    if (!supabase) return
+    if (!isCurrent()||mutation.current) return
     setBusy(true)
     setError('')
-    const { error: updateError } = await supabase.rpc('update_chapter', {
+    const { error: updateError } = await write('update_chapter', {
       target_chapter: chapter.id,
       chapter_title: chapter.title || null,
       chapter_content: sanitizeStoryHtml(chapter.content),
@@ -201,6 +199,7 @@ export function WorkManager({ workId }: { workId: string }) {
       notes_before_input: chapter.notes_before || null,
       notes_after_input: chapter.notes_after || null,
     })
+    if(!isCurrent())return
     setBusy(false)
     if (updateError) {
       console.error(updateError)
@@ -212,16 +211,17 @@ export function WorkManager({ workId }: { workId: string }) {
   }
 
   async function removeChapter(chapter: Chapter) {
-    if (!supabase) return
+    if (!isCurrent()||mutation.current) return
     if (!(await confirmAction({
       title: `Excluir “${chapterLabel(chapter)}”?`,
       description: 'Comentários desse capítulo também serão excluídos. Essa ação não pode ser desfeita pela interface.',
       confirmLabel: 'Excluir capítulo',
       tone: 'danger',
-    }))) return
+    }))||!isCurrent()||mutation.current)return
     setBusy(true)
     setError('')
-    const { error: deleteError } = await supabase.rpc('delete_chapter', { target_chapter: chapter.id })
+    const { error: deleteError } = await write('delete_chapter', { target_chapter: chapter.id })
+    if(!isCurrent())return
     setBusy(false)
     if (deleteError) {
       console.error(deleteError)
@@ -233,7 +233,7 @@ export function WorkManager({ workId }: { workId: string }) {
   }
 
   async function moveChapter(index: number, direction: -1 | 1) {
-    if (!supabase || !work) return
+    if (!isCurrent()||mutation.current||!work) return
     const target = index + direction
     if (target < 0 || target >= chapters.length) return
     const next = [...chapters]
@@ -241,10 +241,11 @@ export function WorkManager({ workId }: { workId: string }) {
     next.splice(target, 0, moved)
     setChapters(next.map((chapter, idx) => ({ ...chapter, chapter_number: idx + 1 })))
 
-    const { error: reorderError } = await supabase.rpc('reorder_chapters', {
+    const { error: reorderError } = await write('reorder_chapters', {
       target_work: work.id,
       ordered_chapter_ids: next.map((chapter) => chapter.id),
     })
+    if(!isCurrent())return
     if (reorderError) {
       console.error(reorderError)
       setError(reorderError.message || 'Não foi possível reordenar os capítulos.')
@@ -255,18 +256,19 @@ export function WorkManager({ workId }: { workId: string }) {
   }
 
   async function addChapter() {
-    if (!supabase || !work) return
+    if (!isCurrent()||mutation.current||!work) return
     const plain = newChapterContent.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
     if (!plain) return setError('Escreva o conteúdo do novo capítulo.')
 
     setBusy(true)
     setError('')
-    const { error: chapterError } = await supabase.rpc('add_chapter', {
+    const { error: chapterError } = await write('add_chapter', {
       target_work: work.id,
       chapter_title: newChapterTitle.trim() || null,
       chapter_content: sanitizeStoryHtml(newChapterContent),
       publish_now: newChapterStatus === 'PUBLISHED',
     })
+    if(!isCurrent())return
     setBusy(false)
     if (chapterError) {
       console.error(chapterError)
@@ -282,32 +284,31 @@ export function WorkManager({ workId }: { workId: string }) {
   }
 
   async function removeWork() {
-    if (!supabase || !work) return
+    if (!isCurrent()||mutation.current||!work) return
     if (deleteConfirmation !== work.title) return setError('Digite o título exato da obra para confirmar.')
     if (!(await confirmAction({
       title: 'Excluir esta obra?',
       description: 'A obra será removida do ArchiveNova e deixará de aparecer para leitores.',
       confirmLabel: 'Excluir obra',
       tone: 'danger',
-    }))) return
+    }))||!isCurrent()||mutation.current)return
     setBusy(true)
-    const { error: deleteError } = await supabase.rpc('delete_work', { target_work: work.id })
+    const { error: deleteError } = await write('delete_work', { target_work: work.id })
+    if(!isCurrent())return
     setBusy(false)
     if (deleteError) {
       console.error(deleteError)
       setError(deleteError.message || 'Não foi possível excluir a obra.')
       return
     }
-    router.push('/explore')
+    if(isCurrent())router.push('/explore')
   }
 
   const updateChapterLocal = (id: string, patch: Partial<Chapter>) => {
     setChapters((current) => current.map((chapter) => chapter.id === id ? { ...chapter, ...patch } : chapter))
   }
 
-  if (!configured) return <main className="manage-page"><div className="manage-gate"><h1>Supabase não configurado.</h1></div></main>
-  if (loading) return <main className="manage-page"><div className="manage-gate"><span className="publish-loader" /><h1>Carregando sua obra…</h1></div></main>
-  if (!user) return <main className="manage-page"><div className="manage-gate"><p className="eyebrow">Gerenciamento</p><h1>Entre para editar sua obra.</h1><Link className="primary-button large" href={`/explore?auth=login&return=/works/${workId}/manage`}>Entrar</Link></div></main>
+  if(loading)return <WorkLoading/>
   if (!work) return <main className="manage-page"><div className="manage-gate"><p className="eyebrow">Gerenciamento</p><h1>{error || 'Obra não encontrada.'}</h1><Link className="ghost-button large" href="/explore">Voltar</Link></div></main>
 
   return (

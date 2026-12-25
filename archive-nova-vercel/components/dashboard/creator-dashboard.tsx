@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
-import type { User } from '@supabase/supabase-js'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {usePrivateViewer,usePrivateRpc,type PrivateViewer} from '@/hooks/use-private-viewer'
 import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
@@ -29,8 +29,18 @@ function statusLabel(value: WorkCardData['status']) { return value === 'COMPLETE
 export function CreatorDashboard() {
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
+  const {ready,viewer}=usePrivateViewer(supabase,'creator-dashboard')
+  if(!ready)return <StudioLoading/>
+  if(!supabase||!viewer)return <StudioGate/>
+  return <CreatorSession key={viewer.epoch} supabase={supabase} viewer={viewer}/>
+}
+function StudioLoading(){return <><NovaHeader title="Creator Studio"/><main className="studio-page"><div className="studio-loading"><span/><h1>Preparando seu Studio…</h1><p>Carregando obras, métricas e atividade.</p></div></main></>}
+function StudioGate(){return <><NovaHeader title="Creator Studio"/><main className="studio-page"><div className="studio-gate"><span>✦</span><p className="eyebrow">Creator Studio</p><h1>Seu espaço para escrever, publicar e acompanhar suas histórias.</h1><p>Entre na sua conta para abrir o painel do autor.</p><Link className="primary-button large" href="/explore?auth=login&return=/dashboard">Entrar no Archive Nova</Link></div></main></>}
+function CreatorSession({supabase,viewer}:{supabase:ReturnType<typeof createClient>;viewer:PrivateViewer}){
+  const {id:viewerId,isCurrent,authorize}=viewer,rpc=usePrivateRpc(supabase,viewer)
   const { ask: confirmAction, dialog: confirmDialog } = useNovaConfirm()
-  const [user, setUser] = useState<User | null>(null)
+  const mutation=useRef(false),draftVersion=useRef(0)
+
   const [username, setUsername] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [totals, setTotals] = useState<CreatorDashboardTotals>(ZERO_TOTALS)
@@ -45,19 +55,18 @@ export function CreatorDashboard() {
   const [query, setQuery] = useState('')
 
   useEffect(() => {
-    if (!supabase) { setLoading(false); setError('Supabase não configurado.'); return }
-    const client = supabase
-    void (async () => {
-      const { data: authData } = await client.auth.getUser()
-      const current = authData.user || null
-      setUser(current)
-      if (!current) { setLoading(false); return }
-
-      const [profileResponse, dashboardResponse, draftsResponse] = await Promise.all([
-        client.from('profiles').select('username,display_name').eq('id', current.id).maybeSingle(),
-        client.rpc('creator_dashboard'),
-        client.rpc('my_writer_drafts'),
+    const controller=new AbortController()
+    const valid=()=>isCurrent()&&!controller.signal.aborted
+    void (async()=>{
+      const token=await authorize()
+      if(!valid())return
+      if(!token){setError('Não foi possível confirmar sua conta.');setLoading(false);return}
+      const [profileResponse,dashboardResponse,draftsResponse]=await Promise.all([
+        supabase.from('profiles').select('username,display_name').eq('id',viewerId).setHeader('Authorization','Bearer '+token).abortSignal(controller.signal).maybeSingle(),
+        supabase.rpc('creator_dashboard').setHeader('Authorization','Bearer '+token).abortSignal(controller.signal),
+        supabase.rpc('my_writer_drafts').setHeader('Authorization','Bearer '+token).abortSignal(controller.signal),
       ])
+      if(!valid())return
       if (profileResponse.data) {
         const profile = profileResponse.data as { username: string; display_name: string | null }
         setUsername(profile.username)
@@ -72,8 +81,8 @@ export function CreatorDashboard() {
       const data = (dashboardResponse.data || {}) as Record<string, unknown>
       const rawTotals = (data.totals || {}) as Record<string, unknown>
       setTotals(Object.fromEntries(Object.keys(ZERO_TOTALS).map((key) => [key, Number(rawTotals[key] || 0)])) as unknown as CreatorDashboardTotals)
-      setWorks(((data.works || []) as Record<string, unknown>[]).map(normalizeWork))
-      setTopWorks(((data.top_works || []) as Record<string, unknown>[]).map(normalizeWork))
+      setWorks(((data.works || []) as Record<string, unknown>[]).map(normalizeWork).filter(row=>row.creator_id===viewerId))
+      setTopWorks(((data.top_works || []) as Record<string, unknown>[]).map(normalizeWork).filter(row=>row.creator_id===viewerId))
       setComments(((data.recent_comments || []) as Record<string, unknown>[]).map((item) => ({
         id: String(item.id || ''), body: String(item.body || ''), created_at: String(item.created_at || ''), chapter_id: String(item.chapter_id || ''), chapter_number: Number(item.chapter_number || 0), chapter_title: item.chapter_title == null ? null : String(item.chapter_title), work_id: String(item.work_id || ''), work_title: String(item.work_title || ''), user_id: String(item.user_id || ''), username: String(item.username || ''), display_name: String(item.display_name || item.username || ''),
       })))
@@ -82,49 +91,50 @@ export function CreatorDashboard() {
       })))
       setLoading(false)
     })()
-  }, [supabase])
+    return()=>controller.abort()
+  }, [supabase,viewerId,isCurrent,authorize])
 
-  async function refreshDrafts() {
-    if (!supabase) return
-    const { data, error: refreshError } = await supabase.rpc('my_writer_drafts')
-    if (refreshError) { setError('Não foi possível atualizar os rascunhos.'); return }
-    setDrafts(((data || []) as Record<string, unknown>[]).map((item) => ({
-      id: String(item.id || ''), title: String(item.title || ''), revision: Number(item.revision || 1), created_at: String(item.created_at || ''), updated_at: String(item.updated_at || ''), chapter_count: Number(item.chapter_count || 0), word_count: Number(item.word_count || 0), first_chapter_title: String(item.first_chapter_title || ''),
-    })))
+  async function refreshDrafts(){
+    if(!isCurrent())return
+    const version=++draftVersion.current
+    const {data,error:refreshError}=await rpc('my_writer_drafts')
+    if(!isCurrent()||version!==draftVersion.current)return
+    if(refreshError){setError('Não foi possível atualizar os rascunhos.');return}
+    setDrafts(((data||[]) as Record<string,unknown>[]).map(item=>({id:String(item.id||''),title:String(item.title||''),revision:Number(item.revision||1),created_at:String(item.created_at||''),updated_at:String(item.updated_at||''),chapter_count:Number(item.chapter_count||0),word_count:Number(item.word_count||0),first_chapter_title:String(item.first_chapter_title||'')})))
   }
-
-  async function renameDraft(item: CloudDraftListItem) {
-    if (!supabase) return
-    const nextTitle = window.prompt('Novo título do rascunho:', item.title || '')
-    if (nextTitle === null) return
-    const { error: renameError } = await supabase.rpc('rename_writer_draft', { target_draft: item.id, next_title: nextTitle })
-    if (renameError) { setError('Não foi possível renomear o rascunho.'); return }
-    await refreshDrafts()
+  async function renameDraft(item:CloudDraftListItem){
+    if(!isCurrent()||mutation.current)return
+    const nextTitle=window.prompt('Novo título do rascunho:',item.title||'')
+    if(nextTitle===null||!isCurrent())return
+    mutation.current=true
+    try{
+      const {error:renameError}=await rpc('rename_writer_draft',{target_draft:item.id,next_title:nextTitle})
+      if(!isCurrent())return
+      if(renameError){setError('Não foi possível renomear o rascunho.');return}
+      await refreshDrafts()
+    }finally{mutation.current=false}
   }
-
-  async function duplicateDraft(id: string) {
-    if (!supabase) return
-    const { data, error: duplicateError } = await supabase.rpc('duplicate_writer_draft', { target_draft: id })
-    if (duplicateError) { setError('Não foi possível duplicar o rascunho.'); return }
-    await refreshDrafts()
-    if (data && await confirmAction({
-      title: 'Cópia criada',
-      description: 'Deseja abrir o novo rascunho agora?',
-      confirmLabel: 'Abrir rascunho',
-    })) window.location.href = `/write/${String(data)}`
+  async function duplicateDraft(id:string){
+    if(!isCurrent()||mutation.current)return
+    mutation.current=true
+    try{
+      const {data,error:duplicateError}=await rpc('duplicate_writer_draft',{target_draft:id})
+      if(!isCurrent())return
+      if(duplicateError){setError('Não foi possível duplicar o rascunho.');return}
+      await refreshDrafts()
+      if(isCurrent()&&typeof data==='string'&&/^[0-9a-f-]{36}$/i.test(data)&&await confirmAction({title:'Cópia criada',description:'Deseja abrir o novo rascunho agora?',confirmLabel:'Abrir rascunho'})&&isCurrent())window.location.href='/write/'+data
+    }finally{mutation.current=false}
   }
-
-  async function deleteDraft(item: CloudDraftListItem) {
-    if (!supabase) return
-    if (!(await confirmAction({
-      title: `Excluir “${item.title || 'Sem título'}”?`,
-      description: 'Esse rascunho será excluído permanentemente e não poderá ser recuperado pela interface.',
-      confirmLabel: 'Excluir rascunho',
-      tone: 'danger',
-    }))) return
-    const { error: deleteError } = await supabase.rpc('delete_writer_draft', { target_draft: item.id })
-    if (deleteError) { setError('Não foi possível excluir o rascunho.'); return }
-    setDrafts((current) => current.filter((draft) => draft.id !== item.id))
+  async function deleteDraft(item:CloudDraftListItem){
+    if(!isCurrent()||mutation.current)return
+    mutation.current=true
+    try{
+      if(!await confirmAction({title:`Excluir “${item.title||'Sem título'}”?`,description:'Esse rascunho será excluído permanentemente e não poderá ser recuperado pela interface.',confirmLabel:'Excluir rascunho',tone:'danger'})||!isCurrent())return
+      const {error:deleteError}=await rpc('delete_writer_draft',{target_draft:item.id})
+      if(!isCurrent())return
+      if(deleteError){setError('Não foi possível excluir o rascunho.');return}
+      setDrafts(current=>current.filter(draft=>draft.id!==item.id))
+    }finally{mutation.current=false}
   }
 
   const filteredWorks = useMemo(() => works.filter((work) => {
@@ -134,8 +144,7 @@ export function CreatorDashboard() {
     return matchesFilter && matchesQuery
   }), [works, filter, query])
 
-  if (loading) return <><NovaHeader title="Creator Studio" /><main className="studio-page"><div className="studio-loading"><span /><h1>Preparando seu Studio…</h1><p>Carregando obras, métricas e atividade.</p></div></main></>
-  if (!user) return <><NovaHeader title="Creator Studio" /><main className="studio-page"><div className="studio-gate"><span>✦</span><p className="eyebrow">Creator Studio</p><h1>Seu espaço para escrever, publicar e acompanhar suas histórias.</h1><p>Entre na sua conta para abrir o painel do autor.</p><Link className="primary-button large" href="/explore?auth=login&return=/dashboard">Entrar no Archive Nova</Link></div></main></>
+  if(loading)return <StudioLoading/>
 
   return (
     <>

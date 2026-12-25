@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import type { User } from '@supabase/supabase-js'
+import {usePrivateViewer,type PrivateViewer} from '@/hooks/use-private-viewer'
 import { createClient } from '@/lib/supabase/client'
 import type { WorkCardData } from '@/lib/types'
 import { NovaIcon } from '@/components/ui/nova-icon'
@@ -23,27 +23,36 @@ function normalizeWork(row: Record<string, unknown>): WorkCardData {
 export function MyWorksDashboard() {
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
-  const [user, setUser] = useState<User | null>(null)
+  const {ready,viewer}=usePrivateViewer(supabase,'my-works')
+  if(!ready)return <WorksLoading/>
+  if(!supabase||!viewer)return <WorksGate/>
+  return <WorksSession key={viewer.epoch} supabase={supabase} viewer={viewer}/>
+}
+function WorksLoading(){return <main className="manage-page"><div className="manage-gate"><span className="publish-loader"/><h1>Carregando suas obras…</h1></div></main>}
+function WorksGate(){return <main className="manage-page"><div className="manage-gate"><p className="eyebrow">Suas obras</p><h1>Entre para gerenciar o que você publicou.</h1><Link className="primary-button large" href="/explore?auth=login&return=/dashboard/works">Entrar</Link></div></main>}
+function WorksSession({supabase,viewer}:{supabase:ReturnType<typeof createClient>;viewer:PrivateViewer}){
+  const {id:viewerId,authorize,isCurrent}=viewer
+  const [error,setError]=useState('')
+
   const [works, setWorks] = useState<WorkCardData[]>([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    if (!supabase) { setLoading(false); return }
-    const client = supabase
-    void (async () => {
-      const { data: authData } = await client.auth.getUser()
-      const currentUser = authData.user || null
-      setUser(currentUser)
-      if (!currentUser) { setLoading(false); return }
-      const { data, error } = await client.from('public_work_cards').select('*').eq('creator_id', currentUser.id).order('updated_at', { ascending: false })
-      if (error) console.error(error)
-      setWorks(((data || []) as Record<string, unknown>[]).map(normalizeWork))
+  useEffect(()=>{
+    const controller=new AbortController(),valid=()=>isCurrent()&&!controller.signal.aborted
+    void (async()=>{
+      const token=await authorize()
+      if(!valid())return
+      if(!token){setError('Não foi possível confirmar sua sessão.');setLoading(false);return}
+      const {data,error}=await supabase.from('public_work_cards').select('*').eq('creator_id',viewerId).order('updated_at',{ascending:false}).setHeader('Authorization','Bearer '+token).abortSignal(controller.signal)
+      if(!valid())return
+      if(error){setWorks([]);setError('Não foi possível carregar suas obras.');setLoading(false);return}
+      setWorks(((data||[]) as Record<string,unknown>[]).map(normalizeWork).filter(work=>work.creator_id===viewerId))
       setLoading(false)
     })()
-  }, [supabase])
-
-  if (loading) return <main className="manage-page"><div className="manage-gate"><span className="publish-loader" /><h1>Carregando suas obras…</h1></div></main>
-  if (!user) return <main className="manage-page"><div className="manage-gate"><p className="eyebrow">Suas obras</p><h1>Entre para gerenciar o que você publicou.</h1><Link className="primary-button large" href="/explore?auth=login&return=/dashboard/works">Entrar</Link></div></main>
+    return()=>controller.abort()
+  },[supabase,viewerId,authorize,isCurrent])
+  if(loading)return <WorksLoading/>
+  if(error)return <main className="manage-page"><div className="manage-gate"><h1>{error}</h1><Link className="secondary-button" href="/dashboard">Voltar ao Studio</Link></div></main>
 
   return (
     <main className="manage-page">

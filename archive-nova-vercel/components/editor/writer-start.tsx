@@ -2,8 +2,9 @@
 
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { User } from '@supabase/supabase-js'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {usePrivateViewer,usePrivateRpc,type PrivateViewer} from '@/hooks/use-private-viewer'
+import {useNovaConfirm} from '@/components/ui/nova-confirm'
 import { createClient } from '@/lib/supabase/client'
 import { clearLocalWriterDraft, htmlToPlainText, readLocalWriterDraft } from '@/lib/writer-draft'
 
@@ -47,17 +48,29 @@ function formatAgo(value: string) {
 export function WriterStart() {
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
-  const [user, setUser] = useState<User | null>(null)
-  const [checking, setChecking] = useState(true)
+  const {ready,viewer}=usePrivateViewer(supabase,'writer-home')
+  if(!ready)return <main className="writer-cloud-loading"><span>✦</span><h1>Preparando o Writer…</h1><p>Buscando seu espaço de escrita.</p></main>
+  if(!supabase||!viewer)return <StoryEditor/>
+  return <WriterHomeSession key={viewer.epoch} supabase={supabase} viewer={viewer}/>
+}
+function WriterHomeSession({supabase,viewer}:{supabase:ReturnType<typeof createClient>;viewer:PrivateViewer}){
+  const {isCurrent}=viewer,rpc=usePrivateRpc(supabase,viewer)
+  const {ask,dialog}=useNovaConfirm()
+  const creatingRef=useRef(false),loadVersion=useRef(0)
+  const [localAvailable,setLocalAvailable]=useState(false)
+  useEffect(()=>{setLocalAvailable(Boolean(readLocalWriterDraft()));return()=>{loadVersion.current++}},[])
+
   const [drafts, setDrafts] = useState<DraftSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
 
   const loadDrafts = useCallback(async () => {
-    if (!supabase) return
+    if(!isCurrent())return
+    const version=++loadVersion.current
     setLoading(true)
-    const { data, error: loadError } = await supabase.rpc('my_writer_drafts')
+    const {data,error:loadError}=await rpc('my_writer_drafts')
+    if(!isCurrent()||version!==loadVersion.current)return
     if (loadError) {
       console.error(loadError)
       setError('Não foi possível carregar seus rascunhos agora.')
@@ -66,49 +79,31 @@ export function WriterStart() {
       setDrafts(Array.isArray(data) ? data as unknown as DraftSummary[] : [])
     }
     setLoading(false)
-  }, [supabase])
+  },[rpc,isCurrent])
+  useEffect(()=>{void loadDrafts()},[loadDrafts])
 
-  useEffect(() => {
-    if (!supabase) { setChecking(false); setLoading(false); return }
-    void (async () => {
-      const { data } = await supabase.auth.getUser()
-      setUser(data.user || null)
-      setChecking(false)
-      if (data.user) await loadDrafts()
-      else setLoading(false)
-    })()
-  }, [loadDrafts, supabase])
-
-  async function createDraft() {
-    if (!supabase || !user || creating) return
-    setCreating(true)
-    setError('')
-    const local = readLocalWriterDraft()
-    const words = local ? htmlToPlainText(local.content).split(/\s+/u).filter(Boolean).length : 0
-    const { data, error: createError } = await supabase.rpc('create_writer_draft', {
-      initial_title: local?.title || '',
-      initial_chapter_title: local?.chapterTitle || '',
-      initial_content_html: local?.content || '<p></p>',
-      initial_content_json: EMPTY_DOC,
-      initial_word_count: words,
-    })
-    if (createError || !data) {
-      console.error(createError)
-      setCreating(false)
-      setError('Não foi possível criar o rascunho. Seu texto local continua seguro.')
-      return
-    }
-    const id = String((data as Record<string, unknown>).id || '')
-    if (local) clearLocalWriterDraft()
-    if (id) window.location.href = `/write/${id}`
-    else {
-      setCreating(false)
-      setError('O Writer não recebeu o identificador do novo rascunho.')
-    }
+  async function createDraft(importLocal=false){
+    if(creatingRef.current||!isCurrent())return
+    creatingRef.current=true;setCreating(true);setError('')
+    try{
+      const local=importLocal?readLocalWriterDraft():null
+      if(importLocal){
+        if(!local){setLocalAvailable(false);setError('Não há mais uma cópia local disponível.');return}
+        if(!await ask({title:'Importar cópia deste navegador?',description:'Este texto local não tem identificação de conta. Confirme que ele é seu e que deseja copiá-lo para sua conta atual. Não abriremos nem apagaremos a cópia antes de confirmar a criação.',confirmLabel:'Importar para minha conta'}))return
+      }
+      if(!isCurrent())return
+      const words=local?htmlToPlainText(local.content).split(/\s+/u).filter(Boolean).length:0
+      const {data,error:createError}=await rpc('create_writer_draft',{
+        initial_title:local?.title||'',initial_chapter_title:local?.chapterTitle||'',initial_content_html:local?.content||'<p></p>',initial_content_json:EMPTY_DOC,initial_word_count:words,
+      })
+      if(!isCurrent())return
+      const id=String((data as Record<string,unknown>|null)?.id||'')
+      if(createError||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)){setError('Não foi possível confirmar o novo rascunho. Seu texto local continua preservado.');return}
+      const now=readLocalWriterDraft()
+      if(local&&now?.updatedAt===local.updatedAt&&now.content===local.content&&now.title===local.title&&now.chapterTitle===local.chapterTitle)clearLocalWriterDraft()
+      window.location.href='/write/'+id
+    }finally{creatingRef.current=false;if(isCurrent())setCreating(false)}
   }
-
-  if (checking) return <main className="writer-cloud-loading"><span>✦</span><h1>Preparando o Writer…</h1><p>Buscando seu espaço de escrita.</p></main>
-  if (!configured || !user) return <StoryEditor />
 
   const latest = drafts[0]
   const todayWords = drafts.reduce((sum, draft) => sum + Number(draft.today_words || 0), 0)
@@ -140,6 +135,7 @@ export function WriterStart() {
         </div>
       </section>
 
+      {localAvailable?<section className="writer-home-resume" aria-label="Cópia local"><div><span>CÓPIA LOCAL</span><strong>Texto neste navegador</strong><small>Sem vínculo de conta. Importe apenas se ele for seu.</small></div><button className="secondary-button" type="button" disabled={creating} onClick={()=>void createDraft(true)}>Importar cópia local</button></section>:null}
       {error ? <div className="writer-home-error" role="alert">{error}</div> : null}
 
       <section className="writer-home-tools">
@@ -156,6 +152,7 @@ export function WriterStart() {
           return <article key={draft.id} className="nova-spotlight-card"><div className="writer-home-draft-head"><span>{Number(draft.chapter_count || 0)} CAP.</span><small>{formatAgo(draft.updated_at)}</small></div><h3>{draft.title || 'Obra sem título'}</h3><p>{draft.first_chapter_title || 'Primeiro capítulo ainda sem título'}</p><dl><div><dt>Palavras</dt><dd>{Number(draft.word_count || 0).toLocaleString('pt-BR')}</dd></div><div><dt>Hoje</dt><dd>+{Number(draft.today_words || 0).toLocaleString('pt-BR')}</dd></div></dl>{goal ? <div className="writer-home-project-progress"><span><b>Meta do projeto</b><small>{Math.round(progress)}%</small></span><i><b style={{ width: `${progress}%` }} /></i></div> : null}<div className="writer-home-draft-actions"><Link className="primary-button" href={`/write/${draft.id}`}>Escrever</Link><Link className="ghost-button" href={`/publish/${draft.id}`}>Publicar</Link></div></article>
         })}</div> : <div className="writer-home-empty"><span>✎</span><h2>Seu próximo projeto começa aqui.</h2><p>Nenhum rascunho na nuvem ainda.</p><button className="primary-button" type="button" onClick={() => void createDraft()}>Criar rascunho</button></div>}
       </section>
+      {dialog}
     </main>
   )
 }
