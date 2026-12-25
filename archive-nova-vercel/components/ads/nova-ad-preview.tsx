@@ -8,6 +8,21 @@ import { readAppearance, subscribeAppearance } from '@/lib/nova-appearance'
 const enabled = process.env.NEXT_PUBLIC_NOVA_AD_PREVIEW_ENABLED === 'true'
 const mascotGallery = process.env.NEXT_PUBLIC_NOVA_MASCOT_PREVIEW === 'true'
 const DISMISS_KEY = 'archive-nova:qa-plush-dismissed:v1'
+// Public neutral partnership notice, approved as informational copy only.
+// No invitation, adult-service claims, clickable link or tracking is included.
+export function NovaPartnerNotice() {
+  return (
+    <aside className="nova-partner-placement-preview" aria-label="Community partnership" lang="en">
+      <span className="nova-partner-placement-label">✦ NOVA PARTNERS</span>
+      <div>
+        <h2>More connections. More stories. Creative freedom.</h2>
+        <p>Archive Nova and The Lustice Empire are partnering to support independent creativity and community growth.</p>
+      </div>
+      <span className="nova-partner-placement-status">Partner community · 18+</span>
+    </aside>
+  )
+}
+
 type MotionConnection = EventTarget & { saveData?: boolean; effectiveType?: string }
 
 function usePreviewMotion() {
