@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { DiscoveryFeed } from '@/components/feed/discovery-feed'
+import './feed.css'
 
 export const metadata: Metadata = {
   title: 'Seu feed',

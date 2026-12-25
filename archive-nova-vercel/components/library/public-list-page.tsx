@@ -1,8 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { NovaBookShelf } from '@/components/shared/nova-bookshelf'
+import { NovaWorkViewPicker, DISCOVERY_SHELVES_ENABLED, type NovaWorkView } from '@/components/shared/nova-work-view-picker'
+import {useAuthorizedListPayload} from '@/hooks/use-authorized-list-payload'
+import {WorkCoverThumb} from '@/components/shared/work-cover-thumb'
 import { NovaHeader } from '@/components/shared/nova-header'
 import type { WorkCardData } from '@/lib/types'
 
@@ -14,19 +18,10 @@ type Payload={
 
 export function PublicListPage({kind,id}:{kind:Kind;id:string}){
   const supabase=useMemo(()=>createClient(),[])
-  const [payload,setPayload]=useState<Payload|null>(null)
-  const [loading,setLoading]=useState(true)
-  const [error,setError]=useState('')
-
-  const load=useCallback(async()=>{
-    setLoading(true);setError('')
-    const rpc=kind==='series'?'get_series':kind==='collection'?'get_collection':'get_shelf'
-    const arg=kind==='series'?{target_series:id}:kind==='collection'?{target_collection:id}:{target_shelf:id}
-    const {data,error}=await supabase.rpc(rpc,arg)
-    if(error||!data){setError('Esta lista não existe ou não está disponível.');setLoading(false);return}
-    setPayload(data as Payload);setLoading(false)
-  },[supabase,kind,id])
-  useEffect(()=>{void load()},[load])
+  const rpc=kind==='series'?'get_series':kind==='collection'?'get_collection':'get_shelf'
+  const args=useMemo<Record<string,string>>(()=>({[kind==='series'?'target_series':kind==='collection'?'target_collection':'target_shelf']:id}),[kind,id])
+  const {payload,loading,error}=useAuthorizedListPayload<Payload>(supabase,rpc,args,'Esta lista não existe ou não está disponível.')
+  const [layout,setLayout]=useState<NovaWorkView>('list')
 
   if(loading)return <><NovaHeader/><main className="public-list-page"><div className="studio-loading"><span/><h1>Abrindo…</h1></div></main></>
   if(error||!payload)return <><NovaHeader/><main className="public-list-page"><section className="library-empty"><span>☾</span><h1>{error}</h1><Link className="primary-button" href="/explore">Explorar</Link></section></main></>
@@ -48,12 +43,13 @@ export function PublicListPage({kind,id}:{kind:Kind;id:string}){
         {description?<div>{description}</div>:null}
         <span>{works.length} {works.length===1?'obra':'obras'}</span>
       </header>
-      <section className="public-list-grid">
+      {DISCOVERY_SHELVES_ENABLED&&works.length?<div className="nova-public-list-view"><NovaWorkViewPicker value={layout} onChange={setLayout} listOnly/></div>:null}
+      {DISCOVERY_SHELVES_ENABLED&&layout==='shelf'&&works.length?<NovaBookShelf works={works} title={kind==='series'?'Livros na ordem da série':'Livros desta lista'} alwaysOpen discoveryDetails/>:<section className="public-list-grid">
         {works.map((work,index)=><article key={work.id}>
           <div className="public-list-index">{String((work.series_position||index+1)).padStart(2,'0')}</div>
-          <div><p className="eyebrow">{work.fandoms?.[0]||'História'}</p><h2><Link href={'/works/'+work.id}>{work.title}</Link></h2><p>{work.summary||'Sem resumo.'}</p><small>{work.chapter_count} cap. · {work.word_count.toLocaleString('pt-BR')} palavras · {work.kudos_count.toLocaleString('pt-BR')} kudos</small></div>
+          <div><p className="eyebrow">{work.fandoms?.[0]||'História'}</p><h2><Link className="nova-list-work-heading" href={'/works/'+work.id}><WorkCoverThumb key={work.id} id={work.id}/><span>{work.title}</span></Link></h2><p>{work.summary||'Sem resumo.'}</p><small>{work.chapter_count} cap. · {work.word_count.toLocaleString('pt-BR')} palavras · {work.kudos_count.toLocaleString('pt-BR')} kudos</small></div>
         </article>)}
-      </section>
+      </section>}
     </main>
   </>
 }

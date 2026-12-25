@@ -1,5 +1,7 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
@@ -57,7 +59,7 @@ export function TaxonomyPicker({
       if (kind === 'tags') request = request.eq('type', 'FREEFORM')
       const { data, error } = await request
       if (error) {
-        console.error(error)
+        reportClientIssue('taxonomy-load')
         return
       }
       setSuggestions(((data || []) as Array<{ id: string; name: string }>).map((item) => ({ id: item.id, name: String(item.name) })))

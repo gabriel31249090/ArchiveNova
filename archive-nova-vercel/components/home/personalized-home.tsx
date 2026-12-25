@@ -1,10 +1,15 @@
 'use client'
+import { NovaQuietSurprise } from '@/components/shared/nova-quiet-surprise'
+import { NovaMascotTeaser } from '@/components/mascot/nova-mascot-teaser'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
+import { NovaAdPreviewHome } from '@/components/ads/nova-ad-preview'
 import { WorkspaceShell } from '@/components/shared/workspace-shell'
 import { WorkCard } from '@/components/work-card'
+import { NovaBookShelf } from '@/components/shared/nova-bookshelf'
+import { RootCommunityLink } from '@/components/shared/root-community-link'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import { normalizeWorkCard } from '@/lib/work-normalize'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
@@ -23,7 +28,9 @@ type HomePayload={
   fandoms?:FandomStat[]
 }
 
-const EMPTY_STATS:PlatformStats={works:0,fandoms:0,users:0,words:0}
+function displayMetric(value:number|undefined,format=fullNumber){
+  return typeof value==='number'&&Number.isFinite(value)&&value>=0?format(value):'—'
+}
 
 function normalizeRecommendations(rows:Array<Record<string,unknown>>|undefined):Recommendation[]{
   return (rows||[]).map(row=>({
@@ -41,18 +48,44 @@ export function PersonalizedHome(){
   const [error,setError]=useState('')
   const { enabled }=useFeatureFlags()
 
-  const load=useCallback(async()=>{
+  const viewer=useRef<string|null|undefined>(undefined),viewerEpoch=useRef(0),request=useRef<AbortController|null>(null)
+  const [viewerVersion,setViewerVersion]=useState(0)
+
+  useEffect(()=>{
     if(!supabase){setError('Supabase não configurado.');setLoading(false);return}
-    setLoading(true);setError('')
-    const {data,error:homeError}=await supabase.rpc('personalized_home',{limit_count:8})
-    if(homeError){console.error(homeError);setError('Não foi possível montar sua página inicial.');setLoading(false);return}
-    setPayload((data||{}) as HomePayload)
-    setLoading(false)
+    let active=true,authEpoch=0
+    function receive(id:string|null){
+      if(!active||viewer.current===id)return
+      viewer.current=id;viewerEpoch.current++;request.current?.abort();request.current=null
+      setPayload({});setError('');setLoading(true);setViewerVersion(v=>v+1)
+    }
+    const first=++authEpoch
+    void getVerifiedBrowserUser(supabase).then(({data})=>{if(first===authEpoch)receive(data.user?.id||null)}).catch(()=>{if(first===authEpoch)receive(null)})
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+      if(event==='INITIAL_SESSION')return
+      ++authEpoch;receive(session?.user.id||null)
+    })
+    return()=>{active=false;++authEpoch;viewer.current=undefined;viewerEpoch.current++;request.current?.abort();subscription.unsubscribe()}
   },[supabase])
 
-  useEffect(()=>{void load()},[load])
+  const load=useCallback(async()=>{
+    if(!supabase||viewer.current===undefined)return
+    request.current?.abort()
+    const id=viewer.current,epoch=viewerEpoch.current,controller=new AbortController();request.current=controller
+    setLoading(true);setError('')
+    const {data,error:homeError}=await supabase.rpc('personalized_home',{limit_count:8}).abortSignal(controller.signal)
+    if(controller.signal.aborted||epoch!==viewerEpoch.current||id!==viewer.current)return
+    if(homeError){setError('Não foi possível montar sua página inicial.');setLoading(false);return}
+    const next=(data||{}) as HomePayload
+    if(!id&&next.viewer?.authenticated){setError('Não foi possível confirmar sua sessão.');setLoading(false);return}
+    // A public response must never carry previous-personal account fields.
+    if(!id){next.continue_reading=[];next.following=[];next.viewer={authenticated:false}}
+    setPayload(next);setLoading(false)
+  },[supabase])
 
-  const stats=payload.stats||EMPTY_STATS
+  useEffect(()=>{if(viewerVersion>0)void load();return()=>request.current?.abort()},[load,viewerVersion])
+
+  const stats=payload.stats
   const fandoms=(payload.fandoms||[]).map(row=>({
     id:String(row.id),name:String(row.name),slug:String(row.slug),
     work_count:Number(row.work_count||0),total_words:Number(row.total_words||0),
@@ -68,9 +101,12 @@ export function PersonalizedHome(){
 
   async function toggleBookmark(work:WorkCardData){
     if(!supabase)return
+    const id=viewer.current,epoch=viewerEpoch.current
     const user=(await supabase.auth.getUser()).data.user
+    if(epoch!==viewerEpoch.current||id!==viewer.current||(user?.id??null)!==id)return
     if(!user){window.location.href='/explore?auth=login&return=%2Fhome';return}
     const {data,error:bookmarkError}=await supabase.rpc('toggle_bookmark',{target_work:work.id})
+    if(epoch!==viewerEpoch.current||id!==viewer.current)return
     if(bookmarkError){setError('Não foi possível atualizar o bookmark.');return}
     const bookmarked=Boolean(data)
     const patch=(items:Recommendation[])=>items.map(item=>item.work.id===work.id?{
@@ -90,25 +126,31 @@ export function PersonalizedHome(){
     <section className="view active home-v47">
       <section className="home-v47-hero">
         <div>
-          <p className="eyebrow">NovaDrop 01 · Discovery & Creation</p>
-          <h1>{payload.viewer?.authenticated?'Seu arquivo, agora feito para você.':'Descubra histórias sem ranking secreto.'}</h1>
-          <p>Continue de onde parou, encontre autores que você acompanha e descubra obras fora do óbvio com recomendações explicadas.</p>
+          <p className="eyebrow">Archive Nova · Início</p>
+          <h1>{payload.viewer?.authenticated?'Sua próxima história começa aqui.':'Encontre sua próxima história.'}</h1>
+          <p>{payload.viewer?.authenticated?'Retome sua leitura, acompanhe seus autores e explore novas histórias no seu ritmo.':'Descubra obras originais, fanfics e clássicos. Explore o arquivo e encontre novas histórias sem ranking secreto.'}</p>
           <div className="home-v47-actions">
             <Link className="primary-button large" href="/explore">Explorar histórias</Link>
             <Link className="secondary-button large" href="/feed">Abrir meu feed</Link>
             <Link className="ghost-button large" href="/write">Escrever agora</Link>
+            <RootCommunityLink className="secondary-button large root-community-button" />
           </div>
+          <NovaQuietSurprise location="home"/>
         </div>
-        <aside className="home-v47-pulse">
-          <div><span>ARQUIVO</span><strong>{fullNumber(stats.works)}</strong><small>obras públicas</small></div>
-          <div><span>COMUNIDADE</span><strong>{fullNumber(stats.users)}</strong><small>contas ativas</small></div>
-          <div><span>PALAVRAS</span><strong>{compactNumber(stats.words)}</strong><small>publicadas</small></div>
-          {payload.viewer?.authenticated?<div><span>SUA BIBLIOTECA</span><strong>{fullNumber(payload.viewer.library_count||0)}</strong><small>{payload.viewer.unread_notifications||0} notificações não lidas</small></div>:null}
+        <aside className="home-v47-pulse" aria-label="Estatísticas do arquivo" aria-busy={loading}>
+          <div><span>ARQUIVO</span><strong>{displayMetric(stats?.works)}</strong><small>obras públicas</small></div>
+          <div><span>COMUNIDADE</span><strong>{displayMetric(stats?.users)}</strong><small>contas ativas</small></div>
+          <div><span>PALAVRAS</span><strong>{displayMetric(stats?.words,compactNumber)}</strong><small>publicadas</small></div>
+          {payload.viewer?.authenticated?<div><span>SUA BIBLIOTECA</span><strong>{displayMetric(payload.viewer.library_count)}</strong><small>{displayMetric(payload.viewer.unread_notifications)} notificações não lidas</small></div>:<div><span>FANDOMS</span><strong>{displayMetric(stats?.fandoms)}</strong><small>com obras públicas</small></div>}
         </aside>
       </section>
 
       {error?<div className="community-message error">{error}<button type="button" onClick={()=>void load()}>Tentar novamente</button></div>:null}
+      <NovaAdPreviewHome />
+      <NovaMascotTeaser compact/>
       {loading?<div className="feed-skeleton home-v47-skeleton">{Array.from({length:6}).map((_,i)=><div key={i}/>)}</div>:null}
+
+      {!loading&&recent.length?<NovaBookShelf works={recent.map(item=>item.work)} title="Estante de novidades"/>:null}
 
       {!loading&&enabled('personalized_home')&&continueReading.length?<section className="home-v47-section">
         <header><div><p className="eyebrow">Continue lendo</p><h2>Volte exatamente de onde parou.</h2></div><Link href="/library">Abrir biblioteca →</Link></header>

@@ -288,7 +288,14 @@ button:disabled,[aria-disabled="true"]{cursor:not-allowed}
 
 /* Reader Pro */
 .reader-pro{--reader-line:1.8;--reader-width:760px}
-.reader-pro .public-reader-rich{font-size:var(--reader-size);line-height:var(--reader-line)}
+.reader-pro .public-reader-rich{font-size:var(--reader-size);line-height:var(--reader-line);min-width:0;max-width:100%;overflow-wrap:anywhere}
+.reader-pro .public-reader-rich pre{max-width:100%;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.reader-pro .public-chapter-paper>header{overflow-wrap:anywhere}
+.reader-pro-controls{flex-wrap:wrap;gap:6px}
+.reader-pro-controls>div{flex-wrap:wrap}
+.reader-pro-controls button{min-width:44px;min-height:44px;height:auto;padding:8px;line-height:1.2}
+.reader-pro-controls button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.reader-pro-panel label{min-width:0;overflow-wrap:anywhere}
 .reader-pro.reader-font-serif .public-reader-rich{font-family:Georgia,"Times New Roman",serif}
 .reader-pro.reader-font-sans .public-reader-rich{font-family:Inter,ui-sans-serif,system-ui,sans-serif}
 .reader-pro.reader-font-mono .public-reader-rich{font-family:"SFMono-Regular",Consolas,monospace}
@@ -367,3 +374,52 @@ body:has(.reader-focus-mode) .nova-header,body:has(.reader-focus-mode) .nova-mob
 .writer-collab-banner{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 18px;background:color-mix(in srgb,var(--accent) 11%,var(--surface));border-block:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));color:var(--text)}
 .writer-collab-banner>div{display:grid;gap:2px}.writer-collab-banner span{color:var(--muted);font-size:10px}.writer-collab-banner button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:9px;padding:8px 11px}
 @media(max-width:700px){.writer-collab-banner{align-items:flex-start;flex-direction:column}.writer-collab-banner button{width:100%}}
+
+/* Mobile library: keep the useful list above the fold; use one icon per action. */
+@media (max-width: 680px) {
+  .nova-library-page .library-hero { gap:12px; margin-bottom:16px; }
+  .nova-library-page .library-hero h1 { font-size:clamp(30px,8vw,38px); margin-bottom:8px; }
+  .nova-library-page .library-hero p { margin:0; }
+  .nova-library-page .library-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:14px 0; }
+  .nova-library-page .library-summary article { padding:12px; gap:3px; }
+  .nova-library-page .library-summary strong { font-size:24px; }
+  .nova-library-page .library-summary span { font-size:10px; overflow-wrap:anywhere; }
+  .nova-library-page .library-tabs { margin:14px 0; gap:6px; }
+  .nova-library-page .library-tabs button { min-height:44px; }
+  .nova-header .nova-header-actions { margin-left:auto; gap:8px; }
+  .nova-header .nova-write-button { min-width:44px; min-height:44px; padding-inline:10px; }
+  .nova-header .nova-menu-button { width:44px; height:44px; }
+  .nova-header .nova-write-button::after { content:none; }
+}
+@media (max-width: 480px) {
+  .nova-header .nova-write-button { width:44px; padding:0; gap:0; }
+}
+
+.library-hero>a { text-decoration:none; }
+.library-work-card h2 a { color:var(--text); text-decoration:none; }
+.library-work-card>p a { color:var(--accent); text-decoration:none; }
+.library-work-card :is(h2,p) a:hover { text-decoration:underline; }
+.library-work-card :is(h2,p) a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+
+/* Authenticated navigation has more destinations than the guest header.
+   A scrollable accessible menu preserves every destination at laptop widths. */
+@media (min-width:901px) and (max-width:1600px) {
+  .nova-header[data-signed-in="true"] .nova-header-actions { margin-left:auto; }
+  .nova-header[data-signed-in="true"] .nova-menu-button { display:grid; place-items:center; }
+  .nova-header[data-signed-in="true"] .nova-header-nav {
+    position:absolute; right:16px; top:calc(100% + 6px); left:auto;
+    width:min(360px,calc(100vw - 32px)); display:none;
+    flex-direction:column; align-items:stretch; padding:8px;
+    border:1px solid var(--border); border-radius:16px;
+    background:var(--surface); box-shadow:var(--shadow);
+    max-height:calc(100dvh - 90px); overflow-y:auto;
+  }
+  .nova-header[data-signed-in="true"] .nova-header-nav.open { display:flex; }
+  .nova-header[data-signed-in="true"] .nova-header-nav>a { min-height:44px; display:flex; align-items:center; }
+}
+@media (max-width:900px) {
+  .nova-header .nova-header-nav.open { max-height:calc(100dvh - 145px); overflow-y:auto; }
+}
+.ad-admin-lists article a { color:var(--accent); text-decoration:none; }
+.ad-admin-lists article a:hover { text-decoration:underline; }
+.ad-admin-lists article a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }

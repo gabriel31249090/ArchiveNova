@@ -1,0 +1,20 @@
+{
+  "name": "archive-nova-queue-qa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:sql": "node sql.mjs",
+    "test:api": "node api.mjs",
+    "test:ui": "node ui.cjs",
+    "test:legal": "node legal.cjs",
+    "test:offline": "node --experimental-strip-types offline-work.mjs",
+    "test:offline-reader": "node offline-reader.cjs",
+    "test:import-guard": "node --experimental-strip-types import-guard.mjs",
+    "test:import-api": "node import-api.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "axe-core": "4.14.1",
+    "playwright": "1.62.1"
+  }
+}

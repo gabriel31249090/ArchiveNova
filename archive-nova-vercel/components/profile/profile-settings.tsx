@@ -1,16 +1,19 @@
 'use client'
 
+import { safeExternalUrl } from '@/lib/safe-external-url'
+
 import Link from 'next/link'
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
+import { PROFILE_MEDIA_ENABLED, ProfileMediaUpload, profileMediaUrl, useProfileMedia } from './nova-profile-media'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
 
 type OwnWork={id:string;title:string;status:string;visibility:string}
 
-export function ProfileSettings() {
+export function ProfileSettings({privacyRequestsEnabled=false}:{privacyRequestsEnabled?:boolean}) {
   const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase=useMemo(()=>configured?createClient():null,[configured])
   const [user,setUser]=useState<User|null>(null)
@@ -20,11 +23,17 @@ export function ProfileSettings() {
   const [avatarUrl,setAvatarUrl]=useState('')
   const [bannerUrl,setBannerUrl]=useState('')
   const [websiteUrl,setWebsiteUrl]=useState('')
+  const {media,update}=useProfileMedia(supabase,user?.id)
+  const safeBanner=user&&media.banner?profileMediaUrl(user.id,media.banner):safeExternalUrl(bannerUrl),safeAvatar=user&&media.avatar?profileMediaUrl(user.id,media.avatar):safeExternalUrl(avatarUrl),safeWebsite=safeExternalUrl(websiteUrl)
   const [location,setLocation]=useState('')
   const [favoriteFandoms,setFavoriteFandoms]=useState('')
   const [featuredWorkId,setFeaturedWorkId]=useState('')
   const [works,setWorks]=useState<OwnWork[]>([])
   const [loading,setLoading]=useState(true)
+  const [ready,setReady]=useState(false)
+  const viewer=useRef<string|null>(null)
+  const epoch=useRef(0)
+  const noticeTimer=useRef<number|undefined>(undefined)
   const [busy,setBusy]=useState(false)
   const [message,setMessage]=useState('')
   const [error,setError]=useState('')
@@ -33,37 +42,67 @@ export function ProfileSettings() {
 
   useEffect(()=>{
     if(!supabase){setLoading(false);return}
-    let active=true
-    void (async()=>{
-      const current=(await supabase.auth.getUser()).data.user||null
-      if(!active)return
-      setUser(current)
-      if(!current){setLoading(false);return}
-      const [profileResponse,worksResponse]=await Promise.all([
-        supabase.from('profiles').select('username,display_name,bio,avatar_url,banner_url,website_url,location,favorite_fandoms,featured_work_id').eq('id',current.id).maybeSingle(),
-        supabase.from('public_work_cards').select('id,title,status,visibility').eq('creator_id',current.id).order('updated_at',{ascending:false}),
-      ])
-      if(!active)return
-      if(profileResponse.error||!profileResponse.data){setError('Não foi possível carregar seu perfil.');setLoading(false);return}
-      const data=profileResponse.data
-      setUsername(String(data.username||''))
-      setDisplayName(String(data.display_name||''))
-      setBio(String(data.bio||''))
-      setAvatarUrl(String(data.avatar_url||''))
-      setBannerUrl(String(data.banner_url||''))
-      setWebsiteUrl(String(data.website_url||''))
-      setLocation(String(data.location||''))
-      setFavoriteFandoms(Array.isArray(data.favorite_fandoms)?data.favorite_fandoms.map(String).join(', '):'')
-      setFeaturedWorkId(String(data.featured_work_id||''))
-      setWorks((worksResponse.data||[]).map(row=>({id:String(row.id),title:String(row.title),status:String(row.status),visibility:String(row.visibility)})))
-      setLoading(false)
-    })()
-    return()=>{active=false}
+    let active=true,reloadTimer:number|undefined
+    const clearDraft=()=>{
+      setReady(false);setUser(null);setUsername('');setDisplayName('');setBio('')
+      setAvatarUrl('');setBannerUrl('');setWebsiteUrl('');setLocation('')
+      setFavoriteFandoms('');setFeaturedWorkId('');setWorks([])
+      setBusy(false);setMessage('');setError('')
+      if(noticeTimer.current!==undefined){window.clearTimeout(noticeTimer.current);noticeTimer.current=undefined}
+    }
+    async function load(){
+      const request=++epoch.current
+      clearDraft();setLoading(true)
+      try {
+        const current=(await supabase!.auth.getUser()).data.user||null
+        if(!active||request!==epoch.current)return
+        viewer.current=current?.id||null;setUser(current)
+        if(!current)return
+        const [profileResponse,worksResponse]=await Promise.all([
+          supabase!.rpc('nova_get_my_profile_settings'),
+          supabase!.from('public_work_cards').select('id,title,status,visibility').eq('creator_id',current.id).order('updated_at',{ascending:false}),
+        ])
+        if(!active||request!==epoch.current)return
+        const data=profileResponse.data
+        // The RPC has no caller-supplied target. Still verify that the
+        // returned identity matches the authenticated UI session and refuse
+        // saving an empty form if the read or own-work selector failed.
+        if(profileResponse.error||worksResponse.error||!data||data.id!==current.id){
+          setError('Não foi possível carregar seu perfil.');return
+        }
+        setUsername(String(data.username||''))
+        setDisplayName(String(data.display_name||''))
+        setBio(String(data.bio||''))
+        setAvatarUrl(String(data.avatar_url||''))
+        setBannerUrl(String(data.banner_url||''))
+        setWebsiteUrl(String(data.website_url||''))
+        setLocation(String(data.location||''))
+        setFavoriteFandoms(Array.isArray(data.favorite_fandoms)?data.favorite_fandoms.map(String).join(', '):'')
+        setFeaturedWorkId(String(data.featured_work_id||''))
+        setWorks((worksResponse.data||[]).map(row=>({id:String(row.id),title:String(row.title),status:String(row.status),visibility:String(row.visibility)})))
+        setReady(true)
+      }catch{
+        if(active&&request===epoch.current)setError('Não foi possível carregar seu perfil.')
+      }finally{
+        if(active&&request===epoch.current)setLoading(false)
+      }
+    }
+    void load()
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{
+      const next=session?.user.id||null
+      if(!active||next===viewer.current)return
+      viewer.current=next;epoch.current++;clearDraft();setLoading(Boolean(next))
+      if(reloadTimer!==undefined)window.clearTimeout(reloadTimer)
+      // Avoid Supabase auth callbacks waiting on another auth operation.
+      reloadTimer=next?window.setTimeout(()=>void load(),0):undefined
+    })
+    return()=>{active=false;epoch.current++;subscription.unsubscribe();if(reloadTimer!==undefined)window.clearTimeout(reloadTimer);if(noticeTimer.current!==undefined)window.clearTimeout(noticeTimer.current)}
   },[supabase])
 
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
-    if(!supabase||!user)return
+    if(!supabase||!user||!ready||viewer.current!==user.id||busy)return
+    const request=epoch.current,ownerId=user.id
     const cleanDisplay=displayName.trim()
     const cleanBio=bio.trim()
     if(cleanDisplay.length>120)return setError('O nome de exibição deve ter no máximo 120 caracteres.')
@@ -71,6 +110,9 @@ export function ProfileSettings() {
     const fandoms=Array.from(new Set(favoriteFandoms.split(',').map(item=>item.trim()).filter(Boolean))).slice(0,12)
 
     setBusy(true);setError('');setMessage('')
+    const current=(await supabase.auth.getUser().catch(()=>({data:{user:null}}))).data.user
+    if(request!==epoch.current||viewer.current!==ownerId)return
+    if(current?.id!==ownerId){setBusy(false);setReady(false);setError('Sua sessão mudou. Recarregue o perfil antes de salvar.');return}
     const {error:updateError}=await supabase.rpc('update_profile_v2',{
       next_display_name:cleanDisplay,
       next_bio:cleanBio,
@@ -81,6 +123,7 @@ export function ProfileSettings() {
       next_favorite_fandoms:fandoms,
       next_featured_work:featuredWorkId||null,
     })
+    if(request!==epoch.current||viewer.current!==ownerId)return
     setBusy(false)
     if(updateError){
       const copy=updateError.message.includes('INVALID_')?'Confira se os links começam com http:// ou https://.':updateError.message
@@ -88,11 +131,14 @@ export function ProfileSettings() {
       return
     }
     setMessage('Perfil atualizado.')
-    window.setTimeout(()=>setMessage(''),2500)
+    if(noticeTimer.current!==undefined)window.clearTimeout(noticeTimer.current)
+    noticeTimer.current=window.setTimeout(()=>{if(request===epoch.current)setMessage('')},2500)
   }
 
   if(loading)return <><NovaHeader title="Perfil"/><main className="settings-page"><div className="studio-loading"><span/><h1>Carregando perfil…</h1></div></main></>
   if(!user)return <><NovaHeader title="Perfil"/><main className="settings-page"><div className="studio-gate"><span>◎</span><h1>Entre para editar seu perfil.</h1><Link className="primary-button" href="/explore?auth=login&return=/settings/profile">Entrar</Link></div></main></>
+
+  if(!ready)return <><NovaHeader title="Perfil"/><main className="settings-page"><div className="studio-gate"><span>◎</span><h1>{error||'Perfil indisponível.'}</h1><p>Seus dados foram preservados. Tente novamente antes de editar.</p><button type="button" className="primary-button" onClick={()=>window.location.reload()}>Tentar novamente</button></div></main></>
 
   const previewLetter=(displayName||username||'U').slice(0,1).toUpperCase()
 
@@ -103,11 +149,11 @@ export function ProfileSettings() {
 
       <form className="profile-settings-grid-v47" onSubmit={submit}>
         {profileV2?<aside className="profile-settings-preview-v47">
-          <div className="profile-settings-banner-v47" style={bannerUrl?{backgroundImage:'linear-gradient(180deg,transparent,rgba(0,0,0,.22)),url("'+bannerUrl.replaceAll('"','%22')+'")'}:undefined}/>
-          <div className="profile-settings-avatar-v47">{avatarUrl?<img src={avatarUrl} alt="Prévia do avatar"/>:<span>{previewLetter}</span>}<i>✦</i></div>
+          <div className="profile-settings-banner-v47" style={safeBanner?{backgroundImage:'linear-gradient(180deg,transparent,rgba(0,0,0,.22)),url("'+safeBanner.replaceAll('"','%22')+'")'}:undefined}/>
+          <div className="profile-settings-avatar-v47">{safeAvatar?<img src={safeAvatar} alt="Prévia do avatar" decoding="async" referrerPolicy="no-referrer"/>:<span>{previewLetter}</span>}<i>✦</i></div>
           <strong>{displayName||username}</strong><small>@{username}</small>
           {location?<p><NovaIcon name="user" size={14}/> {location}</p>:null}
-          {websiteUrl?<a href={websiteUrl} target="_blank" rel="noreferrer"><NovaIcon name="external" size={14}/> Site</a>:null}
+          {safeWebsite?<a href={safeWebsite} target="_blank" rel="noreferrer noopener"><NovaIcon name="external" size={14}/> Site</a>:null}
         </aside>:null}
 
         <section className="settings-card profile-settings-fields-v47">
@@ -124,6 +170,7 @@ export function ProfileSettings() {
               <label>Banner por URL<input type="url" value={bannerUrl} onChange={e=>setBannerUrl(e.target.value)} placeholder="https://…"/><small>Imagem horizontal para o topo do perfil.</small></label>
             </div>
 
+            {PROFILE_MEDIA_ENABLED?<section aria-label="Imagens do perfil"><p>Imagens enviadas têm prioridade sobre os links acima. Remover um envio permite o link anterior se não houver restrição de moderação.</p><div className="profile-settings-row-v47"><ProfileMediaUpload id={user.id} kind="avatar" media={media.avatar} onChange={item=>update('avatar',item)}/><ProfileMediaUpload id={user.id} kind="banner" media={media.banner} onChange={item=>update('banner',item)}/></div></section>:null}
             <label>Site / portfólio<input type="url" value={websiteUrl} onChange={e=>setWebsiteUrl(e.target.value)} placeholder="https://…"/></label>
             <label>Fandoms favoritos<input value={favoriteFandoms} onChange={e=>setFavoriteFandoms(e.target.value)} placeholder="Archive Nova, Fantasia, Ficção científica"/><small>Separe por vírgulas. Até 12 itens; você escolhe se quer mostrar isso publicamente.</small></label>
 
@@ -135,6 +182,7 @@ export function ProfileSettings() {
           </div>
         </section>
       </form>
+      {privacyRequestsEnabled?<section className="settings-card" style={{marginTop:20}}><h2>Privacidade da conta</h2><p>Consulte e gerencie as solicitações sobre seus dados pessoais.</p><Link className="secondary-button" href="/settings/privacy">Gerenciar solicitações</Link></section>:null}
     </main>
   </>
 }

@@ -1,3 +1,17 @@
+/* Alias the legacy admin tokens to the actual, account-selected appearance.
+   Previously all fallbacks stayed light even when the root theme was dark. */
+.admin-shell{
+  --nova-bg:var(--bg);
+  --nova-surface:var(--surface);
+  --nova-surface-secondary:var(--surface-2);
+  --nova-text:var(--text);
+  --nova-muted:var(--muted);
+  --nova-border:var(--border);
+  --nova-primary:var(--accent);
+  --nova-primary-soft:var(--accent-soft);
+}
+[data-theme="dark"] .admin-shell .danger-button { color:#ff93a7; }
+.admin-shell input::placeholder,.admin-shell textarea::placeholder{color:var(--nova-muted);opacity:1}
 .admin-shell{min-height:calc(100vh - 64px);display:grid;grid-template-columns:260px minmax(0,1fr);background:var(--nova-bg,#f5f3ef);color:var(--nova-text,#201b1c)}
 .admin-sidebar{position:sticky;top:64px;height:calc(100vh - 64px);display:flex;flex-direction:column;gap:20px;padding:22px 16px;border-right:1px solid var(--nova-border,#ddd6d2);background:var(--nova-surface,#fff);overflow:auto}
 .admin-sidebar-brand{display:flex;align-items:center;gap:10px;padding:8px 10px 14px;border-bottom:1px solid var(--nova-border,#ddd6d2)}
@@ -26,3 +40,81 @@
 .admin-settings-form{display:grid;gap:16px;max-width:780px}.admin-settings-form>label:not(.admin-toggle){display:grid;gap:7px;font-weight:700}.admin-toggle{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--nova-border,#ddd6d2);border-radius:14px}.admin-toggle input{margin-top:3px}.admin-toggle span{display:flex;flex-direction:column}.admin-toggle small{color:var(--nova-muted,#746a6c);font-weight:400}.admin-settings-form footer{display:flex;justify-content:flex-end}
 @media(max-width:1050px){.admin-shell{grid-template-columns:220px minmax(0,1fr)}.admin-metrics-grid,.admin-analytics-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.admin-shell{display:block}.admin-sidebar{position:relative;top:auto;height:auto;border-right:0;border-bottom:1px solid var(--nova-border,#ddd6d2)}.admin-sidebar nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.admin-sidebar nav p{grid-column:1/-1}.admin-content{padding:20px 14px 80px}.admin-topbar,.admin-section-head,.admin-hero-card,.admin-list article,.admin-portal{display:flex;flex-direction:column}.admin-section-head form{width:100%;min-width:0}.admin-metrics-grid,.admin-analytics-summary,.admin-quick-grid,.admin-taxonomy-grid{grid-template-columns:1fr}.admin-portal-stats{width:100%}.admin-audit-list article{grid-template-columns:1fr}.admin-identity{align-self:flex-start}}
+
+/* Authenticated compact admin: menus remain reachable, content starts immediately. */
+.admin-mobile-sections { display: none; }
+.admin-shell .eyebrow { color: var(--nova-primary,#8d1d35); }
+.admin-shell .admin-portal-stats span,
+.admin-shell .admin-table th { color: color-mix(in srgb,var(--nova-muted,#746a6c) 74%,var(--nova-text,#201b1c)); }
+.admin-shell .admin-table-wrap { min-width: 0; max-width: 100%; }
+.admin-shell .admin-table-wrap:focus-visible { outline: 2px solid var(--nova-primary,#8d1d35); outline-offset: 2px; }
+.admin-shell .admin-content,
+.admin-shell .admin-section,
+.admin-shell .admin-section-head,
+.admin-shell .admin-section-head > *,
+.admin-shell .admin-portal > *,
+.admin-shell .admin-list article > *,
+.admin-shell .admin-merge-box > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.admin-shell .admin-section-head input { min-width: 0; }
+.admin-shell .admin-portal-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.admin-shell .admin-portal-stats > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width:760px) {
+  .admin-shell .admin-sidebar { padding: 12px 14px; gap: 8px; }
+  .admin-shell .admin-sidebar-brand { padding: 2px 4px 10px; }
+  .admin-shell .admin-sidebar > nav, .admin-shell .admin-sidebar > footer { display: none; }
+  .admin-shell .admin-mobile-sections { display: block; width: 100%; border: 1px solid var(--nova-border,#ddd6d2); border-radius: 12px; background: var(--nova-surface-secondary,#eeeae4); }
+  .admin-shell .admin-mobile-sections > summary { min-height: 44px; padding: 12px; cursor: pointer; color: var(--nova-text,#201b1c); }
+  .admin-shell .admin-mobile-sections > summary > span { color: var(--nova-text,#201b1c); font-size: 12px; margin-right: 8px; }
+  .admin-shell .admin-mobile-sections > summary > strong { font-size: 14px; }
+  .admin-shell .admin-mobile-sections nav { padding: 6px; gap: 4px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .admin-shell .admin-mobile-sections nav a, .admin-shell .admin-mobile-sections footer a { min-height: 44px; overflow-wrap: anywhere; }
+  .admin-shell .admin-mobile-sections footer { margin: 6px; padding-top: 6px; }
+  .admin-shell .admin-content { padding-bottom: 105px; }
+  .admin-shell .admin-section-head form { min-width: 0; max-width: 100%; }
+  .admin-shell .admin-inline-form input { min-width: 0; max-width: 100%; }
+}
+@media (max-width:420px) {
+  .admin-shell .admin-section, .admin-shell .admin-hero-card { padding: 16px; }
+  .admin-shell .admin-section-head form { display: grid; grid-template-columns: minmax(0,1fr); }
+  .admin-shell .admin-section-head h2 { font-size: 24px; overflow-wrap: anywhere; }
+  .admin-shell .admin-portal-stats { grid-template-columns: minmax(0,1fr); }
+}
+
+/* Nonempty Nova Queue samples: compact metric tiles and explicit stale state.
+   Operational controls remain unavailable until the current sample is verified. */
+.nova-queue-admin{min-width:0}
+.nova-queue-admin-states{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.nova-queue-admin-states>span{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--surface-2);font-size:13px;color:var(--text);overflow-wrap:anywhere}
+.nova-queue-admin-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;min-width:0}
+.nova-queue-admin-metrics>article{min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:7px;padding:clamp(10px,2vw,16px);border:1px solid var(--border);border-radius:12px;background:var(--surface-2);overflow-wrap:anywhere}
+.nova-queue-admin-metrics small{font-size:12px;line-height:1.35;color:var(--muted)}
+.nova-queue-admin-metrics strong{font-size:clamp(20px,4vw,30px);line-height:1.1;font-variant-numeric:tabular-nums;color:var(--text)}
+.nova-queue-admin-adaptive,.nova-queue-admin-controls>p{margin:0;line-height:1.55;color:var(--muted);font-size:14px}
+.nova-queue-admin-controls{display:grid;gap:12px;min-width:0;border:1px solid var(--border);border-radius:14px;padding:clamp(12px,3vw,18px);background:var(--surface-2)}
+.nova-queue-admin-controls>h3{margin:0;font-size:18px}
+.nova-queue-capacity-label{display:grid;gap:6px;font-weight:650;max-width:240px;min-width:0}
+.nova-queue-admin-controls .nova-queue-capacity-label input{min-height:44px;min-width:0;width:100%;max-width:180px}
+.nova-queue-pause-label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;overflow-wrap:anywhere}
+.nova-queue-admin-controls .nova-queue-pause-label input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--accent)}
+.nova-queue-admin-controls .primary-button{min-height:44px;justify-self:start}
+.nova-queue-admin-notice,.nova-queue-admin-stale{margin:0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);overflow-wrap:anywhere}
+.nova-queue-admin-notice.error,.nova-queue-admin-stale{border-color:var(--accent)}
+.nova-queue-admin-stale>p{margin:6px 0 0;font-size:13px;line-height:1.5}
+.nova-queue-admin-sample{color:var(--muted);font-size:12px}
+@media(max-width:1050px){.nova-queue-admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.nova-queue-admin-controls .primary-button{justify-self:stretch}}
+
+/* Reflow at enlarged text sizes: wrap disclosures and preserve usable search. */
+.admin-shell .admin-mobile-sections>summary{overflow-wrap:anywhere}
+.admin-shell .admin-mobile-sections>summary>strong{display:block;margin:4px 0 0;line-height:1.3}
+.admin-shell .admin-section-head{flex-wrap:wrap}
+.admin-shell .admin-section-head>div{flex:1 1 16rem;overflow-wrap:anywhere}
+.admin-shell .admin-section-head form{flex:1 1 min(100%,20rem);min-width:0;max-width:100%;flex-wrap:wrap}
+.admin-shell .admin-section-head form input{flex:1 1 12rem;min-width:min(100%,120px)}
+.admin-shell .admin-section-head form button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.admin-shell .admin-sidebar-brand>div,.admin-shell .admin-sidebar nav a,.admin-shell .admin-sidebar footer a{min-width:0;overflow-wrap:anywhere}
+.admin-shell .admin-topbar{flex-wrap:wrap}
+.admin-shell .admin-topbar>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .admin-shell .admin-section-head>div,.admin-shell .admin-section-head form{flex:0 1 auto}
+}

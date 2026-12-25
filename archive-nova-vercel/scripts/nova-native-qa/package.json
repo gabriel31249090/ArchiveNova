@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "embedded-postgres": "17.12.0-beta.19",
+    "pg": "8.23.1"
+  },
+  "name": "archive-nova-native-qa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:concurrency": "node concurrency.mjs",
+    "test:admin": "node admin-identity.mjs",
+    "test:schema": "node full-schema.mjs && node full-schema.mjs --batch",
+    "test:rate": "node rate-limit-race.mjs",
+    "test:queue-recovery": "node queue-recovery.mjs",
+    "test:gotrue": "node gotrue-real.mjs"
+  }
+}

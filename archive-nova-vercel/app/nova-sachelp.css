@@ -1,0 +1,44 @@
+/* Scoped to the optional help assistant in NovaCare; no global overlay. */
+.nova-help-card{background:var(--surface);border:1px solid var(--border);border-radius:22px;margin:0 0 22px;overflow:hidden;color:var(--text);box-shadow:0 10px 30px color-mix(in srgb,var(--text) 4%,transparent);min-width:0}
+.nova-help-header{padding:16px 20px;display:grid;grid-template-columns:68px minmax(0,1fr) auto;align-items:center;gap:16px;background:linear-gradient(125deg,var(--surface),color-mix(in srgb,var(--surface) 92%,var(--accent) 8%))}
+.nova-help-header>img,.nova-help-answer>img{object-fit:contain;display:block}
+.nova-help-header h2{font:600 clamp(20px,2.5vw,28px)/1.2 Georgia,serif;margin:3px 0 6px;overflow-wrap:anywhere}
+.nova-help-header p:not(.eyebrow){margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.nova-help-header .secondary-button{min-height:44px;white-space:normal;text-align:center;justify-content:center}
+.nova-help-panel{border-top:1px solid var(--border);padding:18px 20px 20px;display:grid;gap:16px}
+.nova-help-modes,.nova-help-suggestions,.nova-help-footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.nova-help-modes>button,.nova-help-suggestions>button{color:var(--text);border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--surface-2);font:inherit;font-size:13px;cursor:pointer;min-height:44px;text-align:left}
+.nova-help-modes>button[aria-pressed=true]{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent);font-weight:700}
+.nova-help-disclosure,.nova-help-form small,.nova-help-footer>span{font-size:12px;line-height:1.5;color:var(--muted);margin:0}
+.nova-help-answer{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start;padding:18px;border-radius:16px;background:var(--surface-2);border:1px solid var(--border);min-width:0}
+.nova-help-answer-body{min-width:0;overflow-wrap:anywhere;display:grid;gap:12px}
+.nova-help-answer-body>p{margin:6px 0 0;line-height:1.65}
+.nova-help-answer-body>.secondary-button{justify-self:start;text-align:center;white-space:normal;min-height:44px}
+.nova-help-faq{display:grid;gap:7px;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:13px}
+.nova-help-faq small{color:var(--muted);font-size:12px}.nova-help-faq p{margin:0;line-height:1.62;white-space:pre-wrap}
+.nova-help-form{display:grid;gap:8px;min-width:0}
+.nova-help-form label{font-weight:700;font-size:13px}
+.nova-help-input-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;min-width:0}
+.nova-help-form input{width:100%;min-width:0;box-sizing:border-box;min-height:44px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);padding:11px 12px;font:inherit}
+.nova-help-form input:focus{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
+.nova-help-form .primary-button,.nova-help-footer .secondary-button{min-height:44px;text-align:center;justify-content:center;white-space:normal}
+.nova-help-footer{border-top:1px solid var(--border);padding-top:14px}
+.nova-help-footer>a:not(.secondary-button){color:var(--text);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:10px;min-height:44px;display:inline-flex;align-items:center}
+@media(max-width:720px){
+  .nova-help-header{padding:13px;gap:10px;grid-template-columns:58px minmax(0,1fr)}
+  .nova-help-header>img{width:58px;height:58px}
+  .nova-help-header>.secondary-button{grid-column:1/-1;width:100%}
+  .nova-help-panel{padding:13px;gap:12px}
+  .nova-help-answer{padding:12px;grid-template-columns:54px minmax(0,1fr);gap:10px}
+  .nova-help-answer>img{width:54px;height:54px}
+  .nova-help-answer-body>.secondary-button{justify-self:stretch}
+  .nova-help-input-row{grid-template-columns:1fr}
+  .nova-help-modes>*{flex:1 1 120px}
+  .nova-help-suggestions>button{flex:1 1 auto}
+  .nova-help-footer>span{flex-basis:100%}
+  .nova-help-footer>.secondary-button{flex-basis:100%}
+}
+@media(max-width:360px){
+ .nova-help-answer{grid-template-columns:1fr}
+ .nova-help-answer>img{justify-self:center}
+}

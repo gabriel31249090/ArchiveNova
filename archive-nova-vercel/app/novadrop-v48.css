@@ -262,3 +262,37 @@ body::after{
 }
 @media (max-width:980px){.trust-principles{grid-template-columns:repeat(2,minmax(0,1fr))}.trust-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trust-flow ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:680px){.trust-page{padding-left:14px;padding-right:14px}.trust-hero{grid-template-columns:1fr;border-radius:22px;padding:25px 20px}.trust-orbit{width:240px}.trust-principles,.trust-category-grid,.trust-flow ol{grid-template-columns:1fr}.trust-appeal{display:grid}.trust-appeal>a{width:100%;justify-content:center;text-align:center}}
+
+/* NovaCare: keep long report subjects and messages inside the mobile panel. */
+.novacare-list>button,.novacare-thread>header>div,.novacare-message,.novacare-compose label{min-width:0;overflow-wrap:anywhere}
+.novacare-message>div{flex-wrap:wrap;gap:4px 14px}
+.novacare-message p{overflow-wrap:anywhere}
+.novacare-compose{max-height:calc(100dvh - 28px);overflow:auto}
+.novacare-compose input,.novacare-compose textarea,.novacare-compose select{min-width:0;box-sizing:border-box}
+.novacare-list>button:disabled{cursor:default}
+@media(max-width:600px){
+  .novacare-gate{padding:28px 18px;margin:5vh auto}
+  .novacare-gate h1{font-size:32px}
+  .novacare-list{max-height:230px}
+  .novacare-messages{padding:14px;max-height:55dvh}
+  .novacare-message{max-width:96%;padding:12px}
+  .novacare-reply{padding:12px}
+  .novacare-reply .primary-button{min-height:44px;width:100%}
+  .novacare-compose{padding:16px;gap:10px}
+}
+/* Native modal top layer prevents the fixed mobile dock covering submit. */
+.novacare-dialog{width:min(610px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 32px);padding:0;margin:auto;border:1px solid var(--border);border-radius:22px;background:var(--surface);color:var(--text);overflow:auto;box-shadow:0 24px 80px rgb(0 0 0/.30)}
+.novacare-dialog::backdrop{background:rgb(15 12 20/.62);backdrop-filter:blur(4px)}
+.novacare-dialog .novacare-compose{width:100%;max-height:none;padding:24px;box-sizing:border-box;overflow:visible}
+.novacare-dialog .primary-button,.novacare-dialog .ghost-button{min-height:44px}
+.novacare-list>button,.novacare-message{content-visibility:visible}
+.novacare-thread{scroll-margin-top:90px}
+@media(max-width:600px){
+ .novacare-dialog .novacare-compose{padding:16px}
+ .novacare-compose h2{font-size:23px}
+ .novacare-compose textarea{min-height:100px}
+ .novacare-thread>header{padding:14px}
+ .novacare-thread>header h2{font-size:21px}
+ .novacare-thread>header>div{max-height:180px;overflow:auto}
+ .novacare-layout{min-height:0}
+}

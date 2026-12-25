@@ -1,3 +1,4 @@
+import { safeExternalUrl } from '@/lib/safe-external-url'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import '../../novadrop-v48.css'
@@ -48,7 +49,7 @@ export default async function ClassicBookPage({params,searchParams}:Props){
         <header><div><p className="eyebrow">{'Capítulo '+chapterNumber+' de '+book.chapter_count}</p><h2>{chapter?.title||('Capítulo '+chapterNumber)}</h2></div><span>{new Intl.NumberFormat('pt-BR').format(chapter?.word_count||0)} palavras</span></header>
         <div className="classic-prose">{paragraphs.map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div>
         <nav className="classic-reader-nav">{chapterNumber>1?<Link href={'/classics/'+encodeURIComponent(slug)+'?chapter='+(chapterNumber-1)}>← Capítulo anterior</Link>:<span/>}{chapterNumber<book.chapter_count?<Link href={'/classics/'+encodeURIComponent(slug)+'?chapter='+(chapterNumber+1)}>Próximo capítulo →</Link>:<Link href="/classics">Fim · voltar à coleção</Link>}</nav>
-        <footer className="classic-source"><strong>Fonte e direitos</strong><p>{book.copyright_note}</p><a href={book.source_url} target="_blank" rel="noreferrer noopener">{book.source_name}{book.source_id?' · '+book.source_id:''} ↗</a></footer>
+        <footer className="classic-source"><strong>Fonte e direitos</strong><p>{book.copyright_note}</p><a href={safeExternalUrl(book.source_url) || undefined} target="_blank" rel="noreferrer noopener">{book.source_name}{book.source_id?' · '+book.source_id:''} ↗</a></footer>
       </article>
     </main>
   </>

@@ -1,9 +1,16 @@
 'use client'
+import {NovaIcon} from '@/components/ui/nova-icon'
+
+import { reportClientIssue } from '@/lib/client-diagnostic'
+import { publicImportMessage } from '@/lib/public-import-error'
+import {materializeImportedImages} from './writer-import-images'
+
+import { MAX_IMPORT_FILE_BYTES, IMPORT_FILE_LIMIT_MESSAGE } from '@/lib/import-limits'
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { DRAFT_STORAGE_KEY, type LocalWriterDraft } from '@/lib/writer-draft'
+import { DRAFT_STORAGE_KEY, sanitizeStoryHtml, type LocalWriterDraft } from '@/lib/writer-draft'
 import { useNovaConfirm } from '@/components/ui/nova-confirm'
 import { createArchiveEditorExtensions } from '@/components/editor/editor-extensions'
 import {
@@ -47,6 +54,7 @@ export function StoryEditor() {
   const [findOpen, setFindOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [importLoading, setImportLoading] = useState(false)
+  const importingApply=useRef(false)
   const [importError, setImportError] = useState('')
   const [importResult, setImportResult] = useState<ImportResult | null>(null)
   const [importMode, setImportMode] = useState<ImportMode>('replace')
@@ -63,7 +71,7 @@ export function StoryEditor() {
       attributes: {
         class: 'story-editor-content story-editor-pro',
         spellcheck: 'true',
-        'aria-label': 'Texto do capítulo',
+        'aria-label': 'Texto do capítulo', role: 'textbox', 'aria-multiline': 'true',
       },
     },
     onUpdate: ({ editor: currentEditor }: { editor: TiptapEditor }) => {
@@ -89,7 +97,7 @@ export function StoryEditor() {
       setLastSaved(savedAt)
       setSaveState('saved')
     } catch (error) {
-      console.error('Falha ao salvar o rascunho local:', error)
+      reportClientIssue('local-draft-save')
       setSaveState('error')
     }
   }, [chapterTitle, contentHtml, hydratedDraft, title])
@@ -104,7 +112,7 @@ export function StoryEditor() {
         setTitle(typeof draft.title === 'string' ? draft.title : '')
         setChapterTitle(typeof draft.chapterTitle === 'string' ? draft.chapterTitle : '')
         setContentHtml(savedContent)
-        editor.commands.setContent(savedContent, { emitUpdate: false })
+        editor.commands.setContent(sanitizeStoryHtml(savedContent), { emitUpdate: false })
         const text = editor.getText({ blockSeparator: '\n' })
         setWordCount(countWords(text))
         setCharacterCount(text.length)
@@ -114,7 +122,7 @@ export function StoryEditor() {
         }
       }
     } catch (error) {
-      console.error('Falha ao restaurar o rascunho local:', error)
+      reportClientIssue('local-draft-restore')
     } finally {
       setHydratedDraft(true)
       setSaveState('saved')
@@ -177,7 +185,7 @@ export function StoryEditor() {
       if (document.fullscreenElement) await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
     } catch (error) {
-      console.error('Não foi possível alternar a tela cheia:', error)
+      reportClientIssue('local-editor-fullscreen')
     }
   }
 
@@ -208,14 +216,15 @@ export function StoryEditor() {
     setImportResult(null)
     setImportMode('replace')
     try {
+      if (file.size > MAX_IMPORT_FILE_BYTES) throw new Error(IMPORT_FILE_LIMIT_MESSAGE)
       const body = new FormData()
       body.set('file', file)
       const response = await fetch('/api/import-document', { method: 'POST', body })
       const data = await response.json() as ImportResult & { error?: string }
-      if (!response.ok) throw new Error(data.error || 'Não foi possível importar esse arquivo.')
+      if (!response.ok) { setImportError(publicImportMessage(data.error)); return }
       setImportResult(data)
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : 'Não foi possível importar esse arquivo.')
+      setImportError(publicImportMessage(error))
     } finally {
       setImportLoading(false)
     }
@@ -227,16 +236,20 @@ export function StoryEditor() {
     if (file) await processImport(file)
   }
 
-  function applyImport() {
-    if (!editor || !importResult) return
-    if (importMode === 'append') {
-      editor.chain().focus('end').insertContent('<hr>').insertContent(importResult.html).run()
-    } else {
-      editor.commands.setContent(importResult.html)
-    }
-    if (!title.trim() && importResult.title) setTitle(importResult.title)
-    setImportOpen(false)
-    setNotice(`${importResult.name} importado com sucesso.`)
+  async function applyImport() {
+    if (!editor || !importResult || importingApply.current) return
+    importingApply.current=true;setImportLoading(true);setImportError('')
+    const original=editor.state.doc;
+    try{
+      const result=await materializeImportedImages(importResult.html,importResult.images)
+      if(editor.isDestroyed||!editor.state.doc.eq(original))throw new Error('O editor mudou durante a importação. Nenhum texto foi substituído.')
+      if (importMode === 'append') editor.chain().focus('end').insertContent('<hr>').insertContent(result.html).run()
+      else editor.commands.setContent(sanitizeStoryHtml(result.html))
+      if (!title.trim() && importResult.title) setTitle(importResult.title)
+      setImportOpen(false);setImportResult(null)
+      setNotice(importResult.name+' importado. '+(result.uploaded?result.uploaded+' imagem(ns) adicionada(s). ':'')+(result.skipped?result.skipped+' imagem(ns) não puderam ser salvas.':''))
+    }catch(error){setImportError(publicImportMessage(error,true))}
+    finally{importingApply.current=false;setImportLoading(false)}
   }
 
   function handleDrop(event: DragEvent<HTMLElement>) {
@@ -267,7 +280,7 @@ export function StoryEditor() {
     >
       <header className="writer-topbar writer-topbar-v5">
         <div className="writer-topbar-left">
-          <Link className="writer-brand" href="/" aria-label="Voltar para a página inicial"><span>✦</span><strong>Archive Nova</strong></Link>
+          <Link className="writer-brand" href="/" aria-label="Archive Nova — voltar à página inicial"><span aria-hidden="true">✦</span><strong>Archive Nova</strong></Link>
           <span className="writer-top-divider" />
           <div className="writer-document-meta">
             <input className="writer-document-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Obra sem título" aria-label="Título da obra" maxLength={180} />
@@ -284,7 +297,7 @@ export function StoryEditor() {
         <div className="writer-topbar-actions">
           <Link className="writer-nav-link" href="/explore">Explorar</Link>
           <button className="writer-action-button subtle writer-desktop-action" type="button" onClick={() => void createNewDraft()}>Novo</button>
-          <button className="writer-action-button subtle" type="button" onClick={() => fileInput.current?.click()}>Importar</button>
+          <button className="writer-action-button subtle writer-import-trigger" type="button" title="Importar documento" aria-label="Importar documento" aria-haspopup="dialog" onClick={event => {event.currentTarget.focus({preventScroll:true});fileInput.current?.click()}}><NovaIcon name="importDocument" size={18}/><span>Importar</span></button>
           <input ref={fileInput} type="file" className="writer-hidden-input" accept={SUPPORTED_IMPORTS} onChange={importFile} />
           <button className="writer-action-button subtle writer-desktop-action" type="button" onClick={toggleFullscreen}>{fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}</button>
           <button className="writer-action-button writer-desktop-action" type="button" onClick={saveNow}>Salvar</button>
@@ -326,13 +339,13 @@ export function StoryEditor() {
 
       <nav className="writer-mobile-dock" aria-label="Ações do editor">
         <button type="button" onClick={() => setWriterMode(writerMode === 'focus' ? 'write' : 'focus')}><span>◎</span><small>Foco</small></button>
-        <button type="button" onClick={() => fileInput.current?.click()}><span>⇧</span><small>Importar</small></button>
+        <button type="button" aria-label="Importar documento" aria-haspopup="dialog" onClick={event => {event.currentTarget.focus({preventScroll:true});fileInput.current?.click()}}><NovaIcon name="importDocument" size={17}/><small>Importar</small></button>
         <button type="button" onClick={saveNow}><span>✓</span><small>Salvar</small></button>
         <button type="button" onClick={() => setFindOpen(true)}><span>⌕</span><small>Buscar</small></button>
       </nav>
 
       {dragActive ? <div className="writer-drop-overlay"><div><span>⇧</span><strong>Solte para importar</strong><p>DOCX, PDF, TXT, Markdown, HTML ou RTF</p></div></div> : null}
-      {importOpen ? <ImportDialog result={importResult} mode={importMode} loading={importLoading} error={importError} onModeChange={setImportMode} onApply={applyImport} onClose={() => { if (!importLoading) setImportOpen(false) }} /> : null}
+      {importOpen ? <ImportDialog result={importResult} mode={importMode} loading={importLoading} error={importError} onModeChange={setImportMode} onApply={applyImport} onClose={() => { if (!importLoading){setImportOpen(false);setImportResult(null)} }} /> : null}
       {notice ? <div className="writer-toast writer-toast-v5" role="status">{notice}</div> : null}
       {confirmDialog}
       </main>

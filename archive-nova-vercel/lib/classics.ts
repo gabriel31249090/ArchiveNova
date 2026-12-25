@@ -22,7 +22,7 @@ export async function getClassicBook(slug:string):Promise<ClassicBookPayload|nul
   try{
     const supabase=await createClient()
     const {data,error}=await supabase.rpc('get_classic_book',{book_slug:slug})
-    if(error||!data)return null
+    if(error||!data||!(data as ClassicBookPayload).book?.id||!Array.isArray((data as ClassicBookPayload).chapters))return null
     return data as ClassicBookPayload
   }catch{return null}
 }
@@ -31,7 +31,7 @@ export async function getClassicChapter(slug:string,chapter:number):Promise<Clas
   try{
     const supabase=await createClient()
     const {data,error}=await supabase.rpc('get_classic_chapter',{book_slug:slug,target_chapter:chapter})
-    if(error||!data)return null
+    if(error||!data||!(data as ClassicChapterPayload).chapter?.id)return null
     return data as ClassicChapterPayload
   }catch{return null}
 }

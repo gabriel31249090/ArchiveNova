@@ -1,0 +1,6 @@
+# Exportação de manuscritos com imagens
+Primeiro lote experimental, para a exportação de obras pelo endpoint existente (TXT/DOCX/PDF/EPUB). Não aumenta privilégios nem habilita a inserção pública de mídia.
+- A ordem texto → ilustração → texto, largura relativa, alinhamento básico, legendas e texto alternativo (DOCX/EPUB) são preservados. O TXT usa descrição. DOCX/PDF usam posicionamento de bloco, não contorno avançado; a fonte PDF continua limitada e não equivale a diagramação completa.
+- Somente imagens próprias obtidas pela sessão autorizada e RLS, com WebP validado, conversão PNG pelo Sharp já presente no Next (agora dependência explícita, versão 0.35.6). Nenhuma URL externa. No máximo 20 arquivos únicos, 60 referências ilustradas e 16 MiB de imagens convertidas; mídia inacessível vira marcador descritivo. Sem cache de exportações privadas.
+- Bancada: build aprovado e 53 verificações de estrutura, acesso e conteúdo de arquivos reais gerados com dados fictícios. 35 testes de regressão de cache/exportação textual também passaram. PDF aberto por renderizador e texto extraído; DOCX/EPUB inspecionados internamente, falta teste de leitura em aplicativos físicos.
+- Importação com imagens e acesso offline continuam pendentes; nenhuma migração remota ou alteração de produção.

@@ -1,5 +1,8 @@
 'use client'
 
+import {WriterImageInsert} from './writer-image-insert'
+import { sanitizeStoryHtml } from '@/lib/safe-story-html'
+
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { createArchiveEditorExtensions, FONT_OPTIONS, FONT_SIZE_OPTIONS } from '@/components/editor/editor-extensions'
@@ -8,7 +11,7 @@ type TiptapEditor = NonNullable<ReturnType<typeof useEditor>>
 
 function normalizeEditorValue(value: string) {
   if (!value.trim()) return '<p></p>'
-  if (/<\/?(?:p|h[1-3]|ul|ol|li|blockquote|strong|em|u|s|hr|br|span|mark|a|table|sup|sub|div)\b/i.test(value)) return value
+  if (/<\/?(?:p|h[1-3]|ul|ol|li|blockquote|strong|em|u|s|hr|br|span|mark|a|table|sup|sub|div|figure|img|figcaption)\b/i.test(value)) return sanitizeStoryHtml(value)
   const escaped = value
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
@@ -18,7 +21,7 @@ function normalizeEditorValue(value: string) {
 }
 
 function RichButton({ editor, name, label, title, action }: { editor: TiptapEditor | null; name?: string; label: string; title: string; action: () => void }) {
-  return <button type="button" title={title} aria-label={title} className={name && editor?.isActive(name) ? 'active' : ''} onClick={action}>{label}</button>
+  return <button type="button" title={title} aria-label={`${title} ${label}`} className={name && editor?.isActive(name) ? 'active' : ''} onClick={action}>{label}</button>
 }
 
 export function RichTextField({
@@ -40,7 +43,7 @@ export function RichTextField({
     content: normalizeEditorValue(value),
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
-    editorProps: { attributes: { class: 'manage-rich-content story-editor-pro', spellcheck: 'true' } },
+    editorProps: { attributes: { class: 'manage-rich-content story-editor-pro', spellcheck: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Texto formatado' } },
     onUpdate: ({ editor: currentEditor }: { editor: TiptapEditor }) => onChange(currentEditor.getHTML()),
   })
 
@@ -69,7 +72,7 @@ export function RichTextField({
         <select aria-label="Tamanho da fonte" defaultValue="16px" onChange={(event) => editor?.chain().focus().setFontSize(event.target.value).run()}>
           {FONT_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size.replace('px', '')}</option>)}
         </select>
-        <RichButton editor={editor} name="bold" label="B" title="Negrito" action={() => editor?.chain().focus().toggleBold().run()} />
+        <WriterImageInsert editor={editor}/><RichButton editor={editor} name="bold" label="B" title="Negrito" action={() => editor?.chain().focus().toggleBold().run()} />
         <RichButton editor={editor} name="italic" label="I" title="Itálico" action={() => editor?.chain().focus().toggleItalic().run()} />
         <RichButton editor={editor} name="underline" label="U" title="Sublinhado" action={() => editor?.chain().focus().toggleUnderline().run()} />
         <button className={moreOpen ? 'active' : ''} type="button" onClick={() => setMoreOpen((current) => !current)} aria-label="Mais formatações">•••</button>

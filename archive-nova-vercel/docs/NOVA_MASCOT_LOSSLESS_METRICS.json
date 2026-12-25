@@ -1,0 +1,106 @@
+{
+  "sourceBytes": 4998764,
+  "optimizedBytes": 4241288,
+  "viewsBefore": 5062,
+  "viewsAfter": 1277,
+  "accessorsBefore": 5061,
+  "accessorsAfter": 1276,
+  "animations": 15,
+  "joints": 21,
+  "semanticChecks": 10125,
+  "structuralSha256": "42d32cce19396401e03e18b3949cf03b2556ee26610fa9cbfeb270ce23253dcd",
+  "sourceSha256": "989108fef2d7b7716e3088c0b776f28aef6f27d98e7099ace932ecbff52d24ab",
+  "optimizedSha256": "84f9f4a63108ac2db010de6e9699e29c21100910517aeddf5f525a104a4c9085",
+  "bytesSaved": 757476,
+  "rawReductionPercent": 15.15,
+  "rigChecks": {
+    "joint": 3600,
+    "props": 22320,
+    "morph": 720,
+    "maxJointError": 8.315064379066301e-05
+  },
+  "browserChecksBefore": 63,
+  "browserChecksAfter": 63,
+  "fixedPosePixelComparisons": [
+    {
+      "pose": "mascot-clip-idle-free",
+      "size": [
+        560,
+        560
+      ],
+      "mean_abs_rgb": 0.0,
+      "pixels_differing_ge_8": 0.0,
+      "max_abs_rgb": 0
+    },
+    {
+      "pose": "mascot-clip-jump",
+      "size": [
+        560,
+        560
+      ],
+      "mean_abs_rgb": 0.0,
+      "pixels_differing_ge_8": 0.0,
+      "max_abs_rgb": 0
+    },
+    {
+      "pose": "mascot-clip-paper-note",
+      "size": [
+        560,
+        560
+      ],
+      "mean_abs_rgb": 0.0,
+      "pixels_differing_ge_8": 0.0,
+      "max_abs_rgb": 0
+    },
+    {
+      "pose": "mascot-clip-read-context",
+      "size": [
+        560,
+        560
+      ],
+      "mean_abs_rgb": 0.0,
+      "pixels_differing_ge_8": 0.0,
+      "max_abs_rgb": 0
+    },
+    {
+      "pose": "mascot-clip-retrieve",
+      "size": [
+        560,
+        560
+      ],
+      "mean_abs_rgb": 0.0,
+      "pixels_differing_ge_8": 0.0,
+      "max_abs_rgb": 0
+    },
+    {
+      "pose": "mascot-clip-sit",
+      "size": [
+        560,
+        560
+      ],
+      "mean_abs_rgb": 0.0,
+      "pixels_differing_ge_8": 0.0,
+      "max_abs_rgb": 0
+    },
+    {
+      "pose": "mascot-clip-walk",
+      "size": [
+        560,
+        560
+      ],
+      "mean_abs_rgb": 0.0,
+      "pixels_differing_ge_8": 0.0,
+      "max_abs_rgb": 0
+    },
+    {
+      "pose": "mascot-clip-writing-note",
+      "size": [
+        560,
+        560
+      ],
+      "mean_abs_rgb": 0.0,
+      "pixels_differing_ge_8": 0.0,
+      "max_abs_rgb": 0
+    }
+  ]
+}

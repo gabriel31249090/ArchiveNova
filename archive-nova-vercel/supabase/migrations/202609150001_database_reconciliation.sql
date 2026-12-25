@@ -1002,6 +1002,8 @@ create index if not exists chapters_scheduled_for_idx
   on public.chapters(scheduled_for)
   where status='SCHEDULED';
 
+-- PostgreSQL cannot change a function return type with CREATE OR REPLACE.
+drop function if exists public.schedule_chapter(uuid,timestamptz);
 create or replace function public.schedule_chapter(target_chapter uuid,publish_at timestamptz)
 returns timestamptz
 language plpgsql

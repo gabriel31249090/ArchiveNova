@@ -1,0 +1,17 @@
+.notification-settings-page label input[type=checkbox]{accent-color:var(--accent);width:22px;height:22px;flex:0 0 22px;cursor:pointer}
+.notification-settings-page label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.notification-settings-page label select{min-height:44px;max-width:42%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:6px 9px;font:inherit}
+.notification-settings-page label span{min-width:0}
+.notification-settings-page label{cursor:pointer}
+.notification-settings-page>button{min-height:44px}
+@media(max-width:700px){
+ .notification-settings-page{padding-top:16px}
+ .notification-settings-page>header{margin-bottom:12px}
+ .notification-settings-page>header h1{font-size:clamp(27px,8vw,34px);line-height:1.08}
+ .notification-settings-page>header p:not(.eyebrow){font-size:14px;margin:6px 0 0;line-height:1.4}
+ .notification-settings-page>section{gap:6px}
+ .notification-settings-page label{padding:9px 12px;min-height:52px;gap:8px}
+ .notification-settings-page label strong{font-size:15px}
+ .notification-settings-page label small{font-size:13px;line-height:1.35;margin-top:2px}
+ .notification-settings-page>button{width:100%;margin-top:12px}
+}

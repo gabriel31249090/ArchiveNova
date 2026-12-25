@@ -1,0 +1,30 @@
+import Link from 'next/link'
+import { cookies } from 'next/headers'
+import { createClient } from '@/lib/supabase/server'
+import { RECOVERY_COOKIE, recoveryEnabled, verifyRecoveryProof } from '@/lib/recovery-proof'
+import RecoveryPasswordForm from '@/components/auth/recovery-password-form'
+
+export const dynamic = 'force-dynamic'
+
+export default async function UpdatePasswordPage() {
+  let verified=false
+  if(recoveryEnabled()){
+    try{
+      const cookie=(await cookies()).get(RECOVERY_COOKIE)?.value
+      if(cookie){
+        const client=await createClient()
+        const {data,error}=await client.auth.getUser()
+        const claims=await client.auth.getClaims()
+        const sessionId=claims.data?.claims.session_id
+        verified=!error&&!claims.error&&!!data.user&&claims.data?.claims.sub===data.user.id&&typeof sessionId==='string'&&verifyRecoveryProof(cookie,data.user.id,sessionId)
+      }
+    }catch{}
+  }
+  if(verified)return <RecoveryPasswordForm />
+  return <main style={{maxWidth:530,margin:'80px auto',padding:24}}>
+    <p className="eyebrow">Archive Nova · Conta</p>
+    <h1>Link de recuperação necessário</h1>
+    <p>Solicite um novo link de recuperação ou abra o link recebido por e-mail. Nenhuma senha foi alterada.</p>
+    <Link className="secondary-button" href="/auth/recover">Recuperar senha</Link>
+  </main>
+}

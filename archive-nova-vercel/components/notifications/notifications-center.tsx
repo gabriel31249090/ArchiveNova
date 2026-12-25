@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import type { User } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/client'
+import {createClient,getVerifiedBrowserUser} from '@/lib/supabase/client'
+import {useAuthorizedListPayload} from '@/hooks/use-authorized-list-payload'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon, type NovaIconName } from '@/components/ui/nova-icon'
 import type { NotificationItem } from '@/lib/types'
@@ -57,48 +57,49 @@ const CATEGORIES:Array<{key:Category;label:string}>=[
 export function NotificationsCenter(){
   const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase=useMemo(()=>configured?createClient():null,[configured])
-  const [user,setUser]=useState<User|null>(null)
-  const [items,setItems]=useState<NotificationItem[]>([])
-  const [unread,setUnread]=useState(0)
   const [onlyUnread,setOnlyUnread]=useState(false)
   const [category,setCategory]=useState<Category>('ALL')
-  const [loading,setLoading]=useState(true)
-  const [error,setError]=useState('')
-
-  async function load(filter=onlyUnread){
-    if(!supabase){setLoading(false);return}
-    setLoading(true)
-    const current=(await supabase.auth.getUser()).data.user||null
-    setUser(current)
-    if(!current){setLoading(false);return}
-    const {data,error:feedError}=await supabase.rpc('notifications_feed',{limit_count:100,unread_only:filter})
-    if(feedError){
-      console.error(feedError);setError('Não foi possível carregar as notificações.');setLoading(false);return
-    }
-    const payload=(data||{}) as {items?:NotificationItem[];unread_count?:number}
-    setItems(payload.items||[])
-    setUnread(Number(payload.unread_count||0))
-    setError('')
-    setLoading(false)
-  }
-
-  useEffect(()=>{void load(onlyUnread)},[supabase,onlyUnread])
-
+  const args=useMemo(()=>({limit_count:100,unread_only:onlyUnread}),[onlyUnread])
+  const {payload,loading,error,load,update,viewerId,viewerReady,viewerIs}=useAuthorizedListPayload<{items?:NotificationItem[];unread_count?:number}>(supabase,'notifications_feed',args,'Não foi possível carregar as notificações.',true)
+  const items=viewerId&&Array.isArray(payload?.items)?payload.items:[]
+  const unread=viewerId?Number(payload?.unread_count||0):0
+  const [actionError,setActionError]=useState('')
+  const [busy,setBusy]=useState(false)
+  useEffect(()=>{setActionError('');setBusy(false)},[viewerId,onlyUnread])
   async function markAll(){
-    if(!supabase)return
-    await supabase.rpc('mark_all_notifications_read')
-    await load(onlyUnread)
+    if(!supabase||!viewerId||busy)return
+    const id=viewerId
+    if(!viewerIs(id))return
+    setBusy(true);setActionError('')
+    try{
+      const checked=(await getVerifiedBrowserUser(supabase)).data.user?.id
+      if(checked!==id||!viewerIs(id))return
+      const result=await supabase.rpc('mark_all_notifications_read')
+      if(!viewerIs(id))return
+      if(result.error){setActionError('Não foi possível marcar as notificações.');return}
+      await load()
+    }catch{if(viewerIs(id))setActionError('Não foi possível marcar as notificações.')}
+    finally{if(viewerIs(id))setBusy(false)}
   }
-
   async function openNotification(item:NotificationItem){
-    if(!supabase)return
-    if(!item.read_at){
-      await supabase.rpc('mark_notification_read',{target_notification:item.id})
-      setItems(current=>current.map(entry=>entry.id===item.id?{...entry,read_at:new Date().toISOString()}:entry))
-      setUnread(current=>Math.max(0,current-1))
-    }
-    if(item.work_id)window.location.href='/works/'+item.work_id
-    else if(item.actor_username)window.location.href='/users/'+encodeURIComponent(item.actor_username)
+    if(!supabase||!viewerId||busy)return
+    const id=viewerId
+    if(!viewerIs(id))return
+    setBusy(true);setActionError('')
+    try{
+      const checked=(await getVerifiedBrowserUser(supabase)).data.user?.id
+      if(checked!==id||!viewerIs(id))return
+      if(!item.read_at){
+        const result=await supabase.rpc('mark_notification_read',{target_notification:item.id})
+        if(!viewerIs(id))return
+        if(result.error){setActionError('Não foi possível marcar a notificação.');return}
+        update(current=>({...current,items:onlyUnread?(current.items||[]).filter(entry=>entry.id!==item.id):(current.items||[]).map(entry=>entry.id===item.id?{...entry,read_at:new Date().toISOString()}:entry),unread_count:Math.max(0,Number(current.unread_count||0)-1)}))
+      }
+      if(!viewerIs(id))return
+      if(item.work_id)window.location.href='/works/'+encodeURIComponent(item.work_id)
+      else if(item.actor_username)window.location.href='/users/'+encodeURIComponent(item.actor_username)
+    }catch{if(viewerIs(id))setActionError('Não foi possível abrir a notificação.')}
+    finally{if(viewerIs(id))setBusy(false)}
   }
 
   const filtered=items.filter(item=>category==='ALL'||labelFor(item).category===category)
@@ -109,8 +110,8 @@ export function NotificationsCenter(){
   },{})
   const groupOrder=['Hoje','Ontem','Esta semana','Anteriores']
 
-  if(loading&&!user)return <><NovaHeader title="Notificações"/><main className="notifications-page"><div className="studio-loading"><span/><h1>Carregando atividade…</h1></div></main></>
-  if(!loading&&!user)return <><NovaHeader title="Notificações"/><main className="notifications-page"><div className="studio-gate"><span><NovaIcon name="bell" size={34}/></span><h1>Entre para ver sua atividade.</h1><p>Kudos, comentários, seguidores e novos capítulos aparecem aqui.</p><Link className="primary-button" href="/explore?auth=login&return=/notifications">Entrar</Link></div></main></>
+  if(configured&&!viewerReady)return <><NovaHeader title="Notificações"/><main className="notifications-page"><div className="studio-loading"><span/><h1>Carregando atividade…</h1></div></main></>
+  if(!viewerId)return <><NovaHeader title="Notificações"/><main className="notifications-page"><div className="studio-gate"><span><NovaIcon name="bell" size={34}/></span><h1>Entre para ver sua atividade.</h1><p>Kudos, comentários, seguidores e novos capítulos aparecem aqui.</p><Link className="primary-button" href="/explore?auth=login&return=/notifications">Entrar</Link></div></main></>
 
   return <>
     <NovaHeader title="Notificações"/>
@@ -119,21 +120,21 @@ export function NotificationsCenter(){
         <div><p className="eyebrow">Notificações 2.0</p><h1>Sua atividade, sem ruído.</h1><p>Filtre conversas, atualizações e atividade social sem perder o que realmente importa.</p></div>
         <div className="notifications-head-actions">
           <button className={'secondary-button '+(onlyUnread?'active':'')} onClick={()=>setOnlyUnread(value=>!value)}>{onlyUnread?'Mostrando não lidas':'Somente não lidas'}</button>
-          <button className="primary-button" disabled={!unread} onClick={()=>void markAll()}>Marcar todas como lidas</button>
+          <button className="primary-button" disabled={!unread||busy||loading} onClick={()=>void markAll()}>Marcar todas como lidas</button>
         </div>
       </section>
 
-      {error?<div className="studio-alert error">{error}</div>:null}
+      {error||actionError?<div className="studio-alert error" role="status">{error||actionError}</div>:null}
 
       <section className="notifications-v47-dashboard">
         <div className="notifications-summary">
           <span className="notification-orb"><NovaIcon name="bell" size={24}/>{unread>0?<i/>:null}</span>
           <div><strong>{unread}</strong><span>não lida{unread===1?'':'s'}</span></div>
         </div>
-        <div className="notifications-category-tabs" role="tablist" aria-label="Categorias de notificações">
+        <div className="notifications-category-tabs" role="group" aria-label="Categorias de notificações">
           {CATEGORIES.map(item=>{
             const count=item.key==='ALL'?items.length:items.filter(notification=>labelFor(notification).category===item.key).length
-            return <button key={item.key} className={category===item.key?'active':''} onClick={()=>setCategory(item.key)}><span>{item.label}</span><b>{count}</b></button>
+            return <button key={item.key} className={category===item.key?'active':''} aria-pressed={category===item.key} onClick={()=>setCategory(item.key)}><span>{item.label}</span><b>{count}</b></button>
           })}
         </div>
       </section>
@@ -150,7 +151,7 @@ export function NotificationsCenter(){
               {rows.map(item=>{
                 const copy=labelFor(item)
                 const solid=copy.icon==='heart'&&!item.read_at
-                return <button className={'notification-row '+(item.read_at?'':'unread')} key={item.id} onClick={()=>void openNotification(item)}>
+                return <button className={'notification-row '+(item.read_at?'':'unread')} key={item.id} disabled={busy} onClick={()=>void openNotification(item)}>
                   <span className={'notification-icon category-'+copy.category.toLowerCase()}><NovaIcon name={copy.icon} size={20} variant={solid?'solid':'outline'}/></span>
                   <div className="notification-copy"><div><strong>{copy.title}</strong>{!item.read_at?<i/>:null}</div><p>{copy.body}</p><small>{relativeDate(item.created_at)}</small></div>
                   <span className="notification-arrow"><NovaIcon name="arrowRight" size={16}/></span>

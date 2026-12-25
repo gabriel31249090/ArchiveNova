@@ -1,0 +1,86 @@
+/* WCAG AA automated contrast fixes: preserve the rose/burgundy identity. */
+:root{--muted:#6a6063}
+[data-theme="dark"]{
+  --muted:#b6aeb1;
+  --accent:#f17d99;
+  --accent-2:#ff9cb2;
+  --accent-fill:#9e2948;
+  --accent-fill-hover:#b53250;
+}
+[data-theme="dark"] .primary-button,
+[data-theme="dark"] .nova-write-button,
+[data-theme="dark"] .nova-mobile-dock>a.write,
+[data-theme="dark"] .post-comments-panel>form button,
+[data-theme="dark"] .pix-key-row button,
+[data-theme="dark"] .writer-xp-section .writer-xp-primary,
+[data-theme="dark"] .brand-mark,
+[data-theme="dark"] .publish-brand>span,
+[data-theme="dark"] .publish-steps li.active button>span,
+[data-theme="dark"] .publish-steps li.done button>span,
+[data-theme="dark"] .publish-gate>span:not(.publish-loader),
+[data-theme="dark"] .filter-trigger b,
+[data-theme="dark"] .nova-header-brand>span,
+[data-theme="dark"] .nova-notification-link b,
+[data-theme="dark"] .writer-cloud-loading>span{background:var(--accent-fill);color:#fff}
+[data-theme="dark"] .primary-button:hover,[data-theme="dark"] .nova-write-button:hover{background:var(--accent-fill-hover);color:#fff}
+.landing-page .landing-button:not(.secondary){color:#201219!important}
+.landing-v4-metrics>div>span,.landing-v4-save-state,.landing-strip-label{color:#ada0a7}
+.landing-v4-editor-sheet>small{color:#8a3a50}
+.landing-v4-post-card header>div>small,.landing-v4-post-card footer>span{color:#b4a6ad}
+.landing-v4-contribution-card small{color:#ce95a7}
+.landing-v4-contribution-card p{color:#b5a7ae}
+.writer-paper-footer{color:#6d6267}
+.writer-action-button.primary,.writer-action-button.primary:hover{color:#211219}
+[data-theme="dark"] .auth-dialog .primary-button:not(:disabled){background:var(--accent);color:#201b1c}
+[data-theme="dark"] .auth-dialog .primary-button:not(:disabled):hover{background:var(--accent-2);color:#201b1c}
+/* Reading paper preferences are independent of the application's theme. */
+.reader-theme-light .public-chapter-paper{--text:#292326;--muted:#6a6063;--accent:#8d1d35;--surface-2:#eeeae4;--border:#ddd6d2;color:var(--text);background:#fff}
+.reader-theme-sepia .public-chapter-paper{--text:#3b3027;--muted:#655549;--accent:#863149;--surface-2:#dfd1b7;--border:#bcae93;color:var(--text);background:#f1e6cf}
+.reader-theme-dark .public-chapter-paper{--text:#f4eef0;--muted:#b6aeb1;--accent:#f17d99;--surface-2:#252126;--border:#393238;color:var(--text);background:#1c191d}
+.reader-pro .public-chapter-paper .reader-rich-text{color:var(--text)}
+
+/* A single first-Tab link: revealed by keyboard focus, never by layout.
+   Use an immediate transform reset so WebKit also paints it reliably. */
+.nova-skip-link{z-index:2147483000;top:10px;transform:translateY(calc(-100% - 20px));transition:none!important;max-width:calc(100vw - 20px);min-height:44px;display:flex;align-items:center;background:var(--text);color:var(--surface);font-weight:750;box-shadow:0 4px 20px #0003}
+.nova-skip-link:focus{top:10px;transform:none}
+.nova-skip-link:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+[data-nova-skip-target=true]{scroll-margin-block-start:110px}
+[data-nova-skip-target=true]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.nova-sidebar-close{display:none}
+@media(max-width:800px){
+ /* Navigation appears immediately instead of moving the focused control
+    offscreen while a layout/compositing animation catches up. */
+ .sidebar{will-change:auto;transition:none!important}
+ .sidebar:not(.open){visibility:hidden;pointer-events:none}
+ .sidebar.open{visibility:visible;animation:none!important;z-index:200;background:var(--surface);box-shadow:20px 0 50px #0006;backdrop-filter:none;-webkit-backdrop-filter:none;overflow-y:auto;overscroll-behavior:contain}
+ .sidebar .nova-sidebar-close{display:grid;place-items:center;align-self:flex-end;flex:none;width:44px;min-height:44px;font-size:24px;margin-bottom:-18px}
+}
+/* A compact dropdown must not be clipped into a composited sticky header. */
+.nova-header[data-menu-open=true]{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface)}
+.nova-header-nav.open{animation:none!important;transition:none!important}
+.nova-header-nav:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nova-sidebar-close:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* Decorative initials/arrows are not part of the visible text label. */
+.profile-mini [data-profile-decoration]::before{content:attr(data-profile-decoration)}
+
+/* Populated workspace navigation must remain usable even at short heights.
+   Preserve all links and account names, not just the empty-state layout. */
+.novadrop-shell .sidebar{
+ overflow-y:auto;
+ overscroll-behavior-y:contain;
+ scrollbar-width:thin;
+ scroll-padding-block:24px;
+}
+.novadrop-shell .sidebar > :is(.brand,.nav-stack,.sidebar-section,.sidebar-bottom){
+ flex-shrink:0;
+ min-width:0;
+}
+.novadrop-shell .sidebar :is(.dynamic-links,.mini-link,.profile-mini > div:nth-child(2)){
+ min-width:0;
+ max-width:100%;
+ overflow-wrap:anywhere;
+}
+.novadrop-shell .sidebar .profile-mini{
+ grid-template-columns:38px minmax(0,1fr) auto;
+}

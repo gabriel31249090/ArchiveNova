@@ -1,0 +1,56 @@
+-- Empty QA database only. Roll back every synthetic account/draft/comment.
+begin;
+do $$
+declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); d1 uuid:=gen_random_uuid(); d2 uuid:=gen_random_uuid(); ch1 uuid:=gen_random_uuid(); ch2 uuid:=gen_random_uuid(); cm uuid; resolved_time timestamptz;
+begin
+ if exists(select 1 from auth.users) then raise exception 'EMPTY_QA_REQUIRED';end if;
+ insert into auth.users(id,email,raw_user_meta_data) values(a,'qa-draft-a@example.invalid','{"username":"qa_draft_a"}'),(b,'qa-draft-b@example.invalid','{"username":"qa_draft_b"}'),(c,'qa-draft-c@example.invalid','{"username":"qa_draft_c"}');
+ insert into public.drafts(id,user_id,title) values(d1,a,'QA first'),(d2,a,'QA second');
+ insert into public.draft_chapters(id,draft_id,position) values(ch1,d1,1),(ch2,d2,1);
+ insert into public.draft_collaborators(draft_id,user_id,invited_by,role,status) values(d1,b,a,'BETA_READER','ACCEPTED'),(d1,c,a,'COAUTHOR','PENDING');
+ perform set_config('request.jwt.claim.sub',b::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',b)::text,true);
+ set local role authenticated;
+ if not public.can_review_draft(d1) or public.can_edit_draft(d1) then raise exception 'beta role changed';end if;
+ if public.get_draft_review(d1) is null or public.get_draft_review(d2) is not null then raise exception 'review visibility wrong';end if;
+ cm:=public.add_draft_inline_comment(d1,ch1,'QA anchor','Original QA feedback');
+ if not exists(select 1 from public.draft_inline_comments where id=cm and author_id=b and body='Original QA feedback') then raise exception 'review RPC failed';end if;
+ begin perform public.add_draft_inline_comment(d1,ch2,'','Mismatch');raise exception 'mismatched RPC accepted';exception when no_data_found then null;end;
+ begin perform public.add_draft_inline_comment(d2,ch2,'','Not shared');raise exception 'private draft comment accepted';exception when insufficient_privilege then null;end;
+ begin perform public.add_draft_inline_comment(d1,ch1,'','   ');raise exception 'empty comment accepted';exception when invalid_parameter_value then null;end;
+ begin insert into public.draft_inline_comments(draft_id,chapter_id,author_id,body) values(d1,ch1,a,'Impersonation');raise exception 'direct insert accepted';exception when insufficient_privilege then null;end;
+ begin update public.draft_inline_comments set body='Changed' where id=cm;raise exception 'direct body change accepted';exception when insufficient_privilege then null;end;
+ begin delete from public.draft_inline_comments where id=cm;raise exception 'direct deletion accepted';exception when insufficient_privilege then null;end;
+ perform public.resolve_draft_inline_comment(cm,true);
+ select cm2.resolved_at into resolved_time from public.draft_inline_comments cm2 where cm2.id=cm;
+ if resolved_time is null then raise exception 'resolve failed';end if;
+ perform public.resolve_draft_inline_comment(cm,true);
+ if (select resolved_at from public.draft_inline_comments where id=cm)<>resolved_time then raise exception 'repeat resolve mutated timestamp';end if;
+ perform public.resolve_draft_inline_comment(cm,false);
+ if not exists(select 1 from public.draft_inline_comments where id=cm and status='OPEN' and resolved_at is null and author_id=b and body='Original QA feedback') then raise exception 'reopen changed content';end if;
+ reset role;
+ if (select count(*) from public.rate_limit_events where actor_id=b and bucket='DRAFT_REVIEW_RESOLVE')<>2 then raise exception 'resolve rate counter';end if;
+ begin insert into public.draft_inline_comments(draft_id,chapter_id,author_id,body) values(d1,ch2,a,'Privileged mismatch');raise exception 'privileged mismatch allowed';exception when foreign_key_violation then null;end;
+ perform set_config('request.jwt.claim.sub',c::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',c)::text,true);
+ set local role authenticated;
+ if public.can_review_draft(d1) or public.get_draft_review(d1) is not null or exists(select 1 from public.draft_inline_comments where draft_id=d1) then raise exception 'pending collaborator has access';end if;
+ begin perform public.resolve_draft_inline_comment(cm,true);raise exception 'pending resolver accepted';exception when insufficient_privilege then null;end;
+ reset role;
+ perform set_config('request.jwt.claim.sub',a::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',a)::text,true);
+ set local role authenticated;
+ perform public.resolve_draft_inline_comment(cm,true);
+ if not exists(select 1 from public.draft_inline_comments where id=cm and status='RESOLVED' and author_id=b and body='Original QA feedback') then raise exception 'owner resolve broken';end if;
+ reset role;
+ -- Prior events are synthetic; 12 comments/minute means 11 additional after first.
+ perform set_config('request.jwt.claim.sub',b::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',b)::text,true);
+ insert into public.rate_limit_events(actor_id,bucket) select b,'DRAFT_REVIEW_COMMENT' from generate_series(1,11);
+ set local role authenticated;
+ begin perform public.add_draft_inline_comment(d1,ch1,'','Rate limit fixture');raise exception 'comment rate limit bypassed';exception when raise_exception then if SQLERRM<>'RATE_LIMITED' then raise;end if;end;
+ reset role;
+ update public.draft_collaborators set status='DECLINED' where draft_id=d1 and user_id=b;
+ set local role authenticated;
+ if public.get_draft_review(d1) is not null or exists(select 1 from public.draft_inline_comments where id=cm) then raise exception 'revoked reviewer retains read';end if;
+ reset role;
+ if has_function_privilege('anon','public.add_draft_inline_comment(uuid,uuid,text,text)','EXECUTE') or has_function_privilege('anon','public.resolve_draft_inline_comment(uuid,boolean)','EXECUTE') then raise exception 'anon RPC granted';end if;
+ if not has_table_privilege('authenticated','public.draft_inline_comments','SELECT') then raise exception 'Realtime read grant removed';end if;
+end $$;
+rollback;

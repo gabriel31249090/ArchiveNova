@@ -1,0 +1,3541 @@
+{
+  "as_of": "2026-12-25T19:53:00Z",
+  "tested_commit": "c1e312c898beb699f2bec951fae9a6c34d793c96",
+  "legend": {
+    "T": "Testado isoladamente (não produção)",
+    "E": "Código escrito ou tarefa anterior reportada",
+    "P": "Parcial",
+    "N": "Pendente"
+  },
+  "counts": {
+    "total": 155,
+    "T": 59,
+    "E": 23,
+    "P": 65,
+    "N": 8
+  },
+  "evidence": {
+    "sql_isolated_assertions": 217,
+    "http_mock_assertions": 39,
+    "chromium_viewport_assertions": 16,
+    "production_changes": false,
+    "additional_cost_brl": 0,
+    "legal_preview_assertions": 14,
+    "offline_snapshot_assertions": 46,
+    "offline_reader_browser_assertions": 13,
+    "offline_scope": "Snapshot privacy and network fallback tested with local stub; full airplane-mode navigation still pending.",
+    "native_postgres": {
+      "assertions": 6175,
+      "synthetic_demand": 3000,
+      "pool_connections": 32,
+      "max_active_reservations": 300,
+      "initial_admitted": 300,
+      "initial_waiting": 2700,
+      "initial_elapsed_ms": 2099,
+      "initial_p50_ms": 829,
+      "initial_p95_ms": 1930,
+      "total_elapsed_ms": 4828,
+      "full_auth": false,
+      "production": false
+    },
+    "document_import": {
+      "guard_assertions": 16,
+      "http_assertions": 23,
+      "build": true,
+      "typecheck": true,
+      "scope": "isolated local development; hosted app and storage policies not validated"
+    },
+    "admin_identity": {
+      "native_postgres_assertions": 11,
+      "scope": "synthetic isolated fixture; production migration not applied"
+    },
+    "qa_environment": {
+      "free_project_active": true,
+      "initial_migrations_applied": 4,
+      "remaining_migrations_applied_in_batch": 22,
+      "public_tables": 67,
+      "public_tables_missing_rls": 0,
+      "private_tables": 4,
+      "hosted_auth_integration": false,
+      "production_changes": false,
+      "additional_cost_brl": 0,
+      "public_policies": 157,
+      "auth_gate_trigger": true,
+      "gate_enabled": false,
+      "max_configured_capacity": 300,
+      "synthetic_accounts": 0,
+      "cron_jobs": 0,
+      "anonymous_queue_poll": false,
+      "authenticated_queue_poll": false,
+      "service_role_queue_poll": true,
+      "rpc_hardening_applied": true,
+      "total_source_migrations_applied": 41,
+      "age_guard_enabled": false,
+      "queue_claim_v3": true,
+      "migration_count_note": "41 previously validated/applied hosted QA; not rerun/promoted during recent local work. 41 newer source migrations staged only.",
+      "latest_readonly_census": {
+        "checked_at": "2026-12-25T05:44Z",
+        "status": "ACTIVE_HEALTHY",
+        "source_migrations_applied": 41,
+        "staged": 41,
+        "migration_history_batches": 16,
+        "public_tables": 67,
+        "public_tables_without_rls": 0,
+        "public_policies": 157,
+        "storage_policies": 11,
+        "public_anon_security_definers": 28,
+        "auth_user_custom_triggers": 2,
+        "preview_commit": "8a0ec7b150a347565eb822179d05f433ae14c90d",
+        "preview_state": "READY",
+        "preview_target": "non-production",
+        "handoff": "docs/NOVA_HOSTED_QA_HANDOFF.md",
+        "baseline_matching_fingerprints": 7,
+        "total_fingerprint_categories": 7,
+        "public_columns": 548,
+        "public_security_definer_functions": 197,
+        "parity_report": "docs/NOVA_HOSTED_QA_CENSUS_20261225.json"
+      },
+      "preview_rate_limit": {
+        "checked_at": "2026-12-25T06:07Z",
+        "github_commit": "31009dc4945ee8643a1744cf6b6b6d5344554e2c",
+        "github_vercel_status": "failure",
+        "provider_target_reason": "build-rate-limit",
+        "last_ready_preview_commit": "8a0ec7b150a347565eb822179d05f433ae14c90d",
+        "action": "No paid upgrade, manual retry, promotion or production change; await free allowance"
+      }
+    },
+    "full_schema": {
+      "local_migrations": 82,
+      "public_tables": 69,
+      "public_policies": 162,
+      "public_tables_missing_rls": 0,
+      "fixtures": "native PostgreSQL; local auth/storage/cron stubs; hosted QA has separate gates"
+    },
+    "privileged_rpc_audit": {
+      "hosted_anon_security_definer": 98,
+      "restricted_signatures": 71,
+      "native_assertions_per_run": 146,
+      "new_migration_applied_hosted": true,
+      "production": false,
+      "hosted_anon_security_definer_after": 27
+    },
+    "seo_metadata": {
+      "api_mock_assertions": 20,
+      "sql_assertions_per_run": 4,
+      "build": true,
+      "typecheck": true,
+      "production": false
+    },
+    "legal_age_safety": {
+      "technical_draft": "docs/NOVA_LEGAL_AGE_SAFETY.md",
+      "official_sources_verified": true,
+      "legal_review": false,
+      "age_gate_implemented": false,
+      "staged_guard_written": true,
+      "native_checks_per_run": 22,
+      "stage_disabled": true,
+      "hosted_applied": true
+    },
+    "qa_transaction": {
+      "native_assertions_per_run": 16,
+      "hosted": true,
+      "scope": "synthetic transactions rolled back; not GoTrue sign-up",
+      "hosted_assertions": 16,
+      "persisted_accounts": 0,
+      "hosted_regression_assertions_latest": 29,
+      "persisted_tickets": 0,
+      "persisted_rate_events": 0
+    },
+    "redirect_hardening": {
+      "normalization_assertions": 20,
+      "http_callback_assertions": 31,
+      "build": true,
+      "real_auth_provider": false
+    },
+    "recovery": {
+      "proof_assertions": 11,
+      "http_assertions": 18,
+      "ui_assertions": 18,
+      "callback_regression": 31,
+      "build": true,
+      "typecheck": true,
+      "real_smtp": false,
+      "enabled": false,
+      "real_local_auth_and_smtp_sink": true,
+      "real_hosted_smtp": false
+    },
+    "qa_public_rest": {
+      "public_cards_http": 200,
+      "missing_profile_http": 500,
+      "private_admin_http": 401,
+      "private_queue_http": 401,
+      "production": false
+    },
+    "session_cache": {
+      "unit_assertions": 26,
+      "http_assertions": 35,
+      "auth_callback_regression": 31,
+      "recovery_regression": 18,
+      "queue_regression": 39,
+      "build": true,
+      "typecheck": true,
+      "real_provider": false
+    },
+    "distributed_rate_limit": {
+      "legacy_race_reproduced": true,
+      "native_assertions": 17,
+      "local_schema_migrations": 28,
+      "hosted_applied": true
+    },
+    "queue_recovery_eta": {
+      "native_assertions": 20,
+      "http_mock_assertions": 41,
+      "ui_assertions": 18,
+      "grace_minutes": 10,
+      "hosted_applied": true
+    },
+    "anonymous_reader": {
+      "qa_schema_privileges_verified": true,
+      "qa_missing_series_slug_verified": true,
+      "native_reader_fix_tested": true,
+      "hosted_applied": true
+    },
+    "real_auth_local": {
+      "engine": "GoTrue v2.200.0 official binary verified SHA256; QA health same version",
+      "assertions": 63,
+      "nextjs_routes": true,
+      "postgresql": true,
+      "local_smtp_sink": true,
+      "postgrest": "local restricted RPC adapter, not real PostgREST",
+      "hosted": false,
+      "production": false,
+      "prior_marker_failed_real_auth": true,
+      "claim_v3_user_uuid_fix": true,
+      "claim_v3_hosted_migration_applied": true
+    },
+    "defensive_security_tests": {
+      "matrix": "docs/NOVA_SECURITY_TEST_MATRIX.md",
+      "scenarios": 25,
+      "sql_injection_idor_rls_native_assertions_per_run": 22,
+      "hosted_acl_verified": true,
+      "real_DDoS": false,
+      "local_only": true,
+      "story_xss": {
+        "assertions": 69,
+        "browser_reader_assertions": 17,
+        "import_http_regression": 23,
+        "build": true,
+        "typecheck": true,
+        "production": false
+      },
+      "bounded_availability": {
+        "local_requests": 114,
+        "max_concurrency": 8,
+        "assertions": 15,
+        "throttle_unit_assertions": 10,
+        "repeat_db_calls_before": 40,
+        "repeat_db_calls_after": 0,
+        "repeat_denied": 40,
+        "fresh_denied": 27,
+        "p95_before_ms": 32,
+        "p95_after_ms": 62,
+        "actual_ddos": false
+      },
+      "external_url": {
+        "unit_assertions": 30,
+        "browser_assertions": 8,
+        "build": true,
+        "typecheck": true,
+        "ssrf_complete": false
+      }
+    },
+    "vercel_preview": {
+      "branch": "nova-edges-security",
+      "branch_specific_preview_vars": 12,
+      "production_scoped_vars_preserved": 23,
+      "build_guard_assertions": 11,
+      "privileged_qa_secret_configured": false,
+      "flags_disabled": true,
+      "firewall_default": true,
+      "status_probe_written": true,
+      "previous_protected_preview_ready": true
+    },
+    "preview_qa_probe": "a3ab61b541efaaa198dd0c9c3b0b92699bdf894c READY; HTTP 200; isolated; signup/recovery disabled",
+    "legal_native_schema_assertions": 32,
+    "real_local_gotrue_assertions": 849,
+    "legal_reacceptance_status": "API and private history tested; approved document, gates, rollout, and user prompt pending",
+    "hosted_qa_legal_assertions": 16,
+    "qa_migrations_applied": 41,
+    "npm_audit_before": {
+      "critical": 1,
+      "high": 1,
+      "moderate": 1,
+      "production_packages": 3
+    },
+    "npm_audit_after": {
+      "total": 0,
+      "production": 0,
+      "development": 0
+    },
+    "dependency_regressions": {
+      "story_xss": 69,
+      "gotrue_local": 78,
+      "session_cache": 35,
+      "bounded_availability": 15,
+      "import": 23,
+      "offline_reader": 17,
+      "legal_preview": 14
+    },
+    "semgrep_static_analysis": {
+      "version": "1.190.0",
+      "rules": 39,
+      "files": 182,
+      "findings_reviewed": 7,
+      "partial_parse_warnings": 9,
+      "rules_commit": "bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3"
+    },
+    "local_auth_throttle_fixture": {
+      "requests_until_429": 31,
+      "valid_separate_client": true
+    },
+    "login_ui_assertions": 18,
+    "login_message_assertions": 9,
+    "import_api_assertions": 31,
+    "hosted_qa_privacy_request_checks": 19,
+    "privacy_request_local_ui": 17,
+    "k6_local": {
+      "requests": 40,
+      "max_vus": 4,
+      "passed_checks": 40,
+      "errors": 0,
+      "p95_ms": 18.19
+    },
+    "osv_scanner": {
+      "version": "2.8.1",
+      "lockfile_packages": 257,
+      "known_vulnerabilities": 0
+    },
+    "qa_preview_guard_assertions": 15,
+    "hosted_qa_storage_visibility_notification_checks": 17,
+    "local_storage_rls_fixture_checks": 11,
+    "private_media_url_checks": 24,
+    "private_media_http_mock_checks": 13,
+    "private_media_browser_checks": 16,
+    "session_cache_assertions": 29,
+    "notification_preference_defect": "reproduced from SQL schema; fixed and hosted QA rollback tested",
+    "unused_table_grants_revoked": {
+      "anon": 45,
+      "authenticated": 18
+    },
+    "hosted_qa_table_grants_checks": 95,
+    "remaining_no_policy_grants": {
+      "anon": 0,
+      "authenticated": 0
+    },
+    "production_hotfix_candidate": "c28fe92764109fcfa876c5dc8fe8f96a455da67c (no branch moved, exact production base)",
+    "production_base_candidate_checks": 21,
+    "security_branch_smoke_checks": 21,
+    "production_rollback_procedure": "written; no rollback or user data backup executed",
+    "hosted_qa_queue_resume_assertions": 11,
+    "queue_http_mock_assertions": 62,
+    "queue_ui_refresh_assertions": 36,
+    "free_capacity_evaluation": "Official quotas verified; no new service or billing; hosted capacity unproven",
+    "queue_resume_note": "existing identity status; waiting lease renewal only; no extending admission or allocating a new slot",
+    "turnstile_mock_ui": 18,
+    "turnstile_verifier_mock": 41,
+    "turnstile_fail_closed_http": 13,
+    "hosted_qa_admin_queue_assertions": 20,
+    "queue_admin_ui_checks": 21,
+    "hosted_qa_adaptive_capacity_checks": 14,
+    "adaptive_capacity_note": "controller disabled, no cron installed, hysteresis tested with synthetic data; actual threshold calibration and schedule pending",
+    "security_event_monitoring": {
+      "unit_assertions": 14,
+      "http_regressions": 62,
+      "observed_event_categories": 7,
+      "bounded_availability_requests": 114,
+      "bounded_availability_assertions": 15,
+      "turnstile_fail_closed_assertions": 13,
+      "scope": "local compiled routes; fixed schema, no personal identifiers or raw request data; per-instance suppression; hosted alerting pending",
+      "production": false,
+      "bounded_availability_p95_ms": 30
+    },
+    "queue_load_ramp": {
+      "results": [
+        {
+          "engine": "PostgreSQL 17 native local",
+          "syntheticRequests": 100,
+          "poolConnections": 32,
+          "reservations": 100,
+          "maxActive": 100,
+          "initialAdmissions": 100,
+          "initialWaiting": 0,
+          "waves": 1,
+          "initialElapsedMs": 156,
+          "initialP50Ms": 120,
+          "initialP95Ms": 153,
+          "totalElapsedMs": 225,
+          "assertions": 225,
+          "realAuth": false,
+          "production": false
+        },
+        {
+          "engine": "PostgreSQL 17 native local",
+          "syntheticRequests": 300,
+          "poolConnections": 32,
+          "reservations": 300,
+          "maxActive": 300,
+          "initialAdmissions": 300,
+          "initialWaiting": 0,
+          "waves": 1,
+          "initialElapsedMs": 221,
+          "initialP50Ms": 150,
+          "initialP95Ms": 216,
+          "totalElapsedMs": 350,
+          "assertions": 625,
+          "realAuth": false,
+          "production": false
+        },
+        {
+          "engine": "PostgreSQL 17 native local",
+          "syntheticRequests": 500,
+          "poolConnections": 32,
+          "reservations": 500,
+          "maxActive": 300,
+          "initialAdmissions": 300,
+          "initialWaiting": 200,
+          "waves": 2,
+          "initialElapsedMs": 299,
+          "initialP50Ms": 196,
+          "initialP95Ms": 283,
+          "totalElapsedMs": 592,
+          "assertions": 1043,
+          "realAuth": false,
+          "production": false
+        },
+        {
+          "engine": "PostgreSQL 17 native local",
+          "syntheticRequests": 1000,
+          "poolConnections": 32,
+          "reservations": 1000,
+          "maxActive": 300,
+          "initialAdmissions": 300,
+          "initialWaiting": 700,
+          "waves": 4,
+          "initialElapsedMs": 497,
+          "initialP50Ms": 281,
+          "initialP95Ms": 467,
+          "totalElapsedMs": 1105,
+          "assertions": 2079,
+          "realAuth": false,
+          "production": false
+        },
+        {
+          "engine": "PostgreSQL 17 native local",
+          "syntheticRequests": 2000,
+          "poolConnections": 32,
+          "reservations": 2000,
+          "maxActive": 300,
+          "initialAdmissions": 300,
+          "initialWaiting": 1700,
+          "waves": 7,
+          "initialElapsedMs": 1165,
+          "initialP50Ms": 541,
+          "initialP95Ms": 1079,
+          "totalElapsedMs": 2607,
+          "assertions": 4133,
+          "realAuth": false,
+          "production": false
+        },
+        {
+          "engine": "PostgreSQL 17 native local",
+          "syntheticRequests": 3000,
+          "poolConnections": 32,
+          "reservations": 3000,
+          "maxActive": 300,
+          "initialAdmissions": 300,
+          "initialWaiting": 2700,
+          "waves": 10,
+          "initialElapsedMs": 2021,
+          "initialP50Ms": 796,
+          "initialP95Ms": 1865,
+          "totalElapsedMs": 4498,
+          "assertions": 6187,
+          "realAuth": false,
+          "production": false
+        }
+      ],
+      "scope": "six independent local PostgreSQL clusters, SQL fixture only; no Auth HTTP load or hosting-capacity claim"
+    },
+    "real_local_signup_ramp": {
+      "accounts": 100,
+      "maxConcurrentBatch": 8,
+      "maxSampledReservations": 8,
+      "signupP95Ms": 145,
+      "loginP95Ms": 90,
+      "publicReads": 26,
+      "publicReadP95Ms": 45,
+      "elapsedMs": 3115,
+      "assertions": 694,
+      "externalMail": 0,
+      "hosted": false,
+      "production": false
+    },
+    "poll_integrity": {
+      "qa_catalog_policies_reviewed": 157,
+      "tables_with_policies": 61,
+      "legacy_defects_reproduced_locally": 2,
+      "local_assertions_per_run": 22,
+      "local_migrations": 42,
+      "hosted_migration_applied": false,
+      "hosted_approval_pending": true,
+      "production": false
+    },
+    "signup_accessibility": {
+      "assertions": 108,
+      "queue_regression": 36,
+      "legal_preview_regression": 14,
+      "theme_variants": 2,
+      "viewports": [
+        320,
+        768,
+        1366
+      ],
+      "actual_browser": "Chromium headless",
+      "real_screen_reader": false,
+      "physical_devices": false,
+      "production": false
+    },
+    "draft_review_integrity": {
+      "legacy_defects_reproduced": 3,
+      "native_assertions_per_run": 21,
+      "local_migrations": 43,
+      "browser_regressions": 30,
+      "genuine_local_auth_regressions": 155,
+      "hosted_migration_applied": false,
+      "production": false
+    },
+    "list_membership_visibility": {
+      "legacy_defects_reproduced": 3,
+      "native_assertions_per_run": 20,
+      "local_migrations": 44,
+      "hosted_applied": false,
+      "production": false
+    },
+    "contribution_visibility": {
+      "legacy_defects_reproduced": 3,
+      "native_assertions_per_run": 13,
+      "local_migrations": 45,
+      "hosted_applied": false,
+      "production": false
+    },
+    "pwa_airplane": {
+      "assertions": 22,
+      "reader_regressions": 17,
+      "snapshot_regressions": 46,
+      "worker_assets": 7,
+      "actual_browser_offline": true,
+      "physical_os_installation": false,
+      "production": false
+    },
+    "search_request_optimization": {
+      "legacy_initial_before": 2,
+      "legacy_initial_after": 1,
+      "legacy_total_before": 8,
+      "legacy_total_after": 4,
+      "modern_initial_before": 2,
+      "modern_initial_after": 1,
+      "modern_total_before": 5,
+      "modern_total_after": 4,
+      "stale_response_before": true,
+      "stale_response_after": false,
+      "browser_assertions": 15,
+      "queue_ui_regressions": 36,
+      "production": false
+    },
+    "image_loading": {
+      "baseline_initial_390": 30,
+      "after_initial_390": 8,
+      "baseline_initial_1280": 30,
+      "after_initial_1280": 6,
+      "single_browser_assertions": 24,
+      "mosaic_browser_assertions": 42,
+      "queue_ui_regression": 36,
+      "private_media_ui_regression": 16,
+      "scope": "Local Chromium; lazy loading and reserved feed geometry, not bytes or hosted capacity; source compression pending",
+      "production": false
+    },
+    "public_stats_performance": {
+      "syntheticWorks": 12000,
+      "fandoms": 80,
+      "links": 36000,
+      "checks": 57,
+      "local_migrations": 46,
+      "platform_stats": {
+        "beforeMedianMs": 6.73,
+        "afterMedianMs": 6.17,
+        "worksScansBefore": 3,
+        "worksScansAfter": 2,
+        "sharedHitsBefore": 1265,
+        "sharedHitsAfter": 932
+      },
+      "active_fandoms": {
+        "beforeMedianMs": 18.86,
+        "afterMedianMs": 7.94,
+        "sortsBefore": 2,
+        "sortsAfter": 1
+      },
+      "samplesPerFunction": 9,
+      "hostedApplied": false,
+      "production": false,
+      "scope": "real native local PostgreSQL fixture; no hosted capacity claim"
+    },
+    "search_sql_performance": {
+      "works": 4000,
+      "links": 24000,
+      "assertions": 117,
+      "local_migrations": 47,
+      "rejected_join_candidate": true,
+      "median_ms": {
+        "home": [
+          218.7,
+          218.11
+        ],
+        "title": [
+          717.51,
+          219.25
+        ],
+        "fandom": [
+          897.61,
+          228.99
+        ],
+        "tag": [
+          891.28,
+          236.48
+        ],
+        "miss": [
+          874.91,
+          220.81
+        ]
+      },
+      "shared_hit_blocks": {
+        "home": [
+          47593,
+          47585
+        ],
+        "title": [
+          157267,
+          47589
+        ],
+        "fandom": [
+          196827,
+          53826
+        ],
+        "tag": [
+          199349,
+          53912
+        ],
+        "miss": [
+          197987,
+          46225
+        ]
+      },
+      "scope": "native PostgreSQL local; core query plans analyzed; recommendations, hosted concurrency and wider taxonomy still pending",
+      "hosted_applied": false,
+      "production": false
+    },
+    "capacity_monitoring": {
+      "qa_readonly_aggregate": true,
+      "production_readonly_aggregate": true,
+      "query_category_aggregate": true,
+      "daily_monitor_scheduled": true,
+      "provider_usage_confirmed": false,
+      "vercel_observability_api_status": 402,
+      "paid_upgrade": false,
+      "private_metrics_preserved": true
+    },
+    "import_memory": {
+      "node": "24.24.0",
+      "concurrency": 3,
+      "file_bytes": 4194304,
+      "processes_per_variant": 5,
+      "array_buffers_peak_delta_before": 75498828,
+      "array_buffers_peak_delta_after": 37749075,
+      "rss_peak_delta_before": 73138176,
+      "rss_peak_delta_after": 35651584,
+      "guard_assertions": 25,
+      "http_assertions": 35,
+      "benchmark_checks_per_process": 9,
+      "build": true,
+      "typecheck": true,
+      "scope": "local parser fixture; no hosted memory proof",
+      "production": false
+    },
+    "report_integrity": {
+      "local_postgres": true,
+      "schema_migrations": 48,
+      "browser_mock_assertions": 24,
+      "reader_regressions": 17,
+      "hosted_migration": false,
+      "public_mail_channel_verified": false,
+      "internal_scanner_insert": true,
+      "scope": "synthetic transaction rolled back; authenticated report and moderation mechanism verified locally; legal/public contact and hosted checks pending"
+    },
+    "real_local_signup_ramp_300": {
+      "accounts": 300,
+      "maxConcurrentBatch": 8,
+      "maxSampledReservations": 8,
+      "rateLimitedTickets": 7,
+      "rateWaitMs": 60010,
+      "signupP95Ms": 151,
+      "loginP95Ms": 99,
+      "publicReads": 76,
+      "publicReadP95Ms": 31,
+      "elapsedMs": 69814,
+      "assertions": 2097,
+      "totalAssertions": 2252,
+      "externalMail": 0,
+      "hosted": false,
+      "production": false,
+      "firstUnmodifiedFixtureStoppedAt429": true,
+      "browserRetryAssertions": 26,
+      "browserRegressions": 36,
+      "scope": "38 bounded batches with actual Auth/Next/local database; unchanged 180/min shared-network quota; real wait, retry only refused requests; browser mocked clock/HTTP; no 300 simultaneous or hosted capacity claim"
+    },
+    "browser_engine_compatibility": {
+      "chromium": {
+        "signupAccessibility": 108,
+        "legal": 14,
+        "queue": 36,
+        "queueRetry": 26
+      },
+      "webkitWpeLinux": {
+        "version": "26.5",
+        "signupAccessibility": 108,
+        "legal": 14,
+        "queue": 36,
+        "queueRetry": 26
+      },
+      "firefox": {
+        "version": "153",
+        "launch": "blocked by SWGL framebuffer in local host"
+      },
+      "scope": "actual local Chromium and WebKit engine, mocked network APIs, ephemeral loopback TLS for WebKit, production CSP unchanged; no physical iOS/macOS/Android/Windows, real Safari/Edge/Firefox, full site compatibility or hosted auth verified",
+      "typecheck": true,
+      "build": true
+    },
+    "real_local_login_ramp_3000": {
+      "accounts": 300,
+      "loginRequests": 3000,
+      "maxConcurrentBatch": 16,
+      "publicReads": 10,
+      "loginP95Ms": 169,
+      "publicReadP95Ms": 22,
+      "elapsedMs": 32242,
+      "assertions": 9025,
+      "totalAssertions": 11277,
+      "externalMail": 0,
+      "hosted": false,
+      "production": false,
+      "scope": "positive synthetic logins against real local GoTrue, 190 bounded batches, each identity validated, 3000 sessions created, no extra user accounts or queue tickets. Not simultaneous 3000 or proof of hosted capacity."
+    },
+    "backup_restore_rehearsal": {
+      "postgres": "17.12 Debian official tools",
+      "migrations": 48,
+      "tables": 79,
+      "policies": 168,
+      "publicPolicies": 157,
+      "bytes": 847982,
+      "dumpMs": 98,
+      "restoreMs": 233,
+      "assertions": 107,
+      "sourcePreserved": true,
+      "syntheticOnly": true,
+      "hosted": false,
+      "production": false,
+      "scope": "local logical custom dump to another empty database in same local cluster with role/platform stubs; exact data digests, policy/grant/access and moderation verified; artifact discarded; real production and Storage bytes/Auth configuration backup remains pending"
+    },
+    "public_surface_ui": {
+      "pages": 11,
+      "viewports": [
+        320,
+        768,
+        1366
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "chromium": 330,
+      "webkitWpe": 330,
+      "failures": 0,
+      "searchRegressions": 15,
+      "beforeExploreScrollWidth": 412,
+      "beforeViewport": 320,
+      "afterExploreScrollWidth": 320,
+      "scope": "anonymous public and login-gated pages, local mock backend, actual browser engines, no authenticated full-site or physical device validation",
+      "typecheck": true,
+      "build": true
+    },
+    "comment_integrity": {
+      "legacyDefects": 3,
+      "migrations": 49,
+      "publicTables": 67,
+      "publicPolicies": 157,
+      "unprotectedPublicTables": 0,
+      "sequential": true,
+      "grouped": true,
+      "rollbackFixture": true,
+      "hosted": false,
+      "production": false,
+      "scope": "Native PostgreSQL synthetic fixtures; cross-thread/hidden parent protection, client column permissions, legitimate replies, audited moderation, and shared edit rate limits. Hosted QA migration and actual PostgREST/UI still pending."
+    },
+    "login_concurrency_progression": {
+      "accounts": 300,
+      "failedBatch": 100,
+      "observedFailure": "HTTP 500, disposable local PostgreSQL connection exhaustion",
+      "successfulMaxBatch": 64,
+      "successfulLogins": 3000,
+      "loginsAt64BatchStage": 2100,
+      "loginP95Ms": 616,
+      "publicReadP95Ms": 41,
+      "elapsedMs": 29722,
+      "assertions": 9025,
+      "totalAssertions": 11277,
+      "uiAssertions": 40,
+      "unitAssertions": 17,
+      "build": true,
+      "typecheck": true,
+      "hosted": false,
+      "production": false,
+      "scope": "Positive known synthetic accounts, actual local GoTrue 2.200.0 and disposable PostgreSQL; no provider settings altered. Manual retry cooldown 10s 5xx, 60s 429; no auto-retry or login queue. Not proof of hosted capacity."
+    },
+    "hit_integrity": {
+      "legacyDefects": 3,
+      "migrations": 50,
+      "publicTables": 67,
+      "publicPolicies": 157,
+      "unprotectedPublicTables": 0,
+      "localHttpAndBrowserChecks": 34,
+      "offlineReaderRegressions": 17,
+      "readerRequestsBefore": 2,
+      "readerRequestsAfter": 1,
+      "analyticsOnlyRateCapPerNetworkMinute": 240,
+      "build": true,
+      "typecheck": true,
+      "hosted": false,
+      "production": false,
+      "scope": "Native PostgreSQL rollback fixtures and compiled HTTP/browser fixture, service-only atomic work/chapter hit, verified viewer, visibility and daily deduplication, no production or hosted claims."
+    },
+    "social_integrity": {
+      "legacy_defects_reproduced": 2,
+      "local_migrations": 51,
+      "public_tables": 67,
+      "public_policies": 157,
+      "public_tables_missing_rls": 0,
+      "concurrent_follow_block_races_per_mode": 10,
+      "conflicts": 0,
+      "new_follow_limit_per_minute": 30,
+      "notification_dedup_hours": 24,
+      "typecheck": true,
+      "hosted": false,
+      "production": false,
+      "scope": "local synthetic native PostgreSQL; UI/Auth hosted pending; migration aborts on historic block conflicts"
+    },
+    "chapter_notice_privacy": {
+      "legacy_defects_reproduced": 1,
+      "local_migrations": 52,
+      "public_tables": 67,
+      "public_policies": 157,
+      "public_tables_missing_rls": 0,
+      "synthetic_transaction_regression_passed": true,
+      "typecheck": true,
+      "hosted": false,
+      "production": false,
+      "scope": "local synthetic native PostgreSQL; current chapter/work visibility, block and age guard; collaboration alerts unaffected; hosted Auth/PostgREST pending"
+    },
+    "final_audit_baseline": {
+      "page_patterns": 57,
+      "admin_sections": 14,
+      "expanded_routes": 71,
+      "initial_captures": 142,
+      "initial_flagged_views": 16,
+      "post_fix_captures": 142,
+      "post_fix_flagged_views": 0,
+      "focused_mobile_captures": 64,
+      "mobile_widths": [
+        320,
+        360,
+        390,
+        430
+      ],
+      "role_viewport_mock_assertions": 39,
+      "build": true,
+      "typecheck": true,
+      "scope": "anonymous and selected simulated auth UI local; final all-role real QA, banners, actual devices and browser coverage pending",
+      "production": false
+    },
+    "library_progress_integrity": {
+      "legacy_defects_reproduced": [
+        "first chapter marked work complete",
+        "stale unpublished chapter pointer",
+        "private work progress"
+      ],
+      "local_migrations": 53,
+      "public_tables": 67,
+      "public_policies": 160,
+      "public_tables_missing_rls": 0,
+      "synthetic_transaction_regression_passed": true,
+      "typecheck": true,
+      "hosted": false,
+      "production": false,
+      "scope": "native isolated synthetic SQL; work title already protected; old rows preserved; hosted UI/Auth pending"
+    },
+    "reader_resume_mobile": {
+      "legacy_no_history_writes_reproduced": true,
+      "chromium_assertions": 65,
+      "offline_regressions": 17,
+      "viewports": [
+        320,
+        390,
+        430,
+        1366
+      ],
+      "screenshots": 8,
+      "build": true,
+      "typecheck": true,
+      "scope": "local browser with synthetic mocked account and data; no hosted QA, physical devices or full legacy reader validation",
+      "production": false
+    },
+    "legacy_reader_history": {
+      "legacy_no_history_writes_reproduced": true,
+      "history_mock_assertions": 16,
+      "login_regression_assertions": 40,
+      "search_regression_assertions": 7,
+      "viewports": [
+        390,
+        1366
+      ],
+      "build": true,
+      "typecheck": true,
+      "scope": "local browser with synthetic mocked account/data; hosted auth and complete legacy functions pending",
+      "production": false
+    },
+    "sponsored_metrics_integrity": {
+      "legacy_defects_reproduced": 2,
+      "local_migrations": 54,
+      "public_tables": 67,
+      "public_policies": 160,
+      "public_tables_missing_rls": 0,
+      "concurrent_events_per_mode": 8,
+      "accepted_duplicate_group": 1,
+      "http_browser_assertions": 38,
+      "build": true,
+      "typecheck": true,
+      "hosted": false,
+      "production": false,
+      "scope": "native isolated synthetic database and browser; no campaign activated, paid service, raw IP/UA or real traffic; final banners pending"
+    },
+    "ad_request_integrity": {
+      "legacy_defect_reproduced": true,
+      "local_migrations": 55,
+      "public_tables": 67,
+      "public_policies": 160,
+      "public_tables_missing_rls": 0,
+      "concurrent_retries_per_mode": 8,
+      "proposal_and_quota_count": 1,
+      "browser_assertions": 45,
+      "library_regression_assertions": 39,
+      "sponsored_regression_assertions": 38,
+      "build": true,
+      "typecheck": true,
+      "hosted": false,
+      "production": false,
+      "scope": "native synthetic database and mock browser; authenticated admin vs user; no campaign, external email or production traffic"
+    },
+    "support_integrity": {
+      "native_migrations": 56,
+      "sql_transaction": true,
+      "parallel_creates": 4,
+      "parallel_replies": 4,
+      "late_reply_after_close_rejected": true,
+      "chromium_mock_assertions": 52,
+      "mobile_viewports": [
+        320,
+        390,
+        430
+      ],
+      "desktop_viewport": 1366,
+      "native_modal": true,
+      "typecheck": true,
+      "build": true,
+      "hosted_applied": false,
+      "production": false
+    },
+    "work_engagement_integrity": {
+      "native_migrations": 57,
+      "legacy_defects_reproduced": true,
+      "sql_transaction": true,
+      "parallel_toggles": 4,
+      "distinct_readers_parallel_comments": 4,
+      "chapter_cascade_count_correct": true,
+      "reader_browser_mock_assertions": 85,
+      "legacy_browser_mock_assertions": 24,
+      "typecheck": true,
+      "build": true,
+      "hosted_applied": false,
+      "production": false
+    },
+    "community_post_integrity": {
+      "native_migrations": 58,
+      "synthetic_sql_transaction": true,
+      "parallel_creates": 4,
+      "parallel_likes": 4,
+      "private_image_metadata_validation": true,
+      "mobile_mock_assertions": 62,
+      "private_flag_local_browser_assertions": 16,
+      "build": true,
+      "typecheck": true,
+      "hosted_applied": false,
+      "production": false
+    },
+    "writer_publish_integrity": {
+      "native_migrations": 59,
+      "synthetic_sql_transaction": true,
+      "legacy_null_revision_and_first_schedule_reproduced": true,
+      "concurrent_publish_calls": 4,
+      "one_work_receipt": true,
+      "stale_publish_preserves_new_save": true,
+      "scheduled_job_fixture": true,
+      "browser_mock_assertions": 38,
+      "typecheck": true,
+      "build": true,
+      "hosted_applied": false,
+      "production": false
+    },
+    "writer_tools": {
+      "literal_search_replace": true,
+      "native_migrations": 60,
+      "import_reorder_restore_delete_transaction": true,
+      "hosted_applied": false
+    },
+    "accessibility_preaudit": {
+      "axe_core": "4.14.1",
+      "routes": 73,
+      "anonymous_views": 146,
+      "requested_theme_verified": 146,
+      "baseline_automated_violations": 68,
+      "final_automated_violations": 0,
+      "authenticated_mock_states": 38,
+      "authenticated_automated_violations": 0,
+      "manual_incomplete_guest": 750,
+      "manual_incomplete_auth": 332,
+      "functional_mock_assertions": 282,
+      "typecheck": true,
+      "build": true,
+      "production": false
+    },
+    "writer_images": {
+      "local_chromium": 64,
+      "sanitization": 41,
+      "xss_regression": 69,
+      "build": true,
+      "local_migration": true,
+      "hosted_storage_verified": false,
+      "flag_default": false,
+      "scope": "Private WebP images, position/width, accessible alt and captions, mock upload and reader, mobile/desktop; hosted QA and export pending"
+    },
+    "writer_image_export": {
+      "local_http_and_file_checks": 53,
+      "legacy_cache_export_regressions": 35,
+      "build": true,
+      "pdf_rendered": true,
+      "docx_epub_structure_checked": true,
+      "real_storage_tested": false,
+      "import_pending": true,
+      "production_changes": false
+    },
+    "writer_image_import": {
+      "local_api_xml_browser_checks": 71,
+      "feature_off_api_regression": 40,
+      "archive_guard_regression": 25,
+      "build_enabled": true,
+      "build_disabled": true,
+      "viewport_widths": [
+        320,
+        390,
+        1366
+      ],
+      "hosted_storage_verified": false,
+      "flag_default": false,
+      "scope": "Embedded main-document DOCX raster only; no external reads, no uploads before preview confirmation, preserves text on quota failure, mobile modal repaired."
+    },
+    "latest_export_preview": {
+      "sha": "64fa0e667632765338f09965fa0ca44025b30fae",
+      "state": "READY",
+      "qa_probe": "qa_connected; isolated true; signup/recovery disabled"
+    },
+    "writer_chapter_board": {
+      "browser_checks": 119,
+      "autosave_checks": 33,
+      "viewport_widths": [
+        320,
+        390,
+        1366
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "image_regressions": 64,
+      "docx_import_regressions": 71,
+      "build": true,
+      "local_mock_only": true,
+      "hosted_concurrency_unverified": true
+    },
+    "latest_import_preview": {
+      "sha": "1a2c31ebc9a0032fe460609f1316dc04795d88ac",
+      "state": "READY",
+      "qa_probe": "qa_connected; isolated true; signup/recovery disabled"
+    },
+    "writer_visible_text_search": {
+      "local_full_schema_modes": [
+        "sequential",
+        "batch"
+      ],
+      "local_ui_checks": 60,
+      "sql_fixture_passed": true,
+      "build": true,
+      "hosted_migration_applied": false,
+      "scope": "Literal visible text only; preserves markup/attributes/image refs, snapshot, owner, bounds; local single replacement literal, global preview and explicit reload."
+    },
+    "writer_heading_templates": {
+      "local_ui_checks": 72,
+      "regression_checks": 347,
+      "build": true,
+      "viewport_widths": [
+        320,
+        390,
+        1366
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "scope": "Heading-level exact jump, repeated-title matching, six reusable manuscript templates, private snippet insertion, accessible mobile Workspace action targets",
+      "hosted_verified": false
+    },
+    "latest_visible_search_preview": {
+      "sha": "87892ec338e6594aa7c943155e1a1888425482c4",
+      "state": "READY",
+      "qa_probe": "qa_connected; isolated true; signup/recovery disabled"
+    },
+    "nova_appearance": {
+      "scope": "local Chromium, anon/mock public/gate routes only; no hosted deployment or production changes",
+      "checks": 324,
+      "settings_axe_scans": 10,
+      "focused_route_states": 90,
+      "automated_violations": 0,
+      "palettes": [
+        "classic",
+        "astral",
+        "paper",
+        "aurora",
+        "contrast"
+      ],
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "storage": "browser only; no account sync",
+      "new_dependencies": 0
+    },
+    "nova_experience": {
+      "proposals": 62,
+      "local_tested_or_documented": 11,
+      "separate_from_original_checklist": true
+    },
+    "landing_plus": {
+      "checks": 542,
+      "axe_scans": 17,
+      "palettes": 8,
+      "new_palettes": [
+        "ocean",
+        "sakura",
+        "noir"
+      ],
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "directory_links": 17,
+      "stats_error_fallback": true,
+      "tilt_reduced_motion": true,
+      "scope": "local Chromium, mock; no hosted or production changes",
+      "additional_cost_brl": 0,
+      "media_and_monetization": "roadmap only, no service or payment activated"
+    },
+    "astral_landing_book": {
+      "checks": 581,
+      "axe_scans": 17,
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "scope": "local Chrome mock",
+      "small_books": 3,
+      "stars": 9,
+      "preview_toggle": true,
+      "caption_overlap_fixed": true,
+      "extra_checklist": {
+        "total": 43,
+        "local_tested": 5,
+        "partial": 3,
+        "pending": 35
+      },
+      "production_changes": false,
+      "new_dependencies": 0
+    },
+    "astral_rotation_bookshelf": {
+      "appearance_checks": 572,
+      "appearance_axe": 17,
+      "shelf_checks": 139,
+      "shelf_axe": 3,
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "scenes": [
+        "book",
+        "writing",
+        "stack"
+      ],
+      "shelf_routes": [
+        "/home",
+        "/users/autorqa",
+        "/library"
+      ],
+      "extra_checklist": {
+        "total": 44,
+        "local_tested": 10,
+        "partial": 7,
+        "pending": 27
+      },
+      "scope": "local mock; no hosted or production changes",
+      "cover": "typographic from existing title/author; fiction cover uploads not implemented",
+      "no_new_dependencies": true
+    },
+    "physical_bookshelf": {
+      "shelf_checks": 179,
+      "shelf_axe": 3,
+      "appearance_checks": 572,
+      "appearance_axe": 17,
+      "scope": "local synthetic Chromium",
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "spines": true,
+      "front_back": true,
+      "touch_and_drag": true,
+      "order": "private local only; public account sync pending",
+      "extra_checklist": {
+        "total": 48,
+        "local_tested": 12,
+        "partial": 8,
+        "pending": 28
+      },
+      "no_dependencies": true,
+      "production_changes": false
+    },
+    "library_room_and_selective_depth": {
+      "local_checks": 221,
+      "focused_axe": 6,
+      "public_route_states": 24,
+      "route_axe_violations": 0,
+      "layout_findings": 0,
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "scope": "synthetic local tests; no production",
+      "catalog_disclosure": true,
+      "manual_360": true,
+      "authors": "derived from favorite works, not follows",
+      "extra_checklist": {
+        "total": 53,
+        "local_tested": 15,
+        "partial": 10,
+        "pending": 28
+      },
+      "dependencies_added": 0
+    },
+    "cover_studio": {
+      "checks": 36,
+      "axe_scans": 1,
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "export_sizes": [
+        "1600x2400",
+        "200x2400",
+        "3400x2400",
+        "2400x3600"
+      ],
+      "scope": "local with synthetic fixtures; no remote upload",
+      "extra_checklist": {
+        "total": 56,
+        "local_tested": 17,
+        "partial": 10,
+        "pending": 29
+      },
+      "production_changes": false,
+      "public_work_binding": false
+    },
+    "cover_css_security": {
+      "checks": 77,
+      "axe_scans": 2,
+      "public_route_states": 26,
+      "route_axe_violations": 0,
+      "layout_findings": 0,
+      "scope": "synthetic local test; no production or public upload",
+      "static_formats": [
+        "png",
+        "jpg",
+        "webp"
+      ],
+      "blocked": [
+        "GIF",
+        "video",
+        "APNG",
+        "animated WebP",
+        "SVG/HTML disguise",
+        "URL/import/unknown selectors/duplicates/scripting"
+      ],
+      "extra_checklist": {
+        "total": 58,
+        "local_tested": 19,
+        "partial": 10,
+        "pending": 29
+      },
+      "no_new_dependencies": true
+    },
+    "wallpaper_local": {
+      "checks": 71,
+      "appearance_regressions": 572,
+      "axe_scans": 18,
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "video": "verified actual local short video playback, mute, reduced and offscreen/hidden simulated; local original compressed input only",
+      "no_uploads": true,
+      "private_browser_storage": true,
+      "server_cover_normalization_checks": 25,
+      "public_cover_binding": false,
+      "extra_checklist": {
+        "total": 58,
+        "local_tested": 23,
+        "partial": 11,
+        "pending": 24
+      },
+      "production_changes": false
+    },
+    "work_cover_binding": {
+      "local_migrations": 63,
+      "hosted_migrations": 41,
+      "staged_migrations": 22,
+      "api_and_browser_mock_assertions": 46,
+      "studio_regressions": 77,
+      "shelf_manifest_checks": 239,
+      "public_reader_anon": true,
+      "private_draft_guard": true,
+      "feature_flags_default_off": true,
+      "viewports": [
+        320,
+        390,
+        1440
+      ],
+      "hosted_storage_validated": false,
+      "production_changes": false,
+      "extra_checklist": {
+        "total": 58,
+        "local_tested": 23,
+        "partial": 11,
+        "pending": 24
+      }
+    },
+    "nova_frame_collection": {
+      "frames": [
+        "archive",
+        "medieval",
+        "victorian",
+        "cozy",
+        "lofi",
+        "beach"
+      ],
+      "preference_checks": 19,
+      "browser_checks": 218,
+      "queued_signup_mock_checks": 77,
+      "appearance_regression": 572,
+      "wallpaper_regression": 71,
+      "login_regression": 40,
+      "axe_scans": 41,
+      "additional_dependencies": 0,
+      "default_archive_confirmed_signup": true,
+      "guest_and_account_local_scope": true,
+      "device_sync": false,
+      "hosted_auth_verified": false,
+      "production_changes": false,
+      "extra_checklist": {
+        "total": 60,
+        "local_tested": 25,
+        "partial": 11,
+        "pending": 24
+      }
+    },
+    "nova_ornamental_frames": {
+      "local_svg_assets": 5,
+      "total_asset_bytes": 5607,
+      "frame_browser_checks": 254,
+      "ornamental_surface_checks": 334,
+      "appearance_regression": 572,
+      "search_regression": 8,
+      "axe_scans": 39,
+      "viewports": [
+        320,
+        390,
+        1366
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "local_only": true,
+      "focus_visible": true,
+      "stale_suggestion_overlay_fixed": true,
+      "extra_dependencies": 0,
+      "production_changes": false
+    },
+    "nova_cover_card_thumbnails": {
+      "browser_mock_assertions": 113,
+      "shelf_regressions": 239,
+      "api_reader_studio_regressions": 46,
+      "flag_off_regressions": 4,
+      "search_regressions": 8,
+      "axe_scans": 1,
+      "viewports": [
+        320,
+        390,
+        1366
+      ],
+      "initial_manifest_queries_per_view": 1,
+      "initial_manifest_ids": [
+        1,
+        2,
+        6
+      ],
+      "test_results_total": 18,
+      "local_auth_broadcast_fixture": true,
+      "click_cover_opens_work": true,
+      "manifest_rls_existing_local": true,
+      "hosted_storage_verified": false,
+      "production_changes": false,
+      "extra_checklist": {
+        "total": 60,
+        "local_tested": 26,
+        "partial": 13,
+        "pending": 21
+      }
+    },
+    "nova_profile_media": {
+      "local_migrations": 65,
+      "hosted_migrations": 41,
+      "staged_migrations": 24,
+      "normalization_assertions": 39,
+      "api_and_browser_mock_assertions": 60,
+      "viewports": [
+        320,
+        390,
+        1366
+      ],
+      "profile_media_visibility_gate": true,
+      "owner_explicit_upload": true,
+      "poster_before_opt_in": true,
+      "local_reduced_motion_verified": true,
+      "hosted_storage_validated": false,
+      "feature_flags_default_off": true,
+      "production_changes": false,
+      "additional_cost_brl": 0,
+      "extra_checklist": {
+        "total": 60,
+        "local_tested": 26,
+        "partial": 15,
+        "pending": 19
+      },
+      "taxonomy_static_avatar_batch": true,
+      "manifest_max_ids": 40
+    },
+    "nova_mascot_preview": {
+      "silhouette_user_approved": true,
+      "web_model_bytes": 1711796,
+      "poster_bytes": 15246,
+      "mesh_groups": 12,
+      "tail_bones": 5,
+      "clips": 6,
+      "channels_per_clip": 48,
+      "checks": 49,
+      "default_off_checks": 3,
+      "viewports": [
+        320,
+        390,
+        1366
+      ],
+      "actual_webgl_swiftshader": true,
+      "manual_load": true,
+      "initial_glb_requests": 0,
+      "external_network_required": false,
+      "rotation_verified": true,
+      "animation_switches_verified": true,
+      "production_changes": false,
+      "additional_cost_brl": 0,
+      "feature_flag_default_off": true,
+      "plushie_future_only": true,
+      "npm_audit_known_vulnerabilities": 0
+    },
+    "nova_quiet_surprises": {
+      "policy_checks": 22,
+      "account_preference_checks": 19,
+      "chromium_checks": 54,
+      "flag_off_checks": 3,
+      "local_only": true,
+      "additional_dependencies": 0,
+      "network_requests": 0,
+      "variants": 3,
+      "cooldown_ms": 1200000,
+      "delay_ms": 12000,
+      "duration_ms": 3200,
+      "viewports": [
+        320,
+        390,
+        1366
+      ],
+      "feature_flag_default_off": true,
+      "physical_devices": false,
+      "production_changes": false,
+      "extra_checklist": {
+        "total": 60,
+        "local_tested": 28,
+        "partial": 16,
+        "pending": 16
+      }
+    },
+    "nova_mascot_visitors": {
+      "chromium_mock_checks": 97,
+      "flag_off_checks": 10,
+      "policy_checks": 34,
+      "account_preference_checks": 19,
+      "classic_regression_checks": 54,
+      "webp_frames_each": 40,
+      "webp_frame_dimensions": [
+        224,
+        224
+      ],
+      "webp_duration_ms": 2500,
+      "unique_frames_each": 40,
+      "asset_bytes": [
+        191606,
+        168258,
+        155096
+      ],
+      "initial_animation_requests": 0,
+      "max_animation_requests_per_event": 1,
+      "glb_requests": 0,
+      "scopes": [
+        "landing",
+        "home",
+        "library",
+        "public_author_profile",
+        "404 static"
+      ],
+      "home_metrics_missing_value": "dash",
+      "viewport_widths": [
+        320,
+        390,
+        1366
+      ],
+      "production_changes": false,
+      "additional_cost_brl": 0,
+      "extra_checklist": {
+        "total": 60,
+        "local_tested": 28,
+        "partial": 17,
+        "pending": 15
+      }
+    },
+    "mascot_context_and_sac": {
+      "body_clips": 11,
+      "head_stickers": 6,
+      "source_frames": 584,
+      "encoded_distinct_frames": 577,
+      "asset_bytes": 2185410,
+      "context_policy_assertions": 42,
+      "context_browser_assertions": 195,
+      "glb_browser_assertions": 49,
+      "legacy_svg_assertions": 54,
+      "sticker_policy_assertions": 161,
+      "sticker_browser_assertions": 157,
+      "community_regression_assertions": 62,
+      "sac_retrieval_assertions": 76,
+      "sac_browser_assertions": 138,
+      "support_regression_assertions": 52,
+      "flag_off_assertions": 17,
+      "axe_runs": 16,
+      "axe_violations": 0,
+      "reported_assertions": 1003,
+      "build": true,
+      "typecheck": true,
+      "expansion": {
+        "total": 64,
+        "tested": 31,
+        "partial": 18,
+        "pending": 15
+      },
+      "hosted_qa": false,
+      "production_changes": false,
+      "additional_cost_brl": 0,
+      "scope": "Local synthetic browser fixtures; no trained LLM, no hosted capacity claim. Human accessibility review remains pending."
+    },
+    "profile_media_reports": {
+      "native_migrations": 66,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 25,
+      "http_browser_assertions": 89,
+      "native_transaction": "Version-bound report, staff-only queue, block checks, duplicate and rate, stale hide and restore, audit; all fictional changes rolled back.",
+      "production": false,
+      "additional_cost_brl": 0,
+      "remaining": "Hosted QA and orphan cleanup; legacy external URL exposure audit.",
+      "flag_off_assertions": 4
+    },
+    "mascot_fluid_revision": {
+      "body_clips": 13,
+      "head_stickers": 6,
+      "source_frames": 804,
+      "encoded_distinct_frames": 804,
+      "frames_per_second": 30,
+      "body_duration_ms": 1600,
+      "sticker_duration_ms": 1000,
+      "asset_bytes": 3521132,
+      "max_clip_bytes": 242526,
+      "min_alpha_margin_px": 6,
+      "context_policy_assertions": 44,
+      "context_browser_assertions": 217,
+      "sticker_policy_assertions": 161,
+      "sticker_browser_assertions": 157,
+      "sac_retrieval_assertions": 76,
+      "sac_browser_assertions": 138,
+      "legacy_svg_assertions": 54,
+      "flag_off_assertions": 17,
+      "reported_assertions": 864,
+      "build": true,
+      "typecheck": true,
+      "scope": "Isolated local synthetic browser QA. Face morph and 5-bone articulated tail; original GLB unchanged. No production or extra costs."
+    },
+    "mascot_social_context": {
+      "unicode_picker": 79,
+      "inline_nova_emojis": 6,
+      "standalone_stickers": 15,
+      "body_stickers": 9,
+      "new_body_clips": 2,
+      "new_unique_frames": 96,
+      "new_assets_bytes": 406174,
+      "new_asset_frames_per_second": 30,
+      "min_alpha_margin_px": 9,
+      "comment_emoji_policy": 91,
+      "sticker_policy": 266,
+      "context_policy": 66,
+      "legacy_surprise_policy": 44,
+      "comment_emoji_browser": 194,
+      "legacy_sticker_browser": 157,
+      "community_browser": 62,
+      "context_browser": 163,
+      "legacy_visitor_browser": 229,
+      "flag_off_assertions": 29,
+      "reported_assertions": 1301,
+      "axe_runs": 22,
+      "axe_violations": 0,
+      "feature_on_build": true,
+      "feature_off_build": true,
+      "typecheck": true,
+      "hosted_qa": false,
+      "production_changes": false,
+      "additional_cost_brl": 0,
+      "notes": "Local synthetic QA, no new dependencies or SQL changes. Reader opt-in default off. Ads only in existing eligible sponsored cards. Human accessibility and physical-device review pending."
+    },
+    "mascot_connected_revision": {
+      "distinct_frames": 96,
+      "fps": 30,
+      "duration_ms_each": 1600,
+      "leg_contact_checks": 192,
+      "minimum_hip_inside_margin": 0.2086,
+      "minimum_boot_inside_margin": 0.168,
+      "minimum_frame_alpha_margin_px": 17,
+      "logo_css_boxes_px": [
+        44,
+        46
+      ],
+      "sponsor_css_box_px": 54,
+      "reader_css_box_px": 56,
+      "context_policy": 66,
+      "large_context_browser": 229,
+      "final_logo_browser": 84,
+      "flag_off_browser": 8,
+      "reported_assertions": 579,
+      "axe_runs": 6,
+      "axe_violations": 0,
+      "new_assets_bytes": 394156,
+      "feature_on_build": true,
+      "feature_off_build": true,
+      "typecheck": true,
+      "production_changes": false,
+      "hosted_qa": false,
+      "additional_cost_brl": 0,
+      "notes": "Full ankle transform reset and continuous overlap from torso to each foot; real reader opt-in margin only; 21 screenshots; physical-device review pending."
+    },
+    "profile_media_retired_cleanup": {
+      "native_migrations": 67,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 26,
+      "public_tables": 69,
+      "public_policies": 162,
+      "unprotected_public_tables": 0,
+      "local_transaction_assertions": 30,
+      "concurrent_claim_assertions": 10,
+      "http_browser_assertions": 141,
+      "new_http_assertions_included": 53,
+      "flag_off_assertions": 4,
+      "reported_assertions": 185,
+      "max_leases_per_owner": 2,
+      "lease_seconds": 120,
+      "transport_deadline_ms": 4000,
+      "production": false,
+      "hosted_qa": false,
+      "additional_cost_brl": 0,
+      "remaining": "Never-bound upload lease phase and legacy unknown orphan audit; cleanup after account deletion needs bounded service-only maintenance discovery; hosted QA and work-cover cleanup pending."
+    },
+    "mascot_v8_connected_skin": {
+      "reference": "KayKit Rogue Hooded official CC0 GLB, 41 joints/76 clips observed; no reference geometry reused",
+      "skin_components": 1,
+      "vertices": 26496,
+      "faces": 26496,
+      "edges": 52992,
+      "nonmanifold_edges": 0,
+      "unweighted_vertices": 0,
+      "bones": 21,
+      "baked_pose_checks": 480,
+      "reopened_pose_checks": 480,
+      "max_pose_error": 8.3e-05,
+      "distinct_frames": 96,
+      "fps": 30,
+      "min_clear_margin_px": 19,
+      "body_clips_rebuilt": [
+        "walk",
+        "sit-perch"
+      ],
+      "new_clip_bytes": 369562,
+      "context_browser": 229,
+      "legacy_visitor_browser": 229,
+      "flag_off_browser": 18,
+      "reported_assertions": 1436,
+      "axe_runs": 6,
+      "axe_violations": 0,
+      "feature_on_build": true,
+      "feature_off_build": true,
+      "typecheck": true,
+      "production": false,
+      "hosted_qa": false,
+      "additional_cost_brl": 0,
+      "remaining": "Port remaining v7 body gestures and prop scenes/interactive GLB to connected rig only after additional pose/attachment verification. No cloth simulation or all-animation claim."
+    },
+    "profile_legacy_visibility": {
+      "native_migrations": 68,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 27,
+      "pre_fix_reproduced": 5,
+      "post_fix_transactional_assertions": 65,
+      "http_browser_assertions": 164,
+      "new_http_assertions_included": 23,
+      "flag_off_assertions": 8,
+      "reported_assertions": 242,
+      "production": false,
+      "hosted_qa": false,
+      "additional_cost_brl": 0,
+      "notes": "Stored legacy media/featured ID only via no-target own settings RPC; blocked identity direct select protected; public profile/search/fandom masks hidden and replaced legacy URLs; authorized staff reports/admin retained. No external URL fetches or real user data. Coordinated migration and client rollout required."
+    },
+    "mascot_v81_gestures": {
+      "skin_components": 1,
+      "vertices": 27684,
+      "edges": 55368,
+      "nonmanifold_edges": 0,
+      "unweighted_vertices": 0,
+      "bones": 21,
+      "baked_pose_checks": 1920,
+      "reopened_pose_checks": 1920,
+      "max_error": 8.3e-05,
+      "distinct_frames": 384,
+      "fps": 30,
+      "duration_ms_each": 1600,
+      "body_clips_rebuilt": 8,
+      "min_alpha_margin_px": 12,
+      "poster_and_clip_bytes": 1424338,
+      "context_policy": 66,
+      "sticker_policy": 266,
+      "context_browser": 229,
+      "visitor_gallery_browser": 229,
+      "body_sticker_browser": 157,
+      "flag_off_assertions": 22,
+      "axe_runs": 14,
+      "axe_violations": 0,
+      "reported_assertions": 4809,
+      "enabled_build": true,
+      "disabled_build": true,
+      "typecheck": true,
+      "additional_cost_brl": 0,
+      "hosted_qa": false,
+      "production": false,
+      "remaining": "Seven body scenes with props (read, sleepy, retrieve, recommend, lost, writing, paper) and old interactive GLB need individual transfer; no cloth simulation claim."
+    },
+    "profile_media_upload_stage": {
+      "native_migrations": 69,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 28,
+      "local_transaction_assertions": 25,
+      "race_assertions": 8,
+      "http_browser_assertions": 184,
+      "new_http_assertions_included": 20,
+      "flag_off_assertions": 8,
+      "reported_assertions": 225,
+      "stage_lease_hours": 24,
+      "upload_transport_deadline_ms": 20000,
+      "retired_lease_seconds": 120,
+      "max_cleanup_per_owner": 2,
+      "production": false,
+      "hosted_qa": false,
+      "additional_cost_brl": 0,
+      "remaining": "Hosted QA, unknown historical orphan policy, bounded discovery/maintenance for deleted-account owners, work-cover lifecycle and retention review; no production scheduler or cleanup activated."
+    },
+    "appearance_account_copy": {
+      "local_migration": true,
+      "sql_assertions": 54,
+      "concurrency_assertions": 8,
+      "browser_enabled": 119,
+      "browser_disabled": 5,
+      "previous_appearance_regression": 572,
+      "custom_media_synced": false,
+      "flag_default": false,
+      "hosted_validation": false
+    },
+    "session_identity_lifecycle": {
+      "legacy_defects_reproduced": 2,
+      "browser_assertions": 18,
+      "search_regression_assertions": 15,
+      "authenticated_explore_mock_auth_requests_before": 26,
+      "after": 2,
+      "scope": "local compiled synthetic data; no hosted capacity claim"
+    },
+    "mascot_v85": {
+      "body_context_clips": 15,
+      "connected_vertices": 27684,
+      "joints": 21,
+      "joint_checks": 3600,
+      "stationery_contacts": 192,
+      "new_rigid_collision_checks": 2400,
+      "visitor_and_comment_browser": 400,
+      "interactive_glb_bytes": 4998764,
+      "glb_joint_position_checks": 3600,
+      "glb_prop_checks": 22320,
+      "glb_browser_assertions": 63,
+      "hosted": false
+    },
+    "performance_lab_followup": {
+      "local_navigations_before_after": 80,
+      "widths": [
+        390,
+        1366
+      ],
+      "explore_js_transfer_enabled_kib_before": 396,
+      "after": 245,
+      "max_observed_cls": 0,
+      "scope": "single local synthetic lab samples, not production measurements; hosted, actual CPU/RAM and field INP pending"
+    },
+    "experience_expansion": {
+      "total": 64,
+      "tested": 32,
+      "partial": 25,
+      "pending": 7,
+      "scope": "separate from original 155 checklist; no hosted rollout"
+    },
+    "profile_activity_discovery_privacy": {
+      "native_migrations": 77,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 36,
+      "legacy_calendar_support_defects_reproduced": 4,
+      "taxonomy_counts_associations_suggestions_sidebar_reproduced": true,
+      "new_block_race_assertions": 4,
+      "block_browser_enabled": 34,
+      "profile_support_media_browser_enabled": 29,
+      "discovery_browser_enabled": 90,
+      "block_browser_disabled": 3,
+      "profile_support_browser_disabled": 25,
+      "discovery_browser_disabled": 6,
+      "automated_block_accessibility_scans": 3,
+      "build_enabled": true,
+      "build_disabled": true,
+      "scope": "Native local PostgreSQL and synthetic local compiled Chromium; no hosted migration or production changes. See NOVA_PROFILE_ACTIVITY_PRIVACY.md."
+    },
+    "fandom_viewer_lifecycle": {
+      "legacy_before": 3,
+      "browser_after": 24,
+      "modern_search_regression": 8,
+      "legacy_search_regression": 7,
+      "build": true,
+      "scope": "local synthetic browser; no hosted or production changes"
+    },
+    "recommendation_resume_privacy": {
+      "native_migrations": 78,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 37,
+      "legacy_database_defects": 3,
+      "legacy_browser_assertions": 2,
+      "feed_browser_assertions": 27,
+      "shelf_regression_assertions": 90,
+      "shared_home_header_assertions": 18,
+      "scope": "Native local Postgres, isolated test data, compiled local Chromium at 320/390/1366 px; hosted and production unchanged. First card compact mobile plus automated accessibility; physical devices pending."
+    },
+    "notification_privacy": {
+      "native_migrations": 79,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 38,
+      "notification_before": 1,
+      "notification_browser_after": 20,
+      "notification_preferences_before": 5,
+      "notification_preferences_after": 27,
+      "inbox_regression": 20,
+      "feed_regression": 27,
+      "taxonomy_regression": 90,
+      "scope": "Native local Postgres and fictional compiled browser. No real preferences, email, hosted or production changes; moderation/collaboration server policies retained."
+    },
+    "collaboration_consent_privacy": {
+      "native_migrations": 80,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 39,
+      "native_race_assertions": 7,
+      "hub_before": 2,
+      "studio_before": 1,
+      "draft_mutation_before": 1,
+      "hub_browser_after": 21,
+      "studio_browser_after": 20,
+      "draft_mutation_browser_after": 14,
+      "draft_review_existing_regressions": 30,
+      "public_lists_regression": 90,
+      "inbox_regression": 20,
+      "feed_regression": 27,
+      "scope": "Synthetic isolated native SQL and compiled browser only, 320/390/1366. No hosted invitation, data or production changes. Existing accepted collaborators preserved."
+    },
+    "custom_color_palettes": {
+      "native_migrations": 81,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 40,
+      "presets": 12,
+      "new_presets": 4,
+      "custom_unit_assertions": 241,
+      "existing_account_appearance_assertions": 19,
+      "custom_browser_assertions": 188,
+      "appearance_regression_assertions": 776,
+      "appearance_axe_scans": 25,
+      "scope": "Native local PostgreSQL plus compiled Chromium 320/390/1366, synthetic users; custom colors device-local, not transmitted. Hosted and production untouched. Expansion C07 test-local complete.",
+      "copy_browser_regression": 119,
+      "frame_browser_regression": 254,
+      "frame_axe_scans": 12
+    },
+    "reader_library_writer_privacy": {
+      "reader_browser": 131,
+      "library_browser": 188,
+      "writer_browser_and_import": 440,
+      "writer_legacy_reproductions": 2,
+      "writer_candidate_in_this_commit": true,
+      "scope": "synthetic local account switches and browser recovery; hosted QA and broader admin/moderator audit remain pending; no production changes"
+    },
+    "reader_related_works": {
+      "browser": 102,
+      "flag_off": 2,
+      "native_query": 7,
+      "discovery_regression": 90,
+      "reader_progress_regression": 85,
+      "offline_regression": 18,
+      "session_regression": 28,
+      "scope": "local synthetic public work metadata, no hosted rollout"
+    },
+    "monetization_laboratory": {
+      "browser": 156,
+      "flag_off": 3,
+      "profile_support_regression": 25,
+      "scope": "fictional default-off preview only, no transaction, provider, actual fee, badge or payment"
+    },
+    "reader_performance_extended": {
+      "navigations": 36,
+      "related_open_close_cycles": 64,
+      "extended_cycles": 48,
+      "pre_open_related_queries": 0,
+      "post_gc_dom_and_listener_delta": 0,
+      "observed_heap_growth_mib_approx": 0.79,
+      "scope": "local synthetic Chromium; 390px throttled CPU and network, desktop unthrottled; further memory profiling needed"
+    },
+    "staff_and_support_session_privacy": {
+      "legacy_baseline_repros": 3,
+      "browser_assertions": 57,
+      "support_regression": 52,
+      "queue_admin_regression": 21,
+      "profile_media_regression": 184,
+      "scope": "isolated local fictional users; owner/role changes and stale actions; hosted QA pending; production unchanged"
+    },
+    "author_session_privacy": {
+      "baseline_reproductions": 5,
+      "chromium_assertions": 43,
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "surfaces": [
+        "Writer Start",
+        "My Works",
+        "Creator Studio",
+        "Work Manager",
+        "Beta Reader"
+      ],
+      "explicit_legacy_guest_import": true,
+      "scope": "local synthetic QA; no hosted or production changes",
+      "report": "docs/NOVA_AUTHOR_SESSION_QA.md",
+      "build": true,
+      "typecheck": true,
+      "regression_assertions": 246,
+      "additional_surfaces": {
+        "baseline_reproductions": 4,
+        "chromium_assertions": 49,
+        "surfaces": [
+          "Analytics Studio",
+          "Creator Comments",
+          "Version History",
+          "Schedule Manager"
+        ],
+        "scope": "local synthetic QA",
+        "build": true,
+        "typecheck": true
+      },
+      "support_settings": {
+        "baseline_reproductions": 2,
+        "chromium_assertions": 15,
+        "author_regression_assertions": 92,
+        "scope": "fictional local settings; no actual financial data, payments or activation",
+        "build": true,
+        "typecheck": true
+      }
+    },
+    "public_preaudit_20261225": {
+      "tested_commit": "6ea04659b58ee31567294d7e35f8cb2ea9dc6cdf",
+      "page_patterns": 62,
+      "expanded_routes": 78,
+      "screenshots": 312,
+      "axe_version": "4.14.1",
+      "automated_violations": 0,
+      "layout_or_js_or_http_5xx_errors": 0,
+      "incomplete_nodes": 2502,
+      "http_200": 304,
+      "expected_feature_disabled_404": 8,
+      "themes_confirmed": 312,
+      "report": "docs/NOVA_PREAUDIT_20261225_PUBLIC.csv",
+      "scope": "guest/mock and gates (not authenticated functions or real devices)"
+    },
+    "account_privacy_session": {
+      "baseline_reproductions": 2,
+      "chromium_and_http_assertions": 31,
+      "expected_viewer_header": true,
+      "scope": "isolated mock Auth and service RPC; no real submissions",
+      "native_auth_retest": "passed using native gateway build",
+      "build": true,
+      "typecheck": true,
+      "native_gotrue_full_flow_assertions": 157
+    },
+    "compact_preaudit_20261225": {
+      "expanded_routes": 18,
+      "widths": [
+        320,
+        360,
+        430,
+        768
+      ],
+      "screenshots": 144,
+      "axe_version": "4.14.1",
+      "baseline_views_with_violations": 10,
+      "baseline_node_violations": 14,
+      "retest_automated_violations": 0,
+      "layout_or_js_or_http_5xx_errors": 0,
+      "incomplete_nodes": 2348,
+      "http_200": 144,
+      "themes_confirmed": 144,
+      "report": "docs/NOVA_PREAUDIT_20261225_COMPACT.csv",
+      "scope": "local guest/mock including enabled draft legal and privacy preview; not full authenticated functionality"
+    },
+    "authenticated_author_preaudit_20261225": {
+      "routes": 10,
+      "states": 12,
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "screenshots": 72,
+      "baseline_views_with_violations": 16,
+      "baseline_node_violations": 33,
+      "baseline_overflow_views": 6,
+      "retest_automated_violations": 0,
+      "retest_overflow_views": 0,
+      "incomplete_nodes": 656,
+      "themes_confirmed": 72,
+      "regression_assertions": 107,
+      "guest_support_views": 6,
+      "guest_support_violations": 0,
+      "report": "docs/NOVA_PREAUDIT_20261225_AUTHOR.csv",
+      "scope": "local fictional verified author/admin mock, no mutations performed during screenshots; no real devices"
+    },
+    "authenticated_social_preaudit_20261225": {
+      "surfaces": [
+        "notification preferences",
+        "feed"
+      ],
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "screenshots": 12,
+      "automated_violations": 0,
+      "overflow_views": 0,
+      "themes_confirmed": 12,
+      "incomplete_nodes": 80,
+      "writes": 0,
+      "report": "docs/NOVA_PREAUDIT_20261225_SOCIAL.csv",
+      "scope": "local fictional signed-in mock, no mutations"
+    },
+    "authenticated_extended_preaudit_20261225": {
+      "views": 210,
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "surfaces": [
+        "admin-ads",
+        "admin-analytics",
+        "admin-audit",
+        "admin-content",
+        "admin-faq",
+        "admin-health",
+        "admin-moderation",
+        "admin-overview",
+        "admin-queue",
+        "admin-sac",
+        "admin-settings",
+        "admin-support",
+        "admin-taxonomy",
+        "admin-users",
+        "collaboration",
+        "creator-support-public",
+        "fandom-0",
+        "fandom-1",
+        "fandom-2",
+        "library",
+        "library-collections",
+        "library-series",
+        "library-shelves",
+        "library-studio",
+        "notifications",
+        "profile",
+        "reader",
+        "staff-moderation",
+        "staff-sac"
+      ],
+      "baseline_views_with_violations": 91,
+      "baseline_node_violations": 233,
+      "baseline_overflow_views": 22,
+      "retest_automated_violations": 0,
+      "retest_overflow_views": 0,
+      "themes_confirmed": 210,
+      "incomplete_nodes": 3696,
+      "report": "docs/NOVA_PREAUDIT_20261225_AUTHENTICATED.csv",
+      "scope": "synthetic browser fixtures; many admin tabs have empty mocked records; no real mutations or device tests",
+      "functional_regression_assertions": 220,
+      "admin_keyboard_assertions": 13,
+      "deep_community_sac_ad_assertions": 159,
+      "deep_auth_views": 22,
+      "deep_auth_violations": 0,
+      "deep_auth_overflow": 0,
+      "deep_auth_incomplete": 136
+    },
+    "wallpaper_media_slow_device": {
+      "fixture": "local synthetic Chromium CPU 4x, 1.6Mbps and 120 ms, 720p silent test video",
+      "before_upload_js_arraybuffer_bytes": 1007339,
+      "after_upload_js_arraybuffer_bytes": 12,
+      "before_navigation_count": 12,
+      "after_navigation_count": 12,
+      "before_median_fcp_ms": {
+        "none": 1070,
+        "poster": 1062,
+        "video": 1044
+      },
+      "after_median_fcp_ms": {
+        "none": 1060,
+        "poster": 1056,
+        "video": 1044
+      },
+      "before_median_video_playing_ms": 2920.4,
+      "after_median_video_playing_ms": 2910.7,
+      "external_requests": 0,
+      "uploads": 0,
+      "browser_assertions": 125,
+      "scope": "local synthetic; no physical phone/hosted capacity claim",
+      "before": "docs/NOVA_WALLPAPER_PERF_BEFORE.json",
+      "after": "docs/NOVA_WALLPAPER_PERF_AFTER.json"
+    },
+    "backup_restore_latest": {
+      "migrations": 82,
+      "tables": 93,
+      "policies": 178,
+      "functions_with_grants": 356,
+      "relations_with_grants": 98,
+      "schemas_with_grants": 10,
+      "dump_bytes": 1045074,
+      "dump_ms": 116,
+      "restore_ms": 276,
+      "assertions": 128,
+      "source_preserved": true,
+      "synthetic_only": true,
+      "hosted": false,
+      "production": false,
+      "scope": "local PostgreSQL 17 platform fixtures only"
+    },
+    "wallpaper_account_privacy": {
+      "baseline_reproductions": 2,
+      "new_browser_assertions": 29,
+      "wallpaper_regression_assertions": 125,
+      "appearance_regression_assertions": 776,
+      "custom_color_regression_assertions": 188,
+      "appearance_copy_regression_assertions": 119,
+      "explicit_legacy_recovery": true,
+      "account_specific_local_keys": true,
+      "scope": "local synthetic browser account switching; no actual remote storage, not encryption",
+      "typecheck": true,
+      "build": true
+    },
+    "rls_inventory_20261225": {
+      "public_policies": 162,
+      "storage_policies": 16,
+      "total_policies": 178,
+      "effective_column_grants": 19,
+      "callable_definers": 190,
+      "anon_callable_definers": 34,
+      "missing_search_path": 0,
+      "broad_write_policy_heuristic": 0,
+      "exposed_unprotected_relations": 0,
+      "baseline_pseudonym_exposures": 2,
+      "pseudonym_isolated_assertions": 10,
+      "report": "docs/NOVA_RLS_INVENTORY_20261225.json",
+      "scope": "local policy/grant census, not complete semantic or hosted audit"
+    },
+    "static_image_predecode": {
+      "unit_header_checks": 21,
+      "cover_browser_assertions": 92,
+      "wallpaper_browser_assertions": 128,
+      "limits": "6000 px per side and 24 MP local browser",
+      "scope": "synthetic headers without decoding large image; browser/TypeScript/build",
+      "appearance_regression_assertions": 776
+    },
+    "webkit_current_preaudit": {
+      "baseline_views": 156,
+      "baseline_node_violations": 21,
+      "baseline_error_views": 1,
+      "targeted_retest_views": 18,
+      "targeted_retest_node_violations": 13,
+      "targeted_retest_views_with_violations": 3,
+      "targeted_error_views": 1,
+      "overflow": 0,
+      "theme_confirmed": 174,
+      "scope": "local WPE WebKit; contrast and select/front-face improvements visual; residual intermittent contrast and TLS fixture RSC access errors remain pending, not Safari hardware",
+      "report": "docs/NOVA_PREAUDIT_20261225_WEBKIT.csv",
+      "repeat": {
+        "views": 156,
+        "theme_confirmed": 156,
+        "automated_violations": 0,
+        "js_error_views": 0,
+        "document_overflows": 0,
+        "http_200": 152,
+        "expected_404": 4,
+        "incomplete_nodes": 1266,
+        "report": "docs/NOVA_PREAUDIT_20261225_WEBKIT_BOOT.csv",
+        "scope": "local WPE WebKit, not physical Safari; human checks pending",
+        "final_admin_fixed_repeat": {
+          "views": 156,
+          "theme_confirmed": 156,
+          "automated_violations": 0,
+          "js_errors": 0,
+          "document_overflows": 0,
+          "incomplete_nodes": 1266
+        }
+      }
+    },
+    "theme_startup": {
+      "fresh_webkit_cases": 12,
+      "dark_first_before": 0,
+      "dark_first_after": 12,
+      "first_paint_ms_median_before": 110.5,
+      "first_paint_ms_median_after": 118,
+      "unit_assertions": 83,
+      "report": "docs/NOVA_THEME_STARTUP_QA.md",
+      "scope": "isolated compiled guest contexts; account configured UI still uses the authenticated client",
+      "final_asserted_webkit_views": 12,
+      "final_asserted_chromium_views": 12,
+      "session_cache_http_assertions": 41,
+      "appearance_regressions": 1112,
+      "public_webkit_assertions": 330,
+      "typecheck": true,
+      "build": true
+    },
+    "legacy_navigation_rsc": {
+      "web_kit_cases_per_run": 12,
+      "checks_per_run": 36,
+      "rsc_before_click_before": 192,
+      "rsc_before_click_after": 0,
+      "total_rsc_before": 230,
+      "total_rsc_after": 66,
+      "median_click_ms_before": 100,
+      "median_click_ms_after": 119,
+      "scope": "measured local signed-out fixture; does not prove hosted latency or total traffic",
+      "final_asserted_checks": 72,
+      "admin_keyboard_navigation_assertions": 16
+    },
+    "admin_theme_surface": {
+      "manual_defect": "Legacy undefined admin tokens left body light when root/header dark",
+      "palette_views": 60,
+      "palette_checks": 451,
+      "full_staff_views": 108,
+      "automated_violations": 0,
+      "document_overflows": 0,
+      "palette_incomplete_nodes": 402,
+      "staff_incomplete_nodes": 833,
+      "report": "docs/NOVA_ADMIN_THEME_QA.md",
+      "inventory": "docs/NOVA_PREAUDIT_20261225_ADMIN_THEME.csv",
+      "scope": "local synthetic Admin, guest, moderation and SAC; physical and hosted tests pending",
+      "cross_engine_actual_gate_assertions": "12 WebKit + 12 Chromium fresh views, actual bg/fg/heading verified on gate at both widths",
+      "functional_staff_regression": 57
+    },
+    "firefox_runner_recheck": {
+      "headless": "SWGL framebuffer failure despite software preferences",
+      "virtual_display": "Signed Debian Xvfb local extraction, unable to initialize local display socket",
+      "status": "blocked; no Firefox coverage claimed"
+    },
+    "dark_theme_isolated_task_completion": {
+      "status": "T",
+      "scope": "Local Chromium/WebKit, 12 palettes, guest/admin, broad route and signed-in preaudit; actual dark shell, first-paint and contrast verified. Hosted QA, Firefox, physical devices and full manual accessibility separately remain pending."
+    },
+    "mascot_lossless_optimization": {
+      "before_bytes": 4998764,
+      "after_bytes": 4241288,
+      "saved_bytes": 757476,
+      "raw_reduction_percent": 15.15,
+      "semantic_checks": 10125,
+      "joint_checks": 3600,
+      "prop_checks": 22320,
+      "morph_checks": 720,
+      "browser_regression_checks_per_run": 63,
+      "identical_fixed_pose_images": 8,
+      "model_clips": 15,
+      "joints": 21,
+      "report": "docs/NOVA_MASCOT_LOSSLESS_METRICS.json",
+      "scope": "local browser and byte-level semantics; raw file size, no claim hosted transfer or physical RAM"
+    },
+    "pwa_current_regression": {
+      "checks": 22,
+      "scope": "current compiled local build, actual browser offline mode, standardized fixture port, private route denial and public saved reader"
+    },
+    "client_diagnostic_privacy": {
+      "source_raw_console_sites_replaced": 42,
+      "client_modules": 18,
+      "unit_and_static_checks": 72,
+      "remaining_application_console_sites": 10,
+      "login_mapper_checks": 17,
+      "baseline_fixture_checks": {
+        "legacy_signup": 3,
+        "work_manager": 4,
+        "writer_import": 5,
+        "docx_warning": 3
+      },
+      "legacy_signup_browser_checks_per_engine": 140,
+      "queued_signup_browser_checks_per_engine": 116,
+      "engines": [
+        "Chromium",
+        "WPE WebKit"
+      ],
+      "signup_error_axe_views": 16,
+      "automated_violations_after": 0,
+      "signup_error_axe_incomplete_nodes": 24,
+      "author_error_checks": 126,
+      "author_error_axe_views": 4,
+      "author_incomplete_nodes": 64,
+      "writer_error_checks": 128,
+      "writer_error_axe_views": 8,
+      "writer_incomplete_nodes": 0,
+      "import_api_checks": 39,
+      "docx_image_import_checks": 71,
+      "writer_image_checks": 64,
+      "author_lifecycle_checks": 43,
+      "staff_lifecycle_checks": 57,
+      "writer_lifecycle_checks": 35,
+      "login_ui_checks": 40,
+      "public_chromium_checks": 330,
+      "signup_focus_checks_per_engine": 108,
+      "queue_ui_checks_per_engine": 36,
+      "queue_retry_checks_per_engine": 26,
+      "signup_error_dark_contrast_before": 2.64,
+      "danger_button_light_contrast_before": 4.46,
+      "focus_fallback": "Explicit coincident shadow and outline; WPE 108 final checks",
+      "build": true,
+      "typecheck": true,
+      "report": "docs/NOVA_CLIENT_DIAGNOSTICS_PRIVACY.md",
+      "scope": "App-owned local handling only; no claim about third-party/network logs or hosted provider behavior"
+    },
+    "signup_failure_isolated_task_completion": {
+      "status": "T",
+      "http_route_checks": 89,
+      "structured_security_events": 8,
+      "provider_declined_no_account": true,
+      "provider_response_failed_after_commit": true,
+      "reservation_consumed_and_released": true,
+      "same_ticket_retry_rejected": true,
+      "raw_fictional_provider_marker_absent": true,
+      "scope": "local mock provider and PGlite; UI failure tests both engines, previous real local GoTrue test separate; hosted QA remains pending"
+    },
+    "mascot_local_performance_ab": {
+      "observations": 8,
+      "assertions": 72,
+      "encoded_before_bytes": 2869385,
+      "encoded_after_bytes": 2665639,
+      "encoded_reduction_percent": 7.1,
+      "mobile_ready_ms_median_before": 16892,
+      "mobile_ready_ms_median_after": 15762.5,
+      "mobile_js_heap_delta_bytes_median_before": 11773800,
+      "mobile_js_heap_delta_bytes_median_after": 9548252,
+      "mobile_pss_delta_kib_median_before": 111644.5,
+      "mobile_pss_delta_kib_median_after": 101992,
+      "post_close_heap_delta_note": "~7.9 MB compact, ~9.4 MB original; retained library/asset state, further lifecycle investigation needed",
+      "report": "docs/NOVA_MASCOT_PERFORMANCE_LAB_RESULTS.json",
+      "scope": "local fresh-browser two repetitions per variant/width, 390px 4x CPU 1.6Mbps/120ms, no external network, no physical device or hosted speed claim"
+    },
+    "modal_keyboard_accessibility": {
+      "tested_engines": [
+        "Chromium",
+        "WPE WebKit (local TLS fixture)"
+      ],
+      "assertions_per_engine": 592,
+      "assertions_total": 1184,
+      "axe_dialog_states_per_engine": 28,
+      "automated_violations": 0,
+      "scope": "local synthetic Writer import/templates/workspace, reader report, destructive confirmation and mobile formatting toolbar; no hosted/physical screen reader or OS color picker validation",
+      "physical_devices_pending": true,
+      "production_changes": false,
+      "doc": "docs/NOVA_MODAL_KEYBOARD_QA.md",
+      "color_fixture_assertions_chromium": 20,
+      "color_fixture_assertions_webkit": 12,
+      "targeted_assertions_total": 1216,
+      "axe_incomplete_observations": 66,
+      "regressions_total": 1425,
+      "feature_on_build": true,
+      "typecheck": true,
+      "feature_off_build": true,
+      "public_smoke_assertions": 330,
+      "public_smoke_defects": 0
+    },
+    "mascot_repeated_session": {
+      "base_commit": "022237acae48ed0489201e71eee9b490aa426744",
+      "same_gallery_baseline_assertions": 120,
+      "same_gallery_final_assertions": 120,
+      "route_baseline_assertions": 100,
+      "route_final_assertions": 100,
+      "same_gallery_heap_growth_reduction_pct": [
+        79.06,
+        79.8
+      ],
+      "spa_heap_growth_reduction_pct": [
+        67.18,
+        66.51
+      ],
+      "final_dom_growth": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "final_listener_growth": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "one_model_request_per_successful_series": true,
+      "fallback_assertions": 53,
+      "scope": "isolated local Chromium software WebGL; physical device/hosted pending; no production changes",
+      "doc": "docs/NOVA_MASCOT_SESSION_RESULTS.json",
+      "viewer_regression_assertions": 105,
+      "fixed_frame_pixel_matches": 8,
+      "typecheck": true,
+      "feature_on_build": true,
+      "feature_off_build": true,
+      "public_smoke_assertions": 330,
+      "public_smoke_defects": 0
+    },
+    "queue_wait_room_ui": {
+      "chromium": 156,
+      "webkit": 156,
+      "registration_regression_assertions": 572,
+      "axe_wait_room_violations": 0,
+      "axe_wait_room_incomplete": 8,
+      "mock_local_only": true,
+      "hosts_tested": false,
+      "production": false,
+      "note": "Dedicated waiting room, real-response position and estimate, cancel, focus, single registration. No capacity claim.",
+      "flag_off_build": true,
+      "flag_off_public_chromium": 330,
+      "flag_off_signup_regression": 280,
+      "total_assertions": 1494
+    },
+    "navigation_keyboard": {
+      "baseline_checks": 119,
+      "baseline_failed_observations": 76,
+      "chromium_reduced_checks": 345,
+      "webkit_reduced_checks": 345,
+      "chromium_normal_checks": 138,
+      "webkit_normal_checks": 138,
+      "targeted_total": 966,
+      "expanded_menu_axe_views": 36,
+      "axe_violations": 0,
+      "axe_incomplete": 53,
+      "physical_browser_certification": false,
+      "production": false,
+      "compact_routes": 78,
+      "compact_chromium_checks": 436,
+      "compact_chromium_axe_views": 6,
+      "compact_chromium_axe_incomplete": 8,
+      "public_chromium_checks": 330,
+      "compact_webkit_checks": 436,
+      "compact_webkit_axe_views": 6,
+      "compact_webkit_axe_incomplete": 9,
+      "all_keyboard_checks": 1838,
+      "all_menu_axe_views": 48,
+      "all_axe_incomplete": 70,
+      "public_webkit_checks": 330,
+      "total_keyboard_public_assertions": 2498
+    },
+    "queue_interface_final": {
+      "challenge_mock_checks": 432,
+      "challenge_unconfigured_checks": 20,
+      "admin_populated_checks": 156,
+      "admin_regressions": 21,
+      "queue_on_browser_checks": 884,
+      "default_off_public_checks": 660,
+      "default_off_legacy_signup_checks": 280,
+      "browser_total": 2453,
+      "specific_axe_views": 22,
+      "specific_axe_violations": 0,
+      "specific_axe_incomplete": 30,
+      "default_off_build": true,
+      "queue_on_build": true,
+      "typecheck": true,
+      "real_provider_configured": false,
+      "hosted_validated": false,
+      "production": false
+    },
+    "identity_lifecycle_local": {
+      "ordinary_issued_identity_assertions": 108,
+      "provider_verifier_mock_assertions": 41,
+      "no_network_or_real_secrets": true,
+      "production": false
+    },
+    "tablet_public_inventory": {
+      "routes_states": 78,
+      "screens": 156,
+      "viewports": [
+        "768x1024 light",
+        "1024x768 dark"
+      ],
+      "http_200": 146,
+      "expected_404": 10,
+      "correct_theme": 156,
+      "automated_axe_violations": 0,
+      "axe_incomplete": 1204,
+      "overflow_js_or_http_5xx_findings": 0,
+      "local_synthetic_gates_only": true,
+      "production": false
+    },
+    "populated_workspace_navigation": {
+      "surfaces": [
+        "home",
+        "explore"
+      ],
+      "viewport_sizes": [
+        "390x844",
+        "768x1024",
+        "1024x768",
+        "1024x600",
+        "1366x768"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "baseline_checks": 96,
+      "baseline_failures": 44,
+      "baseline_horizontally_overflowing_states": 20,
+      "baseline_wheel_unreachable_states": 12,
+      "corrected_chromium_checks": 216,
+      "corrected_webkit_checks": 216,
+      "corrected_failures": 0,
+      "axe_views": 40,
+      "axe_violations": 0,
+      "axe_incomplete": 380,
+      "screenshots": 120,
+      "local_fictional_account_only": true,
+      "typecheck": true,
+      "default_off_build": true,
+      "production": false,
+      "navigation_regression_assertions": 690,
+      "identity_lifecycle_regression_assertions": 18,
+      "fandom_lifecycle_regression_assertions": 24,
+      "corrected_and_regression_assertions": 1164,
+      "regression_axe_views": 24,
+      "regression_axe_incomplete": 35,
+      "regression_axe_violations": 0
+    },
+    "authenticated_tablet_inventory": {
+      "views": 128,
+      "surface_names": 26,
+      "states_base_and_interactive": 32,
+      "viewports": [
+        "768x1024",
+        "1024x768"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "correct_theme": 128,
+      "automated_axe_violations": 0,
+      "axe_incomplete": 1686,
+      "document_overflow": 0,
+      "intentional_overflow_regions": 14,
+      "final_staff_repeat_views": 72,
+      "local_fictional_roles": true,
+      "physical_devices": false,
+      "production": false
+    },
+    "confirmation_keyboard_followup": {
+      "ordinary_confirmation_baseline_views": 8,
+      "ordinary_confirmation_baseline_assertions": 16,
+      "ordinary_confirmation_corrected_assertions": 72,
+      "regression_assertions": 464,
+      "total_corrected_assertions": 536,
+      "regression_axe_views": 16,
+      "regression_axe_violations": 0,
+      "regression_axe_incomplete": 48,
+      "default_off_build": true,
+      "typecheck": true,
+      "production": false
+    },
+    "horizontal_scroll_followup": {
+      "baseline_profile_chromium_checks": 50,
+      "baseline_profile_chromium_semantic_failures": 20,
+      "baseline_webkit_profile_arrow_failure_observed": true,
+      "baseline_admin_webkit_checks": 40,
+      "baseline_admin_webkit_failures": 8,
+      "profile_checks_per_engine": 154,
+      "admin_checks_per_engine": 82,
+      "additional_profile_empty_single_assertions_per_engine": 8,
+      "no_admin_write_assertions_per_engine": 1,
+      "normal_profile_staff_regression_assertions": 82,
+      "total_passed": 572,
+      "axe_views": 60,
+      "axe_violations": 0,
+      "axe_incomplete": 46,
+      "final_screenshots": 60,
+      "production": false,
+      "typecheck": true,
+      "default_off_build": true
+    },
+    "text_reflow_reader_followup": {
+      "baseline_auth_chromium_assertions": 384,
+      "baseline_auth_chromium_failures": 0,
+      "baseline_reader_chromium_assertions": 80,
+      "baseline_reader_failures": 48,
+      "baseline_reader_overflow_at_all_8_states": true,
+      "reader_final_assertions_per_engine": 152,
+      "reader_no_bookmark_write_assertions": 2,
+      "auth_default_off_assertions_per_engine": 416,
+      "auth_terms_on_assertions_per_engine": 288,
+      "normal_reader_regressions": 137,
+      "reader_related_works_on": 102,
+      "context_visitor_on": 229,
+      "flag_off_regressions": 10,
+      "total_passed": 2192,
+      "axe_views": 112,
+      "axe_violations": 0,
+      "axe_incomplete": 228,
+      "final_screenshots": 224,
+      "reader_baseline_screenshots": 16,
+      "typecheck": true,
+      "default_off_build": true,
+      "flag_on_build": true,
+      "physical_devices": false,
+      "production": false
+    },
+    "writer_formatting_preview_followup": {
+      "baseline_chromium_assertions": 152,
+      "baseline_failures": 8,
+      "baseline_preview_overflow_states": 8,
+      "final_assertions_per_engine": 184,
+      "workspace_dialog_regression_per_engine": 128,
+      "chapter_board_regression_per_engine": 119,
+      "navigation_template_regression_per_engine": 72,
+      "total_final_passed": 1006,
+      "axe_regression_views": 16,
+      "axe_violations": 0,
+      "axe_incomplete": 18,
+      "final_screenshots": 48,
+      "baseline_screenshots": 24,
+      "regression_screenshots": 16,
+      "typecheck": true,
+      "default_off_build": true,
+      "scope": "Actual Writer toolbar, mock draft autosave/reopen and chapter preview; fictional local data in Chromium and Linux WPE WebKit. No physical device or hosted QA.",
+      "production": false
+    },
+    "account_text_reflow_followup": {
+      "refined_baseline_profile_checks": 176,
+      "refined_baseline_profile_failures": 0,
+      "refined_baseline_admin_checks": 304,
+      "refined_baseline_admin_failures": 6,
+      "webkit_intermediate_profile_overflow_320": 371,
+      "webkit_intermediate_profile_failures": 4,
+      "final_profile_checks_per_engine": 288,
+      "final_admin_checks_per_engine": 320,
+      "admin_no_write_assertions": 2,
+      "horizontal_scroll_and_lifecycle_regressions": 572,
+      "total_passed": 1790,
+      "axe_views": 124,
+      "axe_violations": 0,
+      "axe_incomplete": 964,
+      "screenshots_before": 80,
+      "screenshots_final": 160,
+      "screenshots_regression": 60,
+      "physical_devices": false,
+      "typecheck": true,
+      "default_off_build": true,
+      "production": false,
+      "scope": "Local CSS-only doubling and spacing, not native zoom. Profile readable list mode excludes decorative 3D faces and visually hidden caption; deliberate table/calendar horizontal scrolling is tested separately. Synthetic users only."
+    },
+    "community_feed_navigation_performance": {
+      "baseline_chromium_views": 8,
+      "final_chromium_views": 8,
+      "final_wpe_webkit_views": 8,
+      "initial_auth_calls_before": 73,
+      "initial_auth_calls_after": 16,
+      "reduction_pct": 78.08,
+      "initial_feed_calls_per_view": 1,
+      "sort_feed_calls_per_view": 1,
+      "automatic_rsc_prefetch_final": 0,
+      "directed_browser_assertions": 240,
+      "community_functional_regressions": 62,
+      "sample_post_count": 12,
+      "sample_image_slots": 30,
+      "typecheck": true,
+      "build_default_off": true,
+      "production": false,
+      "scope": "Ordinary local navigation with fictional data; tiny transparent PNG fixtures, not image visual-quality or hosted capacity measurement."
+    },
+    "work_card_navigation_performance": {
+      "baseline_chromium_views": 8,
+      "final_chromium_views": 8,
+      "final_wpe_webkit_views": 8,
+      "initial_auth_calls_before": 84,
+      "initial_auth_calls_after": 16,
+      "after_scroll_auth_calls_before": 120,
+      "after_scroll_auth_calls_after": 16,
+      "initial_prefetch_requests_before": 68,
+      "after_scroll_prefetch_requests_before": 104,
+      "after_scroll_prefetch_requests_after": 0,
+      "directed_browser_assertions": 144,
+      "search_regressions": 15,
+      "feed_lifecycle_regressions": 27,
+      "shelf_flag_off_regressions": 6,
+      "shelf_flag_on_regressions": 90,
+      "sample_work_count": 12,
+      "typecheck": true,
+      "build_default_off": true,
+      "build_flags_on": true,
+      "production": false,
+      "scope": "Normal fixture navigation only; actual author and work URL transitions verified, not hosted content or capacity."
+    },
+    "library_header_performance_final": {
+      "baseline_chromium_views": 8,
+      "final_chromium_views": 8,
+      "final_wpe_webkit_views": 8,
+      "initial_platform_settings_before": 20,
+      "initial_platform_settings_after": 8,
+      "after_state_save_settings_signed_in_before": 20,
+      "after_state_save_settings_signed_in_after": 4,
+      "header_same_after_save_before": 0,
+      "header_same_after_save_final_chromium": 4,
+      "header_same_after_save_final_webkit": 4,
+      "targeted_assertions": 104,
+      "library_lifecycle_regressions": 45,
+      "library_settings_regressions": 39,
+      "typecheck": true,
+      "build_default_off": true,
+      "production": false
+    },
+    "final_public_performance_lab": {
+      "ordinary_local_views_before_library_fix": 20,
+      "ordinary_local_views_after_library_fix": 20,
+      "http_200": 40,
+      "external_requests": 0,
+      "max_observed_cls": 0,
+      "initial_reference_median_cold_kib": 441.77,
+      "final_before_library_cold_kib": 351.65,
+      "final_after_library_cold_kib": 335.51,
+      "initial_reference_median_warm_kib": 19.58,
+      "final_after_library_warm_kib": 5.3,
+      "final_post_gc_js_heap_mib_range": [
+        2.77,
+        4.18
+      ],
+      "library_guest_local_mock_calls_cold_before": 4,
+      "library_guest_local_mock_calls_cold_after": 2,
+      "scope": "Five ordinary anonymous loopback pages at 390 and 1366 px, single observations. Median transfer is diagnostic not total hosted bandwidth; latency and JS heap not field INP/RAM."
+    },
+    "hosted_qa_execution_20261225": {
+      "source_total": 82,
+      "previously_hosted": 41,
+      "newly_applied": 12,
+      "verified_hosted_source_boundary": 53,
+      "remaining": 29,
+      "batch_versions": [
+        "20261225115116",
+        "20261225115517"
+      ],
+      "structural_categories_matched_each": 7,
+      "real_accounts_or_content": 0,
+      "snapshot": "Owner accepted local reconstructed #41 checkpoint, restored independently; not direct hosted dump.",
+      "production_changes": false,
+      "additional_cost_brl": 0,
+      "next_batch": "54–62 pending native approval; no corresponding hosted ledger record at latest check",
+      "functional_hosted_validation": false
+    },
+    "hosted_qa_20261225": {
+      "environment": "isolated free QA only",
+      "source_migrations_verified": 83,
+      "qa_ledger_entries": 22,
+      "qa_admin_credential_scope": "Preview branch only; server secret",
+      "signup_completed": true,
+      "immediate_login": true,
+      "synthetic_terms_consent_recorded": true,
+      "queue_ticket_finished": true,
+      "active_test_ticket_count": 0,
+      "reader_bookmark_kudos_comment_verified_in_database": true,
+      "reading_state_verified_in_database": true,
+      "offline_copy_saved": true,
+      "physical_offline_navigation_verified": false,
+      "writer_two_chapters_persisted_and_published": true,
+      "faq_accent_insensitive_search_verified": true,
+      "hosted_capacity_verified": false,
+      "production_code_changed": false,
+      "production_data_changed": false
+    }
+  },
+  "groups": [
+    {
+      "name": "Auditoria e infraestrutura",
+      "items": [
+        {
+          "status": "E",
+          "task": "Conectar ao GitHub"
+        },
+        {
+          "status": "E",
+          "task": "Conectar ao Supabase"
+        },
+        {
+          "status": "E",
+          "task": "Identificar projeto na Vercel"
+        },
+        {
+          "status": "E",
+          "task": "Mapear estrutura do repositório"
+        },
+        {
+          "status": "E",
+          "task": "Identificar tabelas e índices"
+        },
+        {
+          "status": "E",
+          "task": "Analisar sistema de autenticação"
+        },
+        {
+          "status": "E",
+          "task": "Executar auditoria inicial de segurança"
+        },
+        {
+          "status": "E",
+          "task": "Criar branch de desenvolvimento isolada"
+        },
+        {
+          "status": "E",
+          "task": "Salvar checklist técnica no GitHub"
+        },
+        {
+          "status": "P",
+          "task": "Revisar integralmente o código-fonte"
+        },
+        {
+          "status": "P",
+          "task": "Revisar as 167 políticas RLS"
+        },
+        {
+          "status": "P",
+          "task": "Auditar funções SQL privilegiadas"
+        },
+        {
+          "status": "T",
+          "task": "Auditar dependências e bibliotecas"
+        }
+      ]
+    },
+    {
+      "name": "Nova Edges — segurança",
+      "items": [
+        {
+          "status": "E",
+          "task": "Identificar vulnerabilidade de atribuição administrativa"
+        },
+        {
+          "status": "T",
+          "task": "Escrever correção de privilégios administrativos"
+        },
+        {
+          "status": "E",
+          "task": "Corrigir armazenamento de páginas privadas no cache"
+        },
+        {
+          "status": "E",
+          "task": "Implementar limpeza de caches antigos"
+        },
+        {
+          "status": "T",
+          "task": "Escrever módulo de validação Cloudflare Turnstile"
+        },
+        {
+          "status": "P",
+          "task": "Proteção contra bots"
+        },
+        {
+          "status": "P",
+          "task": "Auditoria de SQL Injection"
+        },
+        {
+          "status": "T",
+          "task": "Corrigir redirecionamentos inseguros"
+        },
+        {
+          "status": "P",
+          "task": "Proteção contra DDoS"
+        },
+        {
+          "status": "P",
+          "task": "Proteção contra força bruta"
+        },
+        {
+          "status": "P",
+          "task": "Proteção contra XSS"
+        },
+        {
+          "status": "P",
+          "task": "Proteção contra CSRF"
+        },
+        {
+          "status": "P",
+          "task": "Proteção contra IDOR"
+        },
+        {
+          "status": "P",
+          "task": "Rate limiting distribuído"
+        },
+        {
+          "status": "P",
+          "task": "Proteção contra spam"
+        },
+        {
+          "status": "P",
+          "task": "Auditoria de sessões"
+        },
+        {
+          "status": "P",
+          "task": "Segurança de uploads"
+        },
+        {
+          "status": "P",
+          "task": "Prevenção de vazamento de informações"
+        },
+        {
+          "status": "P",
+          "task": "Monitoramento de atividades suspeitas"
+        },
+        {
+          "status": "P",
+          "task": "Testar todas as correções de segurança"
+        }
+      ]
+    },
+    {
+      "name": "Nova Queue — cadastros simultâneos",
+      "items": [
+        {
+          "status": "E",
+          "task": "Definir arquitetura da fila exclusiva de cadastro"
+        },
+        {
+          "status": "T",
+          "task": "Criar módulo de tokens criptográficos"
+        },
+        {
+          "status": "T",
+          "task": "Implementar assinatura HMAC-SHA256"
+        },
+        {
+          "status": "T",
+          "task": "Implementar expiração dos tokens"
+        },
+        {
+          "status": "T",
+          "task": "Criar identificação individual por UUID"
+        },
+        {
+          "status": "T",
+          "task": "Criar configuração de cookies seguros"
+        },
+        {
+          "status": "T",
+          "task": "Implementar assinatura dos cookies"
+        },
+        {
+          "status": "T",
+          "task": "Escrever estrutura SQL privada da fila"
+        },
+        {
+          "status": "E",
+          "task": "Escrever isolamento da fila com RLS"
+        },
+        {
+          "status": "E",
+          "task": "Criar índices dedicados"
+        },
+        {
+          "status": "T",
+          "task": "Implementar distribuição FIFO"
+        },
+        {
+          "status": "T",
+          "task": "Implementar limite configurável de vagas"
+        },
+        {
+          "status": "T",
+          "task": "Implementar cálculo da posição na fila"
+        },
+        {
+          "status": "T",
+          "task": "Implementar reserva de uso único"
+        },
+        {
+          "status": "T",
+          "task": "Implementar liberação de vagas"
+        },
+        {
+          "status": "T",
+          "task": "Criar comunicação interna com Supabase"
+        },
+        {
+          "status": "T",
+          "task": "Criar módulo de processamento de cadastro"
+        },
+        {
+          "status": "T",
+          "task": "Criar interface da sala de espera"
+        },
+        {
+          "status": "T",
+          "task": "Implementar recuperação de vagas expiradas"
+        },
+        {
+          "status": "P",
+          "task": "Implementar proteção contra manipulação"
+        },
+        {
+          "status": "P",
+          "task": "Implementar tratamento de falhas"
+        },
+        {
+          "status": "T",
+          "task": "Criar API pública protegida da fila"
+        },
+        {
+          "status": "T",
+          "task": "Integrar cookies à API"
+        },
+        {
+          "status": "T",
+          "task": "Integrar fila ao formulário de cadastro"
+        },
+        {
+          "status": "T",
+          "task": "Atualizar posição automaticamente"
+        },
+        {
+          "status": "T",
+          "task": "Calcular tempo estimado de espera"
+        },
+        {
+          "status": "T",
+          "task": "Preservar posição ao atualizar a página"
+        },
+        {
+          "status": "T",
+          "task": "Impedir que cadastros diretos ignorem a fila"
+        },
+        {
+          "status": "T",
+          "task": "Implementar renovação segura das reservas"
+        },
+        {
+          "status": "P",
+          "task": "Liberar lotes automaticamente de forma integrada"
+        },
+        {
+          "status": "P",
+          "task": "Implementar ativação automática por sobrecarga"
+        },
+        {
+          "status": "P",
+          "task": "Implementar redução dinâmica da concorrência"
+        },
+        {
+          "status": "T",
+          "task": "Implementar painel administrativo"
+        },
+        {
+          "status": "T",
+          "task": "Implementar modo de emergência"
+        },
+        {
+          "status": "P",
+          "task": "Integrar Turnstile em situações suspeitas"
+        },
+        {
+          "status": "T",
+          "task": "Garantir navegação livre sem fila"
+        },
+        {
+          "status": "T",
+          "task": "Garantir cadastro sem aprovação humana"
+        },
+        {
+          "status": "T",
+          "task": "Verificar que senhas nunca sejam persistidas na fila"
+        },
+        {
+          "status": "T",
+          "task": "Otimizar frequência de consultas"
+        },
+        {
+          "status": "P",
+          "task": "Aplicar migrações SQL"
+        },
+        {
+          "status": "N",
+          "task": "Ativar fila após aprovação nos testes"
+        }
+      ]
+    },
+    {
+      "name": "Nova Legal — jurídico e cadastro",
+      "items": [
+        {
+          "status": "P",
+          "task": "Criar ou atualizar termos de uso"
+        },
+        {
+          "status": "P",
+          "task": "Criar política de privacidade conforme LGPD"
+        },
+        {
+          "status": "P",
+          "task": "Revisar política de direitos autorais"
+        },
+        {
+          "status": "P",
+          "task": "Revisar regras de publicação de conteúdo"
+        },
+        {
+          "status": "P",
+          "task": "Definir regras para usuários menores de idade"
+        },
+        {
+          "status": "P",
+          "task": "Criar política de cookies"
+        },
+        {
+          "status": "T",
+          "task": "Criar mecanismo de denúncia de conteúdo"
+        },
+        {
+          "status": "T",
+          "task": "Implementar aceitação obrigatória dos termos"
+        },
+        {
+          "status": "T",
+          "task": "Registrar versão dos termos aceitos"
+        },
+        {
+          "status": "T",
+          "task": "Registrar data e horário do consentimento"
+        },
+        {
+          "status": "P",
+          "task": "Solicitar novo aceite quando necessário"
+        },
+        {
+          "status": "P",
+          "task": "Desativar confirmação obrigatória por e-mail"
+        },
+        {
+          "status": "T",
+          "task": "Permitir entrada imediata após cadastro"
+        },
+        {
+          "status": "P",
+          "task": "Garantir recuperação segura de contas"
+        },
+        {
+          "status": "P",
+          "task": "Implementar fluxo de exclusão de conta"
+        },
+        {
+          "status": "P",
+          "task": "Integrar Nova Legal ao Nova Queue"
+        },
+        {
+          "status": "P",
+          "task": "Revisar conformidade jurídica antes do lançamento"
+        }
+      ]
+    },
+    {
+      "name": "Desempenho e escalabilidade",
+      "items": [
+        {
+          "status": "E",
+          "task": "Mapear índices existentes no banco"
+        },
+        {
+          "status": "E",
+          "task": "Identificar serviços gratuitos candidatos"
+        },
+        {
+          "status": "T",
+          "task": "Analisar consultas SQL"
+        },
+        {
+          "status": "E",
+          "task": "Verificar cotas atuais dos planos gratuitos"
+        },
+        {
+          "status": "P",
+          "task": "Configurar Cloudflare Turnstile"
+        },
+        {
+          "status": "E",
+          "task": "Avaliar Cloudflare CDN"
+        },
+        {
+          "status": "E",
+          "task": "Avaliar necessidade de Upstash Redis"
+        },
+        {
+          "status": "P",
+          "task": "Otimizar consultas pesadas"
+        },
+        {
+          "status": "T",
+          "task": "Reduzir requisições redundantes"
+        },
+        {
+          "status": "P",
+          "task": "Otimizar autenticação e sessões"
+        },
+        {
+          "status": "P",
+          "task": "Otimizar cache público"
+        },
+        {
+          "status": "P",
+          "task": "Otimizar imagens"
+        },
+        {
+          "status": "T",
+          "task": "Reduzir consumo de memória"
+        },
+        {
+          "status": "P",
+          "task": "Reduzir consumo de banda"
+        },
+        {
+          "status": "P",
+          "task": "Otimizar funções da Vercel"
+        },
+        {
+          "status": "P",
+          "task": "Monitorar limites do Supabase"
+        },
+        {
+          "status": "P",
+          "task": "Evitar gargalos no mecanismo da fila"
+        }
+      ]
+    },
+    {
+      "name": "Interface e compatibilidade",
+      "items": [
+        {
+          "status": "P",
+          "task": "Preservar identidade visual original"
+        },
+        {
+          "status": "T",
+          "task": "Reutilizar componentes visuais na fila"
+        },
+        {
+          "status": "T",
+          "task": "Finalizar interface do Nova Queue"
+        },
+        {
+          "status": "T",
+          "task": "Criar interface de aceite dos termos"
+        },
+        {
+          "status": "T",
+          "task": "Testar tema claro"
+        },
+        {
+          "status": "T",
+          "task": "Testar tema escuro"
+        },
+        {
+          "status": "P",
+          "task": "Testar Android"
+        },
+        {
+          "status": "N",
+          "task": "Testar iOS"
+        },
+        {
+          "status": "P",
+          "task": "Testar Windows"
+        },
+        {
+          "status": "N",
+          "task": "Testar macOS"
+        },
+        {
+          "status": "P",
+          "task": "Testar tablets"
+        },
+        {
+          "status": "P",
+          "task": "Testar Chrome, Firefox, Edge e Safari"
+        },
+        {
+          "status": "P",
+          "task": "Testar acessibilidade"
+        },
+        {
+          "status": "T",
+          "task": "Testar PWA e funcionamento offline"
+        }
+      ]
+    },
+    {
+      "name": "Testes de qualidade e carga",
+      "items": [
+        {
+          "status": "T",
+          "task": "Compilar projeto completo"
+        },
+        {
+          "status": "T",
+          "task": "Executar verificação TypeScript"
+        },
+        {
+          "status": "T",
+          "task": "Testar tokens e cookies"
+        },
+        {
+          "status": "T",
+          "task": "Testar concorrência das funções SQL"
+        },
+        {
+          "status": "T",
+          "task": "Testar cadastro individual"
+        },
+        {
+          "status": "T",
+          "task": "Testar login imediato"
+        },
+        {
+          "status": "T",
+          "task": "Testar cadastro duplicado"
+        },
+        {
+          "status": "T",
+          "task": "Testar falhas durante cadastro"
+        },
+        {
+          "status": "T",
+          "task": "Testar recuperação de vagas"
+        },
+        {
+          "status": "T",
+          "task": "Testar tentativas de contornar a fila"
+        },
+        {
+          "status": "P",
+          "task": "Testar permissões administrativas"
+        },
+        {
+          "status": "P",
+          "task": "Testar funcionalidades existentes"
+        },
+        {
+          "status": "P",
+          "task": "Testar 100 cadastros simultâneos"
+        },
+        {
+          "status": "P",
+          "task": "Testar 300 cadastros simultâneos"
+        },
+        {
+          "status": "P",
+          "task": "Testar 500 cadastros simultâneos"
+        },
+        {
+          "status": "P",
+          "task": "Testar 1.000 cadastros simultâneos"
+        },
+        {
+          "status": "P",
+          "task": "Testar 2.000 cadastros simultâneos"
+        },
+        {
+          "status": "P",
+          "task": "Testar 3.000 cadastros simultâneos"
+        },
+        {
+          "status": "P",
+          "task": "Testar 3.000 logins simultâneos"
+        },
+        {
+          "status": "P",
+          "task": "Testar navegação durante cadastros em massa"
+        },
+        {
+          "status": "P",
+          "task": "Medir latência e taxa de erros"
+        },
+        {
+          "status": "N",
+          "task": "Definir capacidade segura real"
+        }
+      ]
+    },
+    {
+      "name": "Publicação e lançamento",
+      "items": [
+        {
+          "status": "E",
+          "task": "Criar branch nova-edges-security"
+        },
+        {
+          "status": "E",
+          "task": "Registrar alterações no GitHub"
+        },
+        {
+          "status": "P",
+          "task": "Configurar variáveis de ambiente"
+        },
+        {
+          "status": "P",
+          "task": "Criar backup do banco"
+        },
+        {
+          "status": "E",
+          "task": "Preparar procedimento de rollback"
+        },
+        {
+          "status": "T",
+          "task": "Publicar ambiente de testes"
+        },
+        {
+          "status": "P",
+          "task": "Validar ambiente de testes"
+        },
+        {
+          "status": "N",
+          "task": "Aplicar correções ao banco de produção"
+        },
+        {
+          "status": "N",
+          "task": "Integrar alterações à branch main"
+        },
+        {
+          "status": "N",
+          "task": "Publicar versão final na Vercel"
+        },
+        {
+          "status": "N",
+          "task": "Monitorar estabilidade após lançamento"
+        }
+      ]
+    }
+  ]
+}

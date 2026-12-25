@@ -1,0 +1,32 @@
+begin;
+do $$
+declare a uuid:=gen_random_uuid();b uuid:=gen_random_uuid();c uuid:=gen_random_uuid();w uuid:=gen_random_uuid();d uuid:=gen_random_uuid();r jsonb;
+begin
+ insert into auth.users(id,email,raw_user_meta_data) values(a,'oldinvite-a@example.invalid','{"username":"oldinvite_a"}'),(b,'oldinvite-b@example.invalid','{"username":"oldinvite_b"}'),(c,'oldinvite-c@example.invalid','{"username":"oldinvite_c"}');
+ insert into public.works(id,creator_id,title,rating,visibility,status) values(w,a,'QA private work','GENERAL','PRIVATE','ONGOING');
+ insert into public.drafts(id,user_id,title) values(d,a,'QA private draft');
+ insert into public.user_blocks(blocker_id,blocked_id) values(a,b);
+ perform set_config('request.jwt.claim.sub',a::text,true);set local role authenticated;
+ perform public.invite_work_collaborator(w,'oldinvite_b','REVIEWER');
+ perform public.invite_work_collaborator(w,'oldinvite_b','REVIEWER');
+ perform public.invite_draft_collaborator(d,'oldinvite_b','BETA_READER');
+ perform public.invite_draft_collaborator(d,'oldinvite_b','BETA_READER');
+ insert into public.work_collaborators(work_id,user_id,role,status,invited_by) values(w,c,'EDITOR','ACCEPTED',a);
+ reset role;
+ if (select count(*) from public.notifications where user_id=b and type in ('COLLAB_INVITE','DRAFT_COLLAB_INVITE'))<>4 then raise exception 'legacy invite spam not reproduced';end if;
+ if not exists(select 1 from public.work_collaborators where work_id=w and user_id=c and status='ACCEPTED') then raise exception 'legacy direct consent bypass missing';end if;
+ perform set_config('request.jwt.claim.sub',b::text,true);set local role authenticated;
+ r:=public.get_collaboration_hub(w);if r->'work'->>'title'<>'QA private work' then raise exception 'legacy blocked pending work title not reproduced';end if;
+ perform public.respond_work_invitation(w,true);
+ perform public.respond_draft_invite(d,false);
+ perform public.respond_draft_invite(d,true);
+ if not public.can_review_draft(d) then raise exception 'legacy reaccepted declined invite not reproduced';end if;
+ perform public.respond_draft_invite(d,false);
+ reset role;
+ update public.drafts set title='QA newly renamed private draft' where id=d;
+ set local role authenticated;
+ r:=public.my_draft_collaborations();
+ if r->'shared'->0->>'title'<>'QA newly renamed private draft' then raise exception 'legacy declined title exposure missing';end if;
+ reset role;
+end $$;
+rollback;

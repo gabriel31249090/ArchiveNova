@@ -1,0 +1,13 @@
+surface,theme,viewport_width,actual_theme,document_scroll,body_chars,automated_wcag_violations,incomplete_nodes
+notification-preferences-privacy,light,320,light,320,570,0,7
+notification-preferences-privacy,light,390,light,390,570,0,7
+notification-preferences-privacy,light,1366,light,1366,562,0,4
+notification-preferences-privacy,dark,320,dark,320,570,0,7
+notification-preferences-privacy,dark,390,dark,390,570,0,7
+notification-preferences-privacy,dark,1366,dark,1366,562,0,4
+feed-session-privacy,light,320,light,320,381,0,8
+feed-session-privacy,light,390,light,390,381,0,8
+feed-session-privacy,light,1366,light,1366,365,0,6
+feed-session-privacy,dark,320,dark,320,381,0,8
+feed-session-privacy,dark,390,dark,390,381,0,8
+feed-session-privacy,dark,1366,dark,1366,365,0,6

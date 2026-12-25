@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+ <defs><linearGradient id="gold" x2="1" y2="1"><stop stop-color="#fce6b2"/><stop offset=".45" stop-color="#a57b42"/><stop offset=".8" stop-color="#ecd19a"/><stop offset="1" stop-color="#715028"/></linearGradient>
+ <g id="flourish" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M1 24V16Q2 2 16 1h8M4 24V17Q4 4 17 4h7" stroke="url(#gold)" stroke-width="2"/><path d="M5 20q2-4 7-5 6-2 6-8 0-4-5-3-5 1-3 5 1 2 3 0M20 5q-4 2-5 7-2 6-8 6-4 0-3-5 1-5 5-3 2 1 0 3" stroke="#e5c17d" stroke-width="1.25"/><path d="M7 18c5 0 9-4 11-11-7 2-11 6-11 11Z" fill="#b48b4f" stroke="#f4dfa4" stroke-width=".75"/><path d="M22 7q-6 2-6 7M7 22q2-6 7-6" stroke="#825b35" stroke-width="1.3"/><circle cx="7" cy="7" r="1.7" fill="#fce5ad" stroke="#896638" stroke-width=".6"/></g></defs>
+ <rect x="1.5" y="1.5" width="93" height="93" rx="15" fill="none" stroke="#79603a" stroke-width="3"/>
+ <rect x="4.5" y="4.5" width="87" height="87" rx="12" fill="none" stroke="url(#gold)" stroke-width="1.8"/>
+ <rect x="8" y="8" width="80" height="80" rx="9" fill="none" stroke="#c7a675" stroke-width=".8"/>
+ <path d="M25 3h46m-46 90h46M3 25v46m90-46v46" stroke="#f6db9c" stroke-width=".85" stroke-dasharray="1 4" stroke-linecap="round"/>
+ <use href="#flourish"/><use href="#flourish" transform="rotate(90 48 48)"/><use href="#flourish" transform="rotate(180 48 48)"/><use href="#flourish" transform="rotate(270 48 48)"/>
+</svg>

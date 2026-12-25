@@ -1,12 +1,16 @@
-import { NextResponse } from 'next/server'
-import sanitizeHtml from 'sanitize-html'
+import { NextResponse, type NextRequest } from 'next/server'
+import { privateReply, sameOrigin } from '@/lib/nova-queue/request'
+import { MAX_IMPORT_FILE_BYTES, MAX_IMPORT_REQUEST_BYTES, MAX_IMPORT_RESPONSE_BYTES, IMPORT_FILE_LIMIT_MESSAGE } from '@/lib/import-limits'
+import { MultipartError, readBoundedMultipart, validateMultipartHeaders } from '@/lib/bounded-multipart'
+import { InvalidDocx, verifyDocxArchive } from '@/lib/docx-guard'
+import { sanitizeStoryHtml as sanitizeImportedHtml } from '@/lib/safe-story-html'
 import { createClient } from '@/lib/supabase/server'
+import {prepareDocxImages,type ImportedImage} from '@/lib/writer-image-import'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-const MAX_FILE_SIZE = 20 * 1024 * 1024
-const MAX_REQUEST_SIZE = MAX_FILE_SIZE + 1024 * 1024
+export const maxDuration = 30
 
 function escapeHtml(value: string) {
   return value
@@ -119,52 +123,6 @@ function rtfToText(value: string) {
     .trim()
 }
 
-function sanitizeImportedHtml(value: string) {
-  return sanitizeHtml(value, {
-    allowedTags: [
-      'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike', 'mark', 'span',
-      'sup', 'sub', 'h1', 'h2', 'h3', 'ul', 'ol', 'li', 'blockquote', 'hr',
-      'code', 'pre', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'div',
-    ],
-    allowedAttributes: {
-      a: ['href', 'title', 'target', 'rel'],
-      div: ['data-page-break', 'class'],
-      p: ['style'],
-      h1: ['style'],
-      h2: ['style'],
-      h3: ['style'],
-      span: ['style'],
-      mark: ['style', 'data-color'],
-      table: ['class'],
-      th: ['colspan', 'rowspan'],
-      td: ['colspan', 'rowspan'],
-    },
-    allowedStyles: {
-      '*': {
-        'text-align': [/^(left|right|center|justify)$/],
-        'text-indent': [/^\d+(?:\.\d+)?(?:px|em|rem|%)$/],
-        'font-family': [/^[\w\s,"'\-]+$/],
-        'font-size': [/^\d+(?:\.\d+)?(?:px|em|rem|%)$/],
-        'line-height': [/^\d+(?:\.\d+)?$/],
-        color: [/^#[0-9a-fA-F]{3,8}$/, /^rgba?\([^)]+\)$/],
-        'background-color': [/^#[0-9a-fA-F]{3,8}$/, /^rgba?\([^)]+\)$/],
-      },
-    },
-    allowedSchemes: ['http', 'https', 'mailto'],
-    allowedSchemesAppliedToAttributes: ['href'],
-    transformTags: {
-      a: (_tagName, attribs) => ({
-        tagName: 'a',
-        attribs: {
-          ...attribs,
-          target: '_blank',
-          rel: 'noopener noreferrer nofollow',
-        },
-      }),
-    },
-  }) || '<p></p>'
-}
-
 function stripHtml(value: string) {
   return value
     .replace(/<br\s*\/?\s*>/gi, '\n')
@@ -191,51 +149,71 @@ function detectTitle(html: string, fallbackName: string) {
   return fallbackName.replace(/\.[^.]+$/u, '').replace(/[_-]+/g, ' ').trim().slice(0, 180)
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  if (!sameOrigin(request)) return privateReply({ error: 'Origem da requisição inválida.' }, 403)
   try {
-    const contentLength = Number(request.headers.get('content-length') || '0')
-    if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_SIZE) {
-      return NextResponse.json({ error: 'A requisição excede o limite permitido.' }, { status: 413 })
-    }
+    validateMultipartHeaders(request, MAX_IMPORT_REQUEST_BYTES)
 
     const supabase = await createClient()
     const { data: authData, error: authError } = await supabase.auth.getUser()
     if (authError || !authData.user) {
-      return NextResponse.json({ error: 'Entre na sua conta para importar documentos.' }, { status: 401 })
+      return privateReply({ error: 'Entre na sua conta para importar documentos.' }, 401)
     }
 
     const { error: rateError } = await supabase.rpc('writer_consume_import_rate_limit')
     if (rateError) {
       if (rateError.message.includes('RATE_LIMITED')) {
-        return NextResponse.json(
-          { error: 'Muitas importações em pouco tempo. Tente novamente em alguns minutos.' },
-          { status: 429, headers: { 'Retry-After': '600' } },
-        )
+        return privateReply({ error: 'Muitas importações em pouco tempo. Tente novamente em alguns minutos.' }, 429, 600)
       }
-      console.error('Falha no rate limit do importador:', rateError)
-      return NextResponse.json({ error: 'Não foi possível validar a importação agora.' }, { status: 503 })
+      console.error('Falha no rate limit do importador.')
+      return privateReply({ error: 'Não foi possível validar a importação agora.' }, 503)
     }
 
-    const formData = await request.formData()
+    const formData = await readBoundedMultipart(request, MAX_IMPORT_REQUEST_BYTES)
     const file = formData.get('file')
+    if (formData.getAll('file').length !== 1 || Array.from(formData.keys()).some(key => key !== 'file')) {
+      return privateReply({ error: 'Envie exatamente um arquivo.' }, 400)
+    }
 
     if (!(file instanceof File)) {
-      return NextResponse.json({ error: 'Nenhum arquivo foi enviado.' }, { status: 400 })
+      return privateReply({ error: 'Nenhum arquivo foi enviado.' }, 400)
     }
-    if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json({ error: 'O arquivo excede o limite de 20 MB.' }, { status: 413 })
+    if (file.size > MAX_IMPORT_FILE_BYTES) {
+      return privateReply({ error: IMPORT_FILE_LIMIT_MESSAGE }, 413)
     }
 
     const extension = file.name.split('.').pop()?.toLowerCase() || ''
+    if (file.size === 0) return privateReply({ error: 'O arquivo está vazio.' }, 400)
     const bytes = await file.arrayBuffer()
+    const header = new Uint8Array(bytes,0,Math.min(bytes.byteLength,8))
+    if (extension === 'docx' && !(header[0] === 0x50 && header[1] === 0x4b && header[2] === 0x03 && header[3] === 0x04)) {
+      return privateReply({ error: 'O arquivo não é um DOCX válido.' }, 415)
+    }
+    if (extension === 'pdf' && new TextDecoder().decode(header.slice(0,5)) !== '%PDF-') {
+      return privateReply({ error: 'O arquivo não é um PDF válido.' }, 415)
+    }
     const warnings: string[] = []
     let html = '<p></p>'
+    let images:ImportedImage[]=[]
 
     if (extension === 'docx') {
+      await verifyDocxArchive(Buffer.from(bytes))
+      let prepared:Buffer=Buffer.from(bytes)
+      if(process.env.NEXT_PUBLIC_NOVA_WRITER_IMAGES==='true'){
+        try{
+          const result=await prepareDocxImages(prepared);prepared=result.buffer;images=result.images
+          if(result.skipped)warnings.push('Algumas imagens foram ignoradas por formato, limite ou referência externa.')
+        }catch{warnings.push('As imagens deste DOCX não puderam ser preparadas com segurança. O texto será importado normalmente.')}
+      }
       const mammoth = (await import('mammoth')).default
       const result = await mammoth.convertToHtml(
-        { buffer: Buffer.from(bytes) },
+        { buffer: prepared },
         {
+          // Images are discarded by the importer. Never call Mammoth's image reader,
+          // which in this pinned version can resolve linked absolute files.
+          convertImage: mammoth.images.imgElement(async () => ({ src: '' })),
+          includeEmbeddedStyleMap: false,
+          externalFileAccess: false,
           styleMap: [
             "p[style-name='Title'] => h1:fresh",
             "p[style-name='Subtitle'] => h2:fresh",
@@ -243,11 +221,14 @@ export async function POST(request: Request) {
         },
       )
       html = result.value
-      warnings.push(...result.messages.map((message) => message.message).filter(Boolean))
+      if(result.messages.some(message=>Boolean(message.message)))warnings.push('Parte da formatação do DOCX pode ter sido simplificada. Revise a prévia antes de importar.')
     } else if (extension === 'pdf') {
+      await import('pdf-parse/worker')
       const { PDFParse } = await import('pdf-parse')
       const parser = new PDFParse({ data: Buffer.from(bytes) })
       try {
+        const info = await parser.getInfo({ parsePageInfo: false })
+        if (info.total > 400) return privateReply({ error: 'O PDF contém mais de 400 páginas. Divida em partes menores.' }, 413)
         const result = await parser.getText()
         html = plainTextToHtml(result.text || '')
         warnings.push('PDFs são importados principalmente como texto; formatações visuais complexas podem não ser preservadas.')
@@ -265,28 +246,34 @@ export async function POST(request: Request) {
       html = plainTextToHtml(text)
       warnings.push('RTF é importado como texto limpo; parte da formatação pode ser simplificada.')
     } else if (extension === 'doc') {
-      return NextResponse.json({
-        error: 'O formato .DOC antigo não pode ser convertido com segurança no navegador. Abra o arquivo no Word/LibreOffice e salve como .DOCX.',
-      }, { status: 415 })
+      return privateReply({ error: 'O formato .DOC antigo não pode ser convertido com segurança no navegador. Abra o arquivo no Word/LibreOffice e salve como .DOCX.' }, 415)
     } else {
-      return NextResponse.json({ error: 'Formato não suportado. Use DOCX, PDF, TXT, Markdown, HTML ou RTF.' }, { status: 415 })
+      return privateReply({ error: 'Formato não suportado. Use DOCX, PDF, TXT, Markdown, HTML ou RTF.' }, 415)
     }
 
+    if (Buffer.byteLength(html,'utf8') > MAX_IMPORT_RESPONSE_BYTES) return privateReply({ error: 'O documento convertido é muito grande. Divida em partes menores.' }, 413)
     const sanitized = sanitizeImportedHtml(html)
-    const text = stripHtml(sanitized)
+    images=images.filter(image=>sanitized.includes(image.token))
+    let text = stripHtml(sanitized)
+    for(const image of images)text=text.replaceAll(image.token,'[Imagem]')
     const words = text ? text.split(/\s+/u).filter(Boolean).length : 0
 
-    return NextResponse.json({
+    const result = {
       name: file.name,
-      title: detectTitle(sanitized, file.name),
+      title: images.reduce((title,image)=>title.replaceAll(image.token,'[Imagem]'),detectTitle(sanitized, file.name)),
       html: sanitized,
       preview: text.slice(0, 1600),
       words,
       characters: text.length,
       warnings: warnings.slice(0, 6),
-    })
+      ...(images.length?{images}:{}),
+    }
+    const json = JSON.stringify(result)
+    if (Buffer.byteLength(json,'utf8') > MAX_IMPORT_RESPONSE_BYTES) return privateReply({ error: 'O documento convertido é muito grande. Divida em partes menores.' }, 413)
+    return new NextResponse(json, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store' } })
   } catch (error) {
-    console.error('Falha ao importar documento:', error)
-    return NextResponse.json({ error: 'Não foi possível processar esse documento.' }, { status: 500 })
+    if (error instanceof MultipartError || error instanceof InvalidDocx) return privateReply({ error: error.message }, error.status)
+    console.error('Falha ao importar documento.')
+    return privateReply({ error: 'Não foi possível processar esse documento.' }, 500)
   }
 }

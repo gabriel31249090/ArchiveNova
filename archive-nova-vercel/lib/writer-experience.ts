@@ -1,3 +1,5 @@
+import { safeStoryPlainText } from './safe-story-html'
+
 export type WriterChapterStage = 'IDEA' | 'DRAFT' | 'REVISION' | 'READY'
 export type WriterAssetKind = 'CHARACTER' | 'LOCATION' | 'TIMELINE' | 'NOTE' | 'SNIPPET'
 
@@ -122,9 +124,4 @@ export function writerStreak(activity: WriterActivity[]) {
   return streak
 }
 
-export function stripWriterHtml(html: string) {
-  if (typeof window === 'undefined') return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-  const div = document.createElement('div')
-  div.innerHTML = html
-  return (div.textContent || '').replace(/\s+/g, ' ').trim()
-}
+export function stripWriterHtml(html: string) { return safeStoryPlainText(html) }

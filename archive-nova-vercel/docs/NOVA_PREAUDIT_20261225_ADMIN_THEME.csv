@@ -1,0 +1,169 @@
+suite,surface,account,theme,palette,width,actual_background,actual_text,overflow,automated_violations,incomplete_nodes,screenshot
+palette,users,guest,light,classic,390,"rgb(245, 243, 239)","rgb(32, 27, 28)",False,0,4,light-classic-390-guest.png
+palette,users,synthetic-admin,light,classic,390,"rgb(245, 243, 239)","rgb(32, 27, 28)",False,0,11,light-classic-390-member.png
+palette,users,guest,light,classic,1366,"rgb(245, 243, 239)","rgb(32, 27, 28)",False,0,4,light-classic-1366-guest.png
+palette,users,synthetic-admin,light,classic,1366,"rgb(245, 243, 239)","rgb(32, 27, 28)",False,0,5,light-classic-1366-member.png
+palette,users,guest,light,astral,390,"rgb(242, 243, 250)","rgb(27, 36, 64)",False,0,4,light-astral-390-guest.png
+palette,users,synthetic-admin,light,astral,390,"rgb(242, 243, 250)","rgb(27, 36, 64)",False,0,11,light-astral-390-member.png
+palette,users,guest,light,astral,1366,"rgb(242, 243, 250)","rgb(27, 36, 64)",False,0,4,light-astral-1366-guest.png
+palette,users,synthetic-admin,light,astral,1366,"rgb(242, 243, 250)","rgb(27, 36, 64)",False,0,5,light-astral-1366-member.png
+palette,users,guest,light,paper,390,"rgb(240, 230, 214)","rgb(56, 44, 33)",False,0,4,light-paper-390-guest.png
+palette,users,synthetic-admin,light,paper,390,"rgb(240, 230, 214)","rgb(56, 44, 33)",False,0,11,light-paper-390-member.png
+palette,users,guest,light,aurora,390,"rgb(237, 246, 243)","rgb(24, 51, 45)",False,0,4,light-aurora-390-guest.png
+palette,users,synthetic-admin,light,aurora,390,"rgb(237, 246, 243)","rgb(24, 51, 45)",False,0,11,light-aurora-390-member.png
+palette,users,guest,light,contrast,390,"rgb(255, 255, 255)","rgb(0, 0, 0)",False,0,3,light-contrast-390-guest.png
+palette,users,synthetic-admin,light,contrast,390,"rgb(255, 255, 255)","rgb(0, 0, 0)",False,0,10,light-contrast-390-member.png
+palette,users,guest,light,contrast,1366,"rgb(255, 255, 255)","rgb(0, 0, 0)",False,0,2,light-contrast-1366-guest.png
+palette,users,synthetic-admin,light,contrast,1366,"rgb(255, 255, 255)","rgb(0, 0, 0)",False,0,3,light-contrast-1366-member.png
+palette,users,guest,light,ocean,390,"rgb(233, 243, 249)","rgb(23, 48, 68)",False,0,4,light-ocean-390-guest.png
+palette,users,synthetic-admin,light,ocean,390,"rgb(233, 243, 249)","rgb(23, 48, 68)",False,0,11,light-ocean-390-member.png
+palette,users,guest,light,sakura,390,"rgb(250, 240, 244)","rgb(65, 38, 59)",False,0,4,light-sakura-390-guest.png
+palette,users,synthetic-admin,light,sakura,390,"rgb(250, 240, 244)","rgb(65, 38, 59)",False,0,11,light-sakura-390-member.png
+palette,users,guest,light,noir,390,"rgb(236, 238, 241)","rgb(37, 40, 46)",False,0,4,light-noir-390-guest.png
+palette,users,synthetic-admin,light,noir,390,"rgb(236, 238, 241)","rgb(37, 40, 46)",False,0,11,light-noir-390-member.png
+palette,users,guest,light,forest,390,"rgb(238, 241, 231)","rgb(37, 51, 34)",False,0,4,light-forest-390-guest.png
+palette,users,synthetic-admin,light,forest,390,"rgb(238, 241, 231)","rgb(37, 51, 34)",False,0,11,light-forest-390-member.png
+palette,users,guest,light,coffee,390,"rgb(243, 232, 222)","rgb(55, 39, 31)",False,0,4,light-coffee-390-guest.png
+palette,users,synthetic-admin,light,coffee,390,"rgb(243, 232, 222)","rgb(55, 39, 31)",False,0,11,light-coffee-390-member.png
+palette,users,guest,light,lavender,390,"rgb(244, 238, 249)","rgb(49, 37, 65)",False,0,4,light-lavender-390-guest.png
+palette,users,synthetic-admin,light,lavender,390,"rgb(244, 238, 249)","rgb(49, 37, 65)",False,0,11,light-lavender-390-member.png
+palette,users,guest,light,aero,390,"rgb(232, 244, 245)","rgb(24, 58, 62)",False,0,4,light-aero-390-guest.png
+palette,users,synthetic-admin,light,aero,390,"rgb(232, 244, 245)","rgb(24, 58, 62)",False,0,11,light-aero-390-member.png
+palette,users,guest,dark,classic,390,"rgb(19, 17, 20)","rgb(244, 238, 240)",False,0,4,dark-classic-390-guest.png
+palette,users,synthetic-admin,dark,classic,390,"rgb(19, 17, 20)","rgb(244, 238, 240)",False,0,11,dark-classic-390-member.png
+palette,users,guest,dark,classic,1366,"rgb(19, 17, 20)","rgb(244, 238, 240)",False,0,4,dark-classic-1366-guest.png
+palette,users,synthetic-admin,dark,classic,1366,"rgb(19, 17, 20)","rgb(244, 238, 240)",False,0,5,dark-classic-1366-member.png
+palette,users,guest,dark,astral,390,"rgb(17, 19, 33)","rgb(246, 244, 255)",False,0,4,dark-astral-390-guest.png
+palette,users,synthetic-admin,dark,astral,390,"rgb(17, 19, 33)","rgb(246, 244, 255)",False,0,11,dark-astral-390-member.png
+palette,users,guest,dark,astral,1366,"rgb(17, 19, 33)","rgb(246, 244, 255)",False,0,4,dark-astral-1366-guest.png
+palette,users,synthetic-admin,dark,astral,1366,"rgb(17, 19, 33)","rgb(246, 244, 255)",False,0,5,dark-astral-1366-member.png
+palette,users,guest,dark,paper,390,"rgb(27, 22, 17)","rgb(246, 234, 217)",False,0,4,dark-paper-390-guest.png
+palette,users,synthetic-admin,dark,paper,390,"rgb(27, 22, 17)","rgb(246, 234, 217)",False,0,11,dark-paper-390-member.png
+palette,users,guest,dark,aurora,390,"rgb(16, 30, 27)","rgb(234, 250, 242)",False,0,4,dark-aurora-390-guest.png
+palette,users,synthetic-admin,dark,aurora,390,"rgb(16, 30, 27)","rgb(234, 250, 242)",False,0,11,dark-aurora-390-member.png
+palette,users,guest,dark,contrast,390,"rgb(0, 0, 0)","rgb(255, 255, 255)",False,0,3,dark-contrast-390-guest.png
+palette,users,synthetic-admin,dark,contrast,390,"rgb(0, 0, 0)","rgb(255, 255, 255)",False,0,10,dark-contrast-390-member.png
+palette,users,guest,dark,contrast,1366,"rgb(0, 0, 0)","rgb(255, 255, 255)",False,0,2,dark-contrast-1366-guest.png
+palette,users,synthetic-admin,dark,contrast,1366,"rgb(0, 0, 0)","rgb(255, 255, 255)",False,0,3,dark-contrast-1366-member.png
+palette,users,guest,dark,ocean,390,"rgb(14, 28, 40)","rgb(234, 247, 255)",False,0,4,dark-ocean-390-guest.png
+palette,users,synthetic-admin,dark,ocean,390,"rgb(14, 28, 40)","rgb(234, 247, 255)",False,0,11,dark-ocean-390-member.png
+palette,users,guest,dark,sakura,390,"rgb(35, 25, 35)","rgb(255, 242, 247)",False,0,4,dark-sakura-390-guest.png
+palette,users,synthetic-admin,dark,sakura,390,"rgb(35, 25, 35)","rgb(255, 242, 247)",False,0,11,dark-sakura-390-member.png
+palette,users,guest,dark,noir,390,"rgb(22, 24, 27)","rgb(242, 243, 244)",False,0,4,dark-noir-390-guest.png
+palette,users,synthetic-admin,dark,noir,390,"rgb(22, 24, 27)","rgb(242, 243, 244)",False,0,11,dark-noir-390-member.png
+palette,users,guest,dark,forest,390,"rgb(21, 28, 21)","rgb(238, 246, 231)",False,0,4,dark-forest-390-guest.png
+palette,users,synthetic-admin,dark,forest,390,"rgb(21, 28, 21)","rgb(238, 246, 231)",False,0,11,dark-forest-390-member.png
+palette,users,guest,dark,coffee,390,"rgb(33, 23, 19)","rgb(255, 240, 228)",False,0,4,dark-coffee-390-guest.png
+palette,users,synthetic-admin,dark,coffee,390,"rgb(33, 23, 19)","rgb(255, 240, 228)",False,0,11,dark-coffee-390-member.png
+palette,users,guest,dark,lavender,390,"rgb(29, 23, 39)","rgb(249, 239, 255)",False,0,4,dark-lavender-390-guest.png
+palette,users,synthetic-admin,dark,lavender,390,"rgb(29, 23, 39)","rgb(249, 239, 255)",False,0,11,dark-lavender-390-member.png
+palette,users,guest,dark,aero,390,"rgb(14, 30, 36)","rgb(235, 251, 250)",False,0,4,dark-aero-390-guest.png
+palette,users,synthetic-admin,dark,aero,390,"rgb(14, 30, 36)","rgb(235, 251, 250)",False,0,11,dark-aero-390-member.png
+full-staff,admin-overview-opened,synthetic,light,classic,320,,,False,0,7,light-320-admin-overview-opened.png
+full-staff,admin-users-opened,synthetic,light,classic,320,,,False,0,12,light-320-admin-users-opened.png
+full-staff,admin-users-confirmation,synthetic,light,classic,320,,,False,0,2,light-320-admin-users-confirmation.png
+full-staff,admin-moderation-opened,synthetic,light,classic,320,,,False,0,4,light-320-admin-moderation-opened.png
+full-staff,admin-content-opened,synthetic,light,classic,320,,,False,0,7,light-320-admin-content-opened.png
+full-staff,admin-taxonomy-opened,synthetic,light,classic,320,,,False,0,8,light-320-admin-taxonomy-opened.png
+full-staff,admin-analytics-opened,synthetic,light,classic,320,,,False,0,8,light-320-admin-analytics-opened.png
+full-staff,admin-ads-opened,synthetic,light,classic,320,,,False,0,8,light-320-admin-ads-opened.png
+full-staff,admin-faq-opened,synthetic,light,classic,320,,,False,0,8,light-320-admin-faq-opened.png
+full-staff,admin-support-opened,synthetic,light,classic,320,,,False,0,8,light-320-admin-support-opened.png
+full-staff,admin-sac-opened,synthetic,light,classic,320,,,False,0,4,light-320-admin-sac-opened.png
+full-staff,admin-audit-opened,synthetic,light,classic,320,,,False,0,8,light-320-admin-audit-opened.png
+full-staff,admin-health-opened,synthetic,light,classic,320,,,False,0,8,light-320-admin-health-opened.png
+full-staff,admin-queue-opened,synthetic,light,classic,320,,,False,0,4,light-320-admin-queue-opened.png
+full-staff,admin-settings-opened,synthetic,light,classic,320,,,False,0,4,light-320-admin-settings-opened.png
+full-staff,staff-moderation-opened,synthetic,light,classic,320,,,False,0,34,light-320-staff-moderation-opened.png
+full-staff,staff-moderation-confirmation,synthetic,light,classic,320,,,False,0,2,light-320-staff-moderation-confirmation.png
+full-staff,staff-sac-opened,synthetic,light,classic,320,,,False,0,11,light-320-staff-sac-opened.png
+full-staff,admin-overview-opened,synthetic,light,classic,390,,,False,0,7,light-390-admin-overview-opened.png
+full-staff,admin-users-opened,synthetic,light,classic,390,,,False,0,11,light-390-admin-users-opened.png
+full-staff,admin-users-confirmation,synthetic,light,classic,390,,,False,0,2,light-390-admin-users-confirmation.png
+full-staff,admin-moderation-opened,synthetic,light,classic,390,,,False,0,8,light-390-admin-moderation-opened.png
+full-staff,admin-content-opened,synthetic,light,classic,390,,,False,0,7,light-390-admin-content-opened.png
+full-staff,admin-taxonomy-opened,synthetic,light,classic,390,,,False,0,8,light-390-admin-taxonomy-opened.png
+full-staff,admin-analytics-opened,synthetic,light,classic,390,,,False,0,8,light-390-admin-analytics-opened.png
+full-staff,admin-ads-opened,synthetic,light,classic,390,,,False,0,8,light-390-admin-ads-opened.png
+full-staff,admin-faq-opened,synthetic,light,classic,390,,,False,0,8,light-390-admin-faq-opened.png
+full-staff,admin-support-opened,synthetic,light,classic,390,,,False,0,8,light-390-admin-support-opened.png
+full-staff,admin-sac-opened,synthetic,light,classic,390,,,False,0,4,light-390-admin-sac-opened.png
+full-staff,admin-audit-opened,synthetic,light,classic,390,,,False,0,8,light-390-admin-audit-opened.png
+full-staff,admin-health-opened,synthetic,light,classic,390,,,False,0,8,light-390-admin-health-opened.png
+full-staff,admin-queue-opened,synthetic,light,classic,390,,,False,0,4,light-390-admin-queue-opened.png
+full-staff,admin-settings-opened,synthetic,light,classic,390,,,False,0,8,light-390-admin-settings-opened.png
+full-staff,staff-moderation-opened,synthetic,light,classic,390,,,False,0,36,light-390-staff-moderation-opened.png
+full-staff,staff-moderation-confirmation,synthetic,light,classic,390,,,False,0,2,light-390-staff-moderation-confirmation.png
+full-staff,staff-sac-opened,synthetic,light,classic,390,,,False,0,11,light-390-staff-sac-opened.png
+full-staff,admin-overview-opened,synthetic,light,classic,1366,,,False,0,4,light-1366-admin-overview-opened.png
+full-staff,admin-users-opened,synthetic,light,classic,1366,,,False,0,5,light-1366-admin-users-opened.png
+full-staff,admin-users-confirmation,synthetic,light,classic,1366,,,False,0,2,light-1366-admin-users-confirmation.png
+full-staff,admin-moderation-opened,synthetic,light,classic,1366,,,False,0,5,light-1366-admin-moderation-opened.png
+full-staff,admin-content-opened,synthetic,light,classic,1366,,,False,0,4,light-1366-admin-content-opened.png
+full-staff,admin-taxonomy-opened,synthetic,light,classic,1366,,,False,0,5,light-1366-admin-taxonomy-opened.png
+full-staff,admin-analytics-opened,synthetic,light,classic,1366,,,False,0,5,light-1366-admin-analytics-opened.png
+full-staff,admin-ads-opened,synthetic,light,classic,1366,,,False,0,5,light-1366-admin-ads-opened.png
+full-staff,admin-faq-opened,synthetic,light,classic,1366,,,False,0,5,light-1366-admin-faq-opened.png
+full-staff,admin-support-opened,synthetic,light,classic,1366,,,False,0,5,light-1366-admin-support-opened.png
+full-staff,admin-sac-opened,synthetic,light,classic,1366,,,False,0,5,light-1366-admin-sac-opened.png
+full-staff,admin-audit-opened,synthetic,light,classic,1366,,,False,0,5,light-1366-admin-audit-opened.png
+full-staff,admin-health-opened,synthetic,light,classic,1366,,,False,0,5,light-1366-admin-health-opened.png
+full-staff,admin-queue-opened,synthetic,light,classic,1366,,,False,0,5,light-1366-admin-queue-opened.png
+full-staff,admin-settings-opened,synthetic,light,classic,1366,,,False,0,5,light-1366-admin-settings-opened.png
+full-staff,staff-moderation-opened,synthetic,light,classic,1366,,,False,0,33,light-1366-staff-moderation-opened.png
+full-staff,staff-moderation-confirmation,synthetic,light,classic,1366,,,False,0,2,light-1366-staff-moderation-confirmation.png
+full-staff,staff-sac-opened,synthetic,light,classic,1366,,,False,0,8,light-1366-staff-sac-opened.png
+full-staff,admin-overview-opened,synthetic,dark,classic,320,,,False,0,7,dark-320-admin-overview-opened.png
+full-staff,admin-users-opened,synthetic,dark,classic,320,,,False,0,12,dark-320-admin-users-opened.png
+full-staff,admin-users-confirmation,synthetic,dark,classic,320,,,False,0,2,dark-320-admin-users-confirmation.png
+full-staff,admin-moderation-opened,synthetic,dark,classic,320,,,False,0,4,dark-320-admin-moderation-opened.png
+full-staff,admin-content-opened,synthetic,dark,classic,320,,,False,0,7,dark-320-admin-content-opened.png
+full-staff,admin-taxonomy-opened,synthetic,dark,classic,320,,,False,0,8,dark-320-admin-taxonomy-opened.png
+full-staff,admin-analytics-opened,synthetic,dark,classic,320,,,False,0,8,dark-320-admin-analytics-opened.png
+full-staff,admin-ads-opened,synthetic,dark,classic,320,,,False,0,8,dark-320-admin-ads-opened.png
+full-staff,admin-faq-opened,synthetic,dark,classic,320,,,False,0,8,dark-320-admin-faq-opened.png
+full-staff,admin-support-opened,synthetic,dark,classic,320,,,False,0,8,dark-320-admin-support-opened.png
+full-staff,admin-sac-opened,synthetic,dark,classic,320,,,False,0,4,dark-320-admin-sac-opened.png
+full-staff,admin-audit-opened,synthetic,dark,classic,320,,,False,0,8,dark-320-admin-audit-opened.png
+full-staff,admin-health-opened,synthetic,dark,classic,320,,,False,0,9,dark-320-admin-health-opened.png
+full-staff,admin-queue-opened,synthetic,dark,classic,320,,,False,0,4,dark-320-admin-queue-opened.png
+full-staff,admin-settings-opened,synthetic,dark,classic,320,,,False,0,4,dark-320-admin-settings-opened.png
+full-staff,staff-moderation-opened,synthetic,dark,classic,320,,,False,0,34,dark-320-staff-moderation-opened.png
+full-staff,staff-moderation-confirmation,synthetic,dark,classic,320,,,False,0,2,dark-320-staff-moderation-confirmation.png
+full-staff,staff-sac-opened,synthetic,dark,classic,320,,,False,0,11,dark-320-staff-sac-opened.png
+full-staff,admin-overview-opened,synthetic,dark,classic,390,,,False,0,7,dark-390-admin-overview-opened.png
+full-staff,admin-users-opened,synthetic,dark,classic,390,,,False,0,11,dark-390-admin-users-opened.png
+full-staff,admin-users-confirmation,synthetic,dark,classic,390,,,False,0,2,dark-390-admin-users-confirmation.png
+full-staff,admin-moderation-opened,synthetic,dark,classic,390,,,False,0,8,dark-390-admin-moderation-opened.png
+full-staff,admin-content-opened,synthetic,dark,classic,390,,,False,0,7,dark-390-admin-content-opened.png
+full-staff,admin-taxonomy-opened,synthetic,dark,classic,390,,,False,0,8,dark-390-admin-taxonomy-opened.png
+full-staff,admin-analytics-opened,synthetic,dark,classic,390,,,False,0,8,dark-390-admin-analytics-opened.png
+full-staff,admin-ads-opened,synthetic,dark,classic,390,,,False,0,8,dark-390-admin-ads-opened.png
+full-staff,admin-faq-opened,synthetic,dark,classic,390,,,False,0,8,dark-390-admin-faq-opened.png
+full-staff,admin-support-opened,synthetic,dark,classic,390,,,False,0,8,dark-390-admin-support-opened.png
+full-staff,admin-sac-opened,synthetic,dark,classic,390,,,False,0,4,dark-390-admin-sac-opened.png
+full-staff,admin-audit-opened,synthetic,dark,classic,390,,,False,0,8,dark-390-admin-audit-opened.png
+full-staff,admin-health-opened,synthetic,dark,classic,390,,,False,0,9,dark-390-admin-health-opened.png
+full-staff,admin-queue-opened,synthetic,dark,classic,390,,,False,0,4,dark-390-admin-queue-opened.png
+full-staff,admin-settings-opened,synthetic,dark,classic,390,,,False,0,8,dark-390-admin-settings-opened.png
+full-staff,staff-moderation-opened,synthetic,dark,classic,390,,,False,0,34,dark-390-staff-moderation-opened.png
+full-staff,staff-moderation-confirmation,synthetic,dark,classic,390,,,False,0,2,dark-390-staff-moderation-confirmation.png
+full-staff,staff-sac-opened,synthetic,dark,classic,390,,,False,0,11,dark-390-staff-sac-opened.png
+full-staff,admin-overview-opened,synthetic,dark,classic,1366,,,False,0,4,dark-1366-admin-overview-opened.png
+full-staff,admin-users-opened,synthetic,dark,classic,1366,,,False,0,5,dark-1366-admin-users-opened.png
+full-staff,admin-users-confirmation,synthetic,dark,classic,1366,,,False,0,2,dark-1366-admin-users-confirmation.png
+full-staff,admin-moderation-opened,synthetic,dark,classic,1366,,,False,0,5,dark-1366-admin-moderation-opened.png
+full-staff,admin-content-opened,synthetic,dark,classic,1366,,,False,0,4,dark-1366-admin-content-opened.png
+full-staff,admin-taxonomy-opened,synthetic,dark,classic,1366,,,False,0,5,dark-1366-admin-taxonomy-opened.png
+full-staff,admin-analytics-opened,synthetic,dark,classic,1366,,,False,0,5,dark-1366-admin-analytics-opened.png
+full-staff,admin-ads-opened,synthetic,dark,classic,1366,,,False,0,5,dark-1366-admin-ads-opened.png
+full-staff,admin-faq-opened,synthetic,dark,classic,1366,,,False,0,5,dark-1366-admin-faq-opened.png
+full-staff,admin-support-opened,synthetic,dark,classic,1366,,,False,0,5,dark-1366-admin-support-opened.png
+full-staff,admin-sac-opened,synthetic,dark,classic,1366,,,False,0,5,dark-1366-admin-sac-opened.png
+full-staff,admin-audit-opened,synthetic,dark,classic,1366,,,False,0,5,dark-1366-admin-audit-opened.png
+full-staff,admin-health-opened,synthetic,dark,classic,1366,,,False,0,6,dark-1366-admin-health-opened.png
+full-staff,admin-queue-opened,synthetic,dark,classic,1366,,,False,0,5,dark-1366-admin-queue-opened.png
+full-staff,admin-settings-opened,synthetic,dark,classic,1366,,,False,0,5,dark-1366-admin-settings-opened.png
+full-staff,staff-moderation-opened,synthetic,dark,classic,1366,,,False,0,33,dark-1366-staff-moderation-opened.png
+full-staff,staff-moderation-confirmation,synthetic,dark,classic,1366,,,False,0,2,dark-1366-staff-moderation-confirmation.png
+full-staff,staff-sac-opened,synthetic,dark,classic,1366,,,False,0,8,dark-1366-staff-sac-opened.png

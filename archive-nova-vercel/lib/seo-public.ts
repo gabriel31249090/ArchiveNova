@@ -35,25 +35,41 @@ export function cleanDescription(value: string, fallback: string, max = 160) {
   return `${text.slice(0, max - 1).trimEnd()}…`
 }
 
+const publicWorkSeoFields = 'id,title,summary,language,visibility,status,author_username,author_display_name,fandoms,tags,published_at,updated_at'
+const publicWorkStatuses = ['ONGOING', 'COMPLETE', 'HIATUS']
+
 export async function getPublicWorkSeo(id: string): Promise<PublicWorkSeo | null> {
   try {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null
     const supabase = seoClient()
     if (!supabase) return null
-    const { data, error } = await supabase.rpc('get_work_detail', { target_work: id })
+    // security_invoker view with existing RLS; never fetch chapter bodies for metadata.
+    const { data, error } = await supabase
+      .from('public_work_cards')
+      .select(publicWorkSeoFields)
+      .eq('id', id)
+      .eq('visibility', 'PUBLIC')
+      .in('status', publicWorkStatuses)
+      .not('published_at', 'is', null)
+      .maybeSingle()
     if (error || !data) return null
-    const raw = data as { work?: Record<string, unknown> }
-    const work = raw.work || {}
-    if (String(work.visibility || 'PUBLIC') !== 'PUBLIC') return null
+    const work = data as Record<string, unknown>
+    // Fail closed on an incomplete, malformed or unexpected response.
+    if (String(work.id || '').toLowerCase() !== id.toLowerCase()
+      || work.visibility !== 'PUBLIC'
+      || !publicWorkStatuses.includes(String(work.status))
+      || typeof work.published_at !== 'string' || !Number.isFinite(Date.parse(work.published_at))
+      || typeof work.title !== 'string' || !work.title.trim()) return null
     return {
-      id: String(work.id || id),
-      title: String(work.title || 'Obra no Archive Nova'),
+      id: String(work.id),
+      title: work.title,
       summary: String(work.summary || ''),
       language: String(work.language || 'pt-BR'),
       authorUsername: String(work.author_username || ''),
       authorName: String(work.author_display_name || work.author_username || 'Autor no Archive Nova'),
       fandoms: Array.isArray(work.fandoms) ? work.fandoms.map(String) : [],
       tags: Array.isArray(work.tags) ? work.tags.map(String) : [],
-      publishedAt: work.published_at ? String(work.published_at) : null,
+      publishedAt: work.published_at,
       updatedAt: work.updated_at ? String(work.updated_at) : null,
     }
   } catch {

@@ -1,0 +1,185 @@
+﻿Escopo,Rota/estado,Tema,Largura,Falhas automatizadas,Itens para revisão manual
+Visitante/gate,/,light,390,0,74
+Visitante/gate,/admin,light,390,0,3
+Visitante/gate,/admin/overview,light,390,0,3
+Visitante/gate,/admin/users,light,390,0,3
+Visitante/gate,/admin/moderation,light,390,0,3
+Visitante/gate,/admin/content,light,390,0,3
+Visitante/gate,/admin/taxonomy,light,390,0,3
+Visitante/gate,/admin/analytics,light,390,0,3
+Visitante/gate,/admin/ads,light,390,0,3
+Visitante/gate,/admin/faq,light,390,0,3
+Visitante/gate,/admin/support,light,390,0,3
+Visitante/gate,/admin/sac,light,390,0,3
+Visitante/gate,/admin/audit,light,390,0,3
+Visitante/gate,/admin/health,light,390,0,3
+Visitante/gate,/admin/queue,light,390,0,3
+Visitante/gate,/admin/settings,light,390,0,3
+Visitante/gate,/advertise,light,390,0,8
+Visitante/gate,/auth/error,light,390,0,0
+Visitante/gate,/auth/recover,light,390,0,0
+Visitante/gate,/auth/update-password,light,390,0,0
+Visitante/gate,/beta/qa-fixture-missing,light,390,0,1
+Visitante/gate,/characters/qa-fixture-missing,light,390,0,6
+Visitante/gate,/classics,light,390,0,13
+Visitante/gate,/classics/qa-fixture-missing,light,390,0,7
+Visitante/gate,/collaboration,light,390,0,6
+Visitante/gate,/collections/00000000-0000-4000-8000-000000000001,light,390,0,6
+Visitante/gate,/dashboard,light,390,0,9
+Visitante/gate,/dashboard/analytics,light,390,0,5
+Visitante/gate,/dashboard/comments,light,390,0,6
+Visitante/gate,/dashboard/library,light,390,0,6
+Visitante/gate,/dashboard/library/collections/00000000-0000-4000-8000-000000000001,light,390,0,5
+Visitante/gate,/dashboard/library/series/00000000-0000-4000-8000-000000000001,light,390,0,5
+Visitante/gate,/dashboard/library/shelves/00000000-0000-4000-8000-000000000001,light,390,0,5
+Visitante/gate,/dashboard/works,light,390,0,2
+Visitante/gate,/explore,light,390,0,3
+Visitante/gate,/fandoms/qa-fixture-missing,light,390,0,6
+Visitante/gate,/faq,light,390,0,7
+Visitante/gate,/feed,light,390,0,6
+Visitante/gate,/home,light,390,0,4
+Visitante/gate,/legal,light,390,0,7
+Visitante/gate,/library,light,390,0,7
+Visitante/gate,/moderation,light,390,0,8
+Visitante/gate,/notifications,light,390,0,7
+Visitante/gate,/offline,light,390,0,1
+Visitante/gate,/posts,light,390,0,7
+Visitante/gate,/publish,light,390,0,5
+Visitante/gate,/publish/00000000-0000-4000-8000-000000000001,light,390,0,5
+Visitante/gate,/queue,light,390,0,4
+Visitante/gate,/relationships/qa-fixture-missing,light,390,0,6
+Visitante/gate,/sac,light,390,0,6
+Visitante/gate,/sac/staff,light,390,0,6
+Visitante/gate,/series/00000000-0000-4000-8000-000000000001,light,390,0,6
+Visitante/gate,/settings/notifications,light,390,0,7
+Visitante/gate,/settings/privacy,light,390,0,7
+Visitante/gate,/settings/profile,light,390,0,8
+Visitante/gate,/settings/support,light,390,0,1
+Visitante/gate,/shelves/00000000-0000-4000-8000-000000000001,light,390,0,6
+Visitante/gate,/support,light,390,0,7
+Visitante/gate,/support/qa-fixture-missing,light,390,0,7
+Visitante/gate,/tags/qa-fixture-missing,light,390,0,6
+Visitante/gate,/trust,light,390,0,25
+Visitante/gate,/users/qa-fixture-missing,light,390,0,6
+Visitante/gate,/works/00000000-0000-4000-8000-000000000001,light,390,0,7
+Visitante/gate,/works/00000000-0000-4000-8000-000000000001/contribute,light,390,0,6
+Visitante/gate,/works/00000000-0000-4000-8000-000000000001/export,light,390,0,2
+Visitante/gate,/works/00000000-0000-4000-8000-000000000001/manage,light,390,0,2
+Visitante/gate,/works/00000000-0000-4000-8000-000000000001/schedule,light,390,0,6
+Visitante/gate,/works/00000000-0000-4000-8000-000000000001/versions,light,390,0,6
+Visitante/gate,/write,light,390,0,19
+Visitante/gate,/write/00000000-0000-4000-8000-000000000001,light,390,0,1
+Visitante/gate,/write/00000000-0000-4000-8000-000000000001/collaborate,light,390,0,6
+Visitante/gate,/explore?auth=login,light,390,0,1
+Visitante/gate,/explore?auth=register,light,390,0,1
+Visitante/gate,/,dark,1366,0,77
+Visitante/gate,/admin,dark,1366,0,2
+Visitante/gate,/admin/overview,dark,1366,0,2
+Visitante/gate,/admin/users,dark,1366,0,2
+Visitante/gate,/admin/moderation,dark,1366,0,2
+Visitante/gate,/admin/content,dark,1366,0,2
+Visitante/gate,/admin/taxonomy,dark,1366,0,2
+Visitante/gate,/admin/analytics,dark,1366,0,2
+Visitante/gate,/admin/ads,dark,1366,0,2
+Visitante/gate,/admin/faq,dark,1366,0,2
+Visitante/gate,/admin/support,dark,1366,0,2
+Visitante/gate,/admin/sac,dark,1366,0,2
+Visitante/gate,/admin/audit,dark,1366,0,2
+Visitante/gate,/admin/health,dark,1366,0,2
+Visitante/gate,/admin/queue,dark,1366,0,2
+Visitante/gate,/admin/settings,dark,1366,0,2
+Visitante/gate,/advertise,dark,1366,0,3
+Visitante/gate,/auth/error,dark,1366,0,0
+Visitante/gate,/auth/recover,dark,1366,0,0
+Visitante/gate,/auth/update-password,dark,1366,0,0
+Visitante/gate,/beta/qa-fixture-missing,dark,1366,0,1
+Visitante/gate,/characters/qa-fixture-missing,dark,1366,0,1
+Visitante/gate,/classics,dark,1366,0,8
+Visitante/gate,/classics/qa-fixture-missing,dark,1366,0,2
+Visitante/gate,/collaboration,dark,1366,0,1
+Visitante/gate,/collections/00000000-0000-4000-8000-000000000001,dark,1366,0,1
+Visitante/gate,/dashboard,dark,1366,0,5
+Visitante/gate,/dashboard/analytics,dark,1366,0,1
+Visitante/gate,/dashboard/comments,dark,1366,0,2
+Visitante/gate,/dashboard/library,dark,1366,0,2
+Visitante/gate,/dashboard/library/collections/00000000-0000-4000-8000-000000000001,dark,1366,0,1
+Visitante/gate,/dashboard/library/series/00000000-0000-4000-8000-000000000001,dark,1366,0,1
+Visitante/gate,/dashboard/library/shelves/00000000-0000-4000-8000-000000000001,dark,1366,0,1
+Visitante/gate,/dashboard/works,dark,1366,0,2
+Visitante/gate,/explore,dark,1366,0,5
+Visitante/gate,/fandoms/qa-fixture-missing,dark,1366,0,1
+Visitante/gate,/faq,dark,1366,0,2
+Visitante/gate,/feed,dark,1366,0,2
+Visitante/gate,/home,dark,1366,0,6
+Visitante/gate,/legal,dark,1366,0,2
+Visitante/gate,/library,dark,1366,0,2
+Visitante/gate,/moderation,dark,1366,0,3
+Visitante/gate,/notifications,dark,1366,0,3
+Visitante/gate,/offline,dark,1366,0,1
+Visitante/gate,/posts,dark,1366,0,2
+Visitante/gate,/publish,dark,1366,0,5
+Visitante/gate,/publish/00000000-0000-4000-8000-000000000001,dark,1366,0,5
+Visitante/gate,/queue,dark,1366,0,4
+Visitante/gate,/relationships/qa-fixture-missing,dark,1366,0,1
+Visitante/gate,/sac,dark,1366,0,1
+Visitante/gate,/sac/staff,dark,1366,0,1
+Visitante/gate,/series/00000000-0000-4000-8000-000000000001,dark,1366,0,1
+Visitante/gate,/settings/notifications,dark,1366,0,2
+Visitante/gate,/settings/privacy,dark,1366,0,2
+Visitante/gate,/settings/profile,dark,1366,0,3
+Visitante/gate,/settings/support,dark,1366,0,1
+Visitante/gate,/shelves/00000000-0000-4000-8000-000000000001,dark,1366,0,1
+Visitante/gate,/support,dark,1366,0,2
+Visitante/gate,/support/qa-fixture-missing,dark,1366,0,2
+Visitante/gate,/tags/qa-fixture-missing,dark,1366,0,1
+Visitante/gate,/trust,dark,1366,0,20
+Visitante/gate,/users/qa-fixture-missing,dark,1366,0,2
+Visitante/gate,/works/00000000-0000-4000-8000-000000000001,dark,1366,0,2
+Visitante/gate,/works/00000000-0000-4000-8000-000000000001/contribute,dark,1366,0,1
+Visitante/gate,/works/00000000-0000-4000-8000-000000000001/export,dark,1366,0,1
+Visitante/gate,/works/00000000-0000-4000-8000-000000000001/manage,dark,1366,0,2
+Visitante/gate,/works/00000000-0000-4000-8000-000000000001/schedule,dark,1366,0,1
+Visitante/gate,/works/00000000-0000-4000-8000-000000000001/versions,dark,1366,0,1
+Visitante/gate,/write,dark,1366,0,69
+Visitante/gate,/write/00000000-0000-4000-8000-000000000001,dark,1366,0,1
+Visitante/gate,/write/00000000-0000-4000-8000-000000000001/collaborate,dark,1366,0,1
+Visitante/gate,/explore?auth=login,dark,1366,0,1
+Visitante/gate,/explore?auth=register,dark,1366,0,1
+Autenticado simulado,writer-publication-review,light,320,0,7
+Autenticado simulado,writer-publication-review,dark,320,0,7
+Autenticado simulado,writer-publication-review,light,390,0,9
+Autenticado simulado,writer-publication-review,dark,390,0,9
+Autenticado simulado,writer-publication-review,light,430,0,8
+Autenticado simulado,writer-publication-review,dark,430,0,8
+Autenticado simulado,writer-publication-review,light,1366,0,16
+Autenticado simulado,writer-publication-review,dark,1366,0,16
+Autenticado simulado,community-post-expanded,light,320,0,8
+Autenticado simulado,community-post-expanded,dark,320,0,8
+Autenticado simulado,community-post-expanded,light,390,0,2
+Autenticado simulado,community-post-expanded,dark,390,0,2
+Autenticado simulado,community-post-expanded,light,430,0,2
+Autenticado simulado,community-post-expanded,dark,430,0,2
+Autenticado simulado,community-post-expanded,light,1366,0,4
+Autenticado simulado,community-post-expanded,dark,1366,0,4
+Autenticado simulado,support-compose-error,light,320,0,0
+Autenticado simulado,support-compose-error,dark,320,0,0
+Autenticado simulado,support-compose-error,light,390,0,0
+Autenticado simulado,support-compose-error,dark,390,0,0
+Autenticado simulado,support-compose-error,light,430,0,0
+Autenticado simulado,support-compose-error,dark,430,0,0
+Autenticado simulado,support-compose-error,light,1366,0,0
+Autenticado simulado,support-compose-error,dark,1366,0,0
+Autenticado simulado,reader-chapter-authenticated,light,320,0,22
+Autenticado simulado,reader-chapter-authenticated,dark,320,0,22
+Autenticado simulado,reader-chapter-authenticated,light,390,0,23
+Autenticado simulado,reader-chapter-authenticated,dark,390,0,23
+Autenticado simulado,reader-chapter-authenticated,light,430,0,23
+Autenticado simulado,reader-chapter-authenticated,dark,430,0,23
+Autenticado simulado,reader-chapter-authenticated,light,1366,0,22
+Autenticado simulado,reader-chapter-authenticated,dark,1366,0,22
+Autenticado simulado,admin-ad-request,light,320,0,8
+Autenticado simulado,admin-ad-request,dark,320,0,8
+Autenticado simulado,admin-ad-request,light,390,0,8
+Autenticado simulado,admin-ad-request,dark,390,0,8
+Autenticado simulado,admin-ad-request,light,1366,0,4
+Autenticado simulado,admin-ad-request,dark,1366,0,4

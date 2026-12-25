@@ -1,0 +1,155 @@
+/* Author workspace: scoped fixes for real signed-in content, including 320px. */
+.writer-home-tools > a,
+.beta-reader-v49 > header > a,
+.creator-comments-list article header > a {
+  color: var(--text);
+  text-decoration: none;
+}
+.writer-home-tools > a:hover,
+.beta-reader-v49 > header > a:hover,
+.creator-comments-list article header > a { text-decoration: underline; text-underline-offset: 3px; }
+.creator-comments-list article header > a { overflow-wrap: anywhere; min-width: 0; }
+.creator-comments-search input { min-width: 0; }
+.creator-comment-reply button { min-height: 44px; }
+.creator-comment-reply textarea { min-width: 0; resize: vertical; }
+.creator-comment-reply button:not(.primary-button) {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 10px; padding: 8px 14px; font: inherit; cursor: pointer;
+}
+.support-settings-card {
+  display: grid; gap: 18px; min-width: 0; box-sizing: border-box;
+  text-align: start;
+}
+.support-settings-card .support-settings-title { align-items: flex-start; margin-bottom: 0; }
+.support-settings-card label { min-width: 0; line-height: 1.45; }
+.support-settings-card input:not([type=checkbox]),
+.support-settings-card textarea {
+  display: block; width: 100%; box-sizing: border-box; min-width: 0; min-height: 44px;
+  padding: 10px 12px; border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text); border-radius: 10px; font: inherit; font-size: 14px;
+}
+.support-settings-card textarea { min-height: 96px; resize: vertical; }
+.support-settings-card .support-settings-section { display: grid; gap: 14px; border-top: 1px solid var(--border); padding-top: 16px; }
+.support-settings-card .support-settings-section > header { display: grid; gap: 5px; }
+.support-settings-card .support-settings-section > header > span { font-weight: 750; color: var(--text); }
+.support-settings-card .support-settings-section > header > small { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.support-settings-card .two-columns { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.support-settings-card input[type=checkbox] { accent-color: var(--accent); width: 20px !important; height: 20px; }
+.support-settings-card > footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.support-settings-card > footer > span { color: var(--muted); font-size: 12px; }
+.support-settings-card > footer > button { min-height: 44px; }
+.manage-shell > *,
+.manage-content,
+.manage-section,
+.manage-card,
+.manage-form-grid > *,
+.manage-form-grid label,
+.analytics-chart > article > *,
+.schedule-list > article > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.manage-form-grid input, .manage-form-grid textarea, .manage-form-grid select { min-width: 0; max-width: 100%; }
+.schedule-list input { min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; min-height: 44px; }
+.schedule-list article > div:last-child { grid-template-columns: minmax(0,1fr) auto; }
+.schedule-list article > div:first-child { overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .manage-page .manage-shell { grid-template-columns: minmax(0,1fr); min-width: 0; }
+}
+@media (max-width: 680px) {
+  .creator-comments-v49 { padding-top: 24px; padding-bottom: 100px; }
+  .creator-comments-hero h1 { font-size: clamp(28px,8vw,38px); line-height: 1.1; }
+  .creator-comments-hero { margin-bottom: 18px; gap: 12px; }
+  .creator-comments-search { gap: 8px; padding-inline: 10px; }
+  .creator-comments-search span { font-size: 11px; }
+  .support-settings-card { padding: 16px; gap: 16px; }
+  .support-settings-card .two-columns { grid-template-columns: minmax(0,1fr); }
+  .support-settings-card > footer { align-items: stretch; flex-direction: column; }
+  .manage-page .manage-form-grid { grid-template-columns: minmax(0,1fr); }
+  .manage-page .manage-section-head > .primary-button { box-sizing: border-box; }
+  .analytics-chart { padding: 16px; }
+  .analytics-chart > article { grid-template-columns: minmax(0,1fr) auto; gap: 16px; overflow-wrap: anywhere; }
+  .analytics-chart > article > div:first-child { grid-column: 1/-1; }
+  .analytics-chart .analytics-bar { min-width: 0; }
+  .schedule-list article > div:last-child { grid-template-columns: minmax(0,1fr); }
+  .schedule-list article > div:last-child > button { width: 100%; min-height: 44px; }
+}
+
+/* Library, public creator support, collaboration and the legacy signed-in shell. */
+.library-studio-page .library-manage-list,
+.library-studio-page .library-manage-list > article,
+.library-studio-page .library-manage-list > article > *,
+.library-studio-page .library-manage-actions,
+.library-studio-page .library-attach { min-width: 0; max-width: 100%; }
+.library-studio-page .library-manage-actions { flex-wrap: wrap; }
+.library-studio-page .library-manage-actions a,
+.group-manager-page .group-manager-works strong > a,
+.support-page .support-hero a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.library-studio-page .library-manage-actions a { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 8px; }
+.library-studio-page .library-attach select { min-width: 0; max-width: 100%; }
+.group-manager-page .danger-button,
+.group-manager-page .group-work-actions .danger-text { color: #a72a44; }
+[data-theme="dark"] .group-manager-page .danger-button,
+[data-theme="dark"] .group-manager-page .group-work-actions .danger-text { color: #ff93a7; }
+.group-manager-page .group-manager-form-actions button { min-height: 44px; }
+.collab-layout > *,
+.collab-main, .collab-sidebar, .contribution-form, .collaborator-invite-form,
+.review-thread form, .review-thread form > div { min-width: 0; max-width: 100%; }
+.collab-layout .review-thread form > div { flex-wrap: wrap; }
+.collab-layout .review-thread select { max-width: 100%; min-width: 0; }
+.collab-badges span.open { color: #185b31; }
+[data-theme="dark"] .collab-badges span.open { color: #87e6a5; }
+.profile-mini.profile-button { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 12px; }
+.profile-mini.profile-button > div:nth-child(2) > span { color: var(--muted); }
+@media (max-width: 800px) {
+  .library-studio-page .library-manage-list > article { grid-template-columns: minmax(0,1fr); }
+  .library-studio-page .library-manage-actions { justify-content: flex-start; }
+  .library-studio-page .library-attach { flex: 1 1 100%; }
+  .collab-layout { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 420px) {
+  .collab-sidebar :is(input,select,textarea), .contribution-form :is(input,select,textarea) { min-width: 0; max-width: 100%; }
+  .collab-layout .review-thread form > div > * { flex: 1 1 100%; }
+}
+
+.moderation-page .danger-button { color: #a72a44; }
+[data-theme="dark"] .moderation-page .danger-button { color: #ff93a7; }
+.novacare-staff-toolbar { min-width: 0; max-width: 100%; }
+.novacare-staff-toolbar > .segmented { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.novacare-staff-toolbar > .segmented > button { min-height: 44px; flex: 1 1 auto; white-space: normal; }
+.novacare-layout.staff > *, .novacare-layout.staff { min-width: 0; max-width: 100%; }
+@media (max-width:760px) {
+  .novacare-staff-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .novacare-staff-toolbar > strong { align-self: flex-end; }
+  .novacare-layout.staff { grid-template-columns: minmax(0,1fr); }
+  .novacare-staff-controls { grid-template-columns: minmax(0,1fr); }
+  .novacare-staff-controls select { min-width: 0; max-width: 100%; }
+}
+
+/* Cross-engine readability: don't rely on inherited animated text color or
+   the default light OS menulist on dark browser surfaces. */
+html[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="light"] { color-scheme: light; }
+.nova-appearance-page :is(h1,h2,strong),
+.nova-cover-workspace h2,
+.sidebar .brand strong,.sidebar .profile-mini strong,
+.filter-head strong,.explore-v47-resultbar strong { color: var(--text); }
+[data-theme="dark"] :is(.nova-cover-workspace,.filters-panel-v4,.nova-appearance-page) select:not([multiple]) {
+  -webkit-appearance: none; appearance: none;
+  color: var(--text); background-color: var(--surface-2);
+  padding-right: 36px;
+  background-image: linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position: calc(100% - 16px) 50%,calc(100% - 11px) 50%;
+  background-size: 5px 5px,5px 5px; background-repeat: no-repeat;
+}
+.nova-cover-model { -webkit-transform-style: preserve-3d; transform-style: preserve-3d; }
+.nova-cover-model :is(.nova-cover-face,.nova-cover-pages,.nova-cover-top) { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+
+/* The page canvas and inherited text must switch atomically. WebKit can
+   otherwise retain the old interpolated body color across route hydration. */
+html[data-theme] body {
+  color: var(--text); background-color: var(--bg); transition: none;
+}
+.nova-cover-main h1,.nova-cover-measures,.nova-cover-measures b { color: var(--text); }
+
+/* The active destructive button in Work Manager missed AA in the light error
+   state (4.46:1); use the same semantic warning colors as moderation. */
+.manage-page .danger-button { color:#a72a44; }
+[data-theme="dark"] .manage-page .danger-button { color:#ff93a7; }

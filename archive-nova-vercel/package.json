@@ -10,6 +10,7 @@
     "import:classics": "node scripts/import-classics.mjs"
   },
   "dependencies": {
+    "@google/model-viewer": "4.4.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.116.0",
     "@tiptap/core": "3.31.3",
@@ -21,8 +22,10 @@
     "@tiptap/extension-table": "3.31.3",
     "@tiptap/extension-text-align": "3.31.3",
     "@tiptap/extension-text-style": "3.31.3",
+    "@tiptap/pm": "3.31.3",
     "@tiptap/react": "3.31.3",
     "@tiptap/starter-kit": "3.31.3",
+    "@xmldom/xmldom": "0.8.15",
     "docx": "9.5.1",
     "jszip": "3.10.1",
     "mammoth": "1.13.1",
@@ -32,7 +35,9 @@
     "qrcode": "1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "sanitize-html": "2.19.0"
+    "sanitize-html": "2.19.0",
+    "sharp": "0.35.6",
+    "yauzl": "3.4.0"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
@@ -40,9 +45,14 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/sanitize-html": "2.16.2",
+    "@types/yauzl": "3.4.0",
     "typescript": "^7.0.2"
   },
   "engines": {
     "node": "22.x"
+  },
+  "overrides": {
+    "@tiptap/extension-bubble-menu": "3.31.3",
+    "@tiptap/extension-floating-menu": "3.31.3"
   }
 }

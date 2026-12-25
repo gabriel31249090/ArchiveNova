@@ -1,0 +1,41 @@
+-- Disposable QA only, no persistent fixture data and never delete a real account.
+begin;
+do $$
+declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); adm uuid:=gen_random_uuid(); modr uuid:=gen_random_uuid(); made timestamptz; w uuid:=gen_random_uuid();
+begin
+ if exists(select 1 from auth.users) or (select deletion_requests_enabled from nova_legal.settings where singleton) then raise exception 'QA_ONLY_EMPTY_DATABASE_REQUIRED'; end if;
+ if has_function_privilege('anon','public.nova_account_deletion_request(uuid,text)','execute') or has_function_privilege('authenticated','public.nova_account_deletion_request(uuid,text)','execute') then raise exception 'direct client request possible'; end if;
+ if not has_function_privilege('service_role','public.nova_account_deletion_request(uuid,text)','execute') then raise exception 'server missing access'; end if;
+ if has_function_privilege('anon','public.nova_admin_deletion_queue()','execute') then raise exception 'anonymous queue exposed'; end if;
+ if public.nova_account_deletion_request(a,'request')<>'unavailable' then raise exception 'disabled flag bypass'; end if;
+ insert into auth.users(id,email,raw_user_meta_data) values(a,'qa-del-a@example.invalid','{"username":"qa_del_a"}'),(b,'qa-del-b@example.invalid','{"username":"qa_del_b"}'),(adm,'qa-del-adm@example.invalid','{"username":"qa_del_adm"}'),(modr,'qa-del-mod@example.invalid','{"username":"qa_del_mod"}');
+ update public.profiles set role='ADMIN' where id=adm;
+ update public.profiles set role='MODERATOR' where id=modr;
+ insert into public.works(id,creator_id,title,rating,visibility,status) values(w,a,'QA fake work','GENERAL','PRIVATE','DRAFT');
+ update nova_legal.settings set deletion_requests_enabled=true where singleton;
+ if public.nova_account_deletion_request(a,'status')<>'none' then raise exception 'unexpected existing request'; end if;
+ if public.nova_account_deletion_request(gen_random_uuid(),'request')<>'unauthorized' then raise exception 'unknown user accepted'; end if;
+ if public.nova_account_deletion_request(a,'not_an_action')<>'invalid' then raise exception 'bad action accepted'; end if;
+ if public.nova_account_deletion_request(a,'request')<>'requested' then raise exception 'request failed'; end if;
+ select requested_at into made from nova_legal.account_deletion_requests where user_id=a;
+ perform public.nova_account_deletion_request(a,'request');
+ if (select requested_at from nova_legal.account_deletion_requests where user_id=a) is distinct from made then raise exception 'duplicate overwrites request'; end if;
+ if public.nova_account_deletion_request(b,'status')<>'none' then raise exception 'cross-account state leak'; end if;
+ if not exists(select 1 from public.works where id=w) or not exists(select 1 from auth.users where id=a) then raise exception 'request deleted data'; end if;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',a)::text,true);
+ begin perform public.nova_admin_deletion_queue();raise exception 'user saw admin queue'; exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',modr::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',modr)::text,true);
+ begin perform public.nova_admin_deletion_queue();raise exception 'moderator saw private queue'; exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',adm::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',adm)::text,true);
+ if (select count(*) from public.nova_admin_deletion_queue())<>1 then raise exception 'admin queue missing'; end if;
+ if public.nova_account_deletion_request(a,'cancel')<>'canceled' then raise exception 'cancel failed'; end if;
+ if (select count(*) from public.nova_admin_deletion_queue())<>0 then raise exception 'canceled request still active'; end if;
+ if public.nova_account_deletion_request(a,'request')<>'requested' then raise exception 'new request after cancel failed'; end if;
+ update nova_legal.account_deletion_requests set status='in_review' where user_id=a;
+ if public.nova_account_deletion_request(a,'cancel')<>'in_review' then raise exception 'review changed silently'; end if;
+ if not exists(select 1 from public.works where id=w) or not exists(select 1 from auth.users where id=a) then raise exception 'account data changed'; end if;
+end $$;
+rollback;

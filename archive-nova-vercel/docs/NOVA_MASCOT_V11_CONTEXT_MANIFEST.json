@@ -1,0 +1,730 @@
+{
+  "candidate": "V11d",
+  "files": [
+    {
+      "file": "visit-walk.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 179280,
+      "newBytes": 158538,
+      "sha256": "1620344e40def67922247be4d8cb4bf44623cc2067005e09651c6d3f117edbd1",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-walk-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 5832,
+      "newBytes": 4364,
+      "sha256": "06393fca5e8d61ba01476845896fe5e7d1afc4b5f2eb07137bc00eae1635d961",
+      "frames": 1,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-sit-perch.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 179330,
+      "newBytes": 153346,
+      "sha256": "e76e79b8aedabb91575a79e38dc31b03fff03756a70f33641317faa1209e20ef",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-sit-perch-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 5750,
+      "newBytes": 4116,
+      "sha256": "3c1282c86e0fec1df400d3f92bffd62448c1fb5df9b823af541a2573d96ac504",
+      "frames": 1,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-idle-free.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 185676,
+      "newBytes": 156038,
+      "sha256": "1b7a0b2d8067fcdc0a8b92a6942dfee32a79d9e4c4b0cbee463cbbd84e1c94f5",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-idle-free-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 6116,
+      "newBytes": 4232,
+      "sha256": "34f9b59758a657a5c359c00adfe3958b7863bed0abf792d9a52444816a5af225",
+      "frames": 1,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-wave.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 191746,
+      "newBytes": 157184,
+      "sha256": "8b830cccc65854e15eb730f04390889211ebfa8a18e2427b3aa80c6e8deef173",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-wave-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 6342,
+      "newBytes": 4256,
+      "sha256": "d8b0661619dc44caa931b523b08a6cae7b3e95702d8dc87ee1bf71583b15bf69",
+      "frames": 1,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-paper-note.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 171600,
+      "newBytes": 141548,
+      "sha256": "460a0384a05af130a8ac6b7c51f59cbd14b93f52ec8d4c7e5fa1163bc3381fad",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-paper-note-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 5370,
+      "newBytes": 3692,
+      "sha256": "e948284ba5f513dffd41e5acff05b1a63f2145474164f112b95ebfe21d204d63",
+      "frames": 1,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-delight.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 165842,
+      "newBytes": 134886,
+      "sha256": "07265eaabc79e54b269def500dce3b7a87f5e1efa8607cbacdd32a85db18b8a7",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-delight-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 5216,
+      "newBytes": 3412,
+      "sha256": "e22a0e137dfa8580229a923f50c7a6c52cc1061c79a8b09ffa9683f2c5cd3c0f",
+      "frames": 1,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-read-context.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 186776,
+      "newBytes": 155010,
+      "sha256": "60ff556cd414a41826a7861400a5ebbc090da802be9ecc9f28584de00c4e5277",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-read-context-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 6154,
+      "newBytes": 4314,
+      "sha256": "d723774bea11ac6c5eb39fff28833e339802cec0f55d0a641021fa8fb38a8437",
+      "frames": 1,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-bow.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 181148,
+      "newBytes": 150852,
+      "sha256": "a2434aca10774623a10eeb59bd717e6dffe8b654785bc5b1dd85bd6685e9817d",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-bow-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 5606,
+      "newBytes": 3814,
+      "sha256": "318b034e4b6398d42b1e41a9556ee0403d245dd2847d635fff2117b297b8bcc3",
+      "frames": 1,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-jump.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 155672,
+      "newBytes": 129040,
+      "sha256": "2b5e6a154fc4b47c5366e7199c7cd8268a44b2f42436f6182dfef0a6e6def5d0",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-jump-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 5116,
+      "newBytes": 3360,
+      "sha256": "951420683104fec0c49ca12342c4cf58c82baa0fbcafa16d53793293c489d1de",
+      "frames": 1,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-lost.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 191730,
+      "newBytes": 157526,
+      "sha256": "9d92b873171b979a487d58f13fcc1d229dfec971daa492c17774e2c22e86ddbb",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-lost-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 6416,
+      "newBytes": 4478,
+      "sha256": "f9f9feb81b1af4b8f259c0fcee964f537c468e24aa066f16571f942ecafe365d",
+      "frames": 1,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-recommend.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 192524,
+      "newBytes": 159660,
+      "sha256": "42e503c11a40765f7596d84d681b26d23712ff17e847ecabf021666a09721a8d",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-recommend-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 6390,
+      "newBytes": 4360,
+      "sha256": "c6e30f7161ed18df938bf8364989277ce6725d2b9e62a4d979d7e5673876093a",
+      "frames": 1,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-retrieve.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 182380,
+      "newBytes": 152778,
+      "sha256": "f3f508ae824205ece097d8c8472beb8b5672dfef5ffa06cb9c0bb0f19596afaf",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-retrieve-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 5938,
+      "newBytes": 4148,
+      "sha256": "449332dd1164f568ef0fafdc12745af077e973294d7d70dcffbf41649cb1a93d",
+      "frames": 1,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-run-circle.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 141140,
+      "newBytes": 116270,
+      "sha256": "808eb75c262abe37d2ad1b86f02157f99b76561fdedf02424ff025c1b06f0be7",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-run-circle-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 4526,
+      "newBytes": 3210,
+      "sha256": "309d07d52066f8d849ec15092089b580c09bb5a648a755b39544566e2289af66",
+      "frames": 1,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-sleepy.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 176654,
+      "newBytes": 147918,
+      "sha256": "080c02aa1c92e7c4ec0bfaad2cbba853d76ae5f7980511e6c808c0ae959db2b6",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-sleepy-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 5480,
+      "newBytes": 3882,
+      "sha256": "83a66208dbd1e2f338907664db92115bf042911d831069744f31b6153a9cef96",
+      "frames": 1,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-writing-note.webp",
+      "kind": "animation",
+      "width": 224,
+      "height": 224,
+      "durationMs": 1600,
+      "oldBytes": 176752,
+      "newBytes": 146944,
+      "sha256": "c6a8962c306004600a983c36a73113d64a409131a39cd70b0874b5f17e1b1d92",
+      "frames": 48,
+      "alphaVerified": true
+    },
+    {
+      "file": "visit-writing-note-poster.webp",
+      "kind": "poster",
+      "width": 224,
+      "height": 224,
+      "durationMs": 0,
+      "oldBytes": 5642,
+      "newBytes": 3794,
+      "sha256": "425c2cd0fcf55eaaffc1fa6c9ee27d8556cc1b5aa5ea9044603a7a744ee3e47b",
+      "frames": 1,
+      "alphaVerified": true
+    }
+  ],
+  "animatedClips": [
+    {
+      "clip": "walk",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 158538,
+      "oldBytes": 179280,
+      "minAlphaMargin": 19,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        48,
+        19,
+        178,
+        195
+      ],
+      "newUnionBBox": [
+        49,
+        19,
+        177,
+        195
+      ]
+    },
+    {
+      "clip": "sit-perch",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 153346,
+      "oldBytes": 179330,
+      "minAlphaMargin": 25,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        47,
+        32,
+        176,
+        199
+      ],
+      "newUnionBBox": [
+        48,
+        32,
+        175,
+        199
+      ]
+    },
+    {
+      "clip": "idle-free",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 156038,
+      "oldBytes": 185676,
+      "minAlphaMargin": 18,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        49,
+        18,
+        175,
+        193
+      ],
+      "newUnionBBox": [
+        50,
+        18,
+        173,
+        193
+      ]
+    },
+    {
+      "clip": "wave",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 157184,
+      "oldBytes": 191746,
+      "minAlphaMargin": 20,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        49,
+        19,
+        175,
+        193
+      ],
+      "newUnionBBox": [
+        49,
+        20,
+        175,
+        193
+      ]
+    },
+    {
+      "clip": "paper-note",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 141548,
+      "oldBytes": 171600,
+      "minAlphaMargin": 29,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        49,
+        40,
+        180,
+        195
+      ],
+      "newUnionBBox": [
+        54,
+        40,
+        175,
+        195
+      ]
+    },
+    {
+      "clip": "delight",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 134886,
+      "oldBytes": 165842,
+      "minAlphaMargin": 21,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        57,
+        21,
+        166,
+        180
+      ],
+      "newUnionBBox": [
+        58,
+        21,
+        165,
+        180
+      ]
+    },
+    {
+      "clip": "read-context",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 155010,
+      "oldBytes": 186776,
+      "minAlphaMargin": 25,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        49,
+        25,
+        175,
+        193
+      ],
+      "newUnionBBox": [
+        49,
+        25,
+        175,
+        193
+      ]
+    },
+    {
+      "clip": "bow",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 150852,
+      "oldBytes": 181148,
+      "minAlphaMargin": 23,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        49,
+        22,
+        174,
+        193
+      ],
+      "newUnionBBox": [
+        49,
+        23,
+        174,
+        193
+      ]
+    },
+    {
+      "clip": "jump",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 129040,
+      "oldBytes": 155672,
+      "minAlphaMargin": 12,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        57,
+        12,
+        166,
+        180
+      ],
+      "newUnionBBox": [
+        58,
+        12,
+        164,
+        180
+      ]
+    },
+    {
+      "clip": "lost",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 157526,
+      "oldBytes": 191730,
+      "minAlphaMargin": 26,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        48,
+        23,
+        180,
+        193
+      ],
+      "newUnionBBox": [
+        48,
+        26,
+        180,
+        193
+      ]
+    },
+    {
+      "clip": "recommend",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 159660,
+      "oldBytes": 192524,
+      "minAlphaMargin": 19,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        49,
+        19,
+        175,
+        193
+      ],
+      "newUnionBBox": [
+        50,
+        19,
+        174,
+        193
+      ]
+    },
+    {
+      "clip": "retrieve",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 152778,
+      "oldBytes": 182380,
+      "minAlphaMargin": 23,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        49,
+        23,
+        193,
+        193
+      ],
+      "newUnionBBox": [
+        52,
+        23,
+        190,
+        193
+      ]
+    },
+    {
+      "clip": "run-circle",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 116270,
+      "oldBytes": 141140,
+      "minAlphaMargin": 18,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        18,
+        27,
+        210,
+        183
+      ],
+      "newUnionBBox": [
+        22,
+        27,
+        206,
+        183
+      ]
+    },
+    {
+      "clip": "sleepy",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 147918,
+      "oldBytes": 176654,
+      "minAlphaMargin": 24,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        47,
+        41,
+        176,
+        200
+      ],
+      "newUnionBBox": [
+        48,
+        41,
+        176,
+        200
+      ]
+    },
+    {
+      "clip": "writing-note",
+      "frames": 48,
+      "distinct": 48,
+      "durationMs": 1600,
+      "loop": 1,
+      "quality": 72,
+      "bytes": 146944,
+      "oldBytes": 176752,
+      "minAlphaMargin": 29,
+      "allFramesAlpha": true,
+      "oldUnionBBox": [
+        49,
+        38,
+        177,
+        195
+      ],
+      "newUnionBBox": [
+        54,
+        38,
+        173,
+        195
+      ]
+    }
+  ],
+  "totalOldBytes": 2744144,
+  "totalNewBytes": 2276970,
+  "note": "30 transparent WebP files (all fifteen animation/poster pairs). Frame-matched posters use actual animation middle frame. Original names and 1.6s single-play semantics preserved. No site writes."
+}

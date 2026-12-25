@@ -1,15 +1,21 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
+import {useVisibleFandoms} from '@/hooks/use-visible-fandoms'
+
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
 import { WorkspaceShell } from '@/components/shared/workspace-shell'
+import { NovaBookShelf } from '@/components/shared/nova-bookshelf'
+import { NovaWorkViewPicker, DISCOVERY_SHELVES_ENABLED, type NovaWorkView } from '@/components/shared/nova-work-view-picker'
 import { WorkCard } from '@/components/work-card'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import { normalizeWorkCard } from '@/lib/work-normalize'
 import { fullNumber } from '@/lib/format'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
-import type { FandomStat, LayoutMode, SortMode, WorkCardData, WorkFilters } from '@/lib/types'
+import type { SortMode, WorkCardData, WorkFilters } from '@/lib/types'
 
 const PAGE_SIZE=18
 const EMPTY_FILTERS:WorkFilters={fandom:'',rating:'',status:'',minWords:'',includeTag:'',excludeTag:'',hideExplicit:false}
@@ -28,18 +34,27 @@ export function ExploreV47(){
   const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase=useMemo(()=>configured?createClient():null,[configured])
   const searchRef=useRef<HTMLInputElement>(null)
+  const searchBoxRef=useRef<HTMLDivElement>(null)
+  const suggestionsWanted=useRef(false)
+  const searchRequest=useRef<AbortController|null>(null)
+  const suggestionRequest=useRef<AbortController|null>(null)
+  const viewerRef=useRef<string|null>(null)
+  const viewerEpoch=useRef(0)
+  const [viewerId,setViewerId]=useState<string|null>(null)
+  const [authReady,setAuthReady]=useState(false)
+  const [urlReady,setUrlReady]=useState(false)
   const [query,setQuery]=useState('')
   const [debouncedQuery,setDebouncedQuery]=useState('')
   const [filters,setFilters]=useState<WorkFilters>(EMPTY_FILTERS)
   const [sortMode,setSortMode]=useState<SortMode>('recent')
-  const [layout,setLayout]=useState<LayoutMode>('grid')
+  const [layout,setLayout]=useState<NovaWorkView>('grid')
   const [page,setPage]=useState(0)
   const [results,setResults]=useState<WorkCardData[]>([])
   const [total,setTotal]=useState(0)
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [filtersOpen,setFiltersOpen]=useState(true)
-  const [fandoms,setFandoms]=useState<FandomStat[]>([])
+  const {fandoms}=useVisibleFandoms(supabase,30)
   const [suggestions,setSuggestions]=useState<SuggestionPayload>({})
   const [suggestionsOpen,setSuggestionsOpen]=useState(false)
   const [saved,setSaved]=useState<SavedSearch[]>([])
@@ -49,6 +64,7 @@ export function ExploreV47(){
   const savedSearchesEnabled=flags.saved_searches!==false
 
   useEffect(()=>{
+    if(window.matchMedia('(max-width:800px)').matches)setFiltersOpen(false)
     const params=new URLSearchParams(window.location.search)
     const q=params.get('q')||''
     setQuery(q)
@@ -56,6 +72,7 @@ export function ExploreV47(){
     setSortMode(urlSort(params.get('sort')))
     const fandom=params.get('fandom')||''
     if(fandom)setFilters(current=>({...current,fandom}))
+    setUrlReady(true)
   },[])
 
   useEffect(()=>{
@@ -75,34 +92,38 @@ export function ExploreV47(){
   },[])
 
   useEffect(()=>{
-    if(!supabase)return
+    if(!supabase){setAuthReady(true);return}
     let active=true
-    void Promise.all([
-      supabase.rpc('active_fandoms',{limit_count:30}),
-      supabase.auth.getUser(),
-    ]).then(async([fandomResponse,authResponse])=>{
+    const receive=(id:string|null)=>{
       if(!active)return
-      setFandoms(((fandomResponse.data||[]) as Record<string,unknown>[]).map(row=>({
-        id:String(row.id),
-        name:String(row.name),
-        slug:String(row.slug),
-        work_count:Number(row.work_count||0),
-        total_words:Number(row.total_words||0),
-      })))
-      const isAuthed=Boolean(authResponse.data.user)
-      setAuthenticated(isAuthed)
-      if(isAuthed&&savedSearchesEnabled){
-        const {data}=await supabase.rpc('saved_searches_list')
-        if(active)setSaved((data||[]) as SavedSearch[])
-      }else if(active){
-        setSaved([])
+      if(viewerRef.current!==id){
+        viewerRef.current=id;searchRequest.current?.abort();suggestionRequest.current?.abort()
+        setResults([]);setTotal(0);setSuggestions({});setSuggestionsOpen(false);setSaved([]);setLoading(true);setPage(0)
       }
+      setViewerId(id);setAuthenticated(!!id);setAuthReady(true)
+    }
+    const epoch=++viewerEpoch.current
+    void getVerifiedBrowserUser(supabase).then(({data})=>{if(epoch===viewerEpoch.current)receive(data.user?.id||null)}).catch(()=>{if(epoch===viewerEpoch.current)receive(null)})
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+      if(event==='INITIAL_SESSION')return
+      ++viewerEpoch.current;receive(session?.user.id||null)
     })
-    return()=>{active=false}
-  },[supabase,savedSearchesEnabled])
+    return()=>{active=false;++viewerEpoch.current;subscription.unsubscribe()}
+  },[supabase])
+
+  useEffect(()=>{
+    if(!supabase||!viewerId||!savedSearchesEnabled){setSaved([]);return}
+    const controller=new AbortController()
+    void supabase.rpc('saved_searches_list').abortSignal(controller.signal).then(({data,error})=>{
+      if(!controller.signal.aborted&&!error&&viewerRef.current===viewerId)setSaved((data||[]) as SavedSearch[])
+    })
+    return()=>controller.abort()
+  },[supabase,viewerId,savedSearchesEnabled])
 
   const load=useCallback(async()=>{
     if(!supabase){setError('Supabase não configurado.');setLoading(false);return}
+    if(!urlReady||!authReady)return
+    searchRequest.current?.abort();const controller=new AbortController();searchRequest.current=controller
     setLoading(true)
     setError('')
     const {data,error:searchError}=await supabase.rpc('search_works',{
@@ -117,9 +138,10 @@ export function ExploreV47(){
       sort_mode:sortMode,
       page_size:PAGE_SIZE,
       page_offset:page*PAGE_SIZE,
-    })
+    }).abortSignal(controller.signal)
+    if(controller.signal.aborted)return
     if(searchError){
-      console.error(searchError)
+      reportClientIssue('explore-search')
       setError('Não foi possível carregar a busca.')
       setResults([])
       setLoading(false)
@@ -129,34 +151,38 @@ export function ExploreV47(){
     setResults(rows)
     setTotal(rows[0]?.total_count||0)
     setLoading(false)
-  },[supabase,debouncedQuery,filters,sortMode,page])
+  },[supabase,debouncedQuery,filters,sortMode,page,urlReady,authReady])
 
-  useEffect(()=>{void load()},[load])
+  useEffect(()=>{void load();return()=>searchRequest.current?.abort()},[load,viewerId])
 
   useEffect(()=>{
-    if(!supabase||!discoveryV2||debouncedQuery.length<2){
+    if(!supabase||!urlReady||!authReady||!discoveryV2||debouncedQuery.length<2){
       setSuggestions({})
       setSuggestionsOpen(false)
       return
     }
-    let active=true
-    void supabase.rpc('search_suggestions',{search_text:debouncedQuery,limit_count:5}).then(({data})=>{
-      if(active){
+    suggestionRequest.current?.abort();const controller=new AbortController();suggestionRequest.current=controller
+    void supabase.rpc('search_suggestions',{search_text:debouncedQuery,limit_count:5}).abortSignal(controller.signal).then(({data,error})=>{
+      if(!controller.signal.aborted&&!error){
         setSuggestions((data||{}) as SuggestionPayload)
-        setSuggestionsOpen(true)
+        setSuggestionsOpen(suggestionsWanted.current&&Boolean(searchBoxRef.current?.contains(document.activeElement)))
       }
     })
-    return()=>{active=false}
-  },[supabase,debouncedQuery,discoveryV2])
+    return()=>controller.abort()
+  },[supabase,debouncedQuery,discoveryV2,urlReady,authReady,viewerId])
 
   async function toggleBookmark(work:WorkCardData){
     if(!supabase)return
+    const epoch=viewerEpoch.current
     const user=(await supabase.auth.getUser()).data.user
+    if(epoch!==viewerEpoch.current)return
     if(!user){
       window.location.href='/explore?auth=login&return='+encodeURIComponent('/explore')
       return
     }
+    if(viewerRef.current!==user.id)return
     const {data,error:bookmarkError}=await supabase.rpc('toggle_bookmark',{target_work:work.id})
+    if(epoch!==viewerEpoch.current||viewerRef.current!==user.id)return
     if(bookmarkError){
       setError('Não foi possível atualizar o bookmark.')
       return
@@ -200,25 +226,30 @@ export function ExploreV47(){
       window.location.href='/explore?auth=login&return=%2Fexplore'
       return
     }
+    const actor=viewerRef.current,epoch=viewerEpoch.current
     const name=window.prompt('Nome para esta busca salva:')
-    if(!name?.trim())return
+    if(!name?.trim()||!actor||viewerRef.current!==actor||viewerEpoch.current!==epoch)return
     const {error:saveError}=await supabase.rpc('saved_search_upsert',{
       target_id:null,
       search_name:name.trim(),
       search_query:query,
       search_filters:{...filters,sortMode},
     })
+    if(viewerRef.current!==actor||viewerEpoch.current!==epoch)return
     if(saveError){
       setError('Não foi possível salvar essa busca.')
       return
     }
     const {data}=await supabase.rpc('saved_searches_list')
+    if(viewerRef.current!==actor||viewerEpoch.current!==epoch)return
     setSaved((data||[]) as SavedSearch[])
   }
 
   async function deleteSaved(id:string){
-    if(!supabase)return
+    if(!supabase||!viewerRef.current)return
+    const actor=viewerRef.current,epoch=viewerEpoch.current
     const {error:deleteError}=await supabase.rpc('saved_search_delete',{target_id:id})
+    if(viewerRef.current!==actor||viewerEpoch.current!==epoch)return
     if(deleteError){
       setError('Não foi possível excluir essa busca.')
       return
@@ -231,15 +262,19 @@ export function ExploreV47(){
   const filterLabel=activeFilterCount?' ('+activeFilterCount+')':''
 
   const topbar=<>
-    <div className="global-search explore-v47-search">
+    <div className="global-search explore-v47-search" ref={searchBoxRef}
+      onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null)){suggestionsWanted.current=false;setSuggestionsOpen(false)}}}
+      onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();searchRef.current?.focus();suggestionsWanted.current=false;setSuggestionsOpen(false)}}}>
       <span aria-hidden="true"><NovaIcon name="search" size={18}/></span>
       <input
         ref={searchRef}
         type="search"
         value={query}
-        onChange={e=>{setQuery(e.target.value);setPage(0)}}
-        onFocus={()=>{if(debouncedQuery.length>=2)setSuggestionsOpen(true)}}
+        onChange={e=>{suggestionsWanted.current=true;setSuggestionsOpen(false);setQuery(e.target.value);setPage(0)}}
+        onFocus={()=>{suggestionsWanted.current=true;if(debouncedQuery.length>=2)setSuggestionsOpen(true)}}
+        onClick={()=>{suggestionsWanted.current=true;if(debouncedQuery.length>=2)setSuggestionsOpen(true)}}
         placeholder="Buscar obras, autores, fandoms ou tags…"
+        aria-label="Buscar obras, autores, fandoms ou tags"
         autoComplete="off"
       />
       <kbd>Ctrl K</kbd>
@@ -254,7 +289,7 @@ export function ExploreV47(){
         {!((suggestions.works||[]).length||(suggestions.authors||[]).length||(suggestions.fandoms||[]).length||(suggestions.tags||[]).length)?<p>Nenhuma sugestão direta. Continue digitando para buscar no arquivo.</p>:null}
       </div>:null}
     </div>
-    <button className="secondary-button" type="button" onClick={()=>setFiltersOpen(v=>!v)}><NovaIcon name="filter" size={17}/> Filtros{filterLabel}</button>
+    <button className="secondary-button explore-v47-filter-toggle" type="button" aria-label={'Filtros'+filterLabel} aria-expanded={filtersOpen} aria-controls="explore-v47-filter-panel" onClick={()=>setFiltersOpen(v=>!v)}><NovaIcon name="filter" size={17}/><span>Filtros{filterLabel}</span></button>
   </>
 
   return <WorkspaceShell active="explore" fandoms={fandoms} topbar={topbar}>
@@ -267,17 +302,14 @@ export function ExploreV47(){
         </div>
         <div className="explore-v47-tools">
           {savedSearchesEnabled?<button className="secondary-button" type="button" onClick={()=>void saveCurrentSearch()}><NovaIcon name="bookmark" size={18}/> Salvar busca</button>:null}
-          <div className="segmented">
-            <button className={layout==='grid'?'active':''} onClick={()=>setLayout('grid')} aria-label="Grade"><NovaIcon name="grid" size={17}/></button>
-            <button className={layout==='list'?'active':''} onClick={()=>setLayout('list')} aria-label="Lista"><NovaIcon name="list" size={17}/></button>
-          </div>
+          <NovaWorkViewPicker value={layout} onChange={setLayout}/>
         </div>
       </header>
 
       {savedSearchesEnabled&&saved.length?<div className="saved-searches-v47"><span>BUSCAS SALVAS</span>{saved.slice(0,6).map(item=><div key={item.id}><button type="button" onClick={()=>applySaved(item)}>{item.name}</button><button type="button" aria-label={'Excluir '+item.name} onClick={()=>void deleteSaved(item.id)}><NovaIcon name="close" size={13}/></button></div>)}</div>:null}
 
       <div className={'explore-v47-layout '+(filtersOpen?'with-filters':'without-filters')}>
-        {filtersOpen?<aside className="filters-panel explore-v47-filters">
+        {filtersOpen?<aside id="explore-v47-filter-panel" className="filters-panel explore-v47-filters">
           <div className="filter-head"><div><p className="eyebrow">Refinar</p><strong>{fullNumber(total)} resultados</strong></div><button className="text-button" type="button" onClick={clearFilters}>Limpar</button></div>
           <label>Fandom<select value={filters.fandom} onChange={e=>{setFilters(v=>({...v,fandom:e.target.value}));setPage(0)}}><option value="">Todos</option>{fandoms.map(f=><option key={f.id} value={f.slug}>{f.name}</option>)}</select></label>
           <label>Classificação<select value={filters.rating} onChange={e=>{setFilters(v=>({...v,rating:e.target.value}));setPage(0)}}><option value="">Todas</option><option value="GENERAL">Livre</option><option value="TEEN">Teen</option><option value="MATURE">Mature</option><option value="EXPLICIT">Explicit</option><option value="NOT_RATED">Não classificada</option></select></label>
@@ -298,7 +330,7 @@ export function ExploreV47(){
 
           {error?<div className="community-message error">{error}<button type="button" onClick={()=>void load()}>Tentar novamente</button></div>:null}
           {loading?<div className="feed-skeleton">{Array.from({length:9}).map((_,i)=><div key={i}/>)}</div>:null}
-          {!loading&&!error&&results.length?<div className={'work-grid '+(layout==='list'?'list':'')}>{results.map(work=><WorkCard key={work.id} work={work} onOpen={id=>{window.location.href='/works/'+id}} onBookmark={item=>void toggleBookmark(item)}/>)}</div>:null}
+          {!loading&&!error&&results.length?(DISCOVERY_SHELVES_ENABLED&&layout==='shelf'?<NovaBookShelf works={results} title="Estante de resultados" alwaysOpen initialLimit={PAGE_SIZE} discoveryDetails onBookmark={id=>{const item=results.find(w=>w.id===id);if(item)void toggleBookmark(item)}}/>:<div className={'work-grid '+(layout==='list'?'list':'')}>{results.map(work=><WorkCard key={work.id} work={work} onOpen={id=>{window.location.href='/works/'+id}} onBookmark={item=>void toggleBookmark(item)}/>)}</div>):null}
           {!loading&&!error&&!results.length?<section className="studio-empty large"><span><NovaIcon name="search" size={32}/></span><h2>Nada encontrado</h2><p>Tente remover um filtro, usar outra tag ou buscar por um termo mais amplo.</p><button className="secondary-button" onClick={clearFilters}>Limpar filtros</button></section>:null}
 
           {!loading&&totalPages>1?<nav className="pagination explore-v47-pagination" aria-label="Páginas"><button disabled={page<=0} onClick={()=>setPage(v=>Math.max(0,v-1))}>← Anterior</button><span>Página {page+1} de {totalPages}</span><button disabled={page>=totalPages-1} onClick={()=>setPage(v=>Math.min(totalPages-1,v+1))}>Próxima →</button></nav>:null}

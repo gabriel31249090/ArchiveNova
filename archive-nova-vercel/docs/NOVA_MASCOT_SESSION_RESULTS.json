@@ -1,0 +1,1928 @@
+{
+  "scope": "Local Chromium SwiftShader, synthetic loopback Next build, same browser per series. Forced-GC JS heap/DOM/listener counters and process PSS are not physical-device RAM or hosted benchmark. No production traffic or real data.",
+  "summary": {
+    "same_gallery": [
+      {
+        "width": 390,
+        "baseline": {
+          "heap": 4700372,
+          "nodes": 1872,
+          "jsEventListeners": 54,
+          "pssKiB": 36730,
+          "first_heap": 12148396,
+          "last_heap": 16848768,
+          "final_requests": 1
+        },
+        "candidate": {
+          "heap": 984100,
+          "nodes": 0,
+          "jsEventListeners": 0,
+          "pssKiB": 29190,
+          "first_heap": 12192144,
+          "last_heap": 13176244,
+          "final_requests": 1
+        },
+        "heap_growth_reduction_pct": 79.06
+      },
+      {
+        "width": 1366,
+        "baseline": {
+          "heap": 4643532,
+          "nodes": 1872,
+          "jsEventListeners": 54,
+          "pssKiB": 46427,
+          "first_heap": 12195088,
+          "last_heap": 16838620,
+          "final_requests": 1
+        },
+        "candidate": {
+          "heap": 938008,
+          "nodes": 0,
+          "jsEventListeners": 0,
+          "pssKiB": 34482,
+          "first_heap": 12247324,
+          "last_heap": 13185332,
+          "final_requests": 1
+        },
+        "heap_growth_reduction_pct": 79.8
+      }
+    ],
+    "spa_revisit": [
+      {
+        "width": 390,
+        "baseline": {
+          "heap": 4239428,
+          "nodes": 1491,
+          "jsEventListeners": 42,
+          "pssKiB": 53680,
+          "first_heap": 12895152,
+          "last_heap": 17134580,
+          "final_requests": 1
+        },
+        "candidate": {
+          "heap": 1391588,
+          "nodes": 0,
+          "jsEventListeners": 0,
+          "pssKiB": 44626,
+          "first_heap": 12934560,
+          "last_heap": 14326148,
+          "final_requests": 1
+        },
+        "heap_growth_reduction_pct": 67.18
+      },
+      {
+        "width": 1366,
+        "baseline": {
+          "heap": 4309292,
+          "nodes": 1493,
+          "jsEventListeners": 47,
+          "pssKiB": 155517,
+          "first_heap": 13011132,
+          "last_heap": 17320424,
+          "final_requests": 1
+        },
+        "candidate": {
+          "heap": 1443264,
+          "nodes": 0,
+          "jsEventListeners": 0,
+          "pssKiB": 136322,
+          "first_heap": 13073664,
+          "last_heap": 14516928,
+          "final_requests": 1
+        },
+        "heap_growth_reduction_pct": 66.51
+      }
+    ]
+  },
+  "same_gallery_baseline": {
+    "scope": "Local Chromium SwiftShader, same page/context within each 10-cycle series. JS heap forced GC/PSS process measurements where available, not physical RAM or hosted performance.",
+    "checks": 120,
+    "rows": [
+      {
+        "width": 390,
+        "base": {
+          "heap": 4035900,
+          "task": 0.147278,
+          "pssKiB": 201020,
+          "processes": 4,
+          "cpuSeconds": 0.7400000000000001,
+          "documents": 1,
+          "nodes": 274,
+          "jsEventListeners": 428
+        },
+        "cycles": [
+          {
+            "cycle": 1,
+            "loadedMs": 2191,
+            "mounted": {
+              "heap": 13856844,
+              "task": 2.3195,
+              "pssKiB": 354747,
+              "processes": 4,
+              "cpuSeconds": 10.74,
+              "documents": 2,
+              "nodes": 805,
+              "jsEventListeners": 464
+            },
+            "released": {
+              "heap": 12148396,
+              "task": 2.361292,
+              "pssKiB": 356967,
+              "processes": 4,
+              "cpuSeconds": 12.94,
+              "documents": 2,
+              "nodes": 682,
+              "jsEventListeners": 453
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 2,
+            "loadedMs": 112,
+            "mounted": {
+              "heap": 14798028,
+              "task": 2.529784,
+              "pssKiB": 362761,
+              "processes": 4,
+              "cpuSeconds": 14.830000000000002,
+              "documents": 2,
+              "nodes": 1013,
+              "jsEventListeners": 470
+            },
+            "released": {
+              "heap": 12896972,
+              "task": 2.560077,
+              "pssKiB": 361937,
+              "processes": 4,
+              "cpuSeconds": 17.12,
+              "documents": 2,
+              "nodes": 890,
+              "jsEventListeners": 459
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 3,
+            "loadedMs": 97,
+            "mounted": {
+              "heap": 15252252,
+              "task": 2.70152,
+              "pssKiB": 370985,
+              "processes": 4,
+              "cpuSeconds": 18.27,
+              "documents": 2,
+              "nodes": 1221,
+              "jsEventListeners": 476
+            },
+            "released": {
+              "heap": 13468664,
+              "task": 2.729214,
+              "pssKiB": 370343,
+              "processes": 4,
+              "cpuSeconds": 20.91,
+              "documents": 2,
+              "nodes": 1098,
+              "jsEventListeners": 465
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 4,
+            "loadedMs": 91,
+            "mounted": {
+              "heap": 15736192,
+              "task": 2.856753,
+              "pssKiB": 377917,
+              "processes": 4,
+              "cpuSeconds": 22.64,
+              "documents": 2,
+              "nodes": 1429,
+              "jsEventListeners": 482
+            },
+            "released": {
+              "heap": 13963268,
+              "task": 2.88741,
+              "pssKiB": 378581,
+              "processes": 4,
+              "cpuSeconds": 24.770000000000003,
+              "documents": 2,
+              "nodes": 1306,
+              "jsEventListeners": 471
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 5,
+            "loadedMs": 103,
+            "mounted": {
+              "heap": 16258720,
+              "task": 3.026095,
+              "pssKiB": 383461,
+              "processes": 4,
+              "cpuSeconds": 26.49,
+              "documents": 2,
+              "nodes": 1637,
+              "jsEventListeners": 488
+            },
+            "released": {
+              "heap": 14505624,
+              "task": 3.060892,
+              "pssKiB": 381133,
+              "processes": 4,
+              "cpuSeconds": 29.25,
+              "documents": 2,
+              "nodes": 1514,
+              "jsEventListeners": 477
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 6,
+            "loadedMs": 239,
+            "mounted": {
+              "heap": 16733084,
+              "task": 3.265336,
+              "pssKiB": 385277,
+              "processes": 4,
+              "cpuSeconds": 32.27,
+              "documents": 2,
+              "nodes": 1845,
+              "jsEventListeners": 494
+            },
+            "released": {
+              "heap": 14977252,
+              "task": 3.294324,
+              "pssKiB": 383593,
+              "processes": 4,
+              "cpuSeconds": 35.029999999999994,
+              "documents": 2,
+              "nodes": 1722,
+              "jsEventListeners": 483
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 7,
+            "loadedMs": 538,
+            "mounted": {
+              "heap": 17164976,
+              "task": 3.860267,
+              "pssKiB": 387533,
+              "processes": 4,
+              "cpuSeconds": 39.68,
+              "documents": 2,
+              "nodes": 2053,
+              "jsEventListeners": 500
+            },
+            "released": {
+              "heap": 15388072,
+              "task": 3.895221,
+              "pssKiB": 385593,
+              "processes": 4,
+              "cpuSeconds": 42.330000000000005,
+              "documents": 2,
+              "nodes": 1930,
+              "jsEventListeners": 489
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 8,
+            "loadedMs": 120,
+            "mounted": {
+              "heap": 17788904,
+              "task": 4.039864,
+              "pssKiB": 390249,
+              "processes": 4,
+              "cpuSeconds": 44.1,
+              "documents": 2,
+              "nodes": 2261,
+              "jsEventListeners": 506
+            },
+            "released": {
+              "heap": 15805160,
+              "task": 4.068607,
+              "pssKiB": 388781,
+              "processes": 4,
+              "cpuSeconds": 46.81,
+              "documents": 2,
+              "nodes": 2138,
+              "jsEventListeners": 495
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 9,
+            "loadedMs": 98,
+            "mounted": {
+              "heap": 18143548,
+              "task": 4.229208,
+              "pssKiB": 393193,
+              "processes": 4,
+              "cpuSeconds": 48.09,
+              "documents": 2,
+              "nodes": 2469,
+              "jsEventListeners": 512
+            },
+            "released": {
+              "heap": 16409084,
+              "task": 4.263821,
+              "pssKiB": 391173,
+              "processes": 4,
+              "cpuSeconds": 50.49,
+              "documents": 2,
+              "nodes": 2346,
+              "jsEventListeners": 501
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 10,
+            "loadedMs": 82,
+            "mounted": {
+              "heap": 18748880,
+              "task": 4.405269,
+              "pssKiB": 395573,
+              "processes": 4,
+              "cpuSeconds": 51.68,
+              "documents": 2,
+              "nodes": 2677,
+              "jsEventListeners": 518
+            },
+            "released": {
+              "heap": 16848768,
+              "task": 4.443983,
+              "pssKiB": 393697,
+              "processes": 4,
+              "cpuSeconds": 54.51,
+              "documents": 2,
+              "nodes": 2554,
+              "jsEventListeners": 507
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          }
+        ],
+        "quiet": {
+          "durationMs": 4039,
+          "taskSeconds": 0.02194999999999947,
+          "processCpuSeconds": 10.639999999999993,
+          "start": {
+            "heap": 16862196,
+            "task": 4.467272,
+            "pssKiB": 393605,
+            "processes": 4,
+            "cpuSeconds": 54.82,
+            "documents": 2,
+            "nodes": 2554,
+            "jsEventListeners": 507
+          },
+          "end": {
+            "heap": 16861048,
+            "task": 4.489222,
+            "pssKiB": 394661,
+            "processes": 4,
+            "cpuSeconds": 65.46,
+            "documents": 2,
+            "nodes": 2554,
+            "jsEventListeners": 507
+          },
+          "requests": 1
+        },
+        "offscreenPassed": true,
+        "blockedExternal": 0,
+        "final": {
+          "heap": 19468448,
+          "task": 4.704498,
+          "pssKiB": 400884,
+          "processes": 4,
+          "cpuSeconds": 67.16,
+          "documents": 2,
+          "nodes": 2959,
+          "jsEventListeners": 520
+        }
+      },
+      {
+        "width": 1366,
+        "base": {
+          "heap": 4038908,
+          "task": 0.131644,
+          "pssKiB": 207362,
+          "processes": 4,
+          "cpuSeconds": 0.76,
+          "documents": 1,
+          "nodes": 275,
+          "jsEventListeners": 428
+        },
+        "cycles": [
+          {
+            "cycle": 1,
+            "loadedMs": 2368,
+            "mounted": {
+              "heap": 14085416,
+              "task": 2.47104,
+              "pssKiB": 389804,
+              "processes": 4,
+              "cpuSeconds": 12.57,
+              "documents": 2,
+              "nodes": 806,
+              "jsEventListeners": 464
+            },
+            "released": {
+              "heap": 12195088,
+              "task": 2.510102,
+              "pssKiB": 387602,
+              "processes": 4,
+              "cpuSeconds": 14.76,
+              "documents": 2,
+              "nodes": 683,
+              "jsEventListeners": 453
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 2,
+            "loadedMs": 116,
+            "mounted": {
+              "heap": 14753288,
+              "task": 2.658616,
+              "pssKiB": 395429,
+              "processes": 4,
+              "cpuSeconds": 16.439999999999998,
+              "documents": 2,
+              "nodes": 1014,
+              "jsEventListeners": 470
+            },
+            "released": {
+              "heap": 12922972,
+              "task": 2.687161,
+              "pssKiB": 395123,
+              "processes": 4,
+              "cpuSeconds": 19.119999999999997,
+              "documents": 2,
+              "nodes": 891,
+              "jsEventListeners": 459
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 3,
+            "loadedMs": 91,
+            "mounted": {
+              "heap": 15351264,
+              "task": 2.820812,
+              "pssKiB": 404791,
+              "processes": 4,
+              "cpuSeconds": 20.69,
+              "documents": 2,
+              "nodes": 1222,
+              "jsEventListeners": 476
+            },
+            "released": {
+              "heap": 13499772,
+              "task": 2.850866,
+              "pssKiB": 406783,
+              "processes": 4,
+              "cpuSeconds": 22.990000000000002,
+              "documents": 2,
+              "nodes": 1099,
+              "jsEventListeners": 465
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 4,
+            "loadedMs": 91,
+            "mounted": {
+              "heap": 16166968,
+              "task": 2.999507,
+              "pssKiB": 414721,
+              "processes": 4,
+              "cpuSeconds": 24.29,
+              "documents": 2,
+              "nodes": 1430,
+              "jsEventListeners": 482
+            },
+            "released": {
+              "heap": 13981948,
+              "task": 3.031629,
+              "pssKiB": 414665,
+              "processes": 4,
+              "cpuSeconds": 26.96,
+              "documents": 2,
+              "nodes": 1307,
+              "jsEventListeners": 471
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 5,
+            "loadedMs": 411,
+            "mounted": {
+              "heap": 16263760,
+              "task": 3.439179,
+              "pssKiB": 418793,
+              "processes": 4,
+              "cpuSeconds": 31.369999999999997,
+              "documents": 2,
+              "nodes": 1638,
+              "jsEventListeners": 488
+            },
+            "released": {
+              "heap": 14511888,
+              "task": 3.46523,
+              "pssKiB": 418173,
+              "processes": 4,
+              "cpuSeconds": 33.74,
+              "documents": 2,
+              "nodes": 1515,
+              "jsEventListeners": 477
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 6,
+            "loadedMs": 498,
+            "mounted": {
+              "heap": 16746876,
+              "task": 3.876832,
+              "pssKiB": 421621,
+              "processes": 4,
+              "cpuSeconds": 38.800000000000004,
+              "documents": 2,
+              "nodes": 1846,
+              "jsEventListeners": 494
+            },
+            "released": {
+              "heap": 14979604,
+              "task": 3.903327,
+              "pssKiB": 419525,
+              "processes": 4,
+              "cpuSeconds": 41.540000000000006,
+              "documents": 2,
+              "nodes": 1723,
+              "jsEventListeners": 483
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 7,
+            "loadedMs": 647,
+            "mounted": {
+              "heap": 17168452,
+              "task": 4.562919,
+              "pssKiB": 423901,
+              "processes": 4,
+              "cpuSeconds": 47.10000000000001,
+              "documents": 2,
+              "nodes": 2054,
+              "jsEventListeners": 500
+            },
+            "released": {
+              "heap": 15394744,
+              "task": 4.588762,
+              "pssKiB": 422073,
+              "processes": 4,
+              "cpuSeconds": 49.870000000000005,
+              "documents": 2,
+              "nodes": 1931,
+              "jsEventListeners": 489
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 8,
+            "loadedMs": 279,
+            "mounted": {
+              "heap": 17578424,
+              "task": 4.730105,
+              "pssKiB": 433865,
+              "processes": 4,
+              "cpuSeconds": 53.65,
+              "documents": 2,
+              "nodes": 2262,
+              "jsEventListeners": 506
+            },
+            "released": {
+              "heap": 15820004,
+              "task": 4.755966,
+              "pssKiB": 427901,
+              "processes": 4,
+              "cpuSeconds": 56.190000000000005,
+              "documents": 2,
+              "nodes": 2139,
+              "jsEventListeners": 495
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 9,
+            "loadedMs": 326,
+            "mounted": {
+              "heap": 18154908,
+              "task": 5.130819,
+              "pssKiB": 432469,
+              "processes": 4,
+              "cpuSeconds": 59.16,
+              "documents": 2,
+              "nodes": 2470,
+              "jsEventListeners": 512
+            },
+            "released": {
+              "heap": 16413576,
+              "task": 5.15799,
+              "pssKiB": 431261,
+              "processes": 4,
+              "cpuSeconds": 61.46,
+              "documents": 2,
+              "nodes": 2347,
+              "jsEventListeners": 501
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 10,
+            "loadedMs": 155,
+            "mounted": {
+              "heap": 18606900,
+              "task": 5.310132,
+              "pssKiB": 435417,
+              "processes": 4,
+              "cpuSeconds": 63.62,
+              "documents": 2,
+              "nodes": 2678,
+              "jsEventListeners": 518
+            },
+            "released": {
+              "heap": 16838620,
+              "task": 5.339991,
+              "pssKiB": 434029,
+              "processes": 4,
+              "cpuSeconds": 65.97,
+              "documents": 2,
+              "nodes": 2555,
+              "jsEventListeners": 507
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          }
+        ],
+        "quiet": {
+          "durationMs": 4031,
+          "taskSeconds": 0.018771000000000093,
+          "processCpuSeconds": 11.140000000000015,
+          "start": {
+            "heap": 16852048,
+            "task": 5.355665,
+            "pssKiB": 434037,
+            "processes": 4,
+            "cpuSeconds": 66.25,
+            "documents": 2,
+            "nodes": 2555,
+            "jsEventListeners": 507
+          },
+          "end": {
+            "heap": 16852048,
+            "task": 5.374436,
+            "pssKiB": 439185,
+            "processes": 4,
+            "cpuSeconds": 77.39000000000001,
+            "documents": 2,
+            "nodes": 2555,
+            "jsEventListeners": 507
+          },
+          "requests": 1
+        },
+        "offscreenPassed": true,
+        "blockedExternal": 0,
+        "final": {
+          "heap": 19861824,
+          "task": 5.713131,
+          "pssKiB": 450017,
+          "processes": 4,
+          "cpuSeconds": 79.62,
+          "documents": 2,
+          "nodes": 3153,
+          "jsEventListeners": 526
+        }
+      }
+    ]
+  },
+  "same_gallery_final": {
+    "scope": "Local Chromium SwiftShader, same page/context within each 10-cycle series. JS heap forced GC/PSS process measurements where available, not physical RAM or hosted performance.",
+    "checks": 120,
+    "rows": [
+      {
+        "width": 390,
+        "base": {
+          "heap": 4043856,
+          "task": 0.209003,
+          "pssKiB": 200219,
+          "processes": 4,
+          "cpuSeconds": 0.9299999999999999,
+          "documents": 1,
+          "nodes": 277,
+          "jsEventListeners": 429
+        },
+        "cycles": [
+          {
+            "cycle": 1,
+            "loadedMs": 2120,
+            "mounted": {
+              "heap": 13966224,
+              "task": 2.305781,
+              "pssKiB": 356825,
+              "processes": 4,
+              "cpuSeconds": 11.099999999999998,
+              "documents": 2,
+              "nodes": 812,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 12192144,
+              "task": 2.340551,
+              "pssKiB": 357157,
+              "processes": 4,
+              "cpuSeconds": 13.219999999999999,
+              "documents": 2,
+              "nodes": 691,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 2,
+            "loadedMs": 105,
+            "mounted": {
+              "heap": 14361164,
+              "task": 2.487829,
+              "pssKiB": 362679,
+              "processes": 4,
+              "cpuSeconds": 14.95,
+              "documents": 2,
+              "nodes": 812,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 12521928,
+              "task": 2.514984,
+              "pssKiB": 364371,
+              "processes": 4,
+              "cpuSeconds": 17.189999999999998,
+              "documents": 2,
+              "nodes": 691,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 3,
+            "loadedMs": 157,
+            "mounted": {
+              "heap": 14497964,
+              "task": 2.656172,
+              "pssKiB": 371731,
+              "processes": 4,
+              "cpuSeconds": 19.119999999999997,
+              "documents": 2,
+              "nodes": 812,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 12656268,
+              "task": 2.688154,
+              "pssKiB": 369787,
+              "processes": 4,
+              "cpuSeconds": 21.93,
+              "documents": 2,
+              "nodes": 691,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 4,
+            "loadedMs": 107,
+            "mounted": {
+              "heap": 14602548,
+              "task": 2.849228,
+              "pssKiB": 377399,
+              "processes": 4,
+              "cpuSeconds": 23.529999999999998,
+              "documents": 2,
+              "nodes": 812,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 12758676,
+              "task": 2.887235,
+              "pssKiB": 377355,
+              "processes": 4,
+              "cpuSeconds": 25.74,
+              "documents": 2,
+              "nodes": 691,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 5,
+            "loadedMs": 97,
+            "mounted": {
+              "heap": 14876436,
+              "task": 3.034343,
+              "pssKiB": 381239,
+              "processes": 4,
+              "cpuSeconds": 27.23,
+              "documents": 2,
+              "nodes": 812,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 12881804,
+              "task": 3.062105,
+              "pssKiB": 379031,
+              "processes": 4,
+              "cpuSeconds": 29.85,
+              "documents": 2,
+              "nodes": 691,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 6,
+            "loadedMs": 235,
+            "mounted": {
+              "heap": 14835320,
+              "task": 3.292282,
+              "pssKiB": 384679,
+              "processes": 4,
+              "cpuSeconds": 32.49,
+              "documents": 2,
+              "nodes": 812,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 12939552,
+              "task": 3.322298,
+              "pssKiB": 380803,
+              "processes": 4,
+              "cpuSeconds": 34.980000000000004,
+              "documents": 2,
+              "nodes": 691,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 7,
+            "loadedMs": 648,
+            "mounted": {
+              "heap": 14758696,
+              "task": 4.018378,
+              "pssKiB": 388511,
+              "processes": 4,
+              "cpuSeconds": 41.31999999999999,
+              "documents": 2,
+              "nodes": 812,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 12969960,
+              "task": 4.053789,
+              "pssKiB": 389747,
+              "processes": 4,
+              "cpuSeconds": 43.81,
+              "documents": 2,
+              "nodes": 691,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 8,
+            "loadedMs": 92,
+            "mounted": {
+              "heap": 14786644,
+              "task": 4.186018,
+              "pssKiB": 385495,
+              "processes": 4,
+              "cpuSeconds": 45.01,
+              "documents": 2,
+              "nodes": 812,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 13007720,
+              "task": 4.219453,
+              "pssKiB": 386143,
+              "processes": 4,
+              "cpuSeconds": 47.62,
+              "documents": 2,
+              "nodes": 691,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 9,
+            "loadedMs": 126,
+            "mounted": {
+              "heap": 14903860,
+              "task": 4.378005,
+              "pssKiB": 386183,
+              "processes": 4,
+              "cpuSeconds": 48.970000000000006,
+              "documents": 2,
+              "nodes": 812,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 13138808,
+              "task": 4.402112,
+              "pssKiB": 384527,
+              "processes": 4,
+              "cpuSeconds": 51.42999999999999,
+              "documents": 2,
+              "nodes": 691,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 10,
+            "loadedMs": 106,
+            "mounted": {
+              "heap": 14958656,
+              "task": 4.54595,
+              "pssKiB": 388951,
+              "processes": 4,
+              "cpuSeconds": 54.129999999999995,
+              "documents": 2,
+              "nodes": 812,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 13176244,
+              "task": 4.575142,
+              "pssKiB": 386347,
+              "processes": 4,
+              "cpuSeconds": 56.129999999999995,
+              "documents": 2,
+              "nodes": 691,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          }
+        ],
+        "quiet": {
+          "durationMs": 4032,
+          "taskSeconds": 0.01530199999999926,
+          "processCpuSeconds": 10.259999999999998,
+          "start": {
+            "heap": 13194220,
+            "task": 4.591077,
+            "pssKiB": 386335,
+            "processes": 4,
+            "cpuSeconds": 56.32,
+            "documents": 2,
+            "nodes": 691,
+            "jsEventListeners": 454
+          },
+          "end": {
+            "heap": 13194220,
+            "task": 4.606379,
+            "pssKiB": 386351,
+            "processes": 4,
+            "cpuSeconds": 66.58,
+            "documents": 2,
+            "nodes": 691,
+            "jsEventListeners": 454
+          },
+          "requests": 1
+        },
+        "offscreenPassed": true,
+        "blockedExternal": 0,
+        "final": {
+          "heap": 14834688,
+          "task": 4.824337,
+          "pssKiB": 390355,
+          "processes": 4,
+          "cpuSeconds": 68.33,
+          "documents": 2,
+          "nodes": 695,
+          "jsEventListeners": 455
+        }
+      },
+      {
+        "width": 1366,
+        "base": {
+          "heap": 4046840,
+          "task": 0.138118,
+          "pssKiB": 204395,
+          "processes": 4,
+          "cpuSeconds": 0.8400000000000001,
+          "documents": 1,
+          "nodes": 278,
+          "jsEventListeners": 429
+        },
+        "cycles": [
+          {
+            "cycle": 1,
+            "loadedMs": 2200,
+            "mounted": {
+              "heap": 13933700,
+              "task": 2.315765,
+              "pssKiB": 387425,
+              "processes": 4,
+              "cpuSeconds": 12.09,
+              "documents": 2,
+              "nodes": 813,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 12247324,
+              "task": 2.355616,
+              "pssKiB": 387881,
+              "processes": 4,
+              "cpuSeconds": 14.2,
+              "documents": 2,
+              "nodes": 692,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 2,
+            "loadedMs": 120,
+            "mounted": {
+              "heap": 14411912,
+              "task": 2.558805,
+              "pssKiB": 392627,
+              "processes": 4,
+              "cpuSeconds": 16.23,
+              "documents": 2,
+              "nodes": 813,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 12544252,
+              "task": 2.601753,
+              "pssKiB": 391475,
+              "processes": 4,
+              "cpuSeconds": 19.08,
+              "documents": 2,
+              "nodes": 692,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 3,
+            "loadedMs": 118,
+            "mounted": {
+              "heap": 14482368,
+              "task": 2.782568,
+              "pssKiB": 402805,
+              "processes": 4,
+              "cpuSeconds": 21.23,
+              "documents": 2,
+              "nodes": 813,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 12687156,
+              "task": 2.820115,
+              "pssKiB": 403011,
+              "processes": 4,
+              "cpuSeconds": 23.45,
+              "documents": 2,
+              "nodes": 692,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 4,
+            "loadedMs": 91,
+            "mounted": {
+              "heap": 14545048,
+              "task": 2.935684,
+              "pssKiB": 411931,
+              "processes": 4,
+              "cpuSeconds": 24.55,
+              "documents": 2,
+              "nodes": 813,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 12782652,
+              "task": 2.960516,
+              "pssKiB": 408323,
+              "processes": 4,
+              "cpuSeconds": 27.18,
+              "documents": 2,
+              "nodes": 692,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 5,
+            "loadedMs": 466,
+            "mounted": {
+              "heap": 14663500,
+              "task": 3.363679,
+              "pssKiB": 410983,
+              "processes": 4,
+              "cpuSeconds": 31.84,
+              "documents": 2,
+              "nodes": 813,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 12898612,
+              "task": 3.393245,
+              "pssKiB": 411523,
+              "processes": 4,
+              "cpuSeconds": 34.199999999999996,
+              "documents": 2,
+              "nodes": 824,
+              "jsEventListeners": 458
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 6,
+            "loadedMs": 637,
+            "mounted": {
+              "heap": 14740656,
+              "task": 4.066017,
+              "pssKiB": 411787,
+              "processes": 4,
+              "cpuSeconds": 40.2,
+              "documents": 2,
+              "nodes": 813,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 12958128,
+              "task": 4.092603,
+              "pssKiB": 409855,
+              "processes": 4,
+              "cpuSeconds": 42.99,
+              "documents": 2,
+              "nodes": 692,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 7,
+            "loadedMs": 442,
+            "mounted": {
+              "heap": 14766348,
+              "task": 4.569769,
+              "pssKiB": 416419,
+              "processes": 4,
+              "cpuSeconds": 47.27,
+              "documents": 2,
+              "nodes": 813,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 12983524,
+              "task": 4.595952,
+              "pssKiB": 415359,
+              "processes": 4,
+              "cpuSeconds": 50.04,
+              "documents": 2,
+              "nodes": 692,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 8,
+            "loadedMs": 306,
+            "mounted": {
+              "heap": 14797084,
+              "task": 4.880604,
+              "pssKiB": 419095,
+              "processes": 4,
+              "cpuSeconds": 53.6,
+              "documents": 2,
+              "nodes": 813,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 13015836,
+              "task": 4.907262,
+              "pssKiB": 417359,
+              "processes": 4,
+              "cpuSeconds": 56.39,
+              "documents": 2,
+              "nodes": 692,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 9,
+            "loadedMs": 151,
+            "mounted": {
+              "heap": 14990072,
+              "task": 5.02945,
+              "pssKiB": 422635,
+              "processes": 4,
+              "cpuSeconds": 58.73,
+              "documents": 2,
+              "nodes": 813,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 13144872,
+              "task": 5.057198,
+              "pssKiB": 420915,
+              "processes": 4,
+              "cpuSeconds": 61.19,
+              "documents": 2,
+              "nodes": 692,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          },
+          {
+            "cycle": 10,
+            "loadedMs": 249,
+            "mounted": {
+              "heap": 14976580,
+              "task": 5.348086,
+              "pssKiB": 424467,
+              "processes": 4,
+              "cpuSeconds": 65.07999999999998,
+              "documents": 2,
+              "nodes": 813,
+              "jsEventListeners": 465
+            },
+            "released": {
+              "heap": 13185332,
+              "task": 5.389124,
+              "pssKiB": 422363,
+              "processes": 4,
+              "cpuSeconds": 67.33999999999999,
+              "documents": 2,
+              "nodes": 692,
+              "jsEventListeners": 454
+            },
+            "requests": 1,
+            "resources": 1,
+            "transferBytes": 2665939
+          }
+        ],
+        "quiet": {
+          "durationMs": 4023,
+          "taskSeconds": 0.010371999999999382,
+          "processCpuSeconds": 11.939999999999998,
+          "start": {
+            "heap": 13203308,
+            "task": 5.405363,
+            "pssKiB": 422343,
+            "processes": 4,
+            "cpuSeconds": 67.55,
+            "documents": 2,
+            "nodes": 692,
+            "jsEventListeners": 454
+          },
+          "end": {
+            "heap": 13203308,
+            "task": 5.415735,
+            "pssKiB": 425247,
+            "processes": 4,
+            "cpuSeconds": 79.49,
+            "documents": 2,
+            "nodes": 692,
+            "jsEventListeners": 454
+          },
+          "requests": 1
+        },
+        "offscreenPassed": true,
+        "blockedExternal": 0,
+        "final": {
+          "heap": 14856276,
+          "task": 5.77414,
+          "pssKiB": 427423,
+          "processes": 4,
+          "cpuSeconds": 81.72999999999999,
+          "documents": 2,
+          "nodes": 696,
+          "jsEventListeners": 455
+        }
+      }
+    ]
+  },
+  "spa_baseline": {
+    "scope": "Local Chromium software WebGL, same browser and SPA navigation to/from mascot gallery; synthetic loopback only.",
+    "checks": 100,
+    "rows": [
+      {
+        "width": 390,
+        "base": {
+          "heap": 4101320,
+          "task": 0.192023,
+          "pssKiB": 198481,
+          "documents": 1,
+          "nodes": 700,
+          "jsEventListeners": 391
+        },
+        "cycles": [
+          {
+            "cycle": 1,
+            "requests": 1,
+            "released": {
+              "heap": 12895152,
+              "task": 2.630418,
+              "pssKiB": 386225,
+              "documents": 2,
+              "nodes": 1108,
+              "jsEventListeners": 438
+            }
+          },
+          {
+            "cycle": 2,
+            "requests": 1,
+            "released": {
+              "heap": 13892344,
+              "task": 2.840467,
+              "pssKiB": 397005,
+              "documents": 2,
+              "nodes": 1321,
+              "jsEventListeners": 444
+            }
+          },
+          {
+            "cycle": 3,
+            "requests": 1,
+            "released": {
+              "heap": 14541652,
+              "task": 3.073438,
+              "pssKiB": 409405,
+              "documents": 2,
+              "nodes": 1534,
+              "jsEventListeners": 450
+            }
+          },
+          {
+            "cycle": 4,
+            "requests": 1,
+            "released": {
+              "heap": 15111296,
+              "task": 3.282997,
+              "pssKiB": 416665,
+              "documents": 2,
+              "nodes": 1747,
+              "jsEventListeners": 456
+            }
+          },
+          {
+            "cycle": 5,
+            "requests": 1,
+            "released": {
+              "heap": 15729316,
+              "task": 3.496,
+              "pssKiB": 424693,
+              "documents": 2,
+              "nodes": 1960,
+              "jsEventListeners": 462
+            }
+          },
+          {
+            "cycle": 6,
+            "requests": 1,
+            "released": {
+              "heap": 16234616,
+              "task": 3.708617,
+              "pssKiB": 431045,
+              "documents": 2,
+              "nodes": 2173,
+              "jsEventListeners": 468
+            }
+          },
+          {
+            "cycle": 7,
+            "requests": 1,
+            "released": {
+              "heap": 16672064,
+              "task": 3.964495,
+              "pssKiB": 435177,
+              "documents": 2,
+              "nodes": 2386,
+              "jsEventListeners": 474
+            }
+          },
+          {
+            "cycle": 8,
+            "requests": 1,
+            "released": {
+              "heap": 17134580,
+              "task": 4.153851,
+              "pssKiB": 439905,
+              "documents": 2,
+              "nodes": 2599,
+              "jsEventListeners": 480
+            }
+          }
+        ],
+        "blockedExternal": 0
+      },
+      {
+        "width": 1366,
+        "base": {
+          "heap": 4125988,
+          "task": 0.191788,
+          "pssKiB": 204944,
+          "documents": 1,
+          "nodes": 701,
+          "jsEventListeners": 391
+        },
+        "cycles": [
+          {
+            "cycle": 1,
+            "requests": 1,
+            "released": {
+              "heap": 13011132,
+              "task": 3.418403,
+              "pssKiB": 459585,
+              "documents": 2,
+              "nodes": 1114,
+              "jsEventListeners": 446
+            }
+          },
+          {
+            "cycle": 2,
+            "requests": 1,
+            "released": {
+              "heap": 14025196,
+              "task": 3.715251,
+              "pssKiB": 509550,
+              "documents": 2,
+              "nodes": 1327,
+              "jsEventListeners": 452
+            }
+          },
+          {
+            "cycle": 3,
+            "requests": 1,
+            "released": {
+              "heap": 14691800,
+              "task": 4.000589,
+              "pssKiB": 537274,
+              "documents": 2,
+              "nodes": 1542,
+              "jsEventListeners": 463
+            }
+          },
+          {
+            "cycle": 4,
+            "requests": 1,
+            "released": {
+              "heap": 15264328,
+              "task": 4.242905,
+              "pssKiB": 561622,
+              "documents": 2,
+              "nodes": 1755,
+              "jsEventListeners": 469
+            }
+          },
+          {
+            "cycle": 5,
+            "requests": 1,
+            "released": {
+              "heap": 15899000,
+              "task": 4.456687,
+              "pssKiB": 572634,
+              "documents": 2,
+              "nodes": 1970,
+              "jsEventListeners": 475
+            }
+          },
+          {
+            "cycle": 6,
+            "requests": 1,
+            "released": {
+              "heap": 16431652,
+              "task": 4.862173,
+              "pssKiB": 586318,
+              "documents": 2,
+              "nodes": 2181,
+              "jsEventListeners": 481
+            }
+          },
+          {
+            "cycle": 7,
+            "requests": 1,
+            "released": {
+              "heap": 16865452,
+              "task": 5.365564,
+              "pssKiB": 613738,
+              "documents": 2,
+              "nodes": 2394,
+              "jsEventListeners": 487
+            }
+          },
+          {
+            "cycle": 8,
+            "requests": 1,
+            "released": {
+              "heap": 17320424,
+              "task": 6.474749,
+              "pssKiB": 615102,
+              "documents": 2,
+              "nodes": 2607,
+              "jsEventListeners": 493
+            }
+          }
+        ],
+        "blockedExternal": 0
+      }
+    ]
+  },
+  "spa_final": {
+    "scope": "Local Chromium software WebGL, same browser and SPA navigation to/from mascot gallery; synthetic loopback only.",
+    "checks": 100,
+    "rows": [
+      {
+        "width": 390,
+        "base": {
+          "heap": 4102040,
+          "task": 0.194477,
+          "pssKiB": 198850,
+          "documents": 1,
+          "nodes": 700,
+          "jsEventListeners": 391
+        },
+        "cycles": [
+          {
+            "cycle": 1,
+            "requests": 1,
+            "released": {
+              "heap": 12934560,
+              "task": 2.696617,
+              "pssKiB": 389499,
+              "documents": 2,
+              "nodes": 1108,
+              "jsEventListeners": 438
+            }
+          },
+          {
+            "cycle": 2,
+            "requests": 1,
+            "released": {
+              "heap": 13480992,
+              "task": 2.902549,
+              "pssKiB": 396332,
+              "documents": 2,
+              "nodes": 1108,
+              "jsEventListeners": 438
+            }
+          },
+          {
+            "cycle": 3,
+            "requests": 1,
+            "released": {
+              "heap": 13702928,
+              "task": 3.11194,
+              "pssKiB": 400948,
+              "documents": 2,
+              "nodes": 1108,
+              "jsEventListeners": 438
+            }
+          },
+          {
+            "cycle": 4,
+            "requests": 1,
+            "released": {
+              "heap": 13908472,
+              "task": 3.338726,
+              "pssKiB": 411049,
+              "documents": 2,
+              "nodes": 1108,
+              "jsEventListeners": 438
+            }
+          },
+          {
+            "cycle": 5,
+            "requests": 1,
+            "released": {
+              "heap": 14103000,
+              "task": 3.523589,
+              "pssKiB": 419069,
+              "documents": 2,
+              "nodes": 1108,
+              "jsEventListeners": 438
+            }
+          },
+          {
+            "cycle": 6,
+            "requests": 1,
+            "released": {
+              "heap": 14205116,
+              "task": 3.749866,
+              "pssKiB": 423037,
+              "documents": 2,
+              "nodes": 1108,
+              "jsEventListeners": 438
+            }
+          },
+          {
+            "cycle": 7,
+            "requests": 1,
+            "released": {
+              "heap": 14252208,
+              "task": 3.949713,
+              "pssKiB": 428281,
+              "documents": 2,
+              "nodes": 1108,
+              "jsEventListeners": 438
+            }
+          },
+          {
+            "cycle": 8,
+            "requests": 1,
+            "released": {
+              "heap": 14326148,
+              "task": 4.167162,
+              "pssKiB": 434125,
+              "documents": 2,
+              "nodes": 1108,
+              "jsEventListeners": 438
+            }
+          }
+        ],
+        "blockedExternal": 0
+      },
+      {
+        "width": 1366,
+        "base": {
+          "heap": 4120208,
+          "task": 0.178862,
+          "pssKiB": 210073,
+          "documents": 1,
+          "nodes": 701,
+          "jsEventListeners": 443
+        },
+        "cycles": [
+          {
+            "cycle": 1,
+            "requests": 1,
+            "released": {
+              "heap": 13073664,
+              "task": 3.884887,
+              "pssKiB": 479816,
+              "documents": 2,
+              "nodes": 1114,
+              "jsEventListeners": 446
+            }
+          },
+          {
+            "cycle": 2,
+            "requests": 1,
+            "released": {
+              "heap": 13657092,
+              "task": 4.178864,
+              "pssKiB": 517792,
+              "documents": 2,
+              "nodes": 1114,
+              "jsEventListeners": 446
+            }
+          },
+          {
+            "cycle": 3,
+            "requests": 1,
+            "released": {
+              "heap": 13860588,
+              "task": 4.441365,
+              "pssKiB": 541641,
+              "documents": 2,
+              "nodes": 1114,
+              "jsEventListeners": 446
+            }
+          },
+          {
+            "cycle": 4,
+            "requests": 1,
+            "released": {
+              "heap": 14025156,
+              "task": 4.645543,
+              "pssKiB": 551469,
+              "documents": 2,
+              "nodes": 1114,
+              "jsEventListeners": 446
+            }
+          },
+          {
+            "cycle": 5,
+            "requests": 1,
+            "released": {
+              "heap": 14294596,
+              "task": 4.865929,
+              "pssKiB": 571833,
+              "documents": 2,
+              "nodes": 1114,
+              "jsEventListeners": 446
+            }
+          },
+          {
+            "cycle": 6,
+            "requests": 1,
+            "released": {
+              "heap": 14389312,
+              "task": 5.093646,
+              "pssKiB": 589981,
+              "documents": 2,
+              "nodes": 1114,
+              "jsEventListeners": 446
+            }
+          },
+          {
+            "cycle": 7,
+            "requests": 1,
+            "released": {
+              "heap": 14436840,
+              "task": 6.375393,
+              "pssKiB": 609898,
+              "documents": 2,
+              "nodes": 1114,
+              "jsEventListeners": 446
+            }
+          },
+          {
+            "cycle": 8,
+            "requests": 1,
+            "released": {
+              "heap": 14516928,
+              "task": 7.018928,
+              "pssKiB": 616138,
+              "documents": 2,
+              "nodes": 1114,
+              "jsEventListeners": 446
+            }
+          }
+        ],
+        "blockedExternal": 0
+      }
+    ]
+  },
+  "visual_fixed_pose_comparison": {
+    "poses": 8,
+    "width": 560,
+    "height": 560,
+    "maximum_rgb_difference": 0,
+    "scope": "final release candidate real Chromium frames compared pixel-for-pixel to approved prior viewer",
+    "details": [
+      {
+        "pose": "mascot-clip-idle-free",
+        "dimensions": [
+          560,
+          560
+        ],
+        "max_rgb_difference": 0
+      },
+      {
+        "pose": "mascot-clip-jump",
+        "dimensions": [
+          560,
+          560
+        ],
+        "max_rgb_difference": 0
+      },
+      {
+        "pose": "mascot-clip-paper-note",
+        "dimensions": [
+          560,
+          560
+        ],
+        "max_rgb_difference": 0
+      },
+      {
+        "pose": "mascot-clip-read-context",
+        "dimensions": [
+          560,
+          560
+        ],
+        "max_rgb_difference": 0
+      },
+      {
+        "pose": "mascot-clip-retrieve",
+        "dimensions": [
+          560,
+          560
+        ],
+        "max_rgb_difference": 0
+      },
+      {
+        "pose": "mascot-clip-sit",
+        "dimensions": [
+          560,
+          560
+        ],
+        "max_rgb_difference": 0
+      },
+      {
+        "pose": "mascot-clip-walk",
+        "dimensions": [
+          560,
+          560
+        ],
+        "max_rgb_difference": 0
+      },
+      {
+        "pose": "mascot-clip-writing-note",
+        "dimensions": [
+          560,
+          560
+        ],
+        "max_rgb_difference": 0
+      }
+    ]
+  },
+  "viewer_functional_assertions": 105,
+  "failed_load_and_cancellation_assertions": 53
+}

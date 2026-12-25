@@ -1,0 +1,231 @@
+{
+  "scope": "Metadata only, actual hosted QA read-only vs local synthetic reconstruction; no table rows, credentials, production or manipulations. MD5 is a deterministic metadata comparison, not a cryptographic security guarantee.",
+  "baseline_source_migrations": 41,
+  "staged_source_migrations": 41,
+  "hosted_baseline": [
+    {
+      "category": "auth_users_custom_triggers",
+      "count": 2,
+      "fingerprint": "73566d18fef3862ad6bbe12987ae247c"
+    },
+    {
+      "category": "public_anon_security_definers",
+      "count": 28,
+      "fingerprint": "500f26cc8a963af1a1d52fe47f608db8"
+    },
+    {
+      "category": "public_columns",
+      "count": 548,
+      "fingerprint": "2cbec95b562c1b5cb8d8e10043586313"
+    },
+    {
+      "category": "public_policies",
+      "count": 157,
+      "fingerprint": "7c23503fc5c4ebaccb6e4f99d763ab4a"
+    },
+    {
+      "category": "public_security_definer_grants",
+      "count": 197,
+      "fingerprint": "7c424bece3555518610282d02f3892da"
+    },
+    {
+      "category": "public_tables",
+      "count": 67,
+      "fingerprint": "aba0c29388343c1121fd0793be848262"
+    },
+    {
+      "category": "storage_policies",
+      "count": 11,
+      "fingerprint": "47fdfde712e761f59c98b6d0b2346dc7"
+    }
+  ],
+  "local_census_by_migration": {
+    "41": [
+      {
+        "category": "auth_users_custom_triggers",
+        "count": 2,
+        "fingerprint": "73566d18fef3862ad6bbe12987ae247c"
+      },
+      {
+        "category": "public_anon_security_definers",
+        "count": 28,
+        "fingerprint": "500f26cc8a963af1a1d52fe47f608db8"
+      },
+      {
+        "category": "public_columns",
+        "count": 548,
+        "fingerprint": "2cbec95b562c1b5cb8d8e10043586313"
+      },
+      {
+        "category": "public_policies",
+        "count": 157,
+        "fingerprint": "7c23503fc5c4ebaccb6e4f99d763ab4a"
+      },
+      {
+        "category": "public_security_definer_grants",
+        "count": 197,
+        "fingerprint": "7c424bece3555518610282d02f3892da"
+      },
+      {
+        "category": "public_tables",
+        "count": 67,
+        "fingerprint": "aba0c29388343c1121fd0793be848262"
+      },
+      {
+        "category": "storage_policies",
+        "count": 11,
+        "fingerprint": "47fdfde712e761f59c98b6d0b2346dc7"
+      }
+    ],
+    "53": [
+      {
+        "category": "auth_users_custom_triggers",
+        "count": 2,
+        "fingerprint": "73566d18fef3862ad6bbe12987ae247c"
+      },
+      {
+        "category": "public_anon_security_definers",
+        "count": 28,
+        "fingerprint": "500f26cc8a963af1a1d52fe47f608db8"
+      },
+      {
+        "category": "public_columns",
+        "count": 548,
+        "fingerprint": "2cbec95b562c1b5cb8d8e10043586313"
+      },
+      {
+        "category": "public_policies",
+        "count": 160,
+        "fingerprint": "0cefba36d2256f9abeb85b17a105bba6"
+      },
+      {
+        "category": "public_security_definer_grants",
+        "count": 198,
+        "fingerprint": "6792e5571a6c99bcf89ec3e964c05fe0"
+      },
+      {
+        "category": "public_tables",
+        "count": 67,
+        "fingerprint": "aba0c29388343c1121fd0793be848262"
+      },
+      {
+        "category": "storage_policies",
+        "count": 11,
+        "fingerprint": "47fdfde712e761f59c98b6d0b2346dc7"
+      }
+    ],
+    "62": [
+      {
+        "category": "auth_users_custom_triggers",
+        "count": 2,
+        "fingerprint": "73566d18fef3862ad6bbe12987ae247c"
+      },
+      {
+        "category": "public_anon_security_definers",
+        "count": 28,
+        "fingerprint": "6e4b35a674aaba26c9f90f4d36c9fa04"
+      },
+      {
+        "category": "public_columns",
+        "count": 548,
+        "fingerprint": "2cbec95b562c1b5cb8d8e10043586313"
+      },
+      {
+        "category": "public_policies",
+        "count": 160,
+        "fingerprint": "2d2e3888eb9b71d035fa987889121951"
+      },
+      {
+        "category": "public_security_definer_grants",
+        "count": 211,
+        "fingerprint": "cc16f9d4bdb70e405943d11c2b57761f"
+      },
+      {
+        "category": "public_tables",
+        "count": 67,
+        "fingerprint": "aba0c29388343c1121fd0793be848262"
+      },
+      {
+        "category": "storage_policies",
+        "count": 14,
+        "fingerprint": "8c0abb3f32576a2d4069bdc6d493f191"
+      }
+    ],
+    "71": [
+      {
+        "category": "auth_users_custom_triggers",
+        "count": 2,
+        "fingerprint": "73566d18fef3862ad6bbe12987ae247c"
+      },
+      {
+        "category": "public_anon_security_definers",
+        "count": 30,
+        "fingerprint": "dbcf12a847c6a8b8f66f9fd003127933"
+      },
+      {
+        "category": "public_columns",
+        "count": 568,
+        "fingerprint": "7bb7d4e6059dbddc4e7f47381192f4e5"
+      },
+      {
+        "category": "public_policies",
+        "count": 162,
+        "fingerprint": "5e6884798face9ef5861fac0cfc5b34f"
+      },
+      {
+        "category": "public_security_definer_grants",
+        "count": 232,
+        "fingerprint": "8c8a579ac3501183e094824bf5337a97"
+      },
+      {
+        "category": "public_tables",
+        "count": 69,
+        "fingerprint": "237dbad0e0d4a71ea0a669a3a8ae614c"
+      },
+      {
+        "category": "storage_policies",
+        "count": 16,
+        "fingerprint": "ed2055b53ca7d002bc48051ccd471a93"
+      }
+    ],
+    "82": [
+      {
+        "category": "auth_users_custom_triggers",
+        "count": 2,
+        "fingerprint": "73566d18fef3862ad6bbe12987ae247c"
+      },
+      {
+        "category": "public_anon_security_definers",
+        "count": 31,
+        "fingerprint": "3cf97d4cd3010e6753c2b186680fa31e"
+      },
+      {
+        "category": "public_columns",
+        "count": 568,
+        "fingerprint": "7bb7d4e6059dbddc4e7f47381192f4e5"
+      },
+      {
+        "category": "public_policies",
+        "count": 162,
+        "fingerprint": "a94bc0bd7bd0d2c2b4f9935165d7a222"
+      },
+      {
+        "category": "public_security_definer_grants",
+        "count": 238,
+        "fingerprint": "ee86ac5348407b999a60e61e5ca587ff"
+      },
+      {
+        "category": "public_tables",
+        "count": 69,
+        "fingerprint": "237dbad0e0d4a71ea0a669a3a8ae614c"
+      },
+      {
+        "category": "storage_policies",
+        "count": 16,
+        "fingerprint": "ed2055b53ca7d002bc48051ccd471a93"
+      }
+    ]
+  },
+  "matched_baseline_categories": 7,
+  "total_categories": 7
+}

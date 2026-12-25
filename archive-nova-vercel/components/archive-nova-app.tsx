@@ -1,9 +1,18 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
+import {useNavigationDisclosure} from '@/hooks/use-navigation-disclosure'
+import {useVisibleFandoms} from '@/hooks/use-visible-fandoms'
+
+import { publicLoginError, publicLoginRetrySeconds, publicSignupError } from '@/lib/auth-public-error'
+import { NovaQueueChallenge } from '@/components/shared/nova-queue-challenge'
+
 import Link from 'next/link'
+import {readThemeMode,resolvedTheme,saveThemeMode,subscribeAppearance,initializeNewAppearanceAccount} from '@/lib/nova-appearance'
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
 import { WorkCard } from '@/components/work-card'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import type {
@@ -22,6 +31,9 @@ import type {
 } from '@/lib/types'
 import { compactNumber, formatDate, fullNumber, ratingLabel } from '@/lib/format'
 import { sanitizeStoryHtml } from '@/lib/writer-draft'
+import { QUEUED_SIGNUP, LEGAL_VERSION, waitForSignupSlot, safeReturnPath, setQueueResume, hasQueueResume, readQueueResume, QueueChallengeRequired, publicQueueWaitError, type QueueWaitNotice } from '@/lib/nova-queue/client'
+import {NovaQueueWaitCard} from '@/components/shared/nova-queue-wait-card'
+import '@/app/nova-signup.css'
 
 const PAGE_SIZE = 12
 const EMPTY_STATS: PlatformStats = { works: 0, fandoms: 0, users: 0, words: 0 }
@@ -92,14 +104,26 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
 
   const readerDialog = useRef<HTMLDialogElement>(null)
+  const readerRequest = useRef<AbortController|null>(null)
+  const readerViewer = useRef<string|null>(null)
+  const readerWrites = useRef<Promise<void>>(Promise.resolve())
+  const readerKudosPending=useRef(false)
+  const [readerKudosBusy,setReaderKudosBusy]=useState(false)
+  const commentRequest = useRef<AbortController|null>(null)
   const authDialog = useRef<HTMLDialogElement>(null)
+  const queueAbort = useRef<AbortController | null>(null)
+  const signupProcessing = useRef(false)
+  const queueCard=useRef<HTMLDivElement>(null),queueCancel=useRef<HTMLButtonElement>(null),queueRestoreFocus=useRef(false)
+  const featuredRequest = useRef<AbortController | null>(null)
+  const resultsRequest = useRef<AbortController | null>(null)
+  const requestViewer = useRef<string | null>(null)
   const searchInput = useRef<HTMLInputElement>(null)
 
   const [view, setView] = useState<ArchiveView>(initialView)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [authUser, setAuthUser] = useState<User | null>(null)
   const [stats, setStats] = useState<PlatformStats>(EMPTY_STATS)
-  const [fandoms, setFandoms] = useState<FandomStat[]>([])
+  const {fandoms,refresh:refreshFandoms}=useVisibleFandoms(supabase,12)
   const [featured, setFeatured] = useState<WorkCardData[]>([])
   const [results, setResults] = useState<WorkCardData[]>([])
   const [library, setLibrary] = useState<WorkCardData[]>([])
@@ -114,13 +138,54 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [resultsLoading, setResultsLoading] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const sidebar=useNavigationDisclosure(sidebarOpen,setSidebarOpen)
   const [reader, setReader] = useState<WorkDetail | null>(null)
   const [currentChapterId, setCurrentChapterId] = useState<string | null>(null)
   const [comments, setComments] = useState<CommentItem[]>([])
   const [readerFont, setReaderFont] = useState(19)
   const [authMode, setAuthMode] = useState<AuthMode>('login')
   const [authError, setAuthError] = useState('')
+  const [loginRetryUntil,setLoginRetryUntil]=useState(0)
+  const loginRetryRef=useRef(0)
+  const loginInFlight=useRef(false)
+  useEffect(()=>{
+    if(!loginRetryUntil)return
+    const timer=window.setTimeout(()=>{
+      loginRetryRef.current=0
+      setLoginRetryUntil(0)
+    },Math.max(0,loginRetryUntil-Date.now()))
+    return()=>window.clearTimeout(timer)
+  },[loginRetryUntil])
+  function delayManualLoginRetry(seconds:number){
+    if(seconds<=0)return
+    const until=Date.now()+seconds*1000
+    loginRetryRef.current=until
+    setLoginRetryUntil(until)
+  }
+  const [queueStatus, setQueueStatus] = useState<QueueWaitNotice|null>(null)
+  const [resumeStatus,setResumeStatus]=useState('')
+  const [challengeRequired,setChallengeRequired]=useState(false)
+  const [challengeToken,setChallengeToken]=useState<string|null>(null)
+  const [challengeAttempt,setChallengeAttempt]=useState(0)
+  const [challengeEditing,setChallengeEditing]=useState(false)
+  useEffect(()=>{
+    if(!QUEUED_SIGNUP||authMode!=='register'||!hasQueueResume()){setResumeStatus('');return}
+    const controller=new AbortController()
+    void readQueueResume(controller.signal).then(message=>{if(!controller.signal.aborted)setResumeStatus(message)}).catch(()=>{})
+    return()=>controller.abort()
+  },[authMode])
   const [busy, setBusy] = useState(false)
+  useEffect(()=>{
+    if(queueStatus?.phase==='checking')queueCancel.current?.focus({preventScroll:true})
+    if(queueStatus?.phase==='creating')queueCard.current?.focus({preventScroll:true})
+    if(!queueStatus&&!busy&&queueRestoreFocus.current){
+      queueRestoreFocus.current=false
+      if(authDialog.current?.open&&authMode==='register'){
+        const target=challengeRequired?authDialog.current.querySelector<HTMLElement>('.nova-queue-challenge'):authDialog.current.querySelector<HTMLInputElement>('input[name="username"]')
+        target?.focus()
+      }
+    }
+  },[queueStatus?.phase,busy,authMode,challengeRequired])
   const [toast, setToast] = useState('')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
 
@@ -132,6 +197,15 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   }, [])
 
   const loadProfile = useCallback(async (user: User | null) => {
+    const nextViewer=user?.id||null
+    if(requestViewer.current!==nextViewer){
+      requestViewer.current=nextViewer;featuredRequest.current?.abort();resultsRequest.current?.abort();
+      setFeatured([]);setResults([]);setResultTotal(0);setProfile(null);setLibrary([]);setHistory([]);
+      if(readerViewer.current!==nextViewer){
+        readerRequest.current?.abort(); commentRequest.current?.abort(); readerViewer.current=null;
+        readerDialog.current?.close(); setReader(null);setCurrentChapterId(null);setComments([]);
+      }
+    }
     setAuthUser(user)
     if (!supabase || !user) {
       setProfile(null)
@@ -143,23 +217,20 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       .eq('id', user.id)
       .single()
 
+    if(requestViewer.current!==user.id)return
     if (error) {
-      console.error(error)
+      reportClientIssue('legacy-profile')
       setProfile(null)
       return
     }
-    setProfile(data as Profile)
+    if(requestViewer.current===user.id)setProfile(data as Profile)
   }, [supabase])
 
-  const loadStatsAndFandoms = useCallback(async () => {
+  const loadPlatformStats = useCallback(async () => {
     if (!supabase) return
-    const [statsResponse, fandomResponse] = await Promise.all([
-      supabase.rpc('platform_stats'),
-      supabase.rpc('active_fandoms', { limit_count: 12 }),
-    ])
+    const statsResponse = await supabase.rpc('platform_stats')
 
-    if (statsResponse.error) console.error(statsResponse.error)
-    if (fandomResponse.error) console.error(fandomResponse.error)
+    if (statsResponse.error) reportClientIssue('legacy-stats')
 
     const rawStats = statsResponse.data as Record<string, unknown> | null
     setStats(rawStats ? {
@@ -168,29 +239,23 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       users: Number(rawStats.users || 0),
       words: Number(rawStats.words || 0),
     } : EMPTY_STATS)
-
-    setFandoms(((fandomResponse.data || []) as Record<string, unknown>[]).map((row) => ({
-      id: String(row.id),
-      name: String(row.name),
-      slug: String(row.slug),
-      work_count: Number(row.work_count || 0),
-      total_words: Number(row.total_words || 0),
-    })))
   }, [supabase])
 
   const runWorkSearch = useCallback(async ({
-    search = debouncedQuery,
-    filterState = filters,
-    sort = sortMode,
-    requestedPage = page,
+    search,
+    filterState,
+    sort,
+    requestedPage,
     size = PAGE_SIZE,
+    signal,
   }: {
-    search?: string
-    filterState?: WorkFilters
-    sort?: SortMode
-    requestedPage?: number
+    search: string
+    filterState: WorkFilters
+    sort: SortMode
+    requestedPage: number
     size?: number
-  } = {}) => {
+    signal: AbortSignal
+  }) => {
     if (!supabase) return { works: [] as WorkCardData[], total: 0 }
 
     const { data, error } = await supabase.rpc('search_works', {
@@ -205,42 +270,45 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       sort_mode: sort,
       page_size: size,
       page_offset: requestedPage * size,
-    })
+    }).abortSignal(signal)
 
     if (error) throw error
     const works = ((data || []) as Record<string, unknown>[]).map(normalizeWork)
     const total = works[0]?.total_count || 0
     return { works, total }
-  }, [supabase, debouncedQuery, filters, sortMode, page])
+  }, [supabase])
 
   const loadFeatured = useCallback(async () => {
+    featuredRequest.current?.abort()
+    const controller=new AbortController();featuredRequest.current=controller
     try {
-      const { works } = await runWorkSearch({ search: '', filterState: EMPTY_FILTERS, sort: sortMode, requestedPage: 0, size: 6 })
-      setFeatured(works)
+      const { works } = await runWorkSearch({ search: '', filterState: EMPTY_FILTERS, sort: sortMode, requestedPage: 0, size: 6, signal:controller.signal })
+      if(!controller.signal.aborted)setFeatured(works)
     } catch (error) {
-      console.error(error)
+      if(!controller.signal.aborted)reportClientIssue('legacy-featured')
     }
   }, [runWorkSearch, sortMode])
 
   const loadResults = useCallback(async () => {
+    resultsRequest.current?.abort()
+    const controller=new AbortController();resultsRequest.current=controller
     setResultsLoading(true)
     try {
-      const { works, total } = await runWorkSearch()
-      setResults(works)
-      setResultTotal(total)
+      const { works, total } = await runWorkSearch({search:debouncedQuery,filterState:filters,sort:sortMode,requestedPage:page,signal:controller.signal})
+      if(!controller.signal.aborted){setResults(works);setResultTotal(total)}
     } catch (error) {
-      console.error(error)
-      notify('Não foi possível carregar as obras.')
+      if(!controller.signal.aborted){reportClientIssue('legacy-search');notify('Não foi possível carregar as obras.')}
     } finally {
-      setResultsLoading(false)
+      if(!controller.signal.aborted)setResultsLoading(false)
     }
-  }, [runWorkSearch, notify])
+  }, [runWorkSearch, notify, debouncedQuery, filters, sortMode, page])
 
   const loadLibrary = useCallback(async () => {
     if (!supabase || !profile) return
     const { data, error } = await supabase.rpc('my_bookmarks', { limit_count: 100 })
+    if(requestViewer.current!==profile.id)return
     if (error) {
-      console.error(error)
+      reportClientIssue('legacy-library')
       notify('Não foi possível carregar sua biblioteca.')
       return
     }
@@ -249,9 +317,12 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
   const loadHistory = useCallback(async () => {
     if (!supabase || !profile) return
+    await readerWrites.current
+    if(requestViewer.current!==profile.id)return
     const { data, error } = await supabase.rpc('my_history', { limit_count: 100 })
+    if(requestViewer.current!==profile.id)return
     if (error) {
-      console.error(error)
+      reportClientIssue('legacy-history')
       notify('Não foi possível carregar seu histórico.')
       return
     }
@@ -259,21 +330,18 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   }, [supabase, profile, notify])
 
   const refreshPublic = useCallback(async () => {
-    await Promise.all([loadStatsAndFandoms(), loadFeatured()])
-    if (view === 'explore') await loadResults()
-  }, [loadStatsAndFandoms, loadFeatured, loadResults, view])
+    refreshFandoms()
+    await Promise.all([loadPlatformStats(),view==='home'?loadFeatured():view==='explore'?loadResults():Promise.resolve()])
+  }, [loadPlatformStats, loadFeatured, loadResults, view,refreshFandoms])
 
   useEffect(() => {
-    const savedTheme = window.localStorage.getItem('archiveNovaTheme')
-    const nextTheme = savedTheme === 'dark' ? 'dark' : 'light'
-    setTheme(nextTheme)
-    document.documentElement.dataset.theme = nextTheme
+    const sync=()=>setTheme(resolvedTheme(readThemeMode()));sync();return subscribeAppearance(sync)
   }, [])
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    if (params.get('auth') === 'login') {
-      setAuthMode('login')
+    if (params.get('auth') === 'login' || params.get('auth') === 'register') {
+      setAuthMode(params.get('auth') === 'register' ? 'register' : 'login')
       setAuthError('')
       window.requestAnimationFrame(() => authDialog.current?.showModal())
     }
@@ -289,18 +357,21 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
   useEffect(() => {
     if (!supabase) return
-    let active = true
+    let active = true, authEpoch=0
+    const first=++authEpoch
+    void getVerifiedBrowserUser(supabase).then(({data})=>{
+      if(active&&first===authEpoch)void loadProfile(data.user)
+    }).catch(()=>{if(active&&first===authEpoch)void loadProfile(null)})
 
-    supabase.auth.getUser().then(({ data }) => {
-      if (active) void loadProfile(data.user)
-    })
-
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (active) void loadProfile(session?.user || null)
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      if(event==='INITIAL_SESSION')return
+      ++authEpoch
+      if(active)void loadProfile(session?.user || null)
     })
 
     return () => {
       active = false
+      ++authEpoch
       subscription.subscription.unsubscribe()
     }
   }, [supabase, loadProfile])
@@ -312,19 +383,25 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
   useEffect(() => {
     if (!supabase) return
-    void loadStatsAndFandoms()
-  }, [supabase, loadStatsAndFandoms])
+    void loadPlatformStats()
+  }, [supabase, loadPlatformStats])
 
   useEffect(() => {
-    if (!supabase) return
+    if (!supabase||view!=='home') return
     void loadFeatured()
-  }, [supabase, loadFeatured])
+    return ()=>featuredRequest.current?.abort()
+  }, [supabase,view,loadFeatured,authUser?.id])
 
   useEffect(() => {
-    if (view === 'explore') void loadResults()
+    if (!supabase||view!=='explore') return
+    void loadResults()
+    return ()=>resultsRequest.current?.abort()
+  }, [supabase,view,loadResults,authUser?.id])
+
+  useEffect(() => {
     if (view === 'library' && profile) void loadLibrary()
     if (view === 'history' && profile) void loadHistory()
-  }, [view, profile, loadResults, loadLibrary, loadHistory, page, filters, debouncedQuery])
+  }, [view, profile, loadLibrary, loadHistory])
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -359,7 +436,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       return
     }
     setView(next)
-    setSidebarOpen(false)
+    if(sidebarOpen)sidebar.close()
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -367,6 +444,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
     setFilters((current) => ({ ...current, fandom: fandom.slug }))
     setPage(0)
     setView('explore')
+    if(sidebarOpen)sidebar.close()
   }
 
   function clearFilters() {
@@ -379,50 +457,74 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark'
     setTheme(next)
-    document.documentElement.dataset.theme = next
-    window.localStorage.setItem('archiveNovaTheme', next)
+    saveThemeMode(next)
+  }
+
+  function queueLegacyHistory(accountId:string|null,workId:string,chapter:Chapter|null) {
+    if (!supabase || !accountId || !chapter || chapter.status!=='PUBLISHED') return
+    const target_chapter=chapter.id
+    readerWrites.current=readerWrites.current.catch(()=>undefined).then(async()=>{
+      const session=(await supabase.auth.getSession()).data.session
+      if(session?.user.id!==accountId)return
+      await supabase.rpc('record_history',{target_work:workId,target_chapter})
+    }).catch(()=>undefined)
   }
 
   async function openWork(id: string) {
     if (!ensureConfigured() || !supabase) return
+    readerRequest.current?.abort()
+    const controller=new AbortController()
+    readerRequest.current=controller
     try {
-      const { data, error } = await supabase.rpc('get_work_detail', { target_work: id })
+      const accountId=(await supabase.auth.getSession()).data.session?.user.id||null
+      if(controller.signal.aborted)return
+      readerViewer.current=accountId
+      const { data, error } = await supabase.rpc('get_work_detail', { target_work: id }).abortSignal(controller.signal)
+      if(controller.signal.aborted)return
       if (error) throw error
-      const raw = data as { work: Record<string, unknown>; chapters: Record<string, unknown>[] }
+      const raw = data as { work: Record<string, unknown>; chapters: Record<string, unknown>[] }|null
+      if(!raw?.work || String(raw.work.id)!==id || !Array.isArray(raw.chapters))throw new Error('WORK_NOT_FOUND')
       const detail: WorkDetail = {
         work: normalizeWork(raw.work),
-        chapters: (raw.chapters || []).map(normalizeChapter),
+        chapters: raw.chapters.map(normalizeChapter),
       }
-      setReader(detail)
-      setCurrentChapterId(detail.chapters[0]?.id || null)
-      requestAnimationFrame(() => readerDialog.current?.showModal())
-      void fetch(`/api/works/${id}/hit`, { method: 'POST' })
-      if (profile) {
-        void supabase.rpc('record_history', {
-          target_work: id,
-          target_chapter: detail.chapters[0]?.id || null,
-        })
+      let selected=detail.chapters[0]||null
+      if(accountId){
+        const {data:progress}=await supabase.rpc('get_reading_progress',{target_work:id}).abortSignal(controller.signal)
+        const resume=(progress as {chapter_id?:string}|null)?.chapter_id
+        selected=detail.chapters.find(ch=>ch.id===resume&&ch.status==='PUBLISHED')||selected
       }
+      if(controller.signal.aborted||(await supabase.auth.getSession()).data.session?.user.id!== (accountId||undefined))return
+      commentRequest.current?.abort()
+      setComments([]);setReader(detail)
+      setCurrentChapterId(selected?.id || null)
+      requestAnimationFrame(() => {if(!controller.signal.aborted&&!readerDialog.current?.open)readerDialog.current?.showModal()})
+      void fetch(selected ? `/api/works/${id}/chapters/${selected.id}/hit` : `/api/works/${id}/hit`, { method: 'POST' }).catch(()=>undefined)
+      queueLegacyHistory(accountId,id,selected)
     } catch (error) {
-      console.error(error)
+      if(controller.signal.aborted)return
+      reportClientIssue('legacy-work-open')
       notify('Não foi possível abrir essa obra.')
     }
   }
 
   const loadComments = useCallback(async () => {
+    commentRequest.current?.abort()
     if (!supabase || !currentChapter) {
       setComments([])
       return
     }
+    const controller=new AbortController();commentRequest.current=controller
     const { data, error } = await supabase
       .from('comments')
       .select('id,chapter_id,user_id,parent_id,body,status,created_at,updated_at,profile:profiles!comments_user_id_fkey(username,display_name)')
       .eq('chapter_id', currentChapter.id)
       .eq('status', 'VISIBLE')
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: true }).abortSignal(controller.signal)
 
+    if(controller.signal.aborted)return
     if (error) {
-      console.error(error)
+      reportClientIssue('legacy-comment-load')
       setComments([])
       return
     }
@@ -434,16 +536,21 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   }, [supabase, currentChapter])
 
   useEffect(() => {
-    if (readerDialog.current?.open && currentChapter) void loadComments()
-  }, [currentChapter, loadComments])
+    setComments([])
+    if (currentChapter) void loadComments()
+    return ()=>commentRequest.current?.abort()
+  }, [currentChapter?.id, loadComments])
 
   async function refreshReader() {
     if (!supabase || !reader) return
     const current = currentChapterId
-    const { data, error } = await supabase.rpc('get_work_detail', { target_work: reader.work.id })
-    if (error) return
-    const raw = data as { work: Record<string, unknown>; chapters: Record<string, unknown>[] }
-    const detail: WorkDetail = { work: normalizeWork(raw.work), chapters: (raw.chapters || []).map(normalizeChapter) }
+    const request=readerRequest.current
+    if(!request||request.signal.aborted)return
+    const { data, error } = await supabase.rpc('get_work_detail', { target_work: reader.work.id }).abortSignal(request.signal)
+    if (error || request.signal.aborted || readerRequest.current!==request) return
+    const raw = data as { work: Record<string, unknown>; chapters: Record<string, unknown>[] }|null
+    if(!raw?.work||String(raw.work.id)!==reader.work.id||!Array.isArray(raw.chapters))return
+    const detail: WorkDetail = { work: normalizeWork(raw.work), chapters: raw.chapters.map(normalizeChapter) }
     setReader(detail)
     setCurrentChapterId(detail.chapters.some((chapter) => chapter.id === current) ? current : detail.chapters[0]?.id || null)
   }
@@ -457,7 +564,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       await Promise.all([refreshPublic(), loadLibrary()])
       if (reader?.work.id === work.id) await refreshReader()
     } catch (error) {
-      console.error(error)
+      reportClientIssue('legacy-bookmark')
       notify('Não foi possível alterar o bookmark.')
     }
   }
@@ -468,17 +575,20 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   }
 
   async function toggleReaderKudos() {
-    if (!reader || !requireUser() || !supabase) return
+    if (!reader || !requireUser() || !supabase || readerKudosPending.current) return
+    const request=readerRequest.current,account=readerViewer.current
+    if(!request||request.signal.aborted||!account)return
+    readerKudosPending.current=true;setReaderKudosBusy(true)
     try {
-      const before = reader.work.kudosed
-      const { error } = await supabase.rpc('toggle_kudos', { target_work: reader.work.id })
-      if (error) throw error
-      notify(before ? 'Kudos removido.' : 'Kudos enviado.')
-      await Promise.all([refreshReader(), refreshPublic()])
-    } catch (error) {
-      console.error(error)
-      notify('Não foi possível alterar seu kudos.')
-    }
+      const {data,error}=await supabase.rpc('toggle_kudos',{target_work:reader.work.id})
+      if(request.signal.aborted||readerRequest.current!==request||readerViewer.current!==account)return
+      if(error||typeof data!=='boolean'){
+        notify(error?.message==='RATE_LIMITED'?'Muitos kudos em pouco tempo. Tente novamente em instantes.':'Não foi possível alterar seu kudos.')
+        return
+      }
+      notify(data?'Kudos enviado.':'Kudos removido.')
+      await Promise.all([refreshReader(),refreshPublic()])
+    } finally{readerKudosPending.current=false;setReaderKudosBusy(false)}
   }
 
   async function submitComment(event: FormEvent<HTMLFormElement>) {
@@ -498,7 +608,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
     setBusy(false)
 
     if (error) {
-      console.error(error)
+      reportClientIssue('legacy-comment-write')
       notify('Não foi possível publicar o comentário.')
       return
     }
@@ -511,6 +621,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
     event.preventDefault()
     const formElement = event.currentTarget
     if (!ensureConfigured() || !supabase) return
+    if(loginInFlight.current || loginRetryRef.current>Date.now())return
+    loginInFlight.current=true
     const form = new FormData(formElement)
     setBusy(true)
     setAuthError('')
@@ -522,14 +634,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       })
 
       if (error) {
-        console.error('Erro de login:', error)
-        if (error.code === 'email_not_confirmed') {
-          setAuthError('Seu e-mail ainda não foi confirmado. Abra o e-mail enviado pelo ArchiveNova e confirme sua conta.')
-        } else if (error.code === 'invalid_credentials') {
-          setAuthError('E-mail ou senha incorretos.')
-        } else {
-          setAuthError(error.message || 'Não foi possível entrar na sua conta.')
-        }
+        setAuthError(publicLoginError(error))
+        delayManualLoginRetry(publicLoginRetrySeconds(error))
         return
       }
 
@@ -537,11 +643,13 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       authDialog.current?.close()
       notify('Você entrou na sua conta.')
       const returnTo = new URLSearchParams(window.location.search).get('return')
-      if (returnTo?.startsWith('/')) window.location.href = returnTo
-    } catch (error) {
-      console.error('Erro inesperado no login:', error)
-      setAuthError('Ocorreu um erro inesperado ao entrar.')
+      const safeReturn = safeReturnPath(returnTo)
+      if (safeReturn) window.location.href = safeReturn
+    } catch {
+      setAuthError('O acesso está temporariamente indisponível. Tente novamente mais tarde.')
+      delayManualLoginRetry(publicLoginRetrySeconds(null))
     } finally {
+      loginInFlight.current=false
       setBusy(false)
     }
   }
@@ -564,10 +672,76 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
     setBusy(true)
     setAuthError('')
 
+    if (QUEUED_SIGNUP) {
+      if (!LEGAL_VERSION || form.get('acceptedTerms') !== 'on') {
+        setAuthError('Leia e aceite a versão atual dos termos de uso.')
+        setBusy(false)
+        return
+      }
+      const controller = new AbortController()
+      queueAbort.current?.abort()
+      queueAbort.current = controller
+      setResumeStatus('')
+      setQueueResume(true)
+      setQueueStatus({phase:'checking',message:'Verificando disponibilidade para o cadastro…'})
+      try {
+        const oneTimeChallenge=challengeToken||undefined
+        setChallengeToken(null)
+        await waitForSignupSlot(controller.signal,notice=>setQueueStatus(previous=>previous?.phase===notice.phase&&previous.message===notice.message&&previous.position===notice.position?previous:notice),oneTimeChallenge)
+        if (controller.signal.aborted) return
+        setChallengeRequired(false);setChallengeToken(null)
+        signupProcessing.current = true
+        setQueueStatus({phase:'creating',message:'Criando a sua conta…'})
+        // Do not automatically retry account creation on an ambiguous network failure.
+        const response = await fetch('/api/nova-signup', {
+          method: 'POST', cache: 'no-store', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, email, password, displayName, acceptedTerms: true, termsVersion: LEGAL_VERSION }),
+        })
+        const result = await response.json()
+        if (!response.ok || result.state !== 'created') {
+          setAuthError(result.state === 'username_unavailable' ? 'Esse nome de usuário já está em uso.'
+            : result.state === 'reservation_required' ? 'A reserva expirou. Envie o formulário novamente.'
+            : 'Não foi possível confirmar o cadastro. Se sua conta já foi criada, tente entrar.')
+          return
+        }
+        setQueueResume(false)
+        const login = await supabase.auth.signInWithPassword({ email, password })
+        if (login.error) {
+          setAuthMode('login')
+          setAuthError('Conta criada. Entre com o e-mail e a senha escolhidos.')
+          return
+        }
+        initializeNewAppearanceAccount(login.data.user?.id)
+        formElement.reset()
+        authDialog.current?.close()
+        notify('Conta criada e conectada.')
+        const safeReturn = safeReturnPath(new URLSearchParams(window.location.search).get('return'))
+        if (safeReturn) window.location.href = safeReturn
+      } catch (error) {
+        if (!controller.signal.aborted && error instanceof QueueChallengeRequired) {setChallengeRequired(true);setChallengeToken(null);setChallengeAttempt(n=>n+1);setChallengeEditing(false);setAuthError('')}
+        else if (!controller.signal.aborted) {
+          if(challengeRequired&&!signupProcessing.current)setChallengeAttempt(n=>n+1)
+          setAuthError(signupProcessing.current
+            ? 'Não foi possível confirmar o cadastro. Tente entrar antes de repetir.'
+            : publicQueueWaitError(error))
+        }
+      } finally {
+        signupProcessing.current = false
+        if (queueAbort.current === controller) {
+          queueAbort.current = null
+          queueRestoreFocus.current=Boolean(authDialog.current?.open)
+          setQueueStatus(null)
+          setBusy(false)
+        }
+      }
+      return
+    }
+
     try {
       const availability = await supabase.rpc('is_username_available', { candidate: username })
       if (availability.error || availability.data !== true) {
-        setAuthError(availability.error?.message || 'Esse nome de usuário já está em uso.')
+        setAuthError(availability.error ? 'Não foi possível verificar o nome de usuário. Tente novamente.' : 'Esse nome de usuário já está em uso.')
         return
       }
 
@@ -581,22 +755,24 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       })
 
       if (error) {
-        console.error('Erro ao criar conta:', error)
-        setAuthError(error.message || 'Não foi possível criar sua conta.')
+        reportClientIssue('signup-provider')
+        setAuthError(publicSignupError(error))
         return
       }
 
       formElement.reset()
       if (data.session) {
+        initializeNewAppearanceAccount(data.session.user.id)
         authDialog.current?.close()
         notify('Conta criada e conectada.')
         const returnTo = new URLSearchParams(window.location.search).get('return')
-        if (returnTo?.startsWith('/')) window.location.href = returnTo
+        const safeReturn = safeReturnPath(returnTo)
+        if (safeReturn) window.location.href = safeReturn
       } else {
         setAuthError('Conta criada. Confira seu e-mail para confirmar o cadastro.')
       }
     } catch (error) {
-      console.error('Erro inesperado no cadastro:', error)
+      reportClientIssue('signup-unexpected')
       setAuthError('Ocorreu um erro inesperado ao criar sua conta.')
     } finally {
       setBusy(false)
@@ -670,7 +846,6 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
   return (
     <>
-      <a className="skip-link" href="#main">Pular para o conteúdo</a>
       {!configured && (
         <div className="setup-banner">
           <strong>Supabase ainda não configurado.</strong> O layout está ativo, mas o banco permanece desconectado até você preencher <code>.env.local</code>.
@@ -678,22 +853,23 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       )}
 
       <div className="app-shell">
-        <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Navegação principal">
-          <Link className="brand brand-link" href="/" aria-label="Voltar para a página inicial">
+        <aside ref={sidebar.panelRef} id="nova-sidebar-navigation" className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Navegação principal">
+          <button type="button" className="icon-button nova-sidebar-close" data-nova-menu-initial-focus aria-label="Fechar navegação" onClick={sidebar.close}>×</button>
+          <Link prefetch={false} className="brand brand-link" href="/" aria-labelledby="legacy-brand-title legacy-brand-subtitle">
             <div className="brand-mark" aria-hidden="true">✦</div>
-            <div><strong>Archive Nova</strong><span>histórias, bem organizadas</span></div>
+            <div><strong id="legacy-brand-title">Archive Nova</strong>{' '}<span id="legacy-brand-subtitle">histórias, bem organizadas</span></div>
           </Link>
 
           <nav className="nav-stack">
-            <Link className={`nav-item ${view === 'home' ? 'active' : ''}`} href="/home"><span><NovaIcon name="archive" size={18} /></span> Início</Link>
+            <Link prefetch={false} className={`nav-item ${view === 'home' ? 'active' : ''}`} href="/home"><span><NovaIcon name="archive" size={18} /></span> Início</Link>
             <button className={`nav-item ${view === 'explore' ? 'active' : ''}`} onClick={() => changeView('explore')}><span><NovaIcon name="search" size={18} /></span> Explorar</button>
-            <Link className="nav-item" href="/feed"><span><NovaIcon name="feed" size={18} /></span> Feed</Link>
-            <Link className="nav-item" href="/posts"><span><NovaIcon name="posts" size={18} /></span> Posts</Link>
+            <Link prefetch={false} className="nav-item" href="/feed"><span><NovaIcon name="feed" size={18} /></span> Feed</Link>
+            <Link prefetch={false} className="nav-item" href="/posts"><span><NovaIcon name="posts" size={18} /></span> Posts</Link>
             <button className={`nav-item ${view === 'library' ? 'active' : ''}`} onClick={() => changeView('library')}><span><NovaIcon name="book" size={18} /></span> Minha biblioteca</button>
             <button className={`nav-item ${view === 'history' ? 'active' : ''}`} onClick={() => changeView('history')}><span><NovaIcon name="history" size={18} /></span> Histórico</button>
-            <Link className="nav-item" href="/dashboard"><span><NovaIcon name="studio" size={18} /></span> Creator Studio</Link>
-            <Link className="nav-item" href="/notifications"><span><NovaIcon name="bell" size={18} /></span> Notificações</Link>
-            <Link className="nav-item" href="/faq"><span><NovaIcon name="help" size={18} /></span> FAQ</Link>
+            <Link prefetch={false} className="nav-item" href="/dashboard"><span><NovaIcon name="studio" size={18} /></span> Creator Studio</Link>
+            <Link prefetch={false} className="nav-item" href="/notifications"><span><NovaIcon name="bell" size={18} /></span> Notificações</Link>
+            <Link prefetch={false} className="nav-item" href="/faq"><span><NovaIcon name="help" size={18} /></span> FAQ</Link>
           </nav>
 
           <div className="sidebar-section">
@@ -706,23 +882,24 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
           </div>
 
           <div className="sidebar-bottom">
-            <button className="theme-toggle" onClick={toggleTheme} aria-label="Alternar tema">
-              <span>{theme === 'dark' ? <NovaIcon name="sun" size={18} /> : <NovaIcon name="moon" size={18} />}</span><span>{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</span>
+            <button className="theme-toggle" onClick={toggleTheme} aria-labelledby="legacy-theme-label">
+              <span aria-hidden="true">{theme === 'dark' ? <NovaIcon name="sun" size={18} /> : <NovaIcon name="moon" size={18} />}</span><span id="legacy-theme-label">{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</span>
             </button>
-            <button className="profile-mini profile-button" onClick={() => { if (profile) { window.location.href = `/users/${encodeURIComponent(profile.username)}`; return } setAuthError(''); authDialog.current?.showModal() }}>
-              <div className="avatar">{profile?.username?.slice(0, 1).toUpperCase() || '?'}</div>
+            <Link prefetch={false} className="theme-toggle nova-appearance-link" href="/settings/appearance"><span aria-hidden="true">✦</span>Aparência</Link>
+            <button className="profile-mini profile-button" aria-label={profile?`${profile.display_name||profile.username} @${profile.username}`:"Entrar ou criar uma conta"} onClick={() => { if (profile) { window.location.href = `/users/${encodeURIComponent(profile.username)}`; return } setAuthError(''); authDialog.current?.showModal() }}>
+              <div className="avatar" aria-hidden="true" data-profile-decoration={profile?.username?.slice(0, 1).toUpperCase() || '?'}/>
               <div>
-                <strong>{profile?.display_name || profile?.username || 'Entrar'}</strong>
-                <span>{profile ? `@${profile.username}` : 'criar uma conta'}</span>
+                <strong>{profile?.display_name || profile?.username || 'Entrar'}</strong>{' '}
+                <span>{profile ? `@${profile.username}` : 'ou criar uma conta'}</span>
               </div>
-              <span aria-hidden="true">•••</span>
+              <span aria-hidden="true" data-profile-decoration="•••"/>
             </button>
           </div>
         </aside>
 
         <main className="main" id="main">
           <header className="topbar">
-            <button className="icon-button menu-button" onClick={() => setSidebarOpen((value) => !value)} aria-label={sidebarOpen ? 'Fechar menu' : 'Abrir menu'}><NovaIcon name="menu" size={20} /></button>
+            <button ref={sidebar.triggerRef} className="icon-button menu-button" type="button" aria-controls="nova-sidebar-navigation" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((value) => !value)} aria-label={sidebarOpen ? 'Fechar menu' : 'Abrir menu'}><NovaIcon name="menu" size={20} /></button>
             <div className="global-search">
               <span aria-hidden="true"><NovaIcon name="search" size={18} /></span>
               <input
@@ -747,7 +924,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                 <p>Histórias recentes, recomendações transparentes, posts da comunidade e ferramentas para quem escreve — tudo conectado ao seu arquivo pessoal.</p>
                 <div className="home-v4-actions">
                   <button className="primary-button large" onClick={() => changeView('explore')}>Explorar histórias</button>
-                  <Link className="secondary-button large" href="/feed">Abrir meu feed</Link>
+                  <Link prefetch={false} className="secondary-button large" href="/feed">Abrir meu feed</Link>
                   <button className="ghost-button large" onClick={randomWork}>Surpreenda-me</button>
                 </div>
                 <div className="home-v4-pulse">
@@ -766,10 +943,10 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
             </section>
 
             <section className="home-v4-shortcuts" aria-label="Atalhos do Archive Nova">
-              <Link href="/feed"><span><NovaIcon name="feed" size={19} /></span><div><strong>Para você</strong><small>Recomendações explicadas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
-              <Link href="/posts"><span><NovaIcon name="posts" size={19} /></span><div><strong>Comunidade</strong><small>Posts, enquetes e conversas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
-              <Link href="/write"><span><NovaIcon name="write" size={19} /></span><div><strong>Continuar escrevendo</strong><small>Writer Cloud e autosave</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
-              <Link href="/dashboard"><span><NovaIcon name="studio" size={19} /></span><div><strong>Creator Studio</strong><small>Obras, drafts e métricas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
+              <Link prefetch={false} href="/feed"><span><NovaIcon name="feed" size={19} /></span><div><strong>Para você</strong><small>Recomendações explicadas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
+              <Link prefetch={false} href="/posts"><span><NovaIcon name="posts" size={19} /></span><div><strong>Comunidade</strong><small>Posts, enquetes e conversas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
+              <Link prefetch={false} href="/write"><span><NovaIcon name="write" size={19} /></span><div><strong>Continuar escrevendo</strong><small>Writer Cloud e autosave</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
+              <Link prefetch={false} href="/dashboard"><span><NovaIcon name="studio" size={19} /></span><div><strong>Creator Studio</strong><small>Obras, drafts e métricas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
             </section>
 
             <section className="section-block home-v4-section">
@@ -812,13 +989,13 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
             </section>
 
             <section className="home-v4-bottom-grid">
-              <Link href="/posts" className="home-v4-community-card">
+              <Link prefetch={false} href="/posts" className="home-v4-community-card">
                 <p className="eyebrow">Comunidade</p>
                 <h2>O arquivo também conversa.</h2>
                 <p>Acompanhe atualizações de escritores, vote em enquetes e participe das discussões.</p>
                 <span>Ir para Posts →</span>
               </Link>
-              <Link href="/faq" className="home-v4-help-card">
+              <Link prefetch={false} href="/faq" className="home-v4-help-card">
                 <span><NovaIcon name="help" size={22} /></span>
                 <div><strong>Precisa de ajuda?</strong><p>Veja como publicar, colaborar, apoiar autores e usar os recursos do Archive Nova.</p></div>
                 <b>FAQ →</b>
@@ -996,7 +1173,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
         </main>
       </div>
 
-      <dialog ref={readerDialog} className="reader-dialog" onClose={() => { setReader(null); setCurrentChapterId(null); setComments([]) }}>
+      <dialog ref={readerDialog} className="reader-dialog" onClose={() => { readerRequest.current?.abort();commentRequest.current?.abort();setReader(null);setCurrentChapterId(null);setComments([]) }}>
         <div className="reader-toolbar">
           <button className="icon-button" onClick={() => readerDialog.current?.close()} aria-label="Fechar">←</button>
           <div className="reader-title">
@@ -1006,7 +1183,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
           <div className="reader-actions">
             <button className="icon-button" onClick={() => setReaderFont((value) => Math.max(14, value - 1))} aria-label="Diminuir fonte">A−</button>
             <button className="icon-button" onClick={() => setReaderFont((value) => Math.min(30, value + 1))} aria-label="Aumentar fonte">A＋</button>
-            <button className={`icon-button ${reader?.work.kudosed ? 'active' : ''}`} onClick={toggleReaderKudos} aria-label="Dar kudos">{reader?.work.kudosed ? '♥' : '♡'}</button>
+            <button className={`icon-button ${reader?.work.kudosed ? 'active' : ''}`} onClick={toggleReaderKudos} disabled={readerKudosBusy} aria-pressed={Boolean(reader?.work.kudosed)} aria-label="Dar kudos">{reader?.work.kudosed ? '♥' : '♡'}</button>
             <button className={`icon-button ${reader?.work.bookmarked ? 'active' : ''}`} onClick={toggleReaderBookmark} aria-label="Adicionar bookmark">{reader?.work.bookmarked ? '★' : '☆'}</button>
           </div>
         </div>
@@ -1020,18 +1197,18 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                   onChange={(event) => {
                     const next = event.target.value
                     setCurrentChapterId(next)
-                    if (profile && supabase) void supabase.rpc('record_history', { target_work: reader.work.id, target_chapter: next })
+                    queueLegacyHistory(readerViewer.current,reader.work.id,reader.chapters.find(ch=>ch.id===next)||null)
                   }}
                 >
                   {reader.chapters.map((chapter) => <option key={chapter.id} value={chapter.id}>{chapter.chapter_number}. {chapter.title || `Capítulo ${chapter.chapter_number}`}</option>)}
                 </select>
               </label>
-              <div className="reader-page-links"><Link className="secondary-button reader-manage-link" href={`/works/${reader.work.id}`} onClick={() => readerDialog.current?.close()}>↗ Página da obra</Link>{isOwner && <Link className="secondary-button reader-manage-link" href={`/works/${reader.work.id}/manage`} onClick={() => readerDialog.current?.close()}>⚙ Gerenciar obra</Link>}</div>
+              <div className="reader-page-links"><Link prefetch={false} className="secondary-button reader-manage-link" href={`/works/${reader.work.id}`} onClick={() => readerDialog.current?.close()}>↗ Página da obra</Link>{isOwner && <Link prefetch={false} className="secondary-button reader-manage-link" href={`/works/${reader.work.id}/manage`} onClick={() => readerDialog.current?.close()}>⚙ Gerenciar obra</Link>}</div>
             </div>
 
             <article className="reader-content" style={{ '--reader-size': `${readerFont}px` } as CSSProperties}>
               <h1>{reader.work.title}</h1>
-              <div className="byline">por <Link href={`/users/${encodeURIComponent(reader.work.author_username)}`} onClick={() => readerDialog.current?.close()}>{reader.work.author_display_name}</Link> • {ratingLabel(reader.work.rating)} • {reader.work.tags.join(' · ')}</div>
+              <div className="byline">por <Link prefetch={false} href={`/users/${encodeURIComponent(reader.work.author_username)}`} onClick={() => readerDialog.current?.close()}>{reader.work.author_display_name}</Link> • {ratingLabel(reader.work.rating)} • {reader.work.tags.join(' · ')}</div>
               {currentChapter ? (
                 <>
                   {currentChapter.title && <h2>{currentChapter.title}</h2>}
@@ -1073,9 +1250,9 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
         )}
       </dialog>
 
-      <dialog ref={authDialog} className="publish-dialog auth-dialog">
+      <dialog ref={authDialog} className="publish-dialog auth-dialog" aria-labelledby="nova-auth-title" onCancel={(event) => { if (signupProcessing.current) event.preventDefault(); else {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);setChallengeEditing(false);queueAbort.current?.abort()} }} onClose={() => {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);setChallengeEditing(false);queueAbort.current?.abort()}}>
         <div className="auth-shell">
-          <div className="modal-head"><div><p className="eyebrow">Conta</p><h2>{profile ? (profile.display_name || profile.username) : authMode === 'login' ? 'Entrar' : 'Criar conta'}</h2></div><button type="button" className="icon-button" onClick={() => authDialog.current?.close()} aria-label="Fechar">×</button></div>
+          <div className="modal-head"><div><p className="eyebrow">Conta</p><h2 id="nova-auth-title">{profile ? (profile.display_name || profile.username) : authMode === 'login' ? 'Entrar' : 'Criar conta'}</h2></div><button type="button" className="icon-button" disabled={queueStatus?.phase==='creating'} onClick={() => { if (!signupProcessing.current) authDialog.current?.close() }} aria-label="Fechar">×</button></div>
           {profile ? (
             <>
               <p className="account-summary">Conectado como <strong>@{profile.username}</strong>{authUser?.email ? ` · ${authUser.email}` : ''}</p>
@@ -1083,23 +1260,47 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
             </>
           ) : (
             <>
-              <div className="auth-tabs"><button className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setAuthError('') }}>Entrar</button><button className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setAuthError('') }}>Criar conta</button></div>
+              <div className="auth-tabs" role="group" aria-label="Modo de acesso"><button type="button" aria-pressed={authMode === 'login'} disabled={busy} className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setAuthError(''); setChallengeRequired(false); setChallengeToken(null); setChallengeEditing(false) }}>Entrar</button><button type="button" aria-pressed={authMode === 'register'} disabled={busy} className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setAuthError('') }}>Criar conta</button></div>
               {authMode === 'login' ? (
                 <form className="auth-form" onSubmit={submitLogin}>
                   <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
                   <label>Senha<input name="password" type="password" required autoComplete="current-password" /></label>
-                  <button className="primary-button" disabled={busy} type="submit">Entrar</button>
+                  <button className="primary-button" disabled={busy||!!loginRetryUntil} type="submit">{loginRetryUntil?'Aguarde…':'Entrar'}</button>
+                  {loginRetryUntil?<p className="account-summary" role="status">O acesso ficará disponível para nova tentativa em instantes. Não é necessário cadastrar outra conta.</p>:null}
+                  {process.env.NEXT_PUBLIC_NOVA_RECOVERY_ENABLED === 'true' ? <Link prefetch={false} href="/auth/recover" className="ghost-button">Esqueci minha senha</Link> : null}
                 </form>
               ) : (
-                <form className="auth-form" onSubmit={submitRegister}>
-                  <label>Nome de usuário<input name="username" required minLength={3} maxLength={40} pattern="[A-Za-z0-9_]+" autoComplete="username" /></label>
-                  <label>Nome exibido <span className="muted-small">opcional</span><input name="displayName" maxLength={80} /></label>
-                  <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
-                  <label>Senha<input name="password" type="password" minLength={10} maxLength={120} required autoComplete="new-password" /></label>
-                  <button className="primary-button" disabled={busy} type="submit">Criar conta</button>
+                <form className="auth-form" onSubmit={submitRegister} onInvalidCapture={()=>{
+                  if(challengeRequired&&!challengeEditing&&!queueStatus){
+                    // Hidden, previously valid fields may still be changed by the browser.
+                    // Reveal them so native validation can direct the visitor to the problem.
+                    setChallengeEditing(true)
+                    window.setTimeout(()=>authDialog.current?.querySelector<HTMLElement>('#nova-registration-fields :invalid')?.focus(),0)
+                  }
+                }}>
+                  {QUEUED_SIGNUP&&challengeRequired&&!queueStatus?<>
+                    <NovaQueueChallenge key={challengeAttempt} onToken={setChallengeToken} theme={theme}/>
+                    <div className="nova-queue-edit-details"><p>Seus dados preenchidos continuam neste formulário.</p><button type="button" className="ghost-button" aria-expanded={challengeEditing} aria-controls="nova-registration-fields" onClick={event=>{
+                      const form=event.currentTarget.form
+                      if(challengeEditing&&form&&!form.checkValidity()){form.reportValidity();return}
+                      setChallengeEditing(value=>!value)
+                    }}>{challengeEditing?'Ocultar dados do cadastro':'Editar dados do cadastro'}</button></div>
+                  </>:null}
+                  <div id="nova-registration-fields" className="nova-queue-registration-fields" hidden={Boolean(queueStatus)||(challengeRequired&&!challengeEditing)}>
+                  {QUEUED_SIGNUP&&LEGAL_VERSION==='qa-registration-v1'?<p role="status">Ambiente de teste: use somente nome nova_qa_ e e-mail @example.invalid. Não use dados ou senhas reais.</p>:null}
+                  <label>Nome de usuário<input name="username" disabled={busy} required minLength={3} maxLength={40} pattern="[A-Za-z0-9_]+" autoComplete="username" /></label>
+                  <label>Nome exibido (opcional)<input name="displayName" disabled={busy} maxLength={80} /></label>
+                  <label>E-mail<input name="email" disabled={busy} type="email" required autoComplete="email" /></label>
+                  <label>Senha<input name="password" disabled={busy} type="password" minLength={10} maxLength={120} required autoComplete="new-password" /></label>
+                   {QUEUED_SIGNUP ? <div className="nova-legal-consent"><input id="nova-accepted-terms" name="acceptedTerms" disabled={busy} type="checkbox" required /><div><label htmlFor="nova-accepted-terms">{LEGAL_VERSION==='qa-registration-v1'?'Aceito o documento fictício de teste do QA (sem efeito jurídico).':'Li a política de privacidade e aceito os termos de uso.'}</label><Link prefetch={false} href="/legal" target="_blank" rel="noopener">Termos de uso e política de privacidade</Link></div></div> : null}
+                  </div>
+                  {resumeStatus&&!queueStatus?<p role="status" aria-live="polite" className="nova-queue-resume">{resumeStatus}</p>:null}
+                  {queueStatus ? <NovaQueueWaitCard notice={queueStatus} cardRef={queueCard}/> : null}
+                  <button className="primary-button" disabled={busy||(challengeRequired&&!challengeToken)} type="submit">{queueStatus ? 'Aguarde…' : 'Criar conta'}</button>
+                  {queueStatus && queueStatus.phase !== 'creating' ? <button ref={queueCancel} type="button" className="ghost-button full-width nova-queue-cancel" onClick={() => { if (!signupProcessing.current) {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);setChallengeEditing(false);queueAbort.current?.abort()}  }}>Cancelar espera</button> : null}
                 </form>
               )}
-              <p className="form-error">{authError}</p>
+              <p className="form-error" role="alert">{authError}</p>
             </>
           )}
         </div>

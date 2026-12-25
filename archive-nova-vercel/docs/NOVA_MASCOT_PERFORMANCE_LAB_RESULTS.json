@@ -1,0 +1,367 @@
+{
+  "scope": "Local compiled Chromium, fresh browser/cache per observation, software WebGL, 390 px 4x CPU/1.6Mbps and 120ms, 1366 unthrottled; resource timing actual loopback HTTP, JS heap forced GC and process PSS if readable. Not physical RAM, hosted bandwidth, field speed or security load tests.",
+  "checks": 72,
+  "repeats": 2,
+  "rows": [
+    {
+      "variant": "original",
+      "width": 1366,
+      "repeat": 1,
+      "loadedMs": 465,
+      "assetResource": {
+        "duration": 143.8999999910593,
+        "transferSize": 2869685,
+        "encodedBodySize": 2869385,
+        "decodedBodySize": 4998764
+      },
+      "before": {
+        "heap": 4055028,
+        "task": 0.190126,
+        "pssKiB": 203122,
+        "processes": 4,
+        "cpuSeconds": 1.02,
+        "documents": 1,
+        "nodes": 279,
+        "jsEventListeners": 436
+      },
+      "mounted": {
+        "heap": 15785388,
+        "task": 2.638826,
+        "pssKiB": 385877,
+        "processes": 4,
+        "cpuSeconds": 11.969999999999999,
+        "documents": 2,
+        "nodes": 804,
+        "jsEventListeners": 472
+      },
+      "released": {
+        "heap": 13476620,
+        "task": 2.673332,
+        "pssKiB": 386439,
+        "processes": 4,
+        "cpuSeconds": 13.509999999999998,
+        "documents": 2,
+        "nodes": 683,
+        "jsEventListeners": 461
+      },
+      "blockedExternal": 0,
+      "heapDelta": 11730360,
+      "pssDeltaKiB": 182755
+    },
+    {
+      "variant": "compact",
+      "width": 1366,
+      "repeat": 1,
+      "loadedMs": 281,
+      "assetResource": {
+        "duration": 103.40000000596046,
+        "transferSize": 2665939,
+        "encodedBodySize": 2665639,
+        "decodedBodySize": 4241288
+      },
+      "before": {
+        "heap": 4058392,
+        "task": 0.128822,
+        "pssKiB": 201782,
+        "processes": 4,
+        "cpuSeconds": 0.7300000000000001,
+        "documents": 1,
+        "nodes": 279,
+        "jsEventListeners": 436
+      },
+      "mounted": {
+        "heap": 13563208,
+        "task": 2.370936,
+        "pssKiB": 379089,
+        "processes": 4,
+        "cpuSeconds": 10.85,
+        "documents": 2,
+        "nodes": 804,
+        "jsEventListeners": 472
+      },
+      "released": {
+        "heap": 11936752,
+        "task": 2.401207,
+        "pssKiB": 379335,
+        "processes": 4,
+        "cpuSeconds": 12.38,
+        "documents": 2,
+        "nodes": 683,
+        "jsEventListeners": 461
+      },
+      "blockedExternal": 0,
+      "heapDelta": 9504816,
+      "pssDeltaKiB": 177307
+    },
+    {
+      "variant": "compact",
+      "width": 1366,
+      "repeat": 2,
+      "loadedMs": 350,
+      "assetResource": {
+        "duration": 154.1000000089407,
+        "transferSize": 2665939,
+        "encodedBodySize": 2665639,
+        "decodedBodySize": 4241288
+      },
+      "before": {
+        "heap": 4058464,
+        "task": 0.133579,
+        "pssKiB": 200981,
+        "processes": 4,
+        "cpuSeconds": 0.7000000000000001,
+        "documents": 1,
+        "nodes": 279,
+        "jsEventListeners": 436
+      },
+      "mounted": {
+        "heap": 13566524,
+        "task": 2.53494,
+        "pssKiB": 378197,
+        "processes": 4,
+        "cpuSeconds": 13.14,
+        "documents": 2,
+        "nodes": 804,
+        "jsEventListeners": 472
+      },
+      "released": {
+        "heap": 11950276,
+        "task": 2.573265,
+        "pssKiB": 378197,
+        "processes": 4,
+        "cpuSeconds": 14.92,
+        "documents": 2,
+        "nodes": 683,
+        "jsEventListeners": 461
+      },
+      "blockedExternal": 0,
+      "heapDelta": 9508060,
+      "pssDeltaKiB": 177216
+    },
+    {
+      "variant": "original",
+      "width": 1366,
+      "repeat": 2,
+      "loadedMs": 326,
+      "assetResource": {
+        "duration": 126,
+        "transferSize": 2869685,
+        "encodedBodySize": 2869385,
+        "decodedBodySize": 4998764
+      },
+      "before": {
+        "heap": 4055084,
+        "task": 0.145641,
+        "pssKiB": 203032,
+        "processes": 4,
+        "cpuSeconds": 0.73,
+        "documents": 1,
+        "nodes": 279,
+        "jsEventListeners": 436
+      },
+      "mounted": {
+        "heap": 15828732,
+        "task": 2.138672,
+        "pssKiB": 387033,
+        "processes": 4,
+        "cpuSeconds": 10.57,
+        "documents": 2,
+        "nodes": 806,
+        "jsEventListeners": 472
+      },
+      "released": {
+        "heap": 13476476,
+        "task": 2.177959,
+        "pssKiB": 385153,
+        "processes": 4,
+        "cpuSeconds": 12.27,
+        "documents": 2,
+        "nodes": 683,
+        "jsEventListeners": 461
+      },
+      "blockedExternal": 0,
+      "heapDelta": 11773648,
+      "pssDeltaKiB": 184001
+    },
+    {
+      "variant": "original",
+      "width": 390,
+      "repeat": 1,
+      "loadedMs": 16851,
+      "assetResource": {
+        "duration": 14477.70000000298,
+        "transferSize": 2869685,
+        "encodedBodySize": 2869385,
+        "decodedBodySize": 4998764
+      },
+      "before": {
+        "heap": 4057080,
+        "task": 0.991257,
+        "pssKiB": 223621,
+        "processes": 4,
+        "cpuSeconds": 4.5,
+        "documents": 1,
+        "nodes": 278,
+        "jsEventListeners": 436
+      },
+      "mounted": {
+        "heap": 15825920,
+        "task": 3.10967,
+        "pssKiB": 330535,
+        "processes": 4,
+        "cpuSeconds": 24.27,
+        "documents": 2,
+        "nodes": 803,
+        "jsEventListeners": 472
+      },
+      "released": {
+        "heap": 13498944,
+        "task": 3.28311,
+        "pssKiB": 346632,
+        "processes": 4,
+        "cpuSeconds": 27.909999999999997,
+        "documents": 2,
+        "nodes": 682,
+        "jsEventListeners": 461
+      },
+      "blockedExternal": 0,
+      "heapDelta": 11768840,
+      "pssDeltaKiB": 106914
+    },
+    {
+      "variant": "compact",
+      "width": 390,
+      "repeat": 1,
+      "loadedMs": 15804,
+      "assetResource": {
+        "duration": 13457.79999999702,
+        "transferSize": 2665939,
+        "encodedBodySize": 2665639,
+        "decodedBodySize": 4241288
+      },
+      "before": {
+        "heap": 4054904,
+        "task": 1.020855,
+        "pssKiB": 222006,
+        "processes": 4,
+        "cpuSeconds": 4.430000000000001,
+        "documents": 1,
+        "nodes": 278,
+        "jsEventListeners": 436
+      },
+      "mounted": {
+        "heap": 13605632,
+        "task": 3.030589,
+        "pssKiB": 325409,
+        "processes": 4,
+        "cpuSeconds": 21.810000000000002,
+        "documents": 2,
+        "nodes": 803,
+        "jsEventListeners": 472
+      },
+      "released": {
+        "heap": 11948984,
+        "task": 3.146699,
+        "pssKiB": 339729,
+        "processes": 4,
+        "cpuSeconds": 25.05,
+        "documents": 2,
+        "nodes": 682,
+        "jsEventListeners": 461
+      },
+      "blockedExternal": 0,
+      "heapDelta": 9550728,
+      "pssDeltaKiB": 103403
+    },
+    {
+      "variant": "compact",
+      "width": 390,
+      "repeat": 2,
+      "loadedMs": 15721,
+      "assetResource": {
+        "duration": 13452.29999999702,
+        "transferSize": 2665939,
+        "encodedBodySize": 2665639,
+        "decodedBodySize": 4241288
+      },
+      "before": {
+        "heap": 4059944,
+        "task": 0.986218,
+        "pssKiB": 223932,
+        "processes": 4,
+        "cpuSeconds": 4.6,
+        "documents": 1,
+        "nodes": 278,
+        "jsEventListeners": 436
+      },
+      "mounted": {
+        "heap": 13605720,
+        "task": 2.966885,
+        "pssKiB": 324513,
+        "processes": 4,
+        "cpuSeconds": 22.06,
+        "documents": 2,
+        "nodes": 803,
+        "jsEventListeners": 472
+      },
+      "released": {
+        "heap": 11949984,
+        "task": 3.098584,
+        "pssKiB": 338293,
+        "processes": 4,
+        "cpuSeconds": 25.369999999999997,
+        "documents": 2,
+        "nodes": 682,
+        "jsEventListeners": 461
+      },
+      "blockedExternal": 0,
+      "heapDelta": 9545776,
+      "pssDeltaKiB": 100581
+    },
+    {
+      "variant": "original",
+      "width": 390,
+      "repeat": 2,
+      "loadedMs": 16933,
+      "assetResource": {
+        "duration": 14476.199999988079,
+        "transferSize": 2869685,
+        "encodedBodySize": 2869385,
+        "decodedBodySize": 4998764
+      },
+      "before": {
+        "heap": 4054816,
+        "task": 0.96465,
+        "pssKiB": 222908,
+        "processes": 4,
+        "cpuSeconds": 4.41,
+        "documents": 1,
+        "nodes": 278,
+        "jsEventListeners": 436
+      },
+      "mounted": {
+        "heap": 15833576,
+        "task": 3.313814,
+        "pssKiB": 339283,
+        "processes": 4,
+        "cpuSeconds": 23.12,
+        "documents": 2,
+        "nodes": 803,
+        "jsEventListeners": 472
+      },
+      "released": {
+        "heap": 13497116,
+        "task": 3.434185,
+        "pssKiB": 345423,
+        "processes": 4,
+        "cpuSeconds": 26.740000000000002,
+        "documents": 2,
+        "nodes": 682,
+        "jsEventListeners": 461
+      },
+      "blockedExternal": 0,
+      "heapDelta": 11778760,
+      "pssDeltaKiB": 116375
+    }
+  ]
+}

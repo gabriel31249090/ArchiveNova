@@ -1,12 +1,20 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+import {useModalFocus} from '@/lib/use-modal-focus'
+
 import Link from 'next/link'
-import { FormEvent, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
+import { NovaContextVisitor } from '@/components/shared/nova-context-visitor'
+import { useReaderVisitor } from '@/components/reader/nova-reader-visitor'
+import {ReaderRelatedWorks} from '@/components/reader/reader-related-works'
+import {DISCOVERY_SHELVES_ENABLED} from '@/components/shared/nova-work-view-picker'
 import { sanitizeStoryHtml } from '@/lib/writer-draft'
+import { offlineStorage, makePublicOfflineCopy, readOfflineCopy, removeOfflineCopy, saveOfflineCopy as storeOfflineCopy, canUseOfflineFallback } from '@/lib/offline-work'
 import type { Chapter, CommentItem, WorkCardData, WorkDetail } from '@/lib/types'
 
 function normalizeWork(row: Record<string, unknown>): WorkCardData {
@@ -25,14 +33,70 @@ type ReaderTheme = 'DARK' | 'LIGHT' | 'SEPIA'
 type ReaderFont = 'SERIF' | 'SANS' | 'MONO'
 type LibraryState = 'TO_READ' | 'READING' | 'COMPLETED' | 'FAVORITE'
 
-function offlineWorkKey(workId: string) {
-  return 'archive-nova:offline-work:' + workId + ':v1'
+const COVER_ENABLED=process.env.NEXT_PUBLIC_NOVA_WORK_COVERS==='true'
+function PublicWorkCover({id,title}:{id:string;title:string}){
+  const [faces,setFaces]=useState<string[]>([])
+  const [face,setFace]=useState<'front'|'back'>('front')
+  const [failed,setFailed]=useState(false)
+  useEffect(()=>{
+    let active=true
+    const client=createClient()
+    void client.from('work_cover_assets').select('face').eq('work_id',id).in('face',['front','back']).then(({data,error})=>{
+      if(active&&!error)setFaces((data||[]).map(row=>row.face))
+    })
+    return()=>{active=false}
+  },[id])
+  if(!faces.includes('front'))return null
+  return <figure className="nova-public-cover">
+    {!failed?<img key={face} src={'/api/work-covers/'+encodeURIComponent(id)+'/'+face+'?variant=display'} alt={(face==='front'?'Capa de ':'Contracapa de ')+title} width={1600} height={2400} decoding="async" onError={()=>setFailed(true)}/>:<div className="nova-public-cover-fallback"><strong>{title}</strong><span>Arte indisponível.</span></div>}
+    {faces.includes('back')?<div className="nova-public-cover-faces" aria-label="Faces da obra"><button type="button" aria-pressed={face==='front'} onClick={()=>{setFailed(false);setFace('front')}}>Capa</button><button type="button" aria-pressed={face==='back'} onClick={()=>{setFailed(false);setFace('back')}}>Contracapa</button></div>:null}
+  </figure>
 }
 
 export function PublicWorkPage({ workId }: { workId: string }) {
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
-  const [user, setUser] = useState<User | null>(null)
+  const [viewer,setViewer]=useState<{user:User|null;epoch:number}|null>(null)
+  const generation=useRef(0),active=useRef<{user:User|null;epoch:number}|null>(null)
+  const route=useRef(workId);route.current=workId
+  useEffect(()=>{
+    if(!supabase)return
+    let live=true,authEpoch=0
+    const receive=(user:User|null)=>{
+      if(!live||(active.current&&active.current.user?.id===user?.id))return
+      const next={user,epoch:++generation.current}
+      active.current=next;setViewer(next)
+    }
+    const first=++authEpoch
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+      if(event==='INITIAL_SESSION')return
+      ++authEpoch
+      receive(session?.user||null)
+    })
+    void getVerifiedBrowserUser(supabase).then(({data})=>{if(first===authEpoch)receive(data.user||null)}).catch(()=>{if(first===authEpoch)receive(null)})
+    return()=>{live=false;++authEpoch;active.current=null;subscription.unsubscribe()}
+  },[supabase])
+  const epoch=viewer?.epoch
+  const isCurrent=useCallback(()=>epoch!==undefined&&active.current?.epoch===epoch&&route.current===workId,[epoch,workId])
+  const viewerCurrent=useCallback(()=>epoch!==undefined&&generation.current===epoch,[epoch])
+  if(!supabase)return <><NovaHeader/><main className="public-reader-page"><div className="profile-not-found"><h1>Supabase não configurado.</h1></div></main></>
+  if(!viewer||!isCurrent())return <><NovaHeader/><main className="public-reader-page"><div className="studio-loading"><span/><h1>Abrindo história…</h1></div></main></>
+  return <PublicWorkSession key={workId+':'+epoch} workId={workId} supabase={supabase} verifiedUser={viewer.user} isCurrent={isCurrent} viewerCurrent={viewerCurrent}/>
+}
+
+function PublicWorkSession({workId,supabase,verifiedUser,isCurrent,viewerCurrent}:{workId:string;supabase:ReturnType<typeof createClient>;verifiedUser:User|null;isCurrent:()=>boolean;viewerCurrent:()=>boolean}){
+  const [user,setUser]=useState<User|null>(verifiedUser)
+  const prefsKey='archive-nova:reader:prefs:v1:'+(verifiedUser?.id||'guest')
+  const commentRequest=useRef<AbortController|null>(null)
+  const workRequest=useRef<AbortController|null>(null)
+  const chapterRef=useRef<string|null>(null)
+  const notifyTimer=useRef<number|undefined>(undefined)
+  useEffect(()=>()=>{workRequest.current?.abort();commentRequest.current?.abort();window.clearTimeout(notifyTimer.current)},[])
+  async function verifyAction(){
+    if(!user||!isCurrent())return false
+    try{const {data}=await getVerifiedBrowserUser(supabase);return isCurrent()&&data.user?.id===user.id}catch{return false}
+  }
+  const readerVisitor=useReaderVisitor(user?.id||null)
   const [detail, setDetail] = useState<WorkDetail | null>(null)
   const [chapterId, setChapterId] = useState('')
   const [comments, setComments] = useState<CommentItem[]>([])
@@ -52,53 +116,93 @@ export function PublicWorkPage({ workId }: { workId: string }) {
   const [reportTarget, setReportTarget] = useState<{ type: 'work' | 'comment'; id: string; label: string } | null>(null)
   const [reportReason, setReportReason] = useState('HARASSMENT')
   const [reportDetails, setReportDetails] = useState('')
+  const [reportErrorMessage, setReportErrorMessage] = useState('')
   const [supportEnabled, setSupportEnabled] = useState(false)
   const [offlineSaved, setOfflineSaved] = useState(false)
+  const [offlineCandidate, setOfflineCandidate] = useState<WorkDetail | null>(null)
+  const [offlineReading, setOfflineReading] = useState(false)
+  const pendingScroll = useRef<{chapterId:string;top:number}|null>(null)
+  const progressWrites = useRef<Promise<void>>(Promise.resolve())
+  const kudosPending=useRef(false)
+  const queueProgressWrite = useCallback((accountId:string,method:'record_history'|'save_reading_progress',args:{target_work:string;target_chapter:string;progress?:number;scroll_y?:number}) => {
+    if (!supabase) return
+    // Supabase builders are lazy: awaiting them actually sends the request.
+    // Serialize the outgoing writes so an older chapter cannot overwrite a newer selection.
+    progressWrites.current = progressWrites.current.catch(() => undefined).then(async () => {
+      const session = (await supabase.auth.getSession()).data.session
+      if (!viewerCurrent() || session?.user.id !== accountId) return
+      await supabase.rpc(method,args)
+    }).catch(() => undefined)
+  }, [supabase,viewerCurrent])
 
   const currentChapter = detail?.chapters.find((chapter) => chapter.id === chapterId) || detail?.chapters[0] || null
+  chapterRef.current=currentChapter?.id||null
   const isOwner = Boolean(user && detail?.work.creator_id === user.id)
 
   const loadWork = useCallback(async () => {
     if (!supabase) { setLoading(false); setError('Supabase não configurado.'); return }
-    const currentUser = (await supabase.auth.getUser()).data.user || null
-    setUser(currentUser)
-    const { data, error: detailError } = await supabase.rpc('get_work_detail', { target_work: workId })
-    if (detailError || !data) {
-      console.error(detailError)
-      try {
-        const cached = window.localStorage.getItem(offlineWorkKey(workId))
-        if (cached) {
-          const snapshot = JSON.parse(cached) as WorkDetail
-          setDetail(snapshot)
-          setOfflineSaved(true)
-          const requested = new URLSearchParams(window.location.search).get('chapter')
-          setChapterId(requested && snapshot.chapters.some(ch => ch.id === requested) ? requested : snapshot.chapters[0]?.id || '')
-          setError('')
-          setLoading(false)
-          return
-        }
-      } catch {}
-      setError('Esta obra não existe, não está disponível ou ainda não foi salva para leitura offline.')
+    setLoading(true)
+    pendingScroll.current = null
+    workRequest.current?.abort();const controller=new AbortController();workRequest.current=controller
+    const valid=()=>isCurrent()&&!controller.signal.aborted
+    const currentUser = verifiedUser
+    if(currentUser){
+      // Confirm the session announced by auth before loading any private work.
+      const checked=await getVerifiedBrowserUser(supabase).catch(()=>null)
+      if(!valid())return
+      if(checked?.data.user?.id!==currentUser.id){setDetail(null);setError("Não foi possível confirmar sua sessão. Reabra a obra para tentar novamente.");setLoading(false);return}
+    }
+    setOfflineCandidate(null)
+    setOfflineReading(false)
+    setOfflineSaved(false)
+    const { data, error: detailError, status } = await supabase.rpc('get_work_detail', { target_work: workId }).abortSignal(controller.signal)
+    if(!valid())return
+    if (detailError || !data || (data as {work?:{id?:string}}).work?.id!==workId) {
+      reportClientIssue('reader-load')
+      const snapshot = canUseOfflineFallback(status, Boolean(data)) ? readOfflineCopy(offlineStorage(), workId) : null
+      if (snapshot) {
+        setUser(null)
+        setDetail(snapshot)
+        setComments([])
+        setOfflineReading(true)
+        setOfflineSaved(true)
+        const requested = new URLSearchParams(window.location.search).get('chapter')
+        setChapterId(requested && snapshot.chapters.some(ch => ch.id === requested) ? requested : snapshot.chapters[0]?.id || '')
+        setError('')
+        setLoading(false)
+        return
+      }
+      if (!canUseOfflineFallback(status, Boolean(data))) removeOfflineCopy(offlineStorage(), workId)
+      setDetail(null)
+      setComments([])
+      setError('Esta obra não existe, não está disponível ou não possui uma cópia pública offline válida.')
       setLoading(false)
       return
     }
     const raw = data as { work: Record<string, unknown>; chapters: Record<string, unknown>[] }
     const next: WorkDetail = { work: normalizeWork(raw.work), chapters: (raw.chapters || []).map(normalizeChapter) }
+    if(!currentUser&&(!['PUBLIC','UNLISTED'].includes(next.work.visibility)||next.work.status==='DRAFT')){removeOfflineCopy(offlineStorage(),workId);setDetail(null);setError('Esta obra não está disponível para este visitante.');setLoading(false);return}
+    if(!currentUser)next.work={...next.work,kudosed:false,bookmarked:false,subscribed:false}
+    if(currentUser?.id!==next.work.creator_id)next.chapters=next.chapters.filter(ch=>ch.status==='PUBLISHED')
     setDetail(next)
-    try {
-      window.localStorage.setItem(offlineWorkKey(workId), JSON.stringify(next))
-      setOfflineSaved(true)
-    } catch {}
+    setError('')
+    const candidate = makePublicOfflineCopy(workId, raw, next)
+    if (candidate) candidate.chapters = candidate.chapters.map(ch => ({ ...ch, content: sanitizeStoryHtml(ch.content) }))
+    setOfflineCandidate(candidate)
+    // Keep explicitly saved copies current; do not auto-save first visits.
+    const previous = readOfflineCopy(offlineStorage(), workId)
+    if (candidate && previous) setOfflineSaved(storeOfflineCopy(offlineStorage(), workId, candidate))
+    else if (!candidate) removeOfflineCopy(offlineStorage(), workId)
     const [supportResponse, prefResponse, progressResponse, libraryResponse] = await Promise.all([
-      supabase.from('creator_support_profiles').select('enabled').eq('user_id', next.work.creator_id).eq('enabled', true).maybeSingle(),
-      currentUser ? supabase.rpc('get_reader_preferences') : Promise.resolve({ data: null }),
-      currentUser ? supabase.rpc('get_reading_progress', { target_work: next.work.id }) : Promise.resolve({ data: null }),
-      currentUser ? supabase.from('library_entries').select('state').eq('user_id', currentUser.id).eq('work_id', next.work.id).maybeSingle() : Promise.resolve({ data: null }),
+      supabase.from('creator_support_profiles').select('enabled').eq('user_id', next.work.creator_id).eq('enabled', true).abortSignal(controller.signal).maybeSingle(),
+      currentUser ? supabase.rpc('get_reader_preferences').abortSignal(controller.signal) : Promise.resolve({ data: null }),
+      currentUser ? supabase.rpc('get_reading_progress', { target_work: next.work.id }).abortSignal(controller.signal) : Promise.resolve({ data: null }),
+      currentUser ? supabase.from('library_entries').select('state').eq('user_id', currentUser.id).eq('work_id', next.work.id).abortSignal(controller.signal).maybeSingle() : Promise.resolve({ data: null }),
     ])
+    if(!valid())return
     setSupportEnabled(Boolean(supportResponse.data?.enabled))
-    const stored = typeof window !== 'undefined' ? window.localStorage.getItem('archive-nova:reader:prefs:v1') : null
     let localPrefs: Record<string, unknown> = {}
-    try { localPrefs = stored ? JSON.parse(stored) as Record<string, unknown> : {} } catch {}
+    try { const stored = offlineStorage()?.getItem(prefsKey); localPrefs = stored ? JSON.parse(stored) as Record<string, unknown> : {} } catch {}
     const prefs = (prefResponse.data || localPrefs || {}) as Record<string, unknown>
     setReaderTheme(String(prefs.theme || localPrefs.theme || 'DARK') as ReaderTheme)
     setReaderFont(String(prefs.font || localPrefs.font || 'SERIF') as ReaderFont)
@@ -114,111 +218,141 @@ export function PublicWorkPage({ workId }: { workId: string }) {
       : progress.chapter_id && next.chapters.some(ch => ch.id === progress.chapter_id)
         ? progress.chapter_id
         : next.chapters[0]?.id || ''
-    setChapterId((current) => current && next.chapters.some((chapter) => chapter.id === current) ? current : initialChapter)
-    if (progress.scroll_offset && typeof window !== 'undefined' && !requested) {
-      window.setTimeout(() => window.scrollTo({ top: Number(progress.scroll_offset) || 0, behavior: 'auto' }), 180)
+    setChapterId(initialChapter)
+    if (progress.chapter_id === initialChapter && Number.isFinite(Number(progress.scroll_offset)) && Number(progress.scroll_offset)>0) {
+      pendingScroll.current = {chapterId:initialChapter,top:Number(progress.scroll_offset)}
     }
     setLoading(false)
-  }, [supabase, workId])
+  }, [supabase, workId,verifiedUser,isCurrent,prefsKey])
 
   const loadComments = useCallback(async () => {
-    if (!supabase || !currentChapter) { setComments([]); return }
-    const { data, error: commentsError } = await supabase.from('comments').select('id,chapter_id,user_id,parent_id,body,status,created_at,updated_at,profile:profiles!comments_user_id_fkey(username,display_name)').eq('chapter_id', currentChapter.id).eq('status', 'VISIBLE').order('created_at', { ascending: true })
-    if (commentsError) { console.error(commentsError); return }
-    setComments(((data || []) as unknown as CommentItem[]).map((item) => ({ ...item, profile: Array.isArray(item.profile) ? item.profile[0] : item.profile })))
-  }, [supabase, currentChapter])
+    if (!isCurrent() || !supabase || !currentChapter || offlineReading) { setComments([]); return }
+    commentRequest.current?.abort();const controller=new AbortController();commentRequest.current=controller
+    const target=currentChapter.id
+    const { data, error: commentsError } = await supabase.from('comments').select('id,chapter_id,user_id,parent_id,body,status,created_at,updated_at,profile:profiles!comments_user_id_fkey(username,display_name)').eq('chapter_id', currentChapter.id).eq('status', 'VISIBLE').order('created_at', { ascending: true }).abortSignal(controller.signal)
+    if(!isCurrent()||controller.signal.aborted||chapterRef.current!==target)return
+    if (commentsError) { reportClientIssue('reader-comments'); return }
+    setComments(((data || []) as unknown as CommentItem[]).filter(item=>item.chapter_id===target).map((item) => ({ ...item, profile: Array.isArray(item.profile) ? item.profile[0] : item.profile })))
+  }, [supabase, currentChapter, offlineReading,isCurrent])
 
   useEffect(() => { void loadWork() }, [loadWork])
-  useEffect(() => { if (currentChapter) void loadComments() }, [currentChapter, loadComments])
+  useEffect(() => { setComments([]);if (currentChapter) void loadComments();return()=>commentRequest.current?.abort() }, [currentChapter, loadComments])
   useEffect(() => {
-    if (!detail || !currentChapter) return
-    void fetch(`/api/works/${detail.work.id}/hit`, { method: 'POST' })
-    void fetch(`/api/works/${detail.work.id}/chapters/${currentChapter.id}/hit`, { method: 'POST' })
-    if (user && supabase) void supabase.rpc('record_history', { target_work: detail.work.id, target_chapter: currentChapter.id })
-  }, [detail?.work.id, currentChapter?.id, user, supabase])
+    if (!isCurrent() || loading || !detail || !currentChapter || offlineReading || currentChapter.status !== 'PUBLISHED') return
+    // The chapter route records both work and chapter metrics atomically.
+    void fetch(`/api/works/${detail.work.id}/chapters/${currentChapter.id}/hit`, { method: 'POST' }).catch(() => undefined)
+    if (user) queueProgressWrite(user.id,'record_history',{target_work:detail.work.id,target_chapter:currentChapter.id})
+  }, [loading, detail?.work.id, currentChapter?.id, currentChapter?.status, user?.id, queueProgressWrite, offlineReading])
 
   useEffect(() => {
-    if (!detail || !currentChapter || !user || !supabase) return
+    if (loading || !currentChapter || pendingScroll.current?.chapterId !== currentChapter.id) return
+    const position = pendingScroll.current
+    const frame = window.requestAnimationFrame(() => {
+      if (pendingScroll.current !== position) return
+      pendingScroll.current = null
+      window.scrollTo({top:position.top,behavior:'instant'})
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [loading,currentChapter?.id])
+
+  useEffect(() => {
+    if (loading || offlineReading || !detail || !currentChapter || !user || currentChapter.status !== 'PUBLISHED') return
+    const article = document.querySelector('.public-chapter-paper') as HTMLElement|null
+    if (!article) return
+    const accountId=user.id, target_work=detail.work.id, target_chapter=currentChapter.id
     let timer: number | undefined
-    const save = () => {
-      const article = document.querySelector('.public-chapter-paper') as HTMLElement | null
-      if (!article) return
-      const rect = article.getBoundingClientRect()
-      const articleTop = window.scrollY + rect.top
-      const travelled = Math.max(0, window.scrollY + window.innerHeight * 0.45 - articleTop)
-      const pct = Math.max(0, Math.min(100, (travelled / Math.max(article.offsetHeight, 1)) * 100))
-      void supabase.rpc('save_reading_progress', {
-        target_work: detail.work.id,
-        target_chapter: currentChapter.id,
-        progress: pct,
-        scroll_y: Math.max(0, Math.round(window.scrollY)),
-      })
+    let pending: {target_work:string;target_chapter:string;progress:number;scroll_y:number}|null=null
+    const flush = () => {
+      if (timer !== undefined) window.clearTimeout(timer)
+      timer=undefined
+      if (!pending) return
+      const snapshot=pending;pending=null
+      queueProgressWrite(accountId,'save_reading_progress',snapshot)
     }
     const onScroll = () => {
-      if (timer) window.clearTimeout(timer)
-      timer = window.setTimeout(save, 900)
+      // Capture the position while this exact chapter is still mounted.
+      // Never measure the new chapter from the cleanup of the old chapter.
+      if (!article.isConnected || article.dataset.readerChapter !== target_chapter) return
+      const rect=article.getBoundingClientRect()
+      const articleTop=window.scrollY+rect.top
+      const travelled=Math.max(0,window.scrollY+window.innerHeight*0.45-articleTop)
+      pending={target_work,target_chapter,progress:Math.max(0,Math.min(100,travelled/Math.max(article.offsetHeight,1)*100)),scroll_y:Math.max(0,Math.round(window.scrollY))}
+      if (timer !== undefined) window.clearTimeout(timer)
+      timer=window.setTimeout(flush,900)
     }
-    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('scroll',onScroll,{passive:true})
     return () => {
-      window.removeEventListener('scroll', onScroll)
-      if (timer) window.clearTimeout(timer)
-      save()
+      window.removeEventListener('scroll',onScroll)
+      flush()
     }
-  }, [detail?.work.id, currentChapter?.id, user, supabase])
+  }, [loading, detail?.work.id, currentChapter?.id, currentChapter?.status, user?.id, queueProgressWrite, offlineReading])
+
+  function selectChapter(id:string) {
+    if (id===currentChapter?.id) return
+    pendingScroll.current={chapterId:id,top:340}
+    setReplyTo(null)
+    setChapterId(id)
+  }
 
   function notify(value: string) {
+    if(!isCurrent())return
     setMessage(value)
-    window.setTimeout(() => setMessage((current) => current === value ? '' : current), 2800)
+    window.clearTimeout(notifyTimer.current)
+    notifyTimer.current=window.setTimeout(() => setMessage((current) => current === value ? '' : current), 2800)
   }
 
   function requireLogin() {
+    if(!isCurrent())return false
     if (user) return true
     window.location.href = `/explore?auth=login&return=${encodeURIComponent(`/works/${workId}`)}`
     return false
   }
 
   async function saveOfflineCopy() {
-    if (!detail) return
-    try {
-      window.localStorage.setItem(offlineWorkKey(workId), JSON.stringify(detail))
-      if ('caches' in window) {
-        const cache = await window.caches.open('archive-nova-v4-5-public-v1')
-        await cache.add('/works/' + workId)
-      }
+    if (!isCurrent() || !offlineCandidate || offlineReading) return
+    if (storeOfflineCopy(offlineStorage(), workId, offlineCandidate)) {
       setOfflineSaved(true)
-      notify('Obra salva para leitura offline.')
-    } catch {
-      notify('Não foi possível salvar a cópia offline neste dispositivo.')
-    }
+      notify('Cópia pública salva para leitura offline por até 24 horas.')
+    } else notify('Não foi possível salvar a cópia offline neste dispositivo.')
   }
 
   async function toggleKudos() {
-    if (!detail || !supabase || !requireLogin()) return
+    if (!detail || !supabase || busy || kudosPending.current || !requireLogin() || !user) return
+    const target=detail.work.id,account=user.id
+    kudosPending.current=true
     setBusy(true)
-    const before = detail.work.kudosed
-    const { error: actionError } = await supabase.rpc('toggle_kudos', { target_work: detail.work.id })
-    setBusy(false)
-    if (actionError) return notify('Não foi possível alterar o kudos.')
-    setDetail((current) => current ? { ...current, work: { ...current.work, kudosed: !before, kudos_count: Math.max(0, current.work.kudos_count + (before ? -1 : 1)) } } : current)
-    notify(before ? 'Kudos removido.' : 'Kudos enviado ♥')
+    try{
+      if(!await verifyAction())return
+      const {data,error:actionError}=await supabase.rpc('toggle_kudos',{target_work:target})
+      const current=(await supabase.auth.getSession()).data.session
+      if(!isCurrent()||current?.user.id!==account)return
+      if(actionError||typeof data!=='boolean')return notify(actionError?.message==='RATE_LIMITED'?'Muitos kudos em pouco tempo. Tente novamente em instantes.':'Não foi possível alterar o kudos.')
+      // The database returns the authoritative resulting state, including when
+      // the user has changed the same kudos in another browser tab.
+      setDetail(previous=>previous?.work.id===target?{...previous,work:{...previous.work,kudosed:data,kudos_count:Math.max(0,previous.work.kudos_count+(previous.work.kudosed===data?0:data?1:-1))}}:previous)
+      notify(data?'Kudos enviado ♥':'Kudos removido.')
+    }finally{kudosPending.current=false;setBusy(false)}
   }
 
   async function toggleBookmark() {
     if (!detail || !supabase || !requireLogin()) return
     setBusy(true)
-    const before = detail.work.bookmarked
-    const { error: actionError } = await supabase.rpc('toggle_bookmark', { target_work: detail.work.id })
+    if(!await verifyAction()){setBusy(false);return}
+    const { data, error: actionError } = await supabase.rpc('toggle_bookmark', { target_work: detail.work.id })
     setBusy(false)
-    if (actionError) return notify('Não foi possível alterar o bookmark.')
-    setDetail((current) => current ? { ...current, work: { ...current.work, bookmarked: !before, bookmarks_count: Math.max(0, current.work.bookmarks_count + (before ? -1 : 1)) } } : current)
-    notify(before ? 'Bookmark removido.' : 'Obra salva na biblioteca.')
+    if(!isCurrent())return
+    if (actionError||typeof data!=='boolean') return notify('Não foi possível alterar o bookmark.')
+    setDetail((current) => current ? { ...current, work: { ...current.work, bookmarked: data, bookmarks_count: Math.max(0, current.work.bookmarks_count + (current.work.bookmarked===data?0:data?1:-1)) } } : current)
+    notify(data ? 'Obra salva na biblioteca.' : 'Bookmark removido.')
   }
 
   async function toggleSubscription() {
     if (!detail || !supabase || !requireLogin()) return
     setBusy(true)
+    if(!await verifyAction()){setBusy(false);return}
     const { data, error: actionError } = await supabase.rpc('toggle_work_subscription', { target_work: detail.work.id })
     setBusy(false)
+    if(!isCurrent())return
     if (actionError) return notify('Não foi possível alterar a inscrição.')
     setDetail((current) => current ? { ...current, work: { ...current.work, subscribed: Boolean(data) } } : current)
     notify(data ? 'Você receberá avisos de novos capítulos.' : 'Inscrição removida.')
@@ -233,8 +367,9 @@ export function PublicWorkPage({ workId }: { workId: string }) {
       width: next?.width ?? readerWidth,
       focus: next?.focus ?? focusMode,
     }
-    try { window.localStorage.setItem('archive-nova:reader:prefs:v1', JSON.stringify(prefs)) } catch {}
-    if (user && supabase) {
+    if(!isCurrent())return
+    try { window.localStorage.setItem(prefsKey, JSON.stringify(prefs)) } catch {}
+    if (user && supabase && await verifyAction()) {
       await supabase.rpc('save_reader_preferences', {
         next_theme: prefs.theme,
         next_font: prefs.font,
@@ -248,7 +383,9 @@ export function PublicWorkPage({ workId }: { workId: string }) {
 
   async function setLibraryState(state: LibraryState) {
     if (!detail || !supabase || !requireLogin()) return
+    if(!await verifyAction())return
     const { error: libraryError } = await supabase.rpc('set_library_state', { target_work: detail.work.id, next_state: state })
+    if(!isCurrent())return
     if (libraryError) return notify('Não foi possível atualizar sua biblioteca.')
     setLibraryStateValue(state)
     notify('Biblioteca atualizada.')
@@ -262,20 +399,40 @@ export function PublicWorkPage({ workId }: { workId: string }) {
     const body = String(data.get('comment') || '').trim()
     if (!body) return
     setBusy(true)
+    if(!await verifyAction()||chapterRef.current!==currentChapter.id){setBusy(false);return}
     const { error: commentError } = await supabase.from('comments').insert({ chapter_id: currentChapter.id, user_id: user.id, body, parent_id: replyTo?.id || null })
     setBusy(false)
+    if(!isCurrent()||chapterRef.current!==currentChapter.id)return
     if (commentError) return notify('Não foi possível publicar o comentário.')
     form.reset()
     setReplyTo(null)
     await loadComments()
+    if(!isCurrent()||chapterRef.current!==currentChapter.id)return
     setDetail((current) => current ? { ...current, work: { ...current.work, comments_count: current.work.comments_count + 1 } } : current)
     notify(replyTo ? 'Resposta publicada.' : 'Comentário publicado.')
   }
 
+  function openReport(target: NonNullable<typeof reportTarget>) {
+    if (!requireLogin()) return
+    setReportReason('HARASSMENT')
+    setReportDetails('')
+    setReportErrorMessage('')
+    setReportTarget(target)
+  }
+
+  function closeReport() {
+    if (busy) return
+    setReportTarget(null)
+    setReportDetails('')
+    setReportErrorMessage('')
+  }
+
   async function submitReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!reportTarget || !supabase || !requireLogin()) return
+    if (!reportTarget || !supabase || busy || !requireLogin()) return
+    setReportErrorMessage('')
     setBusy(true)
+    if(!await verifyAction()){setBusy(false);return}
     const { error: reportError } = await supabase.rpc('submit_report', {
       target_work: reportTarget.type === 'work' ? reportTarget.id : null,
       target_comment: reportTarget.type === 'comment' ? reportTarget.id : null,
@@ -283,12 +440,17 @@ export function PublicWorkPage({ workId }: { workId: string }) {
       report_details: reportDetails.trim() || null,
     })
     setBusy(false)
-    if (reportError) return notify('Não foi possível enviar a denúncia.')
+    if(!isCurrent())return
+    if (reportError) {
+      setReportErrorMessage(reportError.message === 'RATE_LIMITED' ? 'Limite de denúncias atingido. Tente novamente mais tarde.' : 'Não foi possível enviar a denúncia. Tente novamente.')
+      return
+    }
     setReportTarget(null)
     setReportDetails('')
     notify('Denúncia enviada para a moderação.')
   }
 
+  const reportDialogRef=useModalFocus<HTMLFormElement>(Boolean(reportTarget),closeReport,busy)
   if (loading) return <><NovaHeader /><main className="public-reader-page"><div className="studio-loading"><span /><h1>Abrindo história…</h1></div></main></>
   if (error || !detail) return <><NovaHeader /><main className="public-reader-page"><div className="profile-not-found"><span>☾</span><h1>{error || 'Obra não encontrada.'}</h1><Link className="primary-button" href="/explore">Explorar outras histórias</Link></div></main></>
 
@@ -301,7 +463,8 @@ export function PublicWorkPage({ workId }: { workId: string }) {
       <NovaHeader />
       <main className={`public-reader-page reader-pro reader-theme-${readerTheme.toLowerCase()} reader-font-${readerFont.toLowerCase()} ${focusMode ? 'reader-focus-mode' : ''}`} style={{ '--reader-size': `${fontSize}px`, '--reader-line': String(lineHeight), '--reader-width': `${readerWidth}px` } as CSSProperties}>
         <section className="public-work-hero">
-          <div className="public-work-kicker"><span className="rating-badge">{work.rating === 'GENERAL' ? 'G' : work.rating === 'TEEN' ? 'T' : work.rating === 'MATURE' ? 'M' : work.rating === 'EXPLICIT' ? 'E' : '?'}</span><span>{ratingLabel(work.rating)}</span><i>•</i><span>{work.status === 'COMPLETE' ? 'Concluída' : work.status === 'HIATUS' ? 'Em hiato' : 'Em andamento'}</span></div>
+          {COVER_ENABLED&&!offlineReading?<PublicWorkCover key={work.id} id={work.id} title={work.title}/>:null}
+          <div className="public-work-details"><div className="public-work-kicker"><span className="rating-badge">{work.rating === 'GENERAL' ? 'G' : work.rating === 'TEEN' ? 'T' : work.rating === 'MATURE' ? 'M' : work.rating === 'EXPLICIT' ? 'E' : '?'}</span><span>{ratingLabel(work.rating)}</span><i>•</i><span>{work.status === 'COMPLETE' ? 'Concluída' : work.status === 'HIATUS' ? 'Em hiato' : 'Em andamento'}</span></div>
           <h1>{work.title}</h1>
           <p className="public-work-author">por <Link href={`/users/${encodeURIComponent(work.author_username)}`}>{work.author_display_name}</Link></p>
           <p className="public-work-summary">{work.summary || 'Sem resumo.'}</p>
@@ -330,44 +493,49 @@ export function PublicWorkPage({ workId }: { workId: string }) {
             {!isOwner ? <button className={`reader-social-button ${work.subscribed ? 'active' : ''}`} disabled={busy} aria-pressed={Boolean(work.subscribed)} onClick={toggleSubscription}>{work.subscribed ? <><NovaIcon name="check" size={19} /> Acompanhando</> : <><NovaIcon name="plus" size={19} /> Acompanhar</>}</button> : <Link className="reader-social-button active" href={`/works/${work.id}/manage`}><NovaIcon name="settings" size={19} /> Gerenciar</Link>}
             {isOwner ? <Link className="reader-social-button" href={`/works/${work.id}/contribute`}><NovaIcon name="branch" size={19} /> Contribuições</Link> : work.allow_contributions ? <Link className="reader-social-button" href={`/works/${work.id}/contribute`}><NovaIcon name="branch" size={19} /> Contribuir</Link> : null}
             {!isOwner && supportEnabled ? <Link className="reader-social-button support" href={`/support/${encodeURIComponent(work.author_username)}`}><NovaIcon name="heart" size={19} /> Apoiar autor</Link> : null}
-            {!isOwner ? <button className="reader-social-button subtle" onClick={() => setReportTarget({ type: 'work', id: work.id, label: work.title })}><NovaIcon name="flag" size={19} /> Denunciar</button> : null}
-            <button className={`reader-social-button ${offlineSaved ? 'active' : ''}`} onClick={() => void saveOfflineCopy()}><NovaIcon name="cloud" size={19} /> {offlineSaved ? 'Offline ✓' : 'Salvar offline'}</button>
+            {!isOwner ? <button className="reader-social-button subtle" onClick={event => {event.currentTarget.focus({preventScroll:true});openReport({ type: 'work', id: work.id, label: work.title })}}><NovaIcon name="flag" size={19} /> Denunciar</button> : null}
+            {offlineCandidate ? <button className={`reader-social-button ${offlineSaved ? 'active' : ''}`} onClick={() => void saveOfflineCopy()}><NovaIcon name="cloud" size={19} /> {offlineSaved ? 'Offline ✓' : 'Salvar offline'}</button> : offlineReading ? <span className="reader-social-button" role="status"><NovaIcon name="cloud" size={19} /> Leitura offline</span> : null}
             {!isOwner ? <select className="reader-library-select" value={libraryState} onChange={(event) => { if (event.target.value) void setLibraryState(event.target.value as LibraryState) }} aria-label="Adicionar à biblioteca"><option value="">Biblioteca…</option><option value="TO_READ">Quero ler</option><option value="READING">Lendo</option><option value="COMPLETED">Concluída</option><option value="FAVORITE">Favorita</option></select> : null}
-          </div>
+          </div></div>
         </section>
 
         <div className="public-reader-layout">
           <aside className="public-chapter-sidebar">
             <div className="public-chapter-sidebar-head"><span>CAPÍTULOS</span><b>{detail.chapters.length}</b></div>
-            <nav>{detail.chapters.map((chapter) => <button key={chapter.id} className={chapter.id === currentChapter?.id ? 'active' : ''} onClick={() => { setChapterId(chapter.id); if (user && supabase) void supabase.rpc('record_history', { target_work: work.id, target_chapter: chapter.id }); window.scrollTo({ top: 340, behavior: 'smooth' }) }}><strong>{String(chapter.chapter_number).padStart(2, '0')}</strong><span>{chapter.title || `Capítulo ${chapter.chapter_number}`}</span><small>{fmt(chapter.word_count)} palavras</small></button>)}</nav>
+            <nav>{detail.chapters.map((chapter) => <button key={chapter.id} className={chapter.id === currentChapter?.id ? 'active' : ''} onClick={() => selectChapter(chapter.id)}><strong>{String(chapter.chapter_number).padStart(2, '0')}</strong><span>{chapter.title || `Capítulo ${chapter.chapter_number}`}</span><small>{fmt(chapter.word_count)} palavras</small></button>)}</nav>
           </aside>
 
           <section className="public-reader-main">
-            <div className="public-reader-controls reader-pro-controls"><div><button onClick={() => { const next=Math.max(14,fontSize-1);setFontSize(next);void saveReaderPreferences({font_size:next}) }}>A−</button><span>{fontSize}px</span><button onClick={() => { const next=Math.min(32,fontSize+1);setFontSize(next);void saveReaderPreferences({font_size:next}) }}>A＋</button><button className={readerPanelOpen ? 'active' : ''} onClick={() => setReaderPanelOpen(v=>!v)}>Aa</button></div><span>{currentChapter ? `Capítulo ${currentChapter.chapter_number} de ${detail.chapters.length}` : ''}</span></div>
-            {readerPanelOpen ? <div className="reader-pro-panel">
+            <div className="nova-reader-chapter-area">
+            <div className="public-reader-controls reader-pro-controls"><div><button type="button" aria-label="Diminuir tamanho do texto" onClick={() => { const next=Math.max(14,fontSize-1);setFontSize(next);void saveReaderPreferences({font_size:next}) }}>A−</button><span aria-live="polite" aria-atomic="true">{fontSize}px</span><button type="button" aria-label="Aumentar tamanho do texto" onClick={() => { const next=Math.min(32,fontSize+1);setFontSize(next);void saveReaderPreferences({font_size:next}) }}>A＋</button><button type="button" aria-label="Preferências de leitura" aria-expanded={readerPanelOpen} aria-controls={readerPanelOpen ? 'nova-reader-preferences' : undefined} className={readerPanelOpen ? 'active' : ''} onClick={() => setReaderPanelOpen(v=>!v)}>Aa</button></div><span>{currentChapter ? `Capítulo ${currentChapter.chapter_number} de ${detail.chapters.length}` : ''}</span></div>
+            {readerPanelOpen ? <div id="nova-reader-preferences" className="reader-pro-panel">
               <label>Tema<select value={readerTheme} onChange={(event) => { const next=event.target.value as ReaderTheme;setReaderTheme(next);void saveReaderPreferences({theme:next}) }}><option value="DARK">Escuro</option><option value="LIGHT">Claro</option><option value="SEPIA">Sépia</option></select></label>
               <label>Fonte<select value={readerFont} onChange={(event) => { const next=event.target.value as ReaderFont;setReaderFont(next);void saveReaderPreferences({font:next}) }}><option value="SERIF">Serif</option><option value="SANS">Sans</option><option value="MONO">Mono</option></select></label>
               <label>Espaçamento<input type="range" min="1.3" max="2.4" step="0.1" value={lineHeight} onChange={(event) => { const next=Number(event.target.value);setLineHeight(next);void saveReaderPreferences({line_height:next}) }} /><span>{lineHeight.toFixed(1)}</span></label>
               <label>Largura<input type="range" min="560" max="1050" step="20" value={readerWidth} onChange={(event) => { const next=Number(event.target.value);setReaderWidth(next);void saveReaderPreferences({width:next}) }} /><span>{readerWidth}px</span></label>
               <label className="reader-focus-toggle"><input type="checkbox" checked={focusMode} onChange={(event) => { const next=event.target.checked;setFocusMode(next);void saveReaderPreferences({focus:next}) }} /><span>Modo foco</span></label>
+              {readerVisitor.available?<label className="nova-reader-visit-toggle"><input type="checkbox" checked={readerVisitor.enabled} onChange={event=>{if(!readerVisitor.toggle(event.target.checked))notify('Não foi possível salvar a preferência neste navegador.')}}/><span>Visitas do mascote na margem<small>Opcional, neste navegador. Raras e sempre pausadas no modo foco.</small></span></label>:null}
             </div> : null}
-            {currentChapter ? <article className="public-chapter-paper">
+            {currentChapter ? <article key={currentChapter.id} data-reader-chapter={currentChapter.id} className={"public-chapter-paper"+(readerVisitor.enabled&&!offlineReading&&!focusMode?" nova-reader-visit-reserved":"")}>
+              {readerVisitor.enabled&&!offlineReading?<NovaContextVisitor kind="reader" paused={focusMode||readerPanelOpen||Boolean(reportTarget)}/>:null}
               <header><p className="eyebrow">Capítulo {String(currentChapter.chapter_number).padStart(2, '0')}</p><h2>{currentChapter.title || `Capítulo ${currentChapter.chapter_number}`}</h2>{currentChapter.notes_before ? <div className="chapter-note before"><strong>Nota do autor</strong><p>{currentChapter.notes_before}</p></div> : null}</header>
               <div className="reader-rich-text public-reader-rich" dangerouslySetInnerHTML={{ __html: sanitizeStoryHtml(currentChapter.content) }} />
               {currentChapter.notes_after ? <div className="chapter-note after"><strong>Nota final</strong><p>{currentChapter.notes_after}</p></div> : null}
-              <footer className="public-chapter-footer"><button disabled={!detail.chapters.some((chapter) => chapter.chapter_number < currentChapter.chapter_number)} onClick={() => { const index = detail.chapters.findIndex((chapter) => chapter.id === currentChapter.id); const prev = detail.chapters[index - 1]; if (prev) setChapterId(prev.id) }}>← Anterior</button><span>✦</span><button disabled={!detail.chapters.some((chapter) => chapter.chapter_number > currentChapter.chapter_number)} onClick={() => { const index = detail.chapters.findIndex((chapter) => chapter.id === currentChapter.id); const next = detail.chapters[index + 1]; if (next) setChapterId(next.id) }}>Próximo →</button></footer>
+              <footer className="public-chapter-footer"><button disabled={!detail.chapters.some((chapter) => chapter.chapter_number < currentChapter.chapter_number)} onClick={() => { const index = detail.chapters.findIndex((chapter) => chapter.id === currentChapter.id); const prev = detail.chapters[index - 1]; if (prev) selectChapter(prev.id) }}>← Anterior</button><span>✦</span><button disabled={!detail.chapters.some((chapter) => chapter.chapter_number > currentChapter.chapter_number)} onClick={() => { const index = detail.chapters.findIndex((chapter) => chapter.id === currentChapter.id); const next = detail.chapters[index + 1]; if (next) selectChapter(next.id) }}>Próximo →</button></footer>
             </article> : <div className="studio-empty"><p>Esta obra ainda não possui capítulos disponíveis.</p></div>}
+            </div>
 
             {currentChapter ? <section className="public-comments">
               <header><div><p className="eyebrow">Conversa</p><h2>Comentários</h2></div><span>{comments.length}</span></header>
-              {work.allow_comments ? <form className="public-comment-form" onSubmit={submitComment}>{replyTo ? <div className="reply-context"><span>Respondendo a <strong>@{replyTo.profile?.username}</strong></span><button type="button" onClick={() => setReplyTo(null)} aria-label="Cancelar resposta"><NovaIcon name="close" size={15} /></button></div> : null}<textarea name="comment" maxLength={20000} placeholder={user ? 'Deixe um comentário sobre este capítulo…' : 'Entre para comentar…'} disabled={!user || busy} rows={4} /><div><small>Seja gentil com outros leitores e autores.</small>{user ? <button className="primary-button" disabled={busy}>Publicar comentário</button> : <Link className="primary-button" href={`/explore?auth=login&return=${encodeURIComponent(`/works/${work.id}`)}`}>Entrar para comentar</Link>}</div></form> : <div className="comments-closed">Os comentários estão desativados nesta obra.</div>}
-              <div className="public-comment-list">{topLevel.map((comment) => <article className="public-comment-thread" key={comment.id}><div className="public-comment-item"><Link className="studio-avatar" href={`/users/${encodeURIComponent(comment.profile?.username || '')}`}>{(comment.profile?.display_name || comment.profile?.username || 'U').slice(0,1).toUpperCase()}</Link><div><p><Link href={`/users/${encodeURIComponent(comment.profile?.username || '')}`}><strong>{comment.profile?.display_name || comment.profile?.username || 'Usuário'}</strong></Link><small>{new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(comment.created_at))}</small></p><div className="comment-body">{comment.body}</div><footer>{user ? <button onClick={() => setReplyTo(comment)}>Responder</button> : null}{user?.id !== comment.user_id ? <button onClick={() => setReportTarget({ type: 'comment', id: comment.id, label: `comentário de @${comment.profile?.username || 'usuário'}` })}>Denunciar</button> : null}</footer></div></div>{repliesFor(comment.id).map((reply) => <div className="public-comment-item reply" key={reply.id}><Link className="studio-avatar" href={`/users/${encodeURIComponent(reply.profile?.username || '')}`}>{(reply.profile?.display_name || reply.profile?.username || 'U').slice(0,1).toUpperCase()}</Link><div><p><Link href={`/users/${encodeURIComponent(reply.profile?.username || '')}`}><strong>{reply.profile?.display_name || reply.profile?.username || 'Usuário'}</strong></Link><small>{new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' }).format(new Date(reply.created_at))}</small></p><div className="comment-body">{reply.body}</div><footer>{user?.id !== reply.user_id ? <button onClick={() => setReportTarget({ type: 'comment', id: reply.id, label: `resposta de @${reply.profile?.username || 'usuário'}` })}>Denunciar</button> : null}</footer></div></div>)}</article>)}</div>
+              {work.allow_comments ? <form key={currentChapter.id} className="public-comment-form" onSubmit={submitComment}>{replyTo ? <div className="reply-context"><span>Respondendo a <strong>@{replyTo.profile?.username}</strong></span><button type="button" onClick={() => setReplyTo(null)} aria-label="Cancelar resposta"><NovaIcon name="close" size={15} /></button></div> : null}<textarea name="comment" maxLength={20000} placeholder={user ? 'Deixe um comentário sobre este capítulo…' : 'Entre para comentar…'} disabled={!user || busy} rows={4} /><div><small>Seja gentil com outros leitores e autores.</small>{user ? <button className="primary-button" disabled={busy}>Publicar comentário</button> : <Link className="primary-button" href={`/explore?auth=login&return=${encodeURIComponent(`/works/${work.id}`)}`}>Entrar para comentar</Link>}</div></form> : <div className="comments-closed">Os comentários estão desativados nesta obra.</div>}
+              <div className="public-comment-list">{topLevel.map((comment) => <article className="public-comment-thread" key={comment.id}><div className="public-comment-item"><Link className="studio-avatar" href={`/users/${encodeURIComponent(comment.profile?.username || '')}`}>{(comment.profile?.display_name || comment.profile?.username || 'U').slice(0,1).toUpperCase()}</Link><div><p><Link href={`/users/${encodeURIComponent(comment.profile?.username || '')}`}><strong>{comment.profile?.display_name || comment.profile?.username || 'Usuário'}</strong></Link><small>{new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(comment.created_at))}</small></p><div className="comment-body">{comment.body}</div><footer>{user ? <button onClick={() => setReplyTo(comment)}>Responder</button> : null}{user?.id !== comment.user_id ? <button onClick={event => {event.currentTarget.focus({preventScroll:true});openReport({ type: 'comment', id: comment.id, label: `comentário de @${comment.profile?.username || 'usuário'}` })}}>Denunciar</button> : null}</footer></div></div>{repliesFor(comment.id).map((reply) => <div className="public-comment-item reply" key={reply.id}><Link className="studio-avatar" href={`/users/${encodeURIComponent(reply.profile?.username || '')}`}>{(reply.profile?.display_name || reply.profile?.username || 'U').slice(0,1).toUpperCase()}</Link><div><p><Link href={`/users/${encodeURIComponent(reply.profile?.username || '')}`}><strong>{reply.profile?.display_name || reply.profile?.username || 'Usuário'}</strong></Link><small>{new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' }).format(new Date(reply.created_at))}</small></p><div className="comment-body">{reply.body}</div><footer>{user?.id !== reply.user_id ? <button onClick={event => {event.currentTarget.focus({preventScroll:true});openReport({ type: 'comment', id: reply.id, label: `resposta de @${reply.profile?.username || 'usuário'}` })}}>Denunciar</button> : null}</footer></div></div>)}</article>)}</div>
             </section> : null}
+            {DISCOVERY_SHELVES_ENABLED&&!focusMode&&!offlineReading&&['PUBLIC','UNLISTED'].includes(work.visibility)&&work.status!=='DRAFT'?<ReaderRelatedWorks key={work.id} supabase={supabase} workId={work.id} creatorId={work.creator_id} authorUsername={work.author_username} authorName={work.author_display_name} viewerId={user?.id||null} isCurrent={isCurrent}/>:null}
           </section>
         </div>
       </main>
 
-      {reportTarget ? <div className="report-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) setReportTarget(null) }}><form className="report-dialog" role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" onSubmit={submitReport}><header><div><p className="eyebrow">Segurança da comunidade</p><h2 id="report-dialog-title">Denunciar {reportTarget.label}</h2></div><button type="button" onClick={() => setReportTarget(null)} aria-label="Fechar denúncia"><NovaIcon name="close" size={18} /></button></header><label>Motivo<select value={reportReason} onChange={(event) => setReportReason(event.target.value)}><option value="HARASSMENT">Assédio ou ataque pessoal</option><option value="HATE">Discurso de ódio</option><option value="SPAM">Spam</option><option value="PLAGIARISM">Plágio</option><option value="ILLEGAL">Conteúdo ilegal</option><option value="OTHER">Outro</option></select></label><label>Detalhes<textarea value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} rows={5} maxLength={5000} placeholder="Explique o problema para a equipe de moderação." /></label><footer><button className="ghost-button" type="button" onClick={() => setReportTarget(null)}>Cancelar</button><button className="primary-button" disabled={busy}>Enviar denúncia</button></footer></form></div> : null}
+      {reportTarget ? <div className="report-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) closeReport() }}><form ref={reportDialogRef} className="report-dialog" role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" aria-busy={busy} tabIndex={-1} onSubmit={submitReport}><header><div><p className="eyebrow">Segurança da comunidade</p><h2 id="report-dialog-title" tabIndex={-1} data-modal-initial>Denunciar {reportTarget.label}</h2></div><button type="button" onClick={closeReport} disabled={busy} aria-label="Fechar denúncia"><NovaIcon name="close" size={18} /></button></header><label>Motivo<select value={reportReason} onChange={(event) => setReportReason(event.target.value)}><option value="HARASSMENT">Assédio ou ataque pessoal</option><option value="HATE">Discurso de ódio</option><option value="SPAM">Spam</option><option value="PLAGIARISM">Plágio</option><option value="ILLEGAL">Conteúdo ilegal</option><option value="OTHER">Outro</option></select></label><label>Detalhes<textarea value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} rows={5} maxLength={5000} placeholder="Explique o problema para a equipe de moderação." /></label><p>Relate apenas o necessário. Não inclua senhas ou dados pessoais desnecessários.</p>{reportErrorMessage ? <p role="alert">{reportErrorMessage}</p> : null}<footer><button className="ghost-button" type="button" onClick={closeReport} disabled={busy}>Cancelar</button><button className="primary-button" disabled={busy}>{busy ? 'Enviando…' : 'Enviar denúncia'}</button></footer></form></div> : null}
       {message ? <div className="reader-page-toast" role="status">{message}</div> : null}
     </>
   )

@@ -1,0 +1,8 @@
+# Writer Pro — imagens no manuscrito
+Implementação experimental, desativada por padrão. Sem alterações em produção ou contratação de serviços.
+- JPEG/PNG/WebP de até 10 MB convertidos localmente para WebP (até 1600 px e 1 MiB). Imagem privada no Storage; limite inicial de 20 por conta.
+- Alinhamento esquerda/centro/direita e texto contornando; largura de 20–100%, legenda, descrição acessível, ordenação por subir/descer e controle de arraste. Celular usa alinhamento responsivo, sem flutuação lateral. A posição é relativa ao conteúdo, não coordenadas fixas de página.
+- Autenticação e RLS protegem originais e visibilidade por referência a capítulos/rascunhos. A API de leitura valida binário WebP, rejeita links arbitrários e impede cache de conteúdo privado. SQL versionado, sem migração remota.
+- O painel Workspace abre sob demanda, com estado acessível, evitando bloquear o editor em telas pequenas.
+- Validação local: compilação Next.js OK; 64 verificações no Chromium em 390/1366 px (upload simulado, edição, autosave, reload, movimentação com ordem comprovada, leitura, rejeição de mídia e ausência de overflow); 41 verificações de sanitização/formatos e 69 regressões de XSS. 61 migrações na bancada nativa PostgreSQL em modos sequencial/agrupado (Storage/Auth simulados). 
+- Ainda exige aplicação de migração no **QA autorizado**, testes com Storage real, verificação de cotas e revogação real, e aprovação antes de habilitar flag `NEXT_PUBLIC_NOVA_WRITER_IMAGES`. Exportação DOCX/PDF com imagens, recuperação de mídia offline e import com imagens ficam para a próxima etapa. Arraste livre por mouse e dispositivos físicos ainda precisam de validação adicional.

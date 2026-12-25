@@ -1,0 +1,4936 @@
+{
+  "scope": "local synthetic PostgreSQL; effective table/column grants and policy metadata only; not formal semantic review or hosted",
+  "policies": [
+    {
+      "schemaname": "public",
+      "tablename": "ad_campaigns",
+      "policyname": "ad_campaigns_admin_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "is_admin()",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ad_campaigns",
+      "policyname": "ad_campaigns_admin_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "is_admin()",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ad_campaigns",
+      "policyname": "ad_campaigns_admin_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "is_admin()",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ad_campaigns",
+      "policyname": "ad_campaigns_admin_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "is_admin()",
+      "with_check": "is_admin()",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ad_requests",
+      "policyname": "ad_requests_admin_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "is_admin()",
+      "with_check": "is_admin()",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ad_requests",
+      "policyname": "ad_requests_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((requester_id = ( SELECT auth.uid() AS uid)) AND COALESCE(((platform_public_settings() ->> 'allow_new_ad_requests'::text))::boolean, true))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "ad_requests",
+      "policyname": "ad_requests_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((requester_id = ( SELECT auth.uid() AS uid)) OR is_admin())",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "audit_log",
+      "policyname": "audit_admin_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "is_admin()",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "bookmarks",
+      "policyname": "bookmarks_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR ((private = false) AND can_read_work(work_id)))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "bookmarks",
+      "policyname": "bookmarks_self_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "bookmarks",
+      "policyname": "bookmarks_self_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND can_read_work(work_id))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "bookmarks",
+      "policyname": "bookmarks_self_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chapter_hits",
+      "policyname": "chapter_hits_creator_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = chapter_hits.work_id) AND ((w.creator_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) OR is_admin()))))",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chapter_versions",
+      "policyname": "chapter_versions_owner_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = chapter_versions.work_id) AND ((w.creator_id = ( SELECT auth.uid() AS uid)) OR is_staff()))))",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chapters",
+      "policyname": "chapters_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = chapters.work_id) AND ((w.creator_id = ( SELECT auth.uid() AS uid)) OR is_staff()))))",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chapters",
+      "policyname": "chapters_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = chapters.work_id) AND ((w.creator_id = ( SELECT auth.uid() AS uid)) OR is_staff()))))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chapters",
+      "policyname": "chapters_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = chapters.work_id) AND ((w.creator_id = ( SELECT auth.uid() AS uid)) OR is_staff()))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = chapters.work_id) AND ((w.creator_id = ( SELECT auth.uid() AS uid)) OR is_staff()))))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "chapters",
+      "policyname": "chapters_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((((status)::text = 'PUBLISHED'::text) AND can_read_work(work_id)) OR (EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = chapters.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid))))))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "classic_books",
+      "policyname": "classic_books_public_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "(published OR is_admin())",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "classic_chapters",
+      "policyname": "classic_chapters_public_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM classic_books b\n  WHERE ((b.id = classic_chapters.book_id) AND (b.published OR is_admin()))))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "collection_works",
+      "policyname": "collection_works_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM collections c\n  WHERE ((c.id = collection_works.collection_id) AND (c.owner_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "collection_works",
+      "policyname": "collection_works_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((EXISTS ( SELECT 1\n   FROM collections c\n  WHERE ((c.id = collection_works.collection_id) AND (c.owner_id = ( SELECT auth.uid() AS uid))))) AND can_read_work(work_id) AND ((added_by IS NULL) OR (added_by = ( SELECT auth.uid() AS uid))))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "collection_works",
+      "policyname": "collection_works_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM collections c\n  WHERE ((c.id = collection_works.collection_id) AND (c.owner_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": "((EXISTS ( SELECT 1\n   FROM collections c\n  WHERE ((c.id = collection_works.collection_id) AND (c.owner_id = ( SELECT auth.uid() AS uid))))) AND can_read_work(work_id) AND ((added_by IS NULL) OR (added_by = ( SELECT auth.uid() AS uid))))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "collection_works",
+      "policyname": "collection_works_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM collections c\n  WHERE ((c.id = collection_works.collection_id) AND ((c.owner_id = ( SELECT auth.uid() AS uid)) OR (((c.visibility)::text = ANY ((ARRAY['PUBLIC'::character varying, 'UNLISTED'::character varying])::text[])) AND can_read_work(collection_works.work_id))))))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "collections",
+      "policyname": "collections_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(owner_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "collections",
+      "policyname": "collections_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(owner_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "collections",
+      "policyname": "collections_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(owner_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(owner_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "collections",
+      "policyname": "collections_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "nova_security.can_read_list_owner(owner_id, (visibility)::text)",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "comments",
+      "policyname": "comments_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "(((status)::text = 'VISIBLE'::text) AND (EXISTS ( SELECT 1\n   FROM chapters c\n  WHERE ((c.id = comments.chapter_id) AND can_read_work(c.work_id)))))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "comments",
+      "policyname": "comments_self_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR is_staff())",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "comments",
+      "policyname": "comments_self_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM (chapters c\n     JOIN works w ON ((w.id = c.work_id)))\n  WHERE ((c.id = comments.chapter_id) AND w.allow_comments AND can_read_work(w.id)))))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "comments",
+      "policyname": "comments_self_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "((user_id = auth.uid()) AND ((status)::text = 'VISIBLE'::text))",
+      "with_check": "((user_id = auth.uid()) AND ((status)::text = 'VISIBLE'::text))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "community_posts",
+      "policyname": "community_posts_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(author_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "community_posts",
+      "policyname": "community_posts_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(author_id = ( SELECT auth.uid() AS uid))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "community_posts",
+      "policyname": "community_posts_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(author_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(author_id = ( SELECT auth.uid() AS uid))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "community_posts",
+      "policyname": "community_posts_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "can_read_post(id)",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "contribution_reviews",
+      "policyname": "contribution_reviews_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((reviewer_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM work_contributions c\n  WHERE ((c.id = contribution_reviews.contribution_id) AND can_manage_collaboration(c.work_id)))))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "contribution_reviews",
+      "policyname": "contribution_reviews_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM work_contributions c\n  WHERE ((c.id = contribution_reviews.contribution_id) AND ((c.contributor_id = ( SELECT auth.uid() AS uid)) OR can_manage_collaboration(c.work_id)))))",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "creator_support_profiles",
+      "policyname": "creator_support_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "creator_support_profiles",
+      "policyname": "creator_support_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "creator_support_profiles",
+      "policyname": "creator_support_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "creator_support_profiles",
+      "policyname": "creator_support_public_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR (enabled AND (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = creator_support_profiles.user_id) AND ((p.status)::text = 'ACTIVE'::text)))) AND nova_profile_media.can_see_identity(user_id)))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "draft_chapters",
+      "policyname": "draft_chapters_owner_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM drafts d\n  WHERE ((d.id = draft_chapters.draft_id) AND (d.user_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "draft_chapters",
+      "policyname": "draft_chapters_owner_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(EXISTS ( SELECT 1\n   FROM drafts d\n  WHERE ((d.id = draft_chapters.draft_id) AND (d.user_id = ( SELECT auth.uid() AS uid)))))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "draft_chapters",
+      "policyname": "draft_chapters_owner_select",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM drafts d\n  WHERE ((d.id = draft_chapters.draft_id) AND (d.user_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "draft_chapters",
+      "policyname": "draft_chapters_owner_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM drafts d\n  WHERE ((d.id = draft_chapters.draft_id) AND (d.user_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM drafts d\n  WHERE ((d.id = draft_chapters.draft_id) AND (d.user_id = ( SELECT auth.uid() AS uid)))))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "draft_collaborators",
+      "policyname": "draft_collaborators_members_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) OR (invited_by = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) OR (EXISTS ( SELECT 1\n   FROM drafts d\n  WHERE ((d.id = draft_collaborators.draft_id) AND (d.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))))))",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "draft_inline_comments",
+      "policyname": "nova_draft_inline_comments_members_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "can_review_draft(draft_id)",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "drafts",
+      "policyname": "drafts_owner_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "drafts",
+      "policyname": "drafts_owner_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "drafts",
+      "policyname": "drafts_owner_select",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "drafts",
+      "policyname": "drafts_owner_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "fandoms",
+      "policyname": "fandoms_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "fandoms",
+      "policyname": "taxonomy_staff_fandoms",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "is_staff()",
+      "with_check": "is_staff()",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "faq_items",
+      "policyname": "faq_admin_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "is_admin()",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "faq_items",
+      "policyname": "faq_admin_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "is_admin()",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "faq_items",
+      "policyname": "faq_admin_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "is_admin()",
+      "with_check": "is_admin()",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "faq_items",
+      "policyname": "faq_public_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "(published OR is_admin())",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "kudos",
+      "policyname": "kudos_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "can_read_work(work_id)",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "kudos",
+      "policyname": "kudos_self_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "kudos",
+      "policyname": "kudos_self_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND can_read_work(work_id))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "library_entries",
+      "policyname": "library_entries_owner_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "library_entries",
+      "policyname": "library_entries_owner_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND can_read_work(work_id))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "library_entries",
+      "policyname": "library_entries_owner_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) AND can_read_work(work_id))",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "library_entries",
+      "policyname": "library_entries_owner_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) AND can_read_work(work_id))",
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND can_read_work(work_id))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "moderation_scan_hits",
+      "policyname": "moderation_hits_staff_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(is_staff() AND (EXISTS ( SELECT 1\n   FROM moderation_scans s\n  WHERE (s.id = moderation_scan_hits.scan_id))))",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "moderation_scan_rules",
+      "policyname": "moderation_rules_staff_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "is_staff()",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "moderation_scans",
+      "policyname": "moderation_scans_staff_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "is_staff()",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "notification_preferences",
+      "policyname": "notification_preferences_self_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:select",
+        "authenticated:insert",
+        "authenticated:update",
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "notifications",
+      "policyname": "notifications_self_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) AND nova_security.own_notification_visible((type)::text, actor_user_id, work_id, comment_id, payload))",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "platform_admin_settings",
+      "policyname": "platform_admin_settings_admin_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "is_admin()",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "platform_admin_settings",
+      "policyname": "platform_admin_settings_admin_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "is_admin()",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "platform_admin_settings",
+      "policyname": "platform_admin_settings_admin_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "is_admin()",
+      "with_check": "is_admin()",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "platform_admin_settings",
+      "policyname": "platform_admin_settings_public_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "platform_feature_flags",
+      "policyname": "platform_feature_flags_admin_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "is_admin()",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "post_comments",
+      "policyname": "post_comments_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "(((status)::text = 'VISIBLE'::text) AND can_read_post(post_id))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "post_comments",
+      "policyname": "post_comments_self_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND can_read_post(post_id) AND (EXISTS ( SELECT 1\n   FROM community_posts p\n  WHERE ((p.id = post_comments.post_id) AND p.comments_enabled))))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "post_comments",
+      "policyname": "post_comments_self_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "((user_id = auth.uid()) AND ((status)::text = 'VISIBLE'::text))",
+      "with_check": "((user_id = auth.uid()) AND ((status)::text = 'VISIBLE'::text))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "post_likes",
+      "policyname": "post_likes_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "can_read_post(post_id)",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "post_likes",
+      "policyname": "post_likes_self_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "post_likes",
+      "policyname": "post_likes_self_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND can_read_post(post_id))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "post_poll_options",
+      "policyname": "poll_options_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM community_posts p\n  WHERE ((p.id = post_poll_options.post_id) AND (p.author_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "post_poll_options",
+      "policyname": "poll_options_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(EXISTS ( SELECT 1\n   FROM community_posts p\n  WHERE ((p.id = post_poll_options.post_id) AND (p.author_id = ( SELECT auth.uid() AS uid)))))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "post_poll_options",
+      "policyname": "poll_options_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM community_posts p\n  WHERE ((p.id = post_poll_options.post_id) AND (p.author_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM community_posts p\n  WHERE ((p.id = post_poll_options.post_id) AND (p.author_id = ( SELECT auth.uid() AS uid)))))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "post_poll_options",
+      "policyname": "poll_options_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "can_read_post(post_id)",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "post_poll_votes",
+      "policyname": "poll_votes_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR can_read_post(post_id))",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "post_poll_votes",
+      "policyname": "poll_votes_self_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "post_poll_votes",
+      "policyname": "poll_votes_self_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND can_read_post(post_id) AND (EXISTS ( SELECT 1\n   FROM post_poll_options o\n  WHERE ((o.id = post_poll_votes.option_id) AND (o.post_id = post_poll_votes.post_id)))))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "profile_media_assets",
+      "policyname": "nova_profile_asset_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "nova_profile_media.can_view(owner_id, kind)",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "profiles",
+      "policyname": "profiles_public_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((id = ( SELECT auth.uid() AS uid)) OR ((((status)::text = 'ACTIVE'::text) OR ( SELECT is_staff() AS is_staff)) AND nova_profile_media.can_see_identity(id)))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "profiles",
+      "policyname": "profiles_self_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "project_support_config",
+      "policyname": "project_support_admin_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "is_admin()",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "project_support_config",
+      "policyname": "project_support_admin_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "is_admin()",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "project_support_config",
+      "policyname": "project_support_admin_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "is_admin()",
+      "with_check": "is_admin()",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "project_support_config",
+      "policyname": "project_support_public_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "(enabled OR is_admin())",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pseuds",
+      "policyname": "pseuds_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pseuds",
+      "policyname": "pseuds_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pseuds",
+      "policyname": "pseuds_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "pseuds",
+      "policyname": "pseuds_public_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR (nova_profile_media.can_see_identity(user_id) AND (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = pseuds.user_id) AND ((p.status)::text = 'ACTIVE'::text)))) AND (EXISTS ( SELECT 1\n   FROM work_authors wa\n  WHERE ((wa.pseud_id = pseuds.id) AND can_read_work(wa.work_id))))))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "rate_limit_events",
+      "policyname": "rate_limit_events_admin_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "is_admin()",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "reading_history",
+      "policyname": "history_self_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) AND can_read_work(work_id) AND ((chapter_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM chapters c\n  WHERE ((c.id = reading_history.chapter_id) AND (c.work_id = reading_history.work_id) AND ((c.status)::text = 'PUBLISHED'::text))))))",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "reports",
+      "policyname": "reports_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(reporter_id = ( SELECT auth.uid() AS uid))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "reports",
+      "policyname": "reports_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((reporter_id = ( SELECT auth.uid() AS uid)) OR is_staff())",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "reports",
+      "policyname": "reports_staff_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "is_staff()",
+      "with_check": "is_staff()",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "saved_searches",
+      "policyname": "saved_searches_owner_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "saved_searches",
+      "policyname": "saved_searches_owner_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "saved_searches",
+      "policyname": "saved_searches_owner_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "saved_searches",
+      "policyname": "saved_searches_owner_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "series",
+      "policyname": "series_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(owner_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "series",
+      "policyname": "series_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(owner_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "series",
+      "policyname": "series_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(owner_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(owner_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "series",
+      "policyname": "series_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "nova_security.can_read_list_owner(owner_id, (visibility)::text)",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "series_subscriptions",
+      "policyname": "series_subscriptions_self_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:select",
+        "authenticated:insert",
+        "authenticated:update",
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "series_works",
+      "policyname": "series_works_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM series s\n  WHERE ((s.id = series_works.series_id) AND (s.owner_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "series_works",
+      "policyname": "series_works_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((EXISTS ( SELECT 1\n   FROM series s\n  WHERE ((s.id = series_works.series_id) AND (s.owner_id = ( SELECT auth.uid() AS uid))))) AND (EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = series_works.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)) AND (w.deleted_at IS NULL)))))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "series_works",
+      "policyname": "series_works_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM series s\n  WHERE ((s.id = series_works.series_id) AND (s.owner_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": "((EXISTS ( SELECT 1\n   FROM series s\n  WHERE ((s.id = series_works.series_id) AND (s.owner_id = ( SELECT auth.uid() AS uid))))) AND (EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = series_works.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)) AND (w.deleted_at IS NULL)))))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "series_works",
+      "policyname": "series_works_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM series s\n  WHERE ((s.id = series_works.series_id) AND ((s.owner_id = ( SELECT auth.uid() AS uid)) OR (((s.visibility)::text = ANY ((ARRAY['PUBLIC'::character varying, 'UNLISTED'::character varying])::text[])) AND can_read_work(series_works.work_id))))))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shelf_items",
+      "policyname": "shelf_items_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM shelves s\n  WHERE ((s.id = shelf_items.shelf_id) AND (s.owner_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shelf_items",
+      "policyname": "shelf_items_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((EXISTS ( SELECT 1\n   FROM shelves s\n  WHERE ((s.id = shelf_items.shelf_id) AND (s.owner_id = ( SELECT auth.uid() AS uid))))) AND can_read_work(work_id))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shelf_items",
+      "policyname": "shelf_items_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM shelves s\n  WHERE ((s.id = shelf_items.shelf_id) AND (s.owner_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))))",
+      "with_check": "((EXISTS ( SELECT 1\n   FROM shelves s\n  WHERE ((s.id = shelf_items.shelf_id) AND (s.owner_id = ( SELECT auth.uid() AS uid))))) AND can_read_work(work_id))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shelf_items",
+      "policyname": "shelf_items_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM shelves s\n  WHERE ((s.id = shelf_items.shelf_id) AND ((s.owner_id = ( SELECT auth.uid() AS uid)) OR (((s.visibility)::text = ANY ((ARRAY['PUBLIC'::character varying, 'UNLISTED'::character varying])::text[])) AND can_read_work(shelf_items.work_id))))))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shelves",
+      "policyname": "shelves_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(owner_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shelves",
+      "policyname": "shelves_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(owner_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shelves",
+      "policyname": "shelves_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(owner_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))",
+      "with_check": "(owner_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shelves",
+      "policyname": "shelves_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "nova_security.can_read_list_owner(owner_id, (visibility)::text)",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "support_ticket_messages",
+      "policyname": "support_messages_owner_staff_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM support_tickets t\n  WHERE ((t.id = support_ticket_messages.ticket_id) AND ((t.requester_id = ( SELECT auth.uid() AS uid)) OR is_staff()))))",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "support_tickets",
+      "policyname": "support_tickets_owner_staff_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((requester_id = ( SELECT auth.uid() AS uid)) OR is_staff())",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "tag_aliases",
+      "policyname": "tag_aliases_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "tag_aliases",
+      "policyname": "taxonomy_staff_aliases_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "is_staff()",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "tag_aliases",
+      "policyname": "taxonomy_staff_aliases_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "is_staff()",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "tag_aliases",
+      "policyname": "taxonomy_staff_aliases_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "is_staff()",
+      "with_check": "is_staff()",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "tags",
+      "policyname": "tags_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "tags",
+      "policyname": "taxonomy_staff_tags",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "is_staff()",
+      "with_check": "is_staff()",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "user_blocks",
+      "policyname": "blocks_self_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(blocker_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(blocker_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "user_preferences",
+      "policyname": "preferences_self_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:select",
+        "authenticated:insert",
+        "authenticated:update",
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "user_subscriptions",
+      "policyname": "user_subscriptions_self_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(subscriber_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(subscriber_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_authors",
+      "policyname": "work_authors_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_authors.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_authors",
+      "policyname": "work_authors_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_authors.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_authors",
+      "policyname": "work_authors_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_authors.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_authors.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_authors",
+      "policyname": "work_authors_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "can_read_work(work_id)",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_collaborators",
+      "policyname": "collaborators_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_collaborators.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_collaborators",
+      "policyname": "collaborators_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_collaborators.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_collaborators",
+      "policyname": "collaborators_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_collaborators.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_collaborators.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_collaborators",
+      "policyname": "collaborators_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR can_manage_collaboration(work_id))",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_contributions",
+      "policyname": "contributions_author_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "((contributor_id = ( SELECT auth.uid() AS uid)) AND ((status)::text = ANY (ARRAY[('OPEN'::character varying)::text, ('CHANGES_REQUESTED'::character varying)::text])))",
+      "with_check": "((contributor_id = ( SELECT auth.uid() AS uid)) AND ((status)::text = ANY (ARRAY[('OPEN'::character varying)::text, ('CHANGES_REQUESTED'::character varying)::text, ('WITHDRAWN'::character varying)::text])))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_contributions",
+      "policyname": "contributions_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((contributor_id = ( SELECT auth.uid() AS uid)) OR can_manage_collaboration(work_id))",
+      "with_check": null,
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_contributions",
+      "policyname": "contributions_submit",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((contributor_id = ( SELECT auth.uid() AS uid)) AND ((status)::text = 'OPEN'::text) AND (EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_contributions.work_id) AND (w.deleted_at IS NULL) AND (w.allow_contributions OR (w.creator_id = ( SELECT auth.uid() AS uid)))))))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_cover_assets",
+      "policyname": "nova_cover_visible_work",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "can_read_work(work_id)",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_fandoms",
+      "policyname": "work_fandoms_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_fandoms.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_fandoms",
+      "policyname": "work_fandoms_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_fandoms.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_fandoms",
+      "policyname": "work_fandoms_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_fandoms.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_fandoms.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_fandoms",
+      "policyname": "work_fandoms_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "can_read_work(work_id)",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_hits",
+      "policyname": "work_hits_creator_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_hits.work_id) AND ((w.creator_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) OR is_admin()))))",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_subscriptions",
+      "policyname": "work_subscriptions_self_all",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": "(user_id = ( SELECT auth.uid() AS uid))",
+      "effective": [
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_tags",
+      "policyname": "work_tags_owner_write_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_tags.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_tags",
+      "policyname": "work_tags_owner_write_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_tags.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_tags",
+      "policyname": "work_tags_owner_write_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_tags.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM works w\n  WHERE ((w.id = work_tags.work_id) AND (w.creator_id = ( SELECT auth.uid() AS uid)))))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "work_tags",
+      "policyname": "work_tags_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "can_read_work(work_id)",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "works",
+      "policyname": "works_owner_delete",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((creator_id = ( SELECT auth.uid() AS uid)) OR is_staff())",
+      "with_check": null,
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "works",
+      "policyname": "works_owner_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(creator_id = ( SELECT auth.uid() AS uid))",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "works",
+      "policyname": "works_owner_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "((creator_id = ( SELECT auth.uid() AS uid)) OR is_staff())",
+      "with_check": "((creator_id = ( SELECT auth.uid() AS uid)) OR is_staff())",
+      "effective": [],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "public",
+      "tablename": "works",
+      "policyname": "works_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "can_read_work(id)",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Archive images are publicly readable",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "(bucket_id = ANY (ARRAY['avatars'::text, 'work-covers'::text]))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Nova cover read referenced visible work",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'nova-work-covers-private'::text) AND (EXISTS ( SELECT 1\n   FROM work_cover_assets c\n  WHERE ((c.display_path = objects.name) OR (c.thumb_path = objects.name)))))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Nova profile media read currently referenced",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'nova-profile-media-private'::text) AND (EXISTS ( SELECT 1\n   FROM profile_media_assets p\n  WHERE ((p.poster_path = objects.name) OR (p.animation_path = objects.name)))))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Post media are publicly readable",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "(bucket_id = 'post-media'::text)",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Private post media delete own object",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((bucket_id = 'post-media-private'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Private post media read if post visible or owner",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'post-media-private'::text) AND (((storage.foldername(name))[1] = (auth.uid())::text) OR can_read_private_post_media(name)))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Private post media upload in own folder",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'post-media-private'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text) AND (name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp|gif)$'::text) AND (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND ((p.status)::text = 'ACTIVE'::text)))))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Users delete own post media",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((bucket_id = 'post-media'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Users delete their own archive images",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((bucket_id = ANY (ARRAY['avatars'::text, 'work-covers'::text])) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Users update own post media",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "((bucket_id = 'post-media'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+      "with_check": "((bucket_id = 'post-media'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Users update their own archive images",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "((bucket_id = ANY (ARRAY['avatars'::text, 'work-covers'::text])) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+      "with_check": "((bucket_id = ANY (ARRAY['avatars'::text, 'work-covers'::text])) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+      "effective": [
+        "authenticated:update"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Users upload own post media",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'post-media'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Users upload their own archive images",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = ANY (ARRAY['avatars'::text, 'work-covers'::text])) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Writer media delete unreferenced own object",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((bucket_id = 'writer-media-private'::text) AND can_delete_writer_image(name))",
+      "with_check": null,
+      "effective": [
+        "authenticated:delete"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Writer media own upload",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'writer-media-private'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text) AND (name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.webp$'::text) AND (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND ((p.status)::text = 'ACTIVE'::text)))))",
+      "effective": [
+        "authenticated:insert"
+      ],
+      "broadWrite": false
+    },
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "Writer media read when authorized",
+      "permissive": "PERMISSIVE",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'writer-media-private'::text) AND can_read_writer_image(name))",
+      "with_check": null,
+      "effective": [
+        "anon:select",
+        "authenticated:select"
+      ],
+      "broadWrite": false
+    }
+  ],
+  "columnGrants": [
+    {
+      "schema": "public",
+      "relname": "comments",
+      "attname": "body",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": true,
+      "anon_update": false,
+      "auth_update": true
+    },
+    {
+      "schema": "public",
+      "relname": "comments",
+      "attname": "chapter_id",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": true,
+      "anon_update": false,
+      "auth_update": false
+    },
+    {
+      "schema": "public",
+      "relname": "comments",
+      "attname": "parent_id",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": true,
+      "anon_update": false,
+      "auth_update": false
+    },
+    {
+      "schema": "public",
+      "relname": "comments",
+      "attname": "user_id",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": true,
+      "anon_update": false,
+      "auth_update": false
+    },
+    {
+      "schema": "public",
+      "relname": "post_comments",
+      "attname": "body",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": true,
+      "anon_update": false,
+      "auth_update": true
+    },
+    {
+      "schema": "public",
+      "relname": "post_comments",
+      "attname": "parent_id",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": true,
+      "anon_update": false,
+      "auth_update": false
+    },
+    {
+      "schema": "public",
+      "relname": "post_comments",
+      "attname": "post_id",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": true,
+      "anon_update": false,
+      "auth_update": false
+    },
+    {
+      "schema": "public",
+      "relname": "post_comments",
+      "attname": "user_id",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": true,
+      "anon_update": false,
+      "auth_update": false
+    },
+    {
+      "schema": "public",
+      "relname": "profiles",
+      "attname": "bio",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": false,
+      "anon_update": false,
+      "auth_update": true
+    },
+    {
+      "schema": "public",
+      "relname": "profiles",
+      "attname": "created_at",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": false,
+      "anon_update": false,
+      "auth_update": false
+    },
+    {
+      "schema": "public",
+      "relname": "profiles",
+      "attname": "display_name",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": false,
+      "anon_update": false,
+      "auth_update": true
+    },
+    {
+      "schema": "public",
+      "relname": "profiles",
+      "attname": "favorite_fandoms",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": false,
+      "anon_update": false,
+      "auth_update": false
+    },
+    {
+      "schema": "public",
+      "relname": "profiles",
+      "attname": "id",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": false,
+      "anon_update": false,
+      "auth_update": false
+    },
+    {
+      "schema": "public",
+      "relname": "profiles",
+      "attname": "location",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": false,
+      "anon_update": false,
+      "auth_update": false
+    },
+    {
+      "schema": "public",
+      "relname": "profiles",
+      "attname": "role",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": false,
+      "anon_update": false,
+      "auth_update": false
+    },
+    {
+      "schema": "public",
+      "relname": "profiles",
+      "attname": "status",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": false,
+      "anon_update": false,
+      "auth_update": false
+    },
+    {
+      "schema": "public",
+      "relname": "profiles",
+      "attname": "updated_at",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": false,
+      "anon_update": false,
+      "auth_update": false
+    },
+    {
+      "schema": "public",
+      "relname": "profiles",
+      "attname": "username",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": false,
+      "anon_update": false,
+      "auth_update": true
+    },
+    {
+      "schema": "public",
+      "relname": "profiles",
+      "attname": "website_url",
+      "anon_select": true,
+      "auth_select": true,
+      "anon_insert": false,
+      "auth_insert": false,
+      "anon_update": false,
+      "auth_update": false
+    }
+  ],
+  "callableDefiners": [
+    {
+      "schema": "nova_profile_media",
+      "proname": "can_see_identity",
+      "args": "target uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_profile_media, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "nova_profile_media",
+      "proname": "can_view",
+      "args": "target uuid, target_kind text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_profile_media, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "nova_security",
+      "proname": "can_read_list_owner",
+      "args": "target_owner uuid, target_visibility text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_profile_media, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "nova_security",
+      "proname": "own_chapter_notice_allowed",
+      "args": "target_work uuid, target_chapter text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "nova_security",
+      "proname": "own_notification_visible",
+      "args": "notice_type text, actor uuid, target_work uuid, target_comment uuid, notice_payload jsonb",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "active_fandoms",
+      "args": "limit_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "add_chapter",
+      "args": "target_work uuid, chapter_title text, chapter_content text, publish_now boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "add_draft_inline_comment",
+      "args": "target_draft uuid, target_chapter uuid, anchor text, comment_body text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "add_writer_draft_chapter",
+      "args": "target_draft uuid, next_title text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_audit_log",
+      "args": "limit_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_content",
+      "args": "limit_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_dashboard",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_feature_flags",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_get_settings",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_health_summary",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_merge_tags",
+      "args": "source_tag uuid, target_tag uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_platform_analytics",
+      "args": "days_back integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_rename_fandom",
+      "args": "target_fandom uuid, next_name text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_rename_tag",
+      "args": "target_tag uuid, next_name text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_set_comment_hidden",
+      "args": "target_comment uuid, hide boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_set_feature_flag",
+      "args": "flag_key text, next_enabled boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_set_post_comment_hidden",
+      "args": "target_comment uuid, hide boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_set_post_hidden",
+      "args": "target_post uuid, hide boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_set_user_role",
+      "args": "target_user uuid, next_role text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_set_user_status",
+      "args": "target_user uuid, next_status text, reason text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_set_work_hidden",
+      "args": "target_work uuid, hide boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_taxonomy",
+      "args": "search_text text, limit_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_update_settings",
+      "args": "next_announcement_enabled boolean, next_announcement_text text, next_allow_new_ad_requests boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "admin_users",
+      "args": "search_text text, limit_count integer, offset_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "can_delete_writer_image",
+      "args": "object_name text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "can_edit_draft",
+      "args": "target_draft uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "can_manage_collaboration",
+      "args": "target_work uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "can_read_post",
+      "args": "target_post uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "can_read_private_post_media",
+      "args": "object_name text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "can_read_work",
+      "args": "target_work uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "can_read_writer_image",
+      "args": "object_name text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "can_review_draft",
+      "args": "target_draft uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "chapter_version_history",
+      "args": "target_work uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "classics_catalog",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "community_post_feed",
+      "args": "feed_mode text, limit_count integer, offset_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "create_collection",
+      "args": "collection_name text, collection_description text, collection_visibility text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "create_community_post",
+      "args": "post_body text, post_images text[], post_visibility text, poll_question_input text, poll_options_input text[]",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "create_library_shelf",
+      "args": "shelf_name text, shelf_visibility text, shelf_description text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "create_series",
+      "args": "series_title text, series_summary text, series_visibility text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "create_shelf",
+      "args": "shelf_name text, shelf_description text, shelf_visibility text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "create_support_ticket",
+      "args": "ticket_category text, ticket_subject text, ticket_body text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "create_writer_draft",
+      "args": "initial_title text, initial_chapter_title text, initial_content_html text, initial_content_json jsonb, initial_word_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "creator_analytics",
+      "args": "target_work uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "creator_comment_center",
+      "args": "limit_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "creator_dashboard",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "creator_reply_comment",
+      "args": "target_comment uuid, reply_body text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "delete_chapter",
+      "args": "target_chapter uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "delete_collection",
+      "args": "target_collection uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "delete_series",
+      "args": "target_series uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "delete_shelf",
+      "args": "target_shelf uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "delete_work",
+      "args": "target_work uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "delete_writer_draft",
+      "args": "target_draft uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "delete_writer_draft_chapter",
+      "args": "target_chapter uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "discovery_feed",
+      "args": "feed_mode text, limit_count integer, offset_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, auth, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "duplicate_writer_draft",
+      "args": "target_draft uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "get_active_ad",
+      "args": "placement_name text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "get_classic_book",
+      "args": "book_slug text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "get_classic_chapter",
+      "args": "book_slug text, target_chapter integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "get_collaboration_hub",
+      "args": "target_work uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "get_collection",
+      "args": "target_collection uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, auth, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "get_draft_review",
+      "args": "target_draft uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "get_public_profile",
+      "args": "profile_username text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, auth, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "get_reader_preferences",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "get_series",
+      "args": "target_series uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, auth, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "get_shelf",
+      "args": "target_shelf uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, auth, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "get_support_ticket",
+      "args": "target_ticket bigint",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "get_taxonomy_page",
+      "args": "target_slug text, target_kind text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, auth, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "get_writer_draft",
+      "args": "target_draft uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "invite_draft_collaborator",
+      "args": "target_draft uuid, target_username text, target_role text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "invite_work_collaborator",
+      "args": "target_work uuid, collaborator_username text, collaborator_role text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "is_admin",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "is_staff",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "is_username_available",
+      "args": "candidate text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "mark_all_notifications_read",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "mark_notification_read",
+      "args": "target_notification uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "merge_work_contribution",
+      "args": "target_contribution uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "moderate_comment",
+      "args": "target_comment uuid, hide boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "moderate_work",
+      "args": "target_work uuid, hide boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "moderation_queue",
+      "args": "limit_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "my_draft_collaborations",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "my_series_and_collections",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "my_support_tickets",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "my_writer_drafts",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "notifications_feed",
+      "args": "limit_count integer, unread_only boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_admin_deletion_queue",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, nova_legal"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_cover_upload_begin",
+      "args": "target_work uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_get_appearance_copy",
+      "args": "target_owner uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_get_my_profile_settings",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_get_shelf_order",
+      "args": "target_owner uuid, target_scope text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, nova_profile_media, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_moderate_profile_media",
+      "args": "target_owner uuid, target_kind text, target_hidden boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_profile_media, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_my_blocked_profiles",
+      "args": "target_owner uuid, offset_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_profile_avatar_manifest",
+      "args": "target_ids uuid[]",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_profile_media, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_profile_media_begin",
+      "args": "target_kind text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_profile_media, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_profile_media_review_queue",
+      "args": "limit_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_profile_media, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_profile_media_visibility",
+      "args": "target_owner uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_profile_media, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_queue_admin_controls",
+      "args": "next_capacity integer, next_pause boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, nova_queue"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_queue_admin_metrics",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, nova_queue"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_report_profile_media",
+      "args": "target_owner uuid, target_kind text, target_asset uuid, report_reason text, report_details text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_profile_media, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_restore_profile_media_lock",
+      "args": "target_owner uuid, target_kind text, expected_updated_at timestamp with time zone",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_profile_media, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_review_profile_media_report",
+      "args": "target_report uuid, decision text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_profile_media, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_save_shelf_order",
+      "args": "target_owner uuid, target_scope text, ordered_ids uuid[], expected_revision integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_set_ad_request_status",
+      "args": "target_request uuid, next_status text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "nova_set_user_block",
+      "args": "target_owner uuid, target_user uuid, desired_blocked boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "nova_submit_ad_request",
+      "args": "advertiser text, contact text, headline text, destination text, placement_name text, notes text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "nova_write_appearance_copy",
+      "args": "target_owner uuid, expected_revision integer, operation text, new_prefs jsonb",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "novashield_admin_rules",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "novashield_admin_set_rule",
+      "args": "target_rule uuid, next_enabled boolean, next_weight integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "novashield_review_scan",
+      "args": "target_scan uuid, next_review_status text, moderator_note text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "novashield_scan_work",
+      "args": "target_work uuid, scan_source text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "novashield_staff_queue",
+      "args": "limit_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "personalized_home",
+      "args": "limit_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, auth, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "platform_public_settings",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "platform_stats",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "profile_contribution_calendar",
+      "args": "profile_username text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_profile_media, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "public_feature_flags",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "public_taxonomy_sitemap",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "publish_work",
+      "args": "work_title text, work_summary text, work_rating text, work_status text, fandom_names text[], tag_names text[], chapter_title text, chapter_content text, expected_chapter_count integer, work_language text, allow_comments_input boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "publish_writer_draft",
+      "args": "target_draft uuid, work_title text, work_summary text, work_rating text, work_status text, fandom_names text[], tag_names text[], expected_chapter_count integer, work_language text, allow_comments_input boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "publish_writer_draft_checked",
+      "args": "target_draft uuid, expected_revision bigint, work_title text, work_summary text, work_rating text, work_status text, fandom_names text[], tag_names text[], expected_chapter_count integer, work_language text, allow_comments_input boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "random_public_work",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "record_history",
+      "args": "target_work uuid, target_chapter uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "remove_from_library",
+      "args": "target_work uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "rename_writer_draft",
+      "args": "target_draft uuid, next_title text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "reorder_chapters",
+      "args": "target_work uuid, ordered_chapter_ids uuid[]",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "reorder_series_works",
+      "args": "target_series uuid, ordered_work_ids uuid[]",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "reorder_shelf_works",
+      "args": "target_shelf uuid, ordered_work_ids uuid[]",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "reorder_writer_draft_chapters",
+      "args": "target_draft uuid, ordered_chapter_ids uuid[]",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "reply_support_ticket",
+      "args": "target_ticket bigint, message_body text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "resolve_draft_inline_comment",
+      "args": "target_comment uuid, resolved boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "resolve_report",
+      "args": "target_report uuid, next_status text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "respond_draft_invite",
+      "args": "target_draft uuid, accept_invite boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "respond_work_invitation",
+      "args": "target_work uuid, accept_invite boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "restore_chapter_version",
+      "args": "target_version uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "review_work_contribution",
+      "args": "target_contribution uuid, review_verdict text, review_body text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "save_reader_preferences",
+      "args": "next_theme text, next_font text, next_font_size integer, next_line_height numeric, next_width integer, next_focus boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "save_reading_progress",
+      "args": "target_work uuid, target_chapter uuid, progress numeric, scroll_y integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "save_writer_draft",
+      "args": "target_draft uuid, target_chapter uuid, next_title text, next_chapter_title text, next_content_html text, next_content_json jsonb, next_word_count integer, expected_draft_revision bigint, expected_chapter_revision bigint",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "saved_search_delete",
+      "args": "target_id uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "saved_search_upsert",
+      "args": "target_id uuid, search_name text, search_query text, search_filters jsonb",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "saved_searches_list",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "schedule_chapter",
+      "args": "target_chapter uuid, publish_at timestamp with time zone",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "search_suggestions",
+      "args": "search_text text, limit_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, nova_security, auth, pg_temp"
+      ],
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": false
+    },
+    {
+      "schema": "public",
+      "proname": "set_collection_work",
+      "args": "target_collection uuid, target_work uuid, should_include boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "set_library_state",
+      "args": "target_work uuid, next_state text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "set_series_work",
+      "args": "target_series uuid, target_work uuid, should_include boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "set_shelf_work",
+      "args": "target_shelf uuid, target_work uuid, should_include boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "set_work_contributions_open",
+      "args": "target_work uuid, is_open boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "submit_report",
+      "args": "target_work uuid, target_comment uuid, report_reason text, report_details text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "submit_work_contribution",
+      "args": "target_work uuid, contribution_kind text, contribution_title text, proposed_content_input text, proposed_chapter_title_input text, target_chapter uuid, contribution_note text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "support_staff_queue",
+      "args": "status_filter text, limit_count integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "support_staff_update_ticket",
+      "args": "target_ticket bigint, next_status text, next_priority text, assign_to_self boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "toggle_bookmark",
+      "args": "target_work uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "toggle_kudos",
+      "args": "target_work uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "toggle_post_like",
+      "args": "target_post uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "toggle_shelf_work",
+      "args": "target_shelf uuid, target_work uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "toggle_user_block",
+      "args": "target_user uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "toggle_user_subscription",
+      "args": "target_author uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "toggle_work_subscription",
+      "args": "target_work uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "update_chapter",
+      "args": "target_chapter uuid, chapter_title text, chapter_content text, chapter_status text, notes_before_input text, notes_after_input text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "update_collection_info",
+      "args": "target_collection uuid, next_name text, next_description text, next_visibility text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "update_profile_v2",
+      "args": "next_display_name text, next_bio text, next_avatar_url text, next_banner_url text, next_website_url text, next_location text, next_favorite_fandoms text[], next_featured_work uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "update_series_info",
+      "args": "target_series uuid, next_title text, next_summary text, next_visibility text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "update_shelf_info",
+      "args": "target_shelf uuid, next_name text, next_description text, next_visibility text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "update_work",
+      "args": "target_work uuid, work_title text, work_summary text, work_rating text, work_status text, work_visibility text, fandom_names text[], tag_names text[], expected_chapter_count integer, work_language text, allow_comments_input boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "vote_post_poll",
+      "args": "target_post uuid, target_option uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_add_annotation",
+      "args": "target_draft uuid, target_chapter uuid, note_body text, note_anchor text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_beta_leave_feedback",
+      "args": "invite_token uuid, target_chapter uuid, feedback_body text, feedback_anchor text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_beta_preview",
+      "args": "invite_token uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_claim_beta_invite",
+      "args": "invite_token uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_consistency_report",
+      "args": "target_draft uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_consume_import_rate_limit",
+      "args": "",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_create_beta_invite",
+      "args": "target_draft uuid, invite_label text, valid_days integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_create_snapshot",
+      "args": "target_chapter uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_delete_asset",
+      "args": "asset_id uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_import_chapters",
+      "args": "target_draft uuid, imported_chapters jsonb",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_publication_receipt",
+      "args": "target_draft uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=pg_catalog, public, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_replace_draft",
+      "args": "target_draft uuid, find_text text, replacement_text text, apply_changes boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_restore_snapshot",
+      "args": "version_id uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_revoke_beta_invite",
+      "args": "invite_id uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_search_draft",
+      "args": "target_draft uuid, search_text text",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_set_annotation_resolved",
+      "args": "note_id uuid, next_resolved boolean",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_update_chapter_meta",
+      "args": "target_chapter uuid, next_stage text, next_synopsis text, next_pov text, next_target_words integer, next_scheduled_for timestamp with time zone",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_update_goals",
+      "args": "target_draft uuid, daily_goal integer, weekly_goal integer, project_goal integer",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_upsert_asset",
+      "args": "target_draft uuid, asset_id uuid, asset_kind text, asset_title text, asset_body text, asset_metadata jsonb",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    },
+    {
+      "schema": "public",
+      "proname": "writer_workspace_state",
+      "args": "target_draft uuid",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=public, auth, pg_temp"
+      ],
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true
+    }
+  ],
+  "missingSearchPath": [],
+  "exposedRelations": []
+}

@@ -1,0 +1,9 @@
+# Nova Edges — acesso à colaboração em obras
+
+A função privilegiada de colaboração retornava o título de obras privadas e nomes/IDs de capítulos ainda em rascunho a contas autenticadas sem autorização para ler a obra. Também aceitava proposta de obra privada quando contribuições estavam abertas. Os três casos foram reproduzidos somente em banco descartável local.
+
+A função agora exige acesso à obra ou vínculo aceito de colaboração; um convite pendente dá acesso apenas aos dados mínimos da obra e ao próprio convite para permitir aceitá-lo, sem metadados de capítulos nem propostas. Leitores comuns só recebem capítulos publicados. Dono e colaboradores aceitos mantêm sua revisão. O envio de propostas exige acesso e só aceita edição de capítulo publicado ou acessível ao colaborador. A mesclagem continua exclusiva do dono, não ocorre em obra excluída e falha se o capítulo alvo estiver ausente, em vez de marcar uma proposta sem destino como aceita. Escrita direta das tabelas de contribuição/revisão não é usada pela interface e foi restringida; as RPCs de envio, revisão e mescla permanecem.
+
+13 verificações posteriores: acesso privado negado, capítulo não publicado oculto, proposta privada/draft negada, proposta publicada, bloqueio de DML direto, mescla de dono e não dono, convite pendente e aceito, revisão e status final. 45 migrações nativas ordenadas/agrupadas, 67 tabelas públicas, 157 políticas e nenhuma tabela pública sem RLS. As três reproduções e todos os testes usam contas e textos fictícios. Nenhuma migração aplicada no QA hospedado ou produção.
+
+Pendente: testar o fluxo real de interface com usuário autorizado no QA hospedado; revisar políticas de contribuições antigas e disponibilidade da obra, revogação de colaboração e mecanismos de alteração de proposta caso sejam oferecidos por cliente externo. Nenhum histórico de contribuições foi apagado.
