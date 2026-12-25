@@ -10,7 +10,7 @@ import Link from 'next/link'
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
-import { NovaHeader } from '@/components/shared/nova-header'
+import { NovaHeader, type NovaHeaderIdentity } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import type { CommunityPost } from '@/lib/types'
 import { MascotCommentBody, CommunityCommentComposer } from '@/components/community/nova-mascot-stickers'
@@ -51,6 +51,7 @@ export function PostsFeed() {
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
   const [user, setUser] = useState<User | null>(null)
+  const [headerIdentity, setHeaderIdentity] = useState<NovaHeaderIdentity | null>(null)
   const [mode, setMode] = useState<FeedMode>('RECOMMENDED')
   const [posts, setPosts] = useState<CommunityPost[]>([])
   const [loading, setLoading] = useState(true)
@@ -269,7 +270,7 @@ export function PostsFeed() {
 
   return (
     <>
-      <NovaHeader title="Posts" />
+      <NovaHeader title="Posts" onIdentity={setHeaderIdentity} />
       <main className="community-page">
         <section className="community-head">
           <div><p className="eyebrow">Comunidade</p><h1>Posts do Archive Nova</h1><p>Atualizações, bastidores, enquetes e conversas entre leitores e escritores.</p></div>
@@ -277,7 +278,7 @@ export function PostsFeed() {
         </section>
 
         {user ? <form className="post-composer" onSubmit={publish}>
-          <div className="post-composer-avatar">{(user.email || 'U').slice(0, 1).toUpperCase()}</div>
+          <div className="post-composer-avatar" aria-hidden="true">{(headerIdentity?.userId === user.id ? headerIdentity.name : 'U').slice(0, 1).toUpperCase()}</div>
           <div className="post-composer-main">
             <textarea aria-label="Texto da publicação" disabled={busy} value={body} onChange={(event) => setBody(event.target.value)} maxLength={12000} rows={4} placeholder="Compartilhe uma atualização com a comunidade…" />
             {previews.length ? <div className={`post-preview-grid count-${previews.length}`}>{previews.map((url) => <img key={url} src={url} alt="Prévia da imagem do post" decoding="async" />)}</div> : null}

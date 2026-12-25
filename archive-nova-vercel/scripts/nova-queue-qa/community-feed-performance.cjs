@@ -40,7 +40,8 @@ const stub=createServer(async(req,res)=>{
    await ctx.addInitScript(t=>localStorage.setItem('archiveNovaTheme',t),theme)
    await ctx.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===origin&&(r.request().headers()['next-router-prefetch']||u.searchParams.has('_rsc')))prefetches.push(u.pathname);if(u.origin===origin&&u.pathname.startsWith('/api/post-media/')){requested.add(u.pathname);return r.fulfill({status:200,contentType:'image/png',body:png})}return engine.routeLocalFixture(r,fixture,db)})
    const p=await ctx.newPage();await p.goto(origin+'/posts');await p.locator('.community-post').last().waitFor();await p.waitForTimeout(650)
-   const initial={feed:counts.community_post_feed||0,auth:counts.user||0,images:requested.size,prefetches:[...prefetches]}
+   const initial={feed:counts.community_post_feed||0,auth:counts.user||0,profiles:counts.profiles||0,images:requested.size,prefetches:[...prefetches]}
+   eq(await p.locator('.post-composer-avatar').innerText(),'A');eq(await p.locator('.post-composer-avatar').getAttribute('aria-hidden'),'true');eq(initial.profiles,1)
    const layout=await p.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,posts:document.querySelectorAll('.community-post').length,images:document.querySelectorAll('.post-image-grid img').length,nodes:document.querySelectorAll('*').length}))
    eq(layout.posts,12);eq(layout.images,30);eq(layout.scroll<=width+1,true);eq(initial.feed,1);eq(initial.images<30,true);eq(initial.auth<=3,true);eq(initial.prefetches.length,0)
    if(output)await p.screenshot({path:path.join(output,theme+'-'+width+'-initial.png')})

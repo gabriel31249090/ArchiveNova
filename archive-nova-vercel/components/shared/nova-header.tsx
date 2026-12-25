@@ -11,8 +11,9 @@ import { NovaIcon } from '@/components/ui/nova-icon'
 import { NovaWordmark } from '@/components/shared/nova-context-visitor'
 
 type MiniProfile = { username: string; display_name: string | null; role?: string }
+export type NovaHeaderIdentity = { userId: string; name: string }
 
-export function NovaHeader({ title }: { title?: string }) {
+export function NovaHeader({ title, onIdentity }: { title?: string; onIdentity?: (identity: NovaHeaderIdentity | null) => void }) {
   const pathname = usePathname()
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
@@ -61,6 +62,12 @@ export function NovaHeader({ title }: { title?: string }) {
     })
     return()=>{active=false;++epoch;request?.abort();publicSettings.abort();subscription.unsubscribe()}
   },[supabase])
+
+  // Reuse the header's existing profile read; never start another profile request for a page avatar.
+  useEffect(() => {
+    if (!onIdentity) return
+    onIdentity(user && profile ? { userId: user.id, name: profile.display_name || profile.username } : null)
+  }, [user, profile, onIdentity])
 
   async function signOut() {
     if (!supabase) return
