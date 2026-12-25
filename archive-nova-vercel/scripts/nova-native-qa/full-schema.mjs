@@ -212,6 +212,8 @@ try {
  console.log('QA retired profile media lifecycle: 30 transactional assertions; synthetic transaction rolled back')
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-legacy-visibility.sql',import.meta.url)),'utf8'))
  console.log('QA profile legacy visibility and settings: 65 assertions; isolated synthetic transaction rolled back')
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-media-stage.sql',import.meta.url)),'utf8'))
+ console.log('QA staged profile media: 25 transactional assertions; isolated synthetic transaction rolled back')
  console.log('Writer visible search fixture: text-only, entities, markup, image, snapshots, ownership and bounds passed')
  const publishActor=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-publish-race@example.invalid')",[publishActor])
@@ -493,6 +495,38 @@ try {
    assert.equal((await cleanupClients[0].query('select public.nova_ack_retired_profile_media($1,$2,$3) ok',[mediaOwner,leased[0].asset_id,leased[0].lease_id])).rows[0].ok,false)
    console.log('QA retired media concurrent claims: 10 assertions; four calls/2 leases and expiry recovery')
  }finally{await Promise.all(cleanupClients.map(client=>client.end()))}
+
+ // Two interleavings at the upload expiry boundary. The binding
+ // transaction owns the history row before expiry; the cleanup worker
+ // skips it. In the opposite order, the tombstone wins and bind aborts.
+ const stageOwner=randomUUID(),stageA=randomUUID(),stageB=randomUUID()
+ await c.query("insert into auth.users(id,email) values($1,'qa-stage-race@example.invalid')",[stageOwner])
+ for(const asset of [stageA,stageB]){
+  await c.query("select public.nova_stage_profile_media($1,'avatar',$2,false)",[stageOwner,asset])
+  await c.query("insert into storage.objects(bucket_id,name) values('nova-profile-media-private',$1)",[stageOwner+'/avatar/'+asset+'/poster.webp'])
+ }
+ const stageClients=[pg.getPgClient(),pg.getPgClient()]
+ try{
+  const [binder,reclaimer]=stageClients
+  await Promise.all(stageClients.map(async client=>{await client.connect();await client.query('set role service_role')}))
+  await c.query("update nova_profile_media.asset_history set staged_until=clock_timestamp()+interval '1 second' where asset_id=$1",[stageA])
+  await binder.query('begin')
+  await binder.query("select public.nova_bind_profile_media($1,'avatar',$2,200,200,1,0)",[stageOwner,stageA])
+  await new Promise(resolve=>setTimeout(resolve,1200))
+  assert.equal((await reclaimer.query("select * from public.nova_claim_retired_profile_media($1)",[stageOwner])).rows.length,0)
+  await binder.query('commit')
+  assert.equal((await reclaimer.query("select * from public.nova_claim_retired_profile_media($1)",[stageOwner])).rows.length,0)
+  assert.equal((await c.query("select asset_id from public.profile_media_assets where owner_id=$1",[stageOwner])).rows[0].asset_id,stageA)
+  await c.query("update nova_profile_media.asset_history set staged_until=clock_timestamp()-interval '1 second' where asset_id=$1",[stageB])
+  await reclaimer.query('begin')
+  const doomed=(await reclaimer.query("select * from public.nova_claim_retired_profile_media($1)",[stageOwner])).rows
+  assert.equal(doomed.length,1);assert.equal(doomed[0].asset_id,stageB)
+  const lateBind=assert.rejects(binder.query("select public.nova_bind_profile_media($1,'avatar',$2,200,200,1,0)",[stageOwner,stageB]),/PROFILE_MEDIA_ASSET_REUSE/)
+  await new Promise(resolve=>setTimeout(resolve,80));await reclaimer.query('commit');await lateBind
+  assert.equal((await c.query("select asset_id from public.profile_media_assets where owner_id=$1",[stageOwner])).rows[0].asset_id,stageA)
+  assert.equal((await c.query("select count(*)::int n from nova_profile_media.asset_history where asset_id=$1 and staged_until is null and retired_at is not null",[stageB])).rows[0].n,1)
+  console.log('QA staged profile media race: 8 assertions; bind-first and claim-first')
+ }finally{await Promise.all(stageClients.map(client=>client.end()))}
 
  if(process.argv.includes('--audit')){
    const result=await c.query(`select p.proname,pg_get_function_identity_arguments(p.oid) as args,

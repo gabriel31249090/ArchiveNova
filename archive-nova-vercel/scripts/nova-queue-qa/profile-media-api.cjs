@@ -5,10 +5,11 @@ function token(id){const c={sub:id,aud:'authenticated',role:'authenticated',exp:
 const ownerToken=token(owner),otherToken=token(other),staffToken=token(staff)
 const cookie=id=>'sb-127-auth-token=base64-'+Buffer.from(JSON.stringify({access_token:id===owner?ownerToken:id===staff?staffToken:otherToken,refresh_token:'qa-only',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user:user(id)})).toString('base64url')
 const objects=new Map(),assets=new Map(),history=new Map(),removeCalls=[],ackCalls=[],claimCalls=[]
-let removeFailure=false,partialRemove=false,malformedClaim=false,oversizedClaim=false,failSecondUpload=false,storageLimit=false,retiredChecks=0,delayRemove=0,unsafeRemoveCalls=0
+let stageFailure=false,stageLimit=false,stageCommitThenFail=false,stagePartialUpload=false,removeFailure=false,partialRemove=false,malformedClaim=false,oversizedClaim=false,failSecondUpload=false,storageLimit=false,retiredChecks=0,delayRemove=0,unsafeRemoveCalls=0
 const expireLeases=()=>{for(const item of history.values())if(item.retired&&!item.completed)item.lease_id=null}
 const retire=old=>{if(old)history.set(old.asset_id,{...old,retired:true,completed:false,lease_id:null})}
 const liveKeys=()=>Array.from(assets.values()).flatMap(item=>[item.poster_path,item.animation_path]).filter(Boolean)
+const stagedKeys=()=>Array.from(history.values()).filter(item=>item.staged).flatMap(item=>[item.poster_path,item.animation_path]).filter(key=>key&&objects.has(key))
 const unknownKeys=()=>Array.from(objects.keys()).filter(key=>!Array.from(history.values()).some(item=>item.poster_path===key||item.animation_path===key))
 let blocked=false,hidden=false,limited=false,failBind=false,commitThenFail=false,checks=0,avatarManifestCalls=0,reportRate=false,reviewHidden=false,reviewQueueCalls=0
 const reports=[],reportCalls=[],decisionCalls=[];const lockTime='2026-12-24T12:00:00Z'
@@ -80,10 +81,20 @@ const stub=createServer(async(req,res)=>{
   reviewHidden=false;return send(200,null)
  }
  if(p.endsWith('/nova_profile_media_begin'))return actor===owner&&!hidden?(limited?send(429,{message:'RATE_LIMITED',code:'P0001'}):storageLimit?send(429,{message:'PROFILE_MEDIA_STORAGE_LIMIT',code:'P0001'}):send(200,null)):send(403,{message:'PROFILE_MEDIA_NOT_ALLOWED',code:'42501'})
+ if(p.endsWith('/nova_stage_profile_media')){
+  const b=JSON.parse(body);if(!isAdmin||b.actor!==owner||hidden||history.has(b.target_asset))return send(403,{message:'denied'})
+  if(stageFailure)return send(503,{message:'QA stage failure'})
+  if(stageLimit)return send(429,{message:'PROFILE_MEDIA_STORAGE_LIMIT'})
+  const base=owner+'/'+b.target_kind+'/'+b.target_asset
+  history.set(b.target_asset,{asset_id:b.target_asset,kind:b.target_kind,poster_path:base+'/poster.webp',animation_path:b.target_animated?base+'/animation.webp':null,staged:true,expired:false,retired:false,completed:false,lease_id:null})
+  if(stageCommitThenFail)return send(503,{message:'QA lost stage response'})
+  return send(200,true)
+ }
  if(p.endsWith('/nova_claim_retired_profile_media')){
   const b=JSON.parse(body);claimCalls.push(b)
   if(!isAdmin||b.target_owner!==owner)return send(403,{message:'denied'})
   const leased=Array.from(history.values()).filter(item=>item.retired&&!item.completed&&item.lease_id).length
+  for(const item of Array.from(history.values()).filter(item=>item.staged&&item.expired).slice(0,Math.max(0,2-leased))){item.staged=false;item.retired=true}
   const selected=Array.from(history.values()).filter(item=>item.retired&&!item.completed&&!item.lease_id&&!assets.has(item.asset_id)&&!Array.from(assets.values()).some(a=>a.asset_id===item.asset_id)).slice(0,Math.max(0,2-leased))
   const claims=selected.map(item=>{item.lease_id=randomUUID();return {asset_id:item.asset_id,kind:item.kind,poster_path:item.poster_path,animation_path:item.animation_path,lease_id:item.lease_id}})
   if(malformedClaim&&claims.length)claims[0].poster_path=other+'/avatar/'+claims[0].asset_id+'/poster.webp'
@@ -102,7 +113,8 @@ const stub=createServer(async(req,res)=>{
   const b=JSON.parse(body);if(!isAdmin||b.actor!==owner||hidden)return send(403,{message:'denied'})
   if(failBind)return send(500,{message:'QA bind failure'})
   const base=owner+'/'+b.target_kind+'/'+b.target_asset,old=assets.get(b.target_kind)
-  if(history.has(b.target_asset))return send(403,{message:'PROFILE_MEDIA_ASSET_REUSE'})
+  const stage=history.get(b.target_asset)
+  if(!stage?.staged||stage.expired||stage.kind!==b.target_kind||(!!stage.animation_path)!==(b.target_frames>1))return send(403,{message:'PROFILE_MEDIA_ASSET_REUSE'})
   retire(old)
   assets.set(b.target_kind,{owner_id:owner,kind:b.target_kind,asset_id:b.target_asset,poster_path:base+'/poster.webp',animation_path:b.target_frames>1?base+'/animation.webp':null,frames:b.target_frames,width:b.target_width,height:b.target_height,duration_ms:b.target_duration})
   history.set(b.target_asset,{...assets.get(b.target_kind),retired:false,completed:false,lease_id:null})
@@ -121,7 +133,7 @@ const stub=createServer(async(req,res)=>{
  if(m){
   const key=m[1]?decodeURIComponent(m[1]):null
   if(req.method==='POST'){
-   if(!isAdmin||!key)return send(403,{message:'denied'});objects.set(key,body)
+   if(!isAdmin||!key)return send(403,{message:'denied'});if(!Array.from(history.values()).some(item=>item.staged&&!item.expired&&[item.poster_path,item.animation_path].includes(key)))return send(403,{message:'missing stage'});if(stagePartialUpload&&key.endsWith('/animation.webp'))return send(503,{message:'QA partial upload'});objects.set(key,body)
    if(failSecondUpload&&key.endsWith('/animation.webp'))return send(500,{message:'Lost upload response'})
    return send(200,{Key:bucket+'/'+key})
   }
@@ -193,10 +205,10 @@ async function gif(){const width=64,h=48,frames=4,b=Buffer.alloc(width*h*frames*
   // deletion after upload or bind errors (even if the response is lost).
   const removesBefore=removeCalls.length
   failBind=true;eq((await put(owner)).status,503);eq(assets.get('avatar').poster_path,old);eq(objects.size,4);failBind=false
-  eq(removeCalls.length,removesBefore);eq(unknownKeys().length,2)
+  eq(removeCalls.length,removesBefore);eq(stagedKeys().length,2)
   failSecondUpload=true;eq((await put(owner)).status,503);failSecondUpload=false
-  eq(assets.get('avatar').poster_path,old);eq(removeCalls.length,removesBefore);eq(unknownKeys().length,4)
-  const unknownBefore=unknownKeys()
+  eq(assets.get('avatar').poster_path,old);eq(removeCalls.length,removesBefore);eq(stagedKeys().length,4)
+  const unknownBefore=stagedKeys()
   // Lost committed response: only the transactionally retired old UUID
   // can be collected; keep the new currently bound UUID and every unknown.
   commitThenFail=true;eq((await put(owner)).status,503);commitThenFail=false
@@ -240,7 +252,28 @@ async function gif(){const width=64,h=48,frames=4,b=Buffer.alloc(width*h*frames*
   expireLeases();storageLimit=true;eq((await put(owner)).status,429);storageLimit=false
   eq(history.get(retired.asset_id).completed,true)
   eq(unsafeRemoveCalls,0)
-  retiredChecks=checks-cleanupBefore
+  // Only expired staged records may be collected; untracked legacy keys survive.
+  const stageCheckStart=checks,legacyKey=owner+'/avatar/'+randomUUID()+'/poster.webp'
+  objects.set(legacyKey,bytes)
+  const stageIds=Array.from(history.values()).filter(item=>item.staged).map(item=>item.asset_id)
+  eq(stageIds.length,2);eq(unknownKeys().includes(legacyKey),true)
+  stageFailure=true;const beforeStageObjects=objects.size;eq((await put(owner)).status,503);stageFailure=false;eq(objects.size,beforeStageObjects)
+  for(const id of stageIds)history.get(id).expired=true
+  stageLimit=true;eq((await put(owner)).status,429);stageLimit=false
+  eq(stageIds.every(id=>history.get(id).completed),true)
+  eq(unknownBefore.every(key=>!objects.has(key)),true)
+  eq(objects.has(legacyKey),true);eq(liveKeys().every(key=>objects.has(key)),true)
+  const stageBefore=objects.size;stageCommitThenFail=true;eq((await put(owner)).status,503);stageCommitThenFail=false
+  eq(objects.size,stageBefore);eq(Array.from(history.values()).filter(item=>item.staged).length,1)
+  stagePartialUpload=true;eq((await put(owner)).status,503);stagePartialUpload=false
+  eq(stagedKeys().length,1);eq(liveKeys().every(key=>objects.has(key)),true)
+  const moreStages=Array.from(history.values()).filter(item=>item.staged)
+  eq(moreStages.length,2);for(const item of moreStages)item.expired=true
+  stageLimit=true;eq((await put(owner)).status,429);stageLimit=false
+  eq(moreStages.every(item=>item.completed),true);eq(objects.size,stageBefore)
+  eq(unsafeRemoveCalls,0)
+  console.log('Staged media HTTP assertions:',checks-stageCheckStart)
+  retiredChecks=stageCheckStart-cleanupBefore
   console.log('Retired media HTTP failure/claim/retry assertions:',retiredChecks)
   eq((await put(owner,png,'image/png',origin,banner)).status,200);eq(assets.has('banner'),true)
   eq((await fetch(banner+'?variant=animation')).status,404)
@@ -366,7 +399,7 @@ async function gif(){const width=64,h=48,frames=4,b=Buffer.alloc(width*h*frames*
   eq((await del(other)).status,403);eq(removeCalls.length,beforeDelete)
   eq((await del(owner)).status,200);eq(assets.has('avatar'),false);eq((await fetch(endpoint)).status,404)
   eq(history.get(deleted.asset_id).completed,true);eq(objects.has(deleted.poster_path),false);eq(objects.has(deleted.animation_path),false)
-  eq(unknownBefore.every(key=>objects.has(key)),true);eq(liveKeys().every(key=>objects.has(key)),true);eq(unsafeRemoveCalls,0)
+  eq(objects.has(legacyKey),true);eq(liveKeys().every(key=>objects.has(key)),true);eq(unsafeRemoveCalls,0)
   console.log('Profile media API + public UI mock assertions:',checks)
  }finally{app.kill();stub.close()}
 })().catch(e=>{console.error(e.stack);process.exitCode=1})

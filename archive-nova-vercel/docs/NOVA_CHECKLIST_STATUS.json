@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-25T01:15:57Z",
+  "as_of": "2026-12-25T01:16:34Z",
   "tested_commit": "2201e84538fd3326992507264ea7acc8693a5cd7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
@@ -1781,6 +1781,25 @@
       "hosted_qa": false,
       "production": false,
       "remaining": "Seven body scenes with props (read, sleepy, retrieve, recommend, lost, writing, paper) and old interactive GLB need individual transfer; no cloth simulation claim."
+    },
+    "profile_media_upload_stage": {
+      "native_migrations": 69,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 28,
+      "local_transaction_assertions": 25,
+      "race_assertions": 8,
+      "http_browser_assertions": 184,
+      "new_http_assertions_included": 20,
+      "flag_off_assertions": 8,
+      "reported_assertions": 225,
+      "stage_lease_hours": 24,
+      "upload_transport_deadline_ms": 20000,
+      "retired_lease_seconds": 120,
+      "max_cleanup_per_owner": 2,
+      "production": false,
+      "hosted_qa": false,
+      "additional_cost_brl": 0,
+      "remaining": "Hosted QA, unknown historical orphan policy, bounded discovery/maintenance for deleted-account owners, work-cover lifecycle and retention review; no production scheduler or cleanup activated."
     }
   },
   "groups": [

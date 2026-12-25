@@ -51,7 +51,6 @@ export async function POST(req:NextRequest,{params}:Params){
   const caller=await createClient(),auth=await caller.auth.getUser()
   if(auth.error||!auth.data.user?.id)return privateReply({error:'auth_required'},401)
   if(auth.data.user.id!==id)return privateReply({error:'forbidden'},403)
-  const admin=createAdminClient();if(!admin)return privateReply({error:'unavailable'},503)
   const quota=await caller.rpc('nova_profile_media_begin',{target_kind:kind})
   if(quota.error){
    if(/PROFILE_MEDIA_STORAGE_LIMIT/i.test(quota.error.message))await reclaimRetiredProfileMedia(id,req.signal)
@@ -61,13 +60,23 @@ export async function POST(req:NextRequest,{params}:Params){
   const bytes=await readBytes(req)
   let result;try{result=await normalizeProfileMedia(bytes,mime,kind)}catch{return privateReply({error:'invalid_image'},400)}
   const asset=randomUUID(),base=id+'/'+kind+'/'+asset,poster=base+'/poster.webp',animation=base+'/animation.webp'
+  // Bound all staging, upload and bind transport to the same deadline;
+  // the durable staging lease is deliberately far longer (24h).
+  const admin=createAdminClient(AbortSignal.any([req.signal,AbortSignal.timeout(20000)]))
+  if(!admin)return privateReply({error:'unavailable'},503)
+  const staged=await admin.rpc('nova_stage_profile_media',{actor:id,target_kind:kind,target_asset:asset,target_animated:!!result.animation})
+  if(staged.error||staged.data!==true){
+   const limited=/PROFILE_MEDIA_STORAGE_LIMIT/i.test(staged.error?.message||'')
+   if(limited)await reclaimRetiredProfileMedia(id,req.signal)
+   return privateReply({error:limited?'media_limit':'storage_unavailable'},limited?429:503)
+  }
   const bucket=admin.storage.from(BUCKET),opts={contentType:'image/webp',cacheControl:'0',upsert:false}
   const upload=await bucket.upload(poster,result.poster,opts)
   if(upload.error)return privateReply({error:'storage_unavailable'},503)
   if(result.animation){const second=await bucket.upload(animation,result.animation,opts);if(second.error)return privateReply({error:'storage_unavailable'},503)}
   // If an upload or bind response is lost, the new UUID may be in-flight
-  // or live. Never delete it from a read-after-error heuristic. Unknown
-  // never-bound objects are deferred to a separate upload lease phase.
+  // or live. Never delete it from a read-after-error heuristic. The
+  // stage expires conservatively; the bind trigger consumes it atomically.
   const bind=await admin.rpc('nova_bind_profile_media',{actor:id,target_kind:kind,target_asset:asset,target_width:result.width,target_height:result.height,target_frames:result.frames,target_duration:result.duration})
   await reclaimRetiredProfileMedia(id,req.signal)
   if(bind.error)return privateReply({error:'binding_unavailable'},503)

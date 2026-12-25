@@ -15,7 +15,7 @@ function validLease(value:unknown,owner:string):value is Lease {
 
 /**
  * Bounded best-effort retry of known retired profile media. The database
- * atomically forbids rebinding these IDs and leases only formerly bound
+ * atomically forbids rebinding these IDs and leases only formerly bound or expired staged
  * exact keys. A Storage API failure leaves the lease for future retry.
  * Only acknowledged absence scrubs the pending tombstone. Never scan
  * unknown files or infer that a failed/ambiguous upload was never bound.
