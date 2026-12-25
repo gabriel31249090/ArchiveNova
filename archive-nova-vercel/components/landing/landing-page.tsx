@@ -12,6 +12,7 @@ import { NovaIcon, type NovaIconName } from '@/components/ui/nova-icon'
 import { AstralIllustration } from './astral-illustration'
 import { NovaMascotTeaser } from '@/components/mascot/nova-mascot-teaser'
 import { NovaAdPreviewLanding, NovaPartnerNotice } from '@/components/ads/nova-ad-preview'
+import type { PartnerNotice } from '@/lib/partner-notice'
 import { RootCommunityLink } from '@/components/shared/root-community-link'
 import { version as archiveVersion } from '@/package.json'
 import { NovaWordmark } from '@/components/shared/nova-context-visitor'
@@ -36,7 +37,7 @@ const PLATFORM_FEATURES: ReadonlyArray<readonly [string, string, string, NovaIco
   ['Busca sem ranking secreto', 'Fandoms, tags, classificação, tamanho e filtros continuam sob seu controle.', '/explore', 'search'],
 ]
 
-export function LandingPage() {
+export function LandingPage({notice=null}: {notice?:PartnerNotice|null} = {}) {
   const configured = Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -139,7 +140,7 @@ export function LandingPage() {
         </nav>
       </header>
 
-      <NovaPartnerNotice />
+      {notice && <NovaPartnerNotice notice={notice} />}
 
       <section className="landing-hero landing-v4-hero" id="arquivo">
         <div className="landing-hero-copy landing-v4-copy">

@@ -23,7 +23,17 @@ export const PARTNER_DESTINATIONS = {
   write: 'Writer',
   support: 'Apoio ao projeto',
   faq: 'FAQ',
+  partners: 'Parcerias',
 } as const
+
+const DESTINATION_PATHS:Record<keyof typeof PARTNER_DESTINATIONS,string|null>={
+  none:null,home:'/home',explore:'/explore',write:'/write',support:'/support',faq:'/faq',partners:'/partners',
+}
+
+/** Only explicit, same-origin public routes may be tested in a private preview. */
+export function partnerDestinationPath(value:unknown):string|null {
+  return own(DESTINATION_PATHS,value)?DESTINATION_PATHS[value]:null
+}
 
 export type PartnerDraft = {
   id: string
@@ -51,6 +61,11 @@ export const partnerDraftKey=(owner:string)=>'archive-nova:qa-partners:v1:'+owne
 
 export function blankPartnerDraft(id:string):PartnerDraft {
   return {id,title:'',body:'',format:'BANNER',placement:'LANDING_TOP',image:'none',cta:'',destination:'none',starts:'',ends:'',status:'DRAFT',updated:''}
+}
+
+/** A neutral starting point, not a copy or edit of the public placement. */
+export function partnerPresentationDraft(id:string):PartnerDraft {
+  return {...blankPartnerDraft(id),title:'Conheça o Nova Partners',body:'Um espaço para apresentar iniciativas e projetos relacionados ao Archive Nova. Esta mensagem é uma demonstração privada, não uma campanha ativa.',cta:'Conhecer parcerias',destination:'partners'}
 }
 
 export function partnerDraftError(draft:PartnerDraft):string {

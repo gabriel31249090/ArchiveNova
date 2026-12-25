@@ -11,6 +11,7 @@ import { useNovaConfirm } from '@/components/ui/nova-confirm'
 import { handleHorizontalScroll } from '@/components/ui/horizontal-scroll'
 import { NovaQueueAdmin } from './nova-queue-admin'
 import { NovaPartnersAdmin } from './nova-partners-admin'
+import { NovaManagedPartnerNotice } from './nova-managed-partner-notice'
 
 type AdminSection =
   | 'overview'
@@ -562,6 +563,7 @@ function AdminSession({currentSection,supabase,viewer}:{currentSection:AdminSect
             <div className="admin-merge-box"><div><h3>Fundir tags</h3><p>A tag de origem vira alias da tag de destino e as associações das obras são migradas.</p></div><select aria-label="Tag de origem" value={mergeSource} onChange={(event) => setMergeSource(event.target.value)}><option value="">Tag de origem</option>{(taxonomy.tags || []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><select aria-label="Tag de destino" value={mergeTarget} onChange={(event) => setMergeTarget(event.target.value)}><option value="">Tag canônica</option>{(taxonomy.tags || []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><button className="danger-button" disabled={!mergeSource || !mergeTarget || mergeSource === mergeTarget || busy === 'merge-tags'} onClick={() => void mergeTags()}>Fundir</button></div>
           </section> : null}
 
+          {currentSection === 'ads' ? <NovaManagedPartnerNotice rpc={rpc} verifyAdmin={requireAdmin} isCurrent={isCurrent}/> : null}
           {currentSection === 'ads' ? <NovaPartnersAdmin viewerId={viewerId} verifyAdmin={requireAdmin} isCurrent={isCurrent}/> : null}
           {currentSection === 'ads' ? <PortalSection title="Publicidade" description="Campanhas e solicitações agora são controladas exclusivamente por administradores." href="/advertise" action="Gerenciar publicidade" stats={[['Solicitações abertas', fmt(dashboard.trust?.open_ad_requests)], ['Campanhas ativas', fmt(dashboard.trust?.active_campaigns)]]} /> : null}
           {currentSection === 'faq' ? <PortalSection title="FAQ" description="Editar, publicar e ocultar perguntas da Central de Ajuda é uma função administrativa." href="/faq" action="Gerenciar FAQ" /> : null}
