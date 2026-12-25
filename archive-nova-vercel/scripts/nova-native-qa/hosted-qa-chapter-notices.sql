@@ -21,6 +21,7 @@ begin
  if note is null then raise exception 'public notice missing';end if;
  -- Retain a historical private alert and an intentional collaboration invite.
  insert into public.notifications(user_id,type,actor_user_id,work_id,payload) values(b,'NEW_CHAPTER',a,priv,jsonb_build_object('chapter_id',private_ch,'chapter_title','Private QA')) returning id into old_note;
+ insert into public.work_collaborators(work_id,user_id,role,status,invited_by) values(priv,b,'REVIEWER','PENDING',a);
  insert into public.notifications(user_id,type,actor_user_id,work_id,payload) values(b,'COLLAB_INVITE',a,priv,'{"role":"REVIEWER"}') returning id into invite;
  insert into public.notifications(user_id,type,actor_user_id,work_id,payload) values(b,'NEW_CHAPTER',a,w,'{"chapter_id":"invalid"}') returning id into bad_note;
  set local role authenticated;

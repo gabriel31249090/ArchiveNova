@@ -31,11 +31,11 @@ export function useAuthorizedListPayload<T>(client:ReturnType<typeof createClien
   void getVerifiedBrowserUser(client).then(({data})=>{if(initial===authEvent.current)receive(data.user?.id||null)}).catch(()=>{if(initial===authEvent.current)receive(null)})
   return()=>{active=false;++authEvent.current;request.current?.abort();subscription.unsubscribe();activeViewer.current=null}
  },[client])
- const load=useCallback(async()=>{
+ const load=useCallback(async(retainCurrent=false)=>{
   if(!client||!viewer||viewer.epoch!==activeViewer.current?.epoch||routeRef.current!==routeKey)return
   if(requireAuth&&!viewer.id){setResult({route:routeKey,epoch:viewer.epoch,data:null,error:''});return}
   request.current?.abort();const controller=new AbortController();request.current=controller
-  setResult(null)
+  if(!retainCurrent)setResult(null)
   try{
    const {data,error}=await client.rpc(rpc,args).abortSignal(controller.signal)
    if(controller.signal.aborted||viewer.epoch!==activeViewer.current?.epoch||routeRef.current!==routeKey)return
@@ -49,5 +49,5 @@ export function useAuthorizedListPayload<T>(client:ReturnType<typeof createClien
   setResult(previous=>routeRef.current===routeKey&&previous?.route===routeKey&&previous.epoch===viewer?.epoch&&viewer.epoch===activeViewer.current?.epoch&&previous.data?{...previous,data:produce(previous.data)}:previous)
  }
  const current=result?.route===routeKey&&result.epoch===viewer?.epoch&&viewer.epoch===activeViewer.current?.epoch?result:null
- return {payload:current?.data||null,loading:!!client&&!current,error:client?current?.error||'':'Supabase não configurado.',load,update,viewerId:activeViewer.current?.epoch===viewer?.epoch?viewer?.id||null:null,viewerReady:!!viewer&&activeViewer.current?.epoch===viewer.epoch,viewerIs:(id:string|null)=>Boolean(routeRef.current===routeKey&&viewer&&activeViewer.current?.epoch===viewer.epoch&&activeViewer.current.id===id)}
+ return {payload:current?.data||null,loading:!!client&&!current,error:client?current?.error||'':'Supabase não configurado.',load,update,viewerId:activeViewer.current?.epoch===viewer?.epoch?viewer?.id||null:null,viewerReady:!!viewer&&activeViewer.current?.epoch===viewer.epoch,viewerKey:viewer?.epoch??0,viewerIs:(id:string|null)=>Boolean(routeRef.current===routeKey&&viewer&&activeViewer.current?.epoch===viewer.epoch&&activeViewer.current.id===id)}
 }

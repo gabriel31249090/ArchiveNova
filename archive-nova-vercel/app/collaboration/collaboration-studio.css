@@ -1,0 +1,22 @@
+/* The collaboration studio uses ordinary accessible controls and theme colors. */
+.draft-collab-page .collab-studio-section{margin:24px 0}
+.draft-collab-page .collab-studio-section>header{align-items:center;margin-bottom:10px}
+.draft-collab-page .collab-studio-section>header h2{font-size:clamp(23px,4vw,30px);margin:0}
+.draft-collab-page .collab-studio-section>header>span{border:1px solid var(--border);border-radius:9px;background:var(--surface);padding:5px 9px;font-size:14px;min-width:30px;text-align:center}
+.draft-collab-page .collab-studio-section article{min-width:0;gap:12px;padding:14px}
+.draft-collab-page .collab-studio-section article>div:first-child{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.draft-collab-page .collab-studio-section article p,.draft-collab-page .collab-studio-section article small{font-size:13px;line-height:1.35;margin:0}
+.draft-collab-page .collab-studio-section article>div:last-child{display:flex;flex-wrap:wrap;gap:8px}
+.draft-collab-page .collab-studio-section article>div:last-child:empty{display:none}
+.draft-collab-page .collab-studio-section article :is(a,button){min-height:44px;display:inline-flex;align-items:center;justify-content:center;line-height:1.25;text-align:center;text-decoration:none}
+.draft-collab-page .collab-studio-empty{color:var(--muted);background:var(--surface);border:1px dashed var(--border);border-radius:12px;padding:14px;margin:0;font-size:14px;line-height:1.45}
+@media(max-width:700px){
+ .draft-collab-page{padding-top:16px}
+ .draft-collab-page>header{gap:12px;margin-bottom:18px}
+ .draft-collab-page>header h1{font-size:clamp(29px,8vw,36px);line-height:1.08}
+ .draft-collab-page>header p:not(.eyebrow){font-size:14px;line-height:1.4;margin:6px 0 0}
+ .draft-collab-page>header>a{min-height:44px;text-align:center;text-decoration:none}
+ .draft-collab-page .collab-studio-section{margin:20px 0}
+ .draft-collab-page .collab-studio-section article>div:last-child{width:100%}
+ .draft-collab-page .collab-studio-section article :is(a,button){flex:1 1 auto;padding:8px 12px;font-size:13px}
+}

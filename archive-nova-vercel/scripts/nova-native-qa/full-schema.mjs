@@ -131,6 +131,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-social-notifications-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy social notification count, blocked/inactive actor, hidden reply/comment metadata reproduced')
    }
+   if(f.endsWith('_nova_collaboration_invite_integrity.sql')){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-collaboration-invite-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy blocked/duplicate invites, direct acceptance, declined replay and private title disclosed')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -247,6 +251,8 @@ try {
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-taxonomy-privacy.sql',import.meta.url)),'utf8'))
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-recommendation-privacy.sql',import.meta.url)),'utf8'))
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-social-notifications-privacy.sql',import.meta.url)),'utf8'))
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-collaboration-invite-privacy.sql',import.meta.url)),'utf8'))
+ console.log('Collaboration invitations: blocks, idempotence, consent, direct grants, declined metadata, alert visibility and quotas passed')
  console.log('Social notification privacy: guest/owner, both block directions, inactive actors, hidden works/comments, read counts and history restoration passed')
  console.log('Recommendation/resume: private interests, withdrawn chapters, saved data retention, restored access, all feed modes and guest passed')
  console.log('Taxonomy visibility: guest, blocked, inactive, adult guard, related, suggestions, stats and sitemap passed')
@@ -653,6 +659,30 @@ try {
   assert.equal((await c.query('select count(*)::int n from public.user_blocks where blocker_id=$1 and blocked_id=$2',[blockOwner,blockPeer])).rows[0].n,0)
   console.log('QA desired block state race: 4 assertions, duplicated actions stay idempotent')
  }finally{await Promise.all(blockClients.map(client=>client.end()))}
+ const inviteOwner=randomUUID(),invitePeer=randomUUID(),inviteWork=randomUUID(),inviteDraft=randomUUID(),otherDraft=randomUUID()
+ await c.query("insert into auth.users(id,email,raw_user_meta_data) values($1,'qa-invite-race-owner@example.invalid',$3::jsonb),($2,'qa-invite-race-peer@example.invalid',$4::jsonb)",[inviteOwner,invitePeer,JSON.stringify({username:'qa_invite_race_owner'}),JSON.stringify({username:'qa_invite_race_peer'})])
+ await c.query("insert into public.works(id,creator_id,title,rating,visibility,status) values($1,$2,'QA invite race','GENERAL','PRIVATE','ONGOING')",[inviteWork,inviteOwner])
+ await c.query("insert into public.drafts(id,user_id,title) values($1,$3,'QA invite draft'),($2,$3,'QA blocked race')",[inviteDraft,otherDraft,inviteOwner])
+ const inviteClients=[pg.getPgClient(),pg.getPgClient()]
+ try{
+  await Promise.all(inviteClients.map(async client=>{await client.connect();await client.query("select set_config('request.jwt.claim.sub',$1,false)",[inviteOwner]);await client.query('set role authenticated')}))
+  const workReplies=await Promise.all(inviteClients.map(client=>client.query("select public.invite_work_collaborator($1,'qa_invite_race_peer','REVIEWER') recipient",[inviteWork])))
+  assert.equal(workReplies.every(r=>r.rows[0].recipient===invitePeer),true)
+  await Promise.all(inviteClients.map(client=>client.query("select public.invite_draft_collaborator($1,'qa_invite_race_peer','BETA_READER')",[inviteDraft])))
+  assert.equal((await c.query("select count(*)::int n from public.notifications where user_id=$1 and type='COLLAB_INVITE'",[invitePeer])).rows[0].n,1)
+  assert.equal((await c.query("select count(*)::int n from public.notifications where user_id=$1 and type='DRAFT_COLLAB_INVITE'",[invitePeer])).rows[0].n,1)
+  assert.equal((await c.query("select count(*)::int n from public.rate_limit_events where actor_id=$1 and bucket='COLLAB_INVITE'",[inviteOwner])).rows[0].n,2)
+  const [first,second]=inviteClients
+  await first.query('begin')
+  await first.query('select public.nova_set_user_block($1,$2,true)',[inviteOwner,invitePeer])
+  let inviteFinished=false
+  const pending=second.query("select public.invite_draft_collaborator($1,'qa_invite_race_peer','BETA_READER')",[otherDraft]).then(()=>({ok:true}),e=>({ok:false,code:e.code})).finally(()=>{inviteFinished=true})
+  await new Promise(r=>setTimeout(r,80));assert.equal(inviteFinished,false)
+  await first.query('commit')
+  assert.deepEqual(await pending,{ok:false,code:'P0002'})
+  assert.equal((await c.query('select count(*)::int n from public.draft_collaborators where draft_id=$1',[otherDraft])).rows[0].n,0)
+  console.log('QA collaboration invite races: 7 assertions; duplicate work/draft invite and block-first serialization')
+ }finally{await Promise.all(inviteClients.map(client=>client.end()))}
  if(process.argv.includes('--audit')){
    const result=await c.query(`select p.proname,pg_get_function_identity_arguments(p.oid) as args,
      has_function_privilege('anon',p.oid,'EXECUTE') anon,

@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T03:34:39Z",
-  "tested_commit": "67cc2321167312bec0367626420d86a9e5eea197",
+  "as_of": "2026-12-25T03:44:13Z",
+  "tested_commit": "15256feb70a208e45b30a08276106c90dcf2bd6b",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -72,10 +72,10 @@
       "total_source_migrations_applied": 41,
       "age_guard_enabled": false,
       "queue_claim_v3": true,
-      "migration_count_note": "41 previously validated/applied hosted QA; not re-run/promoted during recent local work. 38 newer source migrations staged only."
+      "migration_count_note": "41 previously validated/applied hosted QA; not rerun/promoted during recent local work. 39 newer source migrations staged only."
     },
     "full_schema": {
-      "local_migrations": 79,
+      "local_migrations": 80,
       "public_tables": 69,
       "public_policies": 162,
       "public_tables_missing_rls": 0,
@@ -1902,6 +1902,23 @@
       "feed_regression": 27,
       "taxonomy_regression": 90,
       "scope": "Native local Postgres and fictional compiled browser. No real preferences, email, hosted or production changes; moderation/collaboration server policies retained."
+    },
+    "collaboration_consent_privacy": {
+      "native_migrations": 80,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 39,
+      "native_race_assertions": 7,
+      "hub_before": 2,
+      "studio_before": 1,
+      "draft_mutation_before": 1,
+      "hub_browser_after": 21,
+      "studio_browser_after": 20,
+      "draft_mutation_browser_after": 14,
+      "draft_review_existing_regressions": 30,
+      "public_lists_regression": 90,
+      "inbox_regression": 20,
+      "feed_regression": 27,
+      "scope": "Synthetic isolated native SQL and compiled browser only, 320/390/1366. No hosted invitation, data or production changes. Existing accepted collaborators preserved."
     }
   },
   "groups": [

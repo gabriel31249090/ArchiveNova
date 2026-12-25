@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),{spawn}=require('child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
-const origin='http://127.0.0.1:3102',db='http://127.0.0.1:3101',viewer='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',draft='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',chapter='cccccccc-cccc-4ccc-accc-cccccccccccc'
+const origin='http://127.0.0.1:3102',db=process.env.NOVA_QA_DRAFT_BACKEND||'http://127.0.0.1:3101',viewer='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',draft='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',chapter='cccccccc-cccc-4ccc-accc-cccccccccccc'
 const user={id:viewer,email:'qa@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date(0).toISOString()}
 const claims={sub:viewer,aud:'authenticated',role:'authenticated',session_id:draft,exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000),iss:db+'/auth/v1'}
 const token=[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify(claims)).toString('base64url'),'qa-fixture-signature'].join('.')
@@ -22,7 +22,7 @@ const stub=createServer(async(req,res)=>{
  res.end('[]')
 })
 ;(async()=>{
- await new Promise(ok=>stub.listen(3101,'127.0.0.1',ok))
+ await new Promise(ok=>stub.listen(Number(new URL(db).port),'127.0.0.1',ok))
  const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3102'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
  let browser
  try{

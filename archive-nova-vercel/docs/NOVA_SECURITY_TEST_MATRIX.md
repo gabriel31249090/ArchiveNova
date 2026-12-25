@@ -118,3 +118,13 @@ through the feed, direct SELECT and counts. New consistency gate and private
 owner-bound preference client passed 79 native migrations, 27 preference browser
 assertions, 20 notification-center regressions; smaller mobile form reviewed.
 No real email, hosted QA or production change.
+
+### Collaboration consent and private draft lifecycle (25 Dec UTC, local)
+See [NOVA_COLLABORATION_CONSENT.md](NOVA_COLLABORATION_CONSENT.md). Reproduced
+blocked and duplicate invitations, direct acceptance bypass, declined invite
+replay and future title leakage; now same-pair lock, sender/pair quotas, explicit
+pending consent, idempotent replay, and historical masking. Existing accepted
+roles are preserved; no automatic removal of collaborators. UI clears proposals,
+draft lists, unsent fields, dialog and delayed writes across account/route.
+80 native source migrations, 7 isolated two-connection race assertions; compiled
+browser tests on synthetic accounts only. No production/hosted change.

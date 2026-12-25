@@ -1,9 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { FormEvent, useEffect, useMemo, useState } from 'react'
-import type { User } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/client'
+import { FormEvent, useMemo, useState } from 'react'
+import {createClient,getVerifiedBrowserUser} from '@/lib/supabase/client'
+import {useAuthorizedListPayload} from '@/hooks/use-authorized-list-payload'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import { useNovaConfirm } from '@/components/ui/nova-confirm'
@@ -24,10 +24,20 @@ function verdictLabel(value: string) {
 export function CollaborationHub({ workId }: { workId: string }) {
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
-  const { ask: confirmAction, dialog: confirmDialog } = useNovaConfirm()
-  const [user, setUser] = useState<User | null>(null)
-  const [hub, setHub] = useState<CollaborationHubPayload | null>(null)
-  const [loading, setLoading] = useState(true)
+  const args=useMemo(()=>({target_work:workId}),[workId])
+  const {payload,loading,error,load,viewerId,viewerIs,viewerReady,viewerKey}=useAuthorizedListPayload<CollaborationHubPayload>(supabase,'get_collaboration_hub',args,'Não foi possível abrir a área de colaboração.',true)
+  const hub=payload?.work?.id===workId&&payload.permissions&&Array.isArray(payload.contributions)&&Array.isArray(payload.collaborators)&&Array.isArray(payload.chapters)?payload:null
+  function login(){window.location.href=`/explore?auth=login&return=${encodeURIComponent(`/works/${workId}/contribute`)}`}
+  if(configured&&(!viewerReady||(viewerId&&loading)))return <><NovaHeader title="Contribuições" /><main className="collaboration-page"><div className="community-loading"><span /><p>Carregando colaboração…</p></div></main></>
+  if(!supabase||!viewerId||!hub)return <><NovaHeader title="Contribuições" /><main className="collaboration-page"><div className="profile-not-found"><span><NovaIcon name="branch" size={28} /></span><h1>{!viewerId?'Entre para ver ou enviar contribuições.':error||'Colaboração indisponível.'}</h1>{viewerId?<Link className="primary-button" href={`/works/${workId}`}>Voltar à obra</Link>:<button className="primary-button" onClick={login}>Entrar</button>}</div></main></>
+  return <CollaborationSession key={workId+':'+viewerKey} supabase={supabase} workId={workId} userId={viewerId} hub={hub} load={load} viewerIs={viewerIs}/>
+}
+
+// The editable proposal and confirmation dialog belong to one viewer and
+// work route only. Account/route changes unmount this session; stale callbacks
+// also check the current verified identity before and after every write.
+function CollaborationSession({supabase,workId,userId,hub,load,viewerIs}:{supabase:ReturnType<typeof createClient>;workId:string;userId:string;hub:CollaborationHubPayload;load:(retainCurrent?:boolean)=>Promise<void>;viewerIs:(id:string|null)=>boolean}){
+  const {ask:confirmAction,dialog:confirmDialog}=useNovaConfirm()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [kind, setKind] = useState<'NEW_CHAPTER' | 'CHAPTER_EDIT'>('NEW_CHAPTER')
@@ -38,61 +48,62 @@ export function CollaborationHub({ workId }: { workId: string }) {
   const [note, setNote] = useState('')
   const [openContribution, setOpenContribution] = useState<string | null>(null)
 
-  async function load() {
-    if (!supabase) { setLoading(false); return }
-    const current = (await supabase.auth.getUser()).data.user || null
-    setUser(current)
-    const { data, error } = await supabase.rpc('get_collaboration_hub', { target_work: workId })
-    if (error || !data || !(data as CollaborationHubPayload).work?.id || !(data as CollaborationHubPayload).permissions) {
-      console.error(error)
-      setMessage(error?.message?.includes('AUTH_REQUIRED') ? 'Entre para ver ou enviar contribuições.' : 'Não foi possível abrir a área de colaboração.')
-      setHub(null)
-    } else setHub(data as CollaborationHubPayload)
-    setLoading(false)
+  async function authorize(){
+    if(!viewerIs(userId))return false
+    try{
+      const user=(await getVerifiedBrowserUser(supabase)).data.user
+      return user?.id===userId&&viewerIs(userId)
+    }catch{return false}
+  }
+  async function begin(){
+    if(busy||!viewerIs(userId))return false
+    setBusy(true);setMessage('')
+    if(await authorize())return true
+    if(viewerIs(userId))setBusy(false)
+    return false
   }
 
-  useEffect(() => { void load() }, [supabase, workId])
-
-  function login() { window.location.href = `/explore?auth=login&return=${encodeURIComponent(`/works/${workId}/contribute`)}` }
-
   async function toggleOpen() {
-    if (!supabase || !hub?.permissions.is_owner) return
-    setBusy(true)
+    if (!hub.permissions.is_owner) return
+    if(!(await begin()))return
     const next = !hub.work.allow_contributions
     const { error } = await supabase.rpc('set_work_contributions_open', { target_work: workId, is_open: next })
+    if(!viewerIs(userId))return
     setBusy(false)
     if (error) setMessage('Não foi possível alterar as contribuições.')
-    else { setMessage(next ? 'Contribuições abertas para a comunidade.' : 'Contribuições fechadas.'); await load() }
+    else { setMessage(next ? 'Contribuições abertas para a comunidade.' : 'Contribuições fechadas.'); await load(true) }
   }
 
   async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!supabase || !hub?.permissions.is_owner) return
+    if (!hub.permissions.is_owner) return
     const form = event.currentTarget
     const data = new FormData(form)
-    setBusy(true)
+    if(!(await begin()))return
     const { error } = await supabase.rpc('invite_work_collaborator', { target_work: workId, collaborator_username: String(data.get('username') || '').replace(/^@/, ''), collaborator_role: String(data.get('role') || 'REVIEWER') })
+    if(!viewerIs(userId))return
     setBusy(false)
     if (error) { console.error(error); setMessage(error.message?.includes('PROFILE_NOT_FOUND') ? 'Usuário não encontrado.' : 'Não foi possível enviar o convite.'); return }
-    form.reset(); setMessage('Convite enviado.'); await load()
+    form.reset(); setMessage('Convite enviado.'); await load(true)
   }
 
   async function respondInvitation(accept: boolean) {
-    if (!supabase) return
-    setBusy(true)
+    if (!viewerIs(userId)) return
+    if(!(await begin()))return
     const { error } = await supabase.rpc('respond_work_invitation', { target_work: workId, accept_invite: accept })
+    if(!viewerIs(userId))return
     setBusy(false)
     if (error) setMessage('Não foi possível responder ao convite.')
-    else { setMessage(accept ? 'Convite aceito.' : 'Convite recusado.'); await load() }
+    else { setMessage(accept ? 'Convite aceito.' : 'Convite recusado.'); await load(true) }
   }
 
   async function submitContribution(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!supabase || !user) { login(); return }
+    if(!viewerIs(userId))return
     if (!hub?.permissions.can_submit) { setMessage('O autor não está aceitando contribuições no momento.'); return }
     if (!title.trim() || !content.replace(/<[^>]+>/g, '').trim()) { setMessage('Dê um título à proposta e escreva o conteúdo.'); return }
     if (kind === 'CHAPTER_EDIT' && !chapterId) { setMessage('Escolha o capítulo que deseja editar.'); return }
-    setBusy(true)
+    if(!(await begin()))return
     const { error } = await supabase.rpc('submit_work_contribution', {
       target_work: workId,
       contribution_kind: kind,
@@ -102,44 +113,44 @@ export function CollaborationHub({ workId }: { workId: string }) {
       target_chapter: kind === 'CHAPTER_EDIT' ? chapterId : null,
       contribution_note: note.trim() || null,
     })
+    if(!viewerIs(userId))return
     setBusy(false)
     if (error) { console.error(error); setMessage('Não foi possível enviar a contribuição.'); return }
-    setTitle(''); setChapterTitle(''); setChapterId(''); setContent('<p></p>'); setNote(''); setMessage('Contribuição enviada para revisão.'); await load()
+    setTitle(''); setChapterTitle(''); setChapterId(''); setContent('<p></p>'); setNote(''); setMessage('Contribuição enviada para revisão.'); await load(true)
   }
 
   async function review(event: FormEvent<HTMLFormElement>, contributionId: string) {
     event.preventDefault()
-    if (!supabase || !hub?.permissions.can_review) return
+    if (!hub.permissions.can_review) return
     const form = event.currentTarget
     const data = new FormData(form)
     const body = String(data.get('body') || '').trim()
     const verdict = String(data.get('verdict') || 'COMMENT')
     if (!body) return
-    setBusy(true)
+    if(!(await begin()))return
     const { error } = await supabase.rpc('review_work_contribution', { target_contribution: contributionId, review_verdict: verdict, review_body: body })
+    if(!viewerIs(userId))return
     setBusy(false)
     if (error) setMessage('Não foi possível enviar a revisão.')
-    else { form.reset(); setMessage('Revisão publicada.'); await load() }
+    else { form.reset(); setMessage('Revisão publicada.'); await load(true) }
   }
 
   async function merge(contributionId: string) {
-    if (!supabase || !hub?.permissions.can_merge) return
+    if (!hub.permissions.can_merge||!viewerIs(userId)) return
     if (!(await confirmAction({
       title: 'Aceitar e mesclar contribuição?',
       description: 'O conteúdo aprovado será aplicado à obra. Revise a proposta antes de continuar.',
       confirmLabel: 'Aceitar e mesclar',
     }))) return
-    setBusy(true)
+    if(!(await begin()))return
     const { error } = await supabase.rpc('merge_work_contribution', { target_contribution: contributionId })
+    if(!viewerIs(userId))return
     setBusy(false)
     if (error) { console.error(error); setMessage('Não foi possível aceitar a contribuição.'); return }
-    setMessage('Contribuição aceita e aplicada à obra.'); await load()
+    setMessage('Contribuição aceita e aplicada à obra.'); await load(true)
   }
 
-  if (loading) return <><NovaHeader title="Contribuições" /><main className="collaboration-page"><div className="community-loading"><span /><p>Carregando colaboração…</p></div></main></>
-  if (!hub) return <><NovaHeader title="Contribuições" /><main className="collaboration-page"><div className="profile-not-found"><span><NovaIcon name="branch" size={28} /></span><h1>{message || 'Colaboração indisponível.'}</h1>{user ? <Link className="primary-button" href={`/works/${workId}`}>Voltar à obra</Link> : <button className="primary-button" onClick={login}>Entrar</button>}</div></main></>
-
-  const pendingInvite = hub.collaborators.find((item) => item.user_id === user?.id && item.status === 'PENDING')
+  const pendingInvite = hub.collaborators.find((item) => item.user_id === userId && item.status === 'PENDING')
   const visibleContributions = hub.contributions
 
   return (
