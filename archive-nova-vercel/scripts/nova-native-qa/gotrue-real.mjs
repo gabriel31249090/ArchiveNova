@@ -163,8 +163,8 @@ try{
  let appReady=false
  for(let i=0;i<40;i++){try{if((await fetch(appOrigin+'/api/nova-queue')).status===405){appReady=true;break}}catch{}await new Promise(r=>setTimeout(r,250))}
  eq(appReady,true)
- async function post(path,body,cookie=''){
-   const response=await fetch(appOrigin+path,{method:'POST',headers:{origin:appOrigin,'Content-Type':'application/json',cookie},body:JSON.stringify(body)})
+ async function post(path,body,cookie='',extraHeaders={}){
+   const response=await fetch(appOrigin+path,{method:'POST',headers:{origin:appOrigin,'Content-Type':'application/json',cookie,...extraHeaders},body:JSON.stringify(body)})
    return {status:response.status,data:await response.json(),headers:response.headers}
  }
  const slot=await post('/api/nova-queue',{})
@@ -235,16 +235,18 @@ try{
  eq((await legalGet(recoveryJar)).status,503)
  // Account deletion request is non-destructive and bound to the verified session.
  await c.query('update nova_legal.settings set deletion_requests_enabled=true where singleton')
- const reqState=async(cookie='')=>{const r=await fetch(appOrigin+'/api/nova-account-request',{headers:{cookie}});return {status:r.status,data:await r.json()}}
+ const reqState=async(cookie='',expected=realUser)=>{const r=await fetch(appOrigin+'/api/nova-account-request',{headers:{cookie,'X-Nova-Viewer':expected}});return {status:r.status,data:await r.json()}}
  eq((await reqState()).status,401)
  eq((await reqState(recoveryJar)).data.state,'none')
+ eq((await reqState(recoveryJar,id)).status,409)
+ eq((await post('/api/nova-account-request',{action:'request',confirmed:true},recoveryJar,{'X-Nova-Viewer':id})).status,409)
  eq((await post('/api/nova-account-request',{action:'request',confirmed:false},recoveryJar)).status,400)
  eq((await post('/api/nova-account-request',{action:'request',confirmed:true,account_id:id},recoveryJar)).status,400)
- eq((await post('/api/nova-account-request',{action:'request',confirmed:true},recoveryJar)).data.state,'requested')
+ eq((await post('/api/nova-account-request',{action:'request',confirmed:true},recoveryJar,{'X-Nova-Viewer':realUser})).data.state,'requested')
  eq((await reqState(recoveryJar)).data.state,'requested')
  eq((await c.query('select count(*)::int n from nova_legal.account_deletion_requests where user_id=$1',[realUser])).rows[0].n,1)
- eq((await post('/api/nova-account-request',{action:'request',confirmed:true},recoveryJar)).data.state,'requested')
- eq((await post('/api/nova-account-request',{action:'cancel',confirmed:true},recoveryJar)).data.state,'canceled')
+ eq((await post('/api/nova-account-request',{action:'request',confirmed:true},recoveryJar,{'X-Nova-Viewer':realUser})).data.state,'requested')
+ eq((await post('/api/nova-account-request',{action:'cancel',confirmed:true},recoveryJar,{'X-Nova-Viewer':realUser})).data.state,'canceled')
  eq((await reqState(recoveryJar)).data.state,'canceled')
  eq((await c.query('select count(*)::int n from auth.users where id=$1',[realUser])).rows[0].n,1)
  await c.query('update nova_legal.settings set deletion_requests_enabled=false where singleton')

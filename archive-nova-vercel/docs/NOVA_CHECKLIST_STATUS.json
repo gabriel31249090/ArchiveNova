@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T04:46:59Z",
-  "tested_commit": "6ea04659b58ee31567294d7e35f8cb2ea9dc6cdf",
+  "as_of": "2026-12-25T04:52:14Z",
+  "tested_commit": "90bd55c98b57d7f87a2d66a6e6a53a606d109087",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2010,6 +2010,14 @@
         "scope": "local synthetic QA",
         "build": true,
         "typecheck": true
+      },
+      "support_settings": {
+        "baseline_reproductions": 2,
+        "chromium_assertions": 15,
+        "author_regression_assertions": 92,
+        "scope": "fictional local settings; no actual financial data, payments or activation",
+        "build": true,
+        "typecheck": true
       }
     },
     "public_preaudit_20261225": {
@@ -2026,6 +2034,36 @@
       "themes_confirmed": 312,
       "report": "docs/NOVA_PREAUDIT_20261225_PUBLIC.csv",
       "scope": "guest/mock and gates (not authenticated functions or real devices)"
+    },
+    "account_privacy_session": {
+      "baseline_reproductions": 2,
+      "chromium_and_http_assertions": 31,
+      "expected_viewer_header": true,
+      "scope": "isolated mock Auth and service RPC; no real submissions",
+      "native_auth_retest": "passed using native gateway build",
+      "build": true,
+      "typecheck": true,
+      "native_gotrue_full_flow_assertions": 157
+    },
+    "compact_preaudit_20261225": {
+      "expanded_routes": 18,
+      "widths": [
+        320,
+        360,
+        430,
+        768
+      ],
+      "screenshots": 144,
+      "axe_version": "4.14.1",
+      "baseline_views_with_violations": 10,
+      "baseline_node_violations": 14,
+      "retest_automated_violations": 0,
+      "layout_or_js_or_http_5xx_errors": 0,
+      "incomplete_nodes": 2348,
+      "http_200": 144,
+      "themes_confirmed": 144,
+      "report": "docs/NOVA_PREAUDIT_20261225_COMPACT.csv",
+      "scope": "local guest/mock including enabled draft legal and privacy preview; not full authenticated functionality"
     }
   },
   "groups": [

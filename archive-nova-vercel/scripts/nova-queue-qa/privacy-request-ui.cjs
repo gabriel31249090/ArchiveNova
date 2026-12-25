@@ -1,38 +1,59 @@
-const {chromium}=require('playwright')
-const {spawn}=require('child_process')
-const assert=require('node:assert/strict')
-const root=require('node:path').resolve(__dirname,'../..')
-const port=3109,origin='http://127.0.0.1:'+port
+// Isolated fictional account-status workflow; no real deletion or data.
+const {chromium}=require('playwright'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
+const origin='http://127.0.0.1:3109',db='http://127.0.0.1:3119',a='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',b='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb'
+const user=id=>({id,email:'qa@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date(0).toISOString()})
+const tok=id=>[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify({sub:id,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000),iss:db+'/auth/v1'})).toString('base64url'),'qa'].join('.')
+const tokens={[a]:tok(a),[b]:tok(b)}
+const session=id=>({access_token:tokens[id],refresh_token:'qa-only',expires_at:Math.floor(Date.now()/1000)+3600,token_type:'bearer',expires_in:3600,user:user(id)})
+const cookie=id=>'base64-'+Buffer.from(JSON.stringify(session(id))).toString('base64url')
+let calls=[],checks=0,delay=false;const states={[a]:'requested',[b]:'none'},sleep=ms=>new Promise(r=>setTimeout(r,ms)),eq=(x,y)=>{assert.deepEqual(x,y);checks++}
+const stub=createServer(async(req,res)=>{
+ const p=new URL(req.url,db).pathname,actor=Object.keys(tokens).find(id=>(req.headers.authorization||'').includes(tokens[id]))||null
+ res.setHeader('access-control-allow-origin',origin);res.setHeader('access-control-allow-headers','*');res.setHeader('access-control-allow-methods','GET,POST,OPTIONS,HEAD');res.setHeader('content-type','application/json')
+ const chunks=[];for await(const c of req)chunks.push(c);let body={};try{body=JSON.parse(Buffer.concat(chunks))}catch{}
+ const send=(status,value)=>{res.statusCode=status;res.end(JSON.stringify(value))}
+ if(req.method==='OPTIONS')return send(200,{})
+ if(p.endsWith('/auth/v1/user'))return actor?send(200,user(actor)):send(401,{message:'No test account'})
+ if(p.endsWith('/nova_account_deletion_request')){
+   if(req.headers.authorization!=='Bearer qa-admin-key')return send(403,{})
+   const {account_id:id,request_action:action}=body;calls.push({id,action})
+   if(!(id in states))return send(403,{})
+   if(action==='request')states[id]='requested';if(action==='cancel')states[id]='canceled'
+   const state=states[id];if(delay&&id===a)await sleep(1200)
+   return send(200,state)
+ }
+ return send(200,[])
+})
 async function start(enabled){
- const p=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(port)],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1',NOVA_PRIVACY_REQUESTS_ENABLED:String(enabled)},stdio:'ignore'})
- for(let i=0;i<40;i++){try{if((await fetch(origin)).ok)return p}catch{}await new Promise(r=>setTimeout(r,250))}
- p.kill();throw Error('start timeout')
+ const p=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NOVA_PRIVACY_REQUESTS_ENABLED:String(enabled),NEXT_PUBLIC_SUPABASE_URL:db,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'qa-public-only',SUPABASE_URL:db,SUPABASE_SECRET_KEY:'qa-admin-key',NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
+ for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)return p}catch{}await sleep(250)}p.kill();throw Error('start timeout')
 }
 async function stop(p){p.kill();await new Promise(r=>p.once('exit',r))}
 ;(async()=>{
- let app=await start(false),browser,checks=0;const eq=(a,b)=>{assert.equal(a,b);checks++}
+ let app,browser
  try{
-  eq((await fetch(origin+'/settings/privacy')).status,404)
+  await new Promise(ok=>stub.listen(3119,'127.0.0.1',ok));app=await start(false);eq((await fetch(origin+'/settings/privacy')).status,404)
   await stop(app);app=await start(true)
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
-  for(const width of [390,1280]){
-   const page=await browser.newPage({viewport:{width,height:844}})
-   let state='none',calls=0
-   await page.route('http://127.0.0.1:3101/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}))
-   await page.route('**/api/nova-account-request',async r=>{
-    if(r.request().method()==='POST'){calls++;const b=r.request().postDataJSON();eq(b.confirmed,true);state=b.action==='request'?'requested':'canceled'}
-    await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({state})})
-   })
-   await page.goto(origin+'/settings/privacy')
-   await page.getByText('Nenhuma solicitação ativa.').waitFor()
-   const check=page.getByRole('checkbox');const send=page.getByRole('button',{name:'Enviar solicitação'})
-   eq(await send.isDisabled(),true);eq(calls,0)
-   await check.check();await send.click();await page.getByText('Solicitação registrada, aguardando análise.').waitFor()
-   const cancel=page.getByRole('button',{name:'Cancelar solicitação'});eq(await cancel.isDisabled(),true);eq(calls,1)
-   await check.check();await cancel.click();await page.getByText('Solicitação cancelada.').waitFor();eq(calls,2)
-   eq(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
-   await page.close()
+  async function open(width=390,id=a){const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());const p=await ctx.newPage();await p.goto(origin+'/settings/privacy');return {ctx,p}}
+  async function change(t,id){await t.ctx.clearCookies();if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)}
+  const requested='Solicitação registrada, aguardando análise.',none='Nenhuma solicitação ativa.'
+  if(process.env.NOVA_QA_LEGACY==='1'){
+   const t=await open();await t.p.getByText(requested,{exact:true}).waitFor();await t.p.getByRole('checkbox').check();await change(t,b);await sleep(700);eq(await t.p.getByText(requested,{exact:true}).count(),1);eq(await t.p.getByRole('checkbox').isChecked(),true);await t.ctx.close();return
   }
-  console.log('Privacy request UI assertions:',checks)
- }finally{await browser?.close();await stop(app)}
-})().catch(e=>{console.error(e);process.exitCode=1})
+  for(const width of [320,390,1366]){
+   states[a]='requested';states[b]='none';const t=await open(width,a);await t.p.getByText(requested,{exact:true}).waitFor();await t.p.getByRole('checkbox').check()
+   await change(t,b);await t.p.getByText(none,{exact:true}).waitFor();eq(await t.p.getByRole('checkbox').isChecked(),false);eq(await t.p.getByRole('button',{name:'Enviar solicitação'}).isDisabled(),true)
+   await t.p.getByRole('checkbox').check();await t.p.getByRole('button',{name:'Enviar solicitação'}).click();await t.p.getByText(requested,{exact:true}).waitFor();eq(states[a],'requested');eq(states[b],'requested')
+   await t.p.getByRole('checkbox').check();await t.p.getByRole('button',{name:'Cancelar solicitação'}).click();await t.p.getByText('Solicitação cancelada.',{exact:true}).waitFor();eq(states[b],'canceled')
+   await change(t,null);await t.p.getByText('Entre na sua conta para consultar a solicitação.',{exact:true}).waitFor();eq(await t.p.getByRole('checkbox').count(),0);eq(await t.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await t.ctx.close()
+  }
+  states[a]='requested';states[b]='none';delay=true;const offset=calls.length,t=await open(390,a)
+  for(let i=0;i<80&&!calls.slice(offset).some(x=>x.id===a&&x.action==='status');i++)await sleep(25)
+  eq(calls.slice(offset).some(x=>x.id===a&&x.action==='status'),true);await change(t,b);await t.p.getByText(none,{exact:true}).waitFor();await sleep(1400);eq(await t.p.getByText(requested,{exact:true}).count(),0);await t.ctx.close();delay=false
+  const req=(verb,account,expected)=>fetch(origin+'/api/nova-account-request',{method:verb,headers:{cookie:'sb-127-auth-token='+cookie(account),origin,'Content-Type':'application/json',...(expected?{'X-Nova-Viewer':expected}:{})},...(verb==='POST'?{body:JSON.stringify({action:'cancel',confirmed:true})}:{})})
+  const before=calls.length
+  eq((await req('GET',b,a)).status,409);eq((await req('POST',b,a)).status,409);eq((await req('POST',b,null)).status,409);eq(calls.length,before)
+  eq((await req('GET',a,a)).status,200);eq(states[a],'requested');eq(states[b],'none')
+ }finally{await browser?.close();app?.kill();stub.close();console.log('Privacy request UI assertions:',checks)}
+})().catch(e=>{console.error(e.stack);process.exitCode=1})

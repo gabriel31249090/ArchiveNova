@@ -11,7 +11,7 @@ const who=id=>id===a?'Alfa':'Beta',date=new Date(0).toISOString()
 const draft=id=>({id:did,title:'Rascunho privado '+who(id)+' QA',revision:1,created_at:date,updated_at:date,chapter_count:1,word_count:10,first_chapter_title:'Capítulo QA'})
 const work=id=>({id:id===a?widA:widB,creator_id:id,title:'Obra privada '+who(id)+' QA',summary:'Sinopse privada '+who(id)+' QA',visibility:'PRIVATE',status:'ONGOING',rating:'GENERAL',fandoms:['QA'],tags:[],word_count:10,chapter_count:1,author_username:'qa_'+who(id).toLowerCase(),updated_at:date,created_at:date})
 const chapter=id=>({id:cid,work_id:id===a?widA:widB,chapter_number:1,title:'Capítulo privado '+who(id)+' QA',content:'<p>Texto privado '+who(id)+' QA</p>',status:'DRAFT',word_count:10,created_at:date,updated_at:date})
-let delay=false,writeDelay=false,reads=[],writes=[],checks=0
+let delay=false,writeDelay=false,reads=[],writes=[],checks=0,admin=true
 const eq=(x,y)=>{assert.deepEqual(x,y);checks++},sleep=ms=>new Promise(r=>setTimeout(r,ms))
 const stub=createServer(async(req,res)=>{
  const url=new URL(req.url,db),p=url.pathname,auth=req.headers.authorization||'',actor=Object.keys(tokens).find(id=>auth.includes(tokens[id]))||null
@@ -20,7 +20,15 @@ const stub=createServer(async(req,res)=>{
  const send=(status,value)=>{res.statusCode=status;res.end(JSON.stringify(value))}
  if(req.method==='OPTIONS')return send(200,{})
  if(p.endsWith('/auth/v1/user'))return actor?send(200,user(actor)):send(401,{message:'No test account'})
- if(p.endsWith('/profiles'))return actor?send(200,{id:actor,username:'qa_'+who(actor).toLowerCase(),display_name:'Autor '+who(actor),role:'USER',status:'ACTIVE'}):send(200,null)
+ if(p.endsWith('/profiles'))return actor?send(200,{id:actor,username:'qa_'+who(actor).toLowerCase(),display_name:'Autor '+who(actor),role:actor===a&&admin&&(process.env.NOVA_QA_SUPPORT==='1'||process.env.NOVA_QA_LEGACY_SUPPORT==='1')?'ADMIN':'USER',status:'ACTIVE'}):send(200,null)
+ if(p.endsWith('/creator_support_profiles')||p.endsWith('/project_support_config')){
+   const project=p.endsWith('/project_support_config')
+   if(req.method==='POST'){writes.push({actor,p,body});return send(200,[])}
+   reads.push({actor,type:project?'project-support':'creator-support'})
+   if(delay&&actor===a)await sleep(1300)
+   if(!actor||project&&(actor!==a||!admin))return send(403,{})
+   return send(200,[{user_id:actor,id:project?1:undefined,enabled:false,message:project?'Fixture do projeto QA':'Configuração '+who(actor)+' QA',pix_key:project?'project@example.invalid':who(actor).toLowerCase()+'@example.invalid',pix_receiver_name:'Fictício QA',pix_city:'CIDADE QA',paypal_url:'',ko_fi_url:'',mercado_pago_url:'',other_label:'',other_url:''}])
+ }
  if(p.endsWith('/my_writer_drafts')){reads.push({actor,type:'drafts'});if(delay&&actor===a)await sleep(1300);return actor?send(200,[draft(actor)]):send(403,{})}
  if(p.endsWith('/chapter_version_history')){reads.push({actor,type:'versions'});return actor?send(200,[{id:did,chapter_id:cid,chapter_number:1,chapter_title:'Versão privada '+who(actor)+' QA',version_number:2,word_count:20,status:'DRAFT',created_at:date}]):send(403,{})}
  if(p.endsWith('/creator_analytics')){reads.push({actor,type:'analytics'});if(delay&&actor===a)await sleep(1300);return actor?send(200,{chapters:[{id:cid,work_id:work(actor).id,work_title:'Métrica privada '+who(actor)+' QA',chapter_number:1,title:'Capítulo QA',hits:5,unique_30d:4,retention:70}],sources:[{source:'QA',hits:5}]}):send(403,{})}
@@ -50,6 +58,24 @@ async function main(){
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
   async function open(width=390,id=a,path="/write",seed=null){const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());if(seed)await ctx.addInitScript(({key,value})=>{if(!sessionStorage.getItem('qaSeed')){localStorage.setItem(key,JSON.stringify(value));sessionStorage.setItem('qaSeed','1')}},seed);const p=await ctx.newPage();await p.goto(origin+path);return {ctx,p}}
   async function change(t,id){await t.ctx.clearCookies();if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)}
+  const creatorSupport=t=>t.p.locator('form').first()
+  const projectSupport=t=>t.p.locator('.project-support-admin')
+  if(process.env.NOVA_QA_LEGACY_SUPPORT==='1'){
+    const t=await open(390,a,'/settings/support');await creatorSupport(t).getByLabel('Chave PIX').waitFor();await t.p.waitForFunction(()=>document.querySelector('form input[placeholder*="telefone"]')?.value==='alfa@example.invalid')
+    await change(t,b);await sleep(650);eq(await creatorSupport(t).getByLabel('Chave PIX').inputValue(),'alfa@example.invalid');eq(await projectSupport(t).count(),1);await t.ctx.close();return
+  }
+  if(process.env.NOVA_QA_SUPPORT==='1'){
+    for(const width of [320,390,1366]){
+      const t=await open(width,a,'/settings/support');await t.p.waitForFunction(()=>document.querySelector('form input[placeholder*="telefone"]')?.value==='alfa@example.invalid');await projectSupport(t).waitFor()
+      await creatorSupport(t).getByLabel('Mensagem para leitores').fill('Rascunho privado Alfa QA');await change(t,b)
+      await t.p.waitForFunction(()=>document.querySelector('form input[placeholder*="telefone"]')?.value==='beta@example.invalid')
+      eq(await creatorSupport(t).getByLabel('Mensagem para leitores').inputValue(),'Configuração Beta QA');eq(await projectSupport(t).count(),0)
+      await change(t,null);await t.p.getByRole('heading',{name:'Entre para acessar suas opções de apoio.'}).waitFor();eq(await t.p.locator('form').count(),0);await t.ctx.close()
+    }
+    eq(writes.length,0)
+    const o=await open(390,a,'/settings/support');await projectSupport(o).waitFor();admin=false;await o.p.evaluate(()=>window.dispatchEvent(new Event('focus')));await projectSupport(o).waitFor({state:'detached'});eq(await projectSupport(o).count(),0);await o.ctx.close();admin=true
+    const q=await open(390,b,'/settings/support');await creatorSupport(q).getByLabel('Chave PIX').waitFor();await creatorSupport(q).getByLabel('Mensagem para leitores').fill('Configuração fictícia alterada');await creatorSupport(q).getByRole('button',{name:'Salvar meu apoio'}).click();await q.p.getByText('Configurações de apoio salvas.',{exact:true}).waitFor();eq(writes.length,1);eq(writes[0].actor,b);eq(writes[0].body.user_id,b);eq(writes[0].body.enabled,false);await q.ctx.close();return
+  }
   const writer=(t,id)=>t.p.getByRole('heading',{name:'Rascunho privado '+who(id)+' QA',exact:true})
   const studio=(t,id)=>t.p.getByText('Rascunho privado '+who(id)+' QA',{exact:true}).first()
   const works=(t,id)=>t.p.getByRole('heading',{name:'Obra privada '+who(id)+' QA',exact:true})

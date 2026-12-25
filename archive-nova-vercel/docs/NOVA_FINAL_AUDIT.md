@@ -153,3 +153,8 @@ Cada rota dinâmica requer fixtures válidas, ausentes e, quando aplicável, pri
 - axe-core 4.14.1, regras automatizadas WCAG A/AA: 0 violações; 2.502 observações incompletas para revisão manual. O resultado não implica conformidade WCAG, nem valida estados autenticados de rotas com gate ou registros ausentes.
 - Amostras visuais conferidas de landing, explorar, início, biblioteca, feed, aparência, Cover Studio, FAQ, SAC, Writer, mascote e cadastro. Capturas de todos os 312 estados foram disponibilizadas ao proprietário. Inventário sintético em `NOVA_PREAUDIT_20261225_PUBLIC.csv`.
 - Repetição em larguras menores e tablet com prévia legal e privacidade ativadas apenas localmente é uma fase independente. Nenhuma política de produção foi ativada.
+
+## Pré-auditoria adicional — celular compacto e tablet
+- 18 URLs/estados, 320/360/430/768 px nos dois temas, total de 144 capturas por rodada. Prévia jurídica e formulário de solicitação de privacidade habilitados exclusivamente no servidor local, com contato fictício e sem dados reais.
+- Na primeira rodada, 10 telas com 14 ocorrências automatizadas: contraste do link de exportação de obras no tema escuro e alvos de toque das referências legais. Corrigidos o contraste e a área de toque, preservando detalhes visuais.
+- Repetição integral: 144 HTTP 200, 144 temas corretos, 0 violações automatizadas WCAG, 0 erros JS/HTTP 5xx/telas vazias/overflow. 2.348 observações incompletas requerem revisão manual. Evidência em `NOVA_PREAUDIT_20261225_COMPACT.csv`; prints entregues ao proprietário.

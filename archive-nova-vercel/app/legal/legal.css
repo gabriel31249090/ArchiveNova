@@ -14,3 +14,6 @@
 .nova-legal-checkbox { display:flex; align-items:flex-start; gap:12px; margin:16px 0; line-height:1.6; max-width:68ch; }
 .nova-legal-checkbox input { flex:0 0 auto; width:18px; height:18px; margin-top:4px; accent-color:var(--accent); }
 .nova-legal-card button:disabled { opacity:.6; cursor:not-allowed; }
+
+/* Standalone reference links must remain individually tappable at compact widths. */
+.nova-legal-card li > a { display:inline-flex; align-items:center; min-height:32px; padding-block:4px; line-height:1.45; }
