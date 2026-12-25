@@ -4,10 +4,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/client'
+import { createClient,getVerifiedBrowserUser } from '@/lib/supabase/client'
 import { TaxonomyPicker } from '@/components/taxonomy/taxonomy-picker'
 import { clearLocalWriterDraft, htmlToPlainText, readLocalWriterDraft, sanitizeStoryHtml, type LocalWriterDraft } from '@/lib/writer-draft'
-import { clearCloudMirror, readCloudMirror, type CloudDraft } from '@/lib/cloud-drafts'
+import { clearCloudMirror, readCloudMirror, hasLegacyPendingMirror, type CloudDraft } from '@/lib/cloud-drafts'
 
 const STEPS = ['Informações', 'Fandoms e tags', 'Classificação', 'Revisão'] as const
 
@@ -32,6 +32,7 @@ export function PublishWizard({ draftId }: { draftId?: string } = {}) {
   const [tags, setTags] = useState<string[]>([])
   const [rating, setRating] = useState('GENERAL')
   const [busy, setBusy] = useState(false)
+  const [legacyPending,setLegacyPending]=useState(false),[legacyAcknowledged,setLegacyAcknowledged]=useState(false)
   const [error, setError] = useState('')
   const inFlight=useRef(false)
   const viewer=useRef<string|null>(null)
@@ -58,7 +59,7 @@ export function PublishWizard({ draftId }: { draftId?: string } = {}) {
       const next=session?.user.id||null
       if(!active||next===viewer.current)return
       identityVersion.current++;viewer.current=next;inFlight.current=false
-      setUser(session?.user||null);setAuthChecked(true);setBusy(false);setError('')
+      setUser(session?.user||null);setAuthChecked(true);setBusy(false);setError('');setLegacyPending(false);setLegacyAcknowledged(false)
       if(draftId){setCloudDraft(null);setDraft(null);setTitle('');setSummary('');setFandoms([]);setTags([]);setStep(0)}
     })
     return()=>{active=false;identityVersion.current++;subscription.unsubscribe()}
@@ -71,15 +72,21 @@ export function PublishWizard({ draftId }: { draftId?: string } = {}) {
     const current=()=>active&&version===identityVersion.current
     void (async()=>{
       setDraftLoading(true)
-      const {data,error:loadError}=await supabase.rpc('get_writer_draft',{target_draft:draftId})
+      const verified=(await getVerifiedBrowserUser(supabase)).data.user
+      const {data:{session}}=await supabase.auth.getSession()
+      if(!current())return
+      if(verified?.id!==user.id||session?.user.id!==user.id){setCloudDraft(null);setDraft(null);setDraftLoading(false);setError('Não foi possível confirmar a sessão.');return}
+      const token=session.access_token
+      setLegacyPending(hasLegacyPendingMirror(draftId));setLegacyAcknowledged(false)
+      const {data,error:loadError}=await supabase.rpc('get_writer_draft',{target_draft:draftId}).setHeader('Authorization','Bearer '+token)
       if(!current())return
       const cloud=data as unknown as CloudDraft|null
       if(loadError||!cloud||cloud.id!==draftId||!Array.isArray(cloud.chapters)||!Number.isSafeInteger(Number(cloud.revision))){
         // Recover a previously successful publish after a lost response.
-        const receipt=await supabase.rpc('writer_publication_receipt',{target_draft:draftId})
+        const receipt=await supabase.rpc('writer_publication_receipt',{target_draft:draftId}).setHeader('Authorization','Bearer '+token)
         if(!current())return
         if(typeof receipt.data==='string'&&uuidPattern.test(receipt.data)&&!receipt.error){
-          if(!readCloudMirror(draftId)?.pendingSync)clearCloudMirror(draftId)
+          if(!readCloudMirror(draftId,user.id)?.pendingSync)clearCloudMirror(draftId,user.id)
           router.replace(`/works/${receipt.data}/manage?published=1`);return
         }
         setCloudDraft(null);setDraft(null);setError('Não foi possível carregar este rascunho da nuvem.');setDraftLoading(false);return
@@ -117,22 +124,24 @@ export function PublishWizard({ draftId }: { draftId?: string } = {}) {
     const firstError = validateStep(0) || validateStep(1)
     if(firstError){setError(firstError);return}
     if(!htmlToPlainText(draft.content)){setError('O primeiro capítulo está vazio.');return}
-    if(draftId&&(!cloudDraft||readCloudMirror(draftId)?.pendingSync)){
+    if(draftId&&(!cloudDraft||readCloudMirror(draftId,user.id)?.pendingSync)){
       setError('Há alterações locais não sincronizadas. Volte ao editor e salve antes de publicar.');return
     }
+    if(draftId&&hasLegacyPendingMirror(draftId)&&!legacyAcknowledged){setLegacyPending(true);setError('Existe uma cópia local antiga sem identificação. Confirme que deseja publicar a versão da nuvem e preservar a cópia antiga.');return}
     const version=identityVersion.current,account=user.id
     inFlight.current=true;setBusy(true);setError('')
     try{
-      const current=(await supabase.auth.getUser()).data.user
-      if(current?.id!==account||version!==identityVersion.current){setError('Sua sessão mudou. Entre novamente antes de publicar.');return}
+      const current=(await getVerifiedBrowserUser(supabase)).data.user
+      const {data:{session}}=await supabase.auth.getSession()
+      if(current?.id!==account||session?.user.id!==account||version!==identityVersion.current){setError('Sua sessão mudou. Entre novamente antes de publicar.');return}
       const payload={
         work_title:title.trim(),work_summary:summary.trim(),work_rating:rating,work_status:status,
         fandom_names:fandoms,tag_names:tags,expected_chapter_count:expected?Number(expected):null,
         work_language:language,allow_comments_input:allowComments,
       }
       const {data,error:publishError}=draftId
-        ?await supabase.rpc('publish_writer_draft_checked',{target_draft:draftId,expected_revision:Number(cloudDraft?.revision),...payload})
-        :await supabase.rpc('publish_work',{...payload,chapter_title:draft.chapterTitle.trim()||null,chapter_content:sanitizeStoryHtml(draft.content)})
+        ?await supabase.rpc('publish_writer_draft_checked',{target_draft:draftId,expected_revision:Number(cloudDraft?.revision),...payload}).setHeader('Authorization','Bearer '+session.access_token)
+        :await supabase.rpc('publish_work',{...payload,chapter_title:draft.chapterTitle.trim()||null,chapter_content:sanitizeStoryHtml(draft.content)}).setHeader('Authorization','Bearer '+session.access_token)
       if(version!==identityVersion.current)return
       if(publishError||typeof data!=='string'||!uuidPattern.test(data)){
         if(publishError?.message==='DRAFT_CHANGED'){
@@ -141,7 +150,7 @@ export function PublishWizard({ draftId }: { draftId?: string } = {}) {
         }
         setError('Não foi possível confirmar a publicação. O rascunho foi preservado. Tente novamente.');return
       }
-      if(draftId){if(!readCloudMirror(draftId)?.pendingSync)clearCloudMirror(draftId)}
+      if(draftId){if(!readCloudMirror(draftId,user.id)?.pendingSync)clearCloudMirror(draftId,user.id)}
       else if(readLocalWriterDraft()?.updatedAt===draft.updatedAt)clearLocalWriterDraft()
       router.push(`/works/${data}/manage?published=1`)
     }catch{if(version===identityVersion.current)setError('Não foi possível confirmar a publicação. O rascunho foi preservado.')}
@@ -268,6 +277,7 @@ export function PublishWizard({ draftId }: { draftId?: string } = {}) {
                 <div className="publish-review-title"><span className="rating-badge">{rating === 'GENERAL' ? 'G' : rating === 'TEEN' ? 'T' : rating === 'MATURE' ? 'M' : rating === 'EXPLICIT' ? 'E' : '?'}</span><div><h3>{title || 'Sem título'}</h3><p>{summary || 'Sem resumo.'}</p></div></div>
                 <div className="publish-review-tags">{fandoms.map((item) => <span className="primary" key={item}>{item}</span>)}{tags.map((item) => <span key={item}>{item}</span>)}</div>
                 <dl><div><dt>Status</dt><dd>{status === 'ONGOING' ? 'Em andamento' : status === 'COMPLETE' ? 'Concluída' : 'Em hiato'}</dd></div><div><dt>Capítulos</dt><dd>{cloudDraft?.chapters.length || 1}</dd></div><div><dt>Extensão</dt><dd>{wordCount.toLocaleString('pt-BR')} palavras</dd></div><div><dt>Comentários</dt><dd>{allowComments ? 'Permitidos' : 'Desativados'}</dd></div></dl>
+                {legacyPending?<label className="publish-schedule-review"><input type="checkbox" checked={legacyAcknowledged} onChange={e=>setLegacyAcknowledged(e.target.checked)}/> Reconheço que existe uma cópia antiga sem identificação de conta. Quero publicar a versão da nuvem, mantendo a cópia antiga preservada.</label>:null}
                 {cloudDraft?.chapters.some(ch=>ch.scheduled_for&&Date.parse(ch.scheduled_for)>Date.now())?<div className="publish-schedule-review"><strong>Capítulos agendados</strong><ul>{cloudDraft.chapters.filter(ch=>ch.scheduled_for&&Date.parse(ch.scheduled_for)>Date.now()).map(ch=><li key={ch.id}>{ch.title||`Capítulo ${ch.position}`} · {new Date(ch.scheduled_for!).toLocaleString('pt-BR')}</li>)}</ul><small>Esses capítulos só ficarão disponíveis nas datas programadas.</small></div>:null}
                 <div className="publish-preview"><span>PRÉVIA</span><p>{chapterPreview}{htmlToPlainText(draft.content).length > 720 ? '…' : ''}</p></div>
               </article>

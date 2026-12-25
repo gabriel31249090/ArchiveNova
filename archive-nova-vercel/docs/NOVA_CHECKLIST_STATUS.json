@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T03:51:02Z",
-  "tested_commit": "040a7eed010b3a9117629680b5883f96e6f74cec",
+  "as_of": "2026-12-25T04:25:45Z",
+  "tested_commit": "87bb61a273682cf5aae5bb5f9966ae9c5260158a",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1848,9 +1848,9 @@
     },
     "experience_expansion": {
       "total": 64,
-      "tested": 31,
-      "partial": 21,
-      "pending": 12,
+      "tested": 32,
+      "partial": 25,
+      "pending": 7,
       "scope": "separate from original 155 checklist; no hosted rollout"
     },
     "profile_activity_discovery_privacy": {
@@ -1935,6 +1935,39 @@
       "copy_browser_regression": 119,
       "frame_browser_regression": 254,
       "frame_axe_scans": 12
+    },
+    "reader_library_writer_privacy": {
+      "reader_browser": 131,
+      "library_browser": 188,
+      "writer_browser_and_import": 440,
+      "writer_legacy_reproductions": 2,
+      "writer_candidate_in_this_commit": true,
+      "scope": "synthetic local account switches and browser recovery; hosted QA and broader admin/moderator audit remain pending; no production changes"
+    },
+    "reader_related_works": {
+      "browser": 102,
+      "flag_off": 2,
+      "native_query": 7,
+      "discovery_regression": 90,
+      "reader_progress_regression": 85,
+      "offline_regression": 18,
+      "session_regression": 28,
+      "scope": "local synthetic public work metadata, no hosted rollout"
+    },
+    "monetization_laboratory": {
+      "browser": 156,
+      "flag_off": 3,
+      "profile_support_regression": 25,
+      "scope": "fictional default-off preview only, no transaction, provider, actual fee, badge or payment"
+    },
+    "reader_performance_extended": {
+      "navigations": 36,
+      "related_open_close_cycles": 64,
+      "extended_cycles": 48,
+      "pre_open_related_queries": 0,
+      "post_gc_dom_and_listener_delta": 0,
+      "observed_heap_growth_mib_approx": 0.79,
+      "scope": "local synthetic Chromium; 390px throttled CPU and network, desktop unthrottled; further memory profiling needed"
     }
   },
   "groups": [

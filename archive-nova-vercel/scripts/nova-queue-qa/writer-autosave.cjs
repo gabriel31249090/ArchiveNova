@@ -39,7 +39,7 @@ async function until(predicate){for(let i=0;i<80;i++){if(predicate())return;awai
   const text=p.getByRole('textbox',{name:'Texto do capítulo'});await text.waitFor()
   await p.waitForTimeout(2600);eq(calls.length,0)
   const type=async str=>{await text.click();await p.keyboard.press('Control+End');await p.keyboard.insertText(str)}
-  const mirror=()=>p.evaluate(draft=>JSON.parse(localStorage.getItem('archive-nova:writer:cloud:'+draft+':v1')||'null'),did)
+  const mirror=()=>p.evaluate(({draft,owner})=>JSON.parse(localStorage.getItem('archive-nova:writer:cloud:'+owner+':'+draft+':v2')||'null'),{draft:did,owner})
   await type(' Edição única.');await until(()=>calls.length===1);await p.waitForTimeout(2200)
   eq(calls.length,1);eq(chapters[0].content_html.includes('Edição única.'),true);eq((await mirror()).pendingSync,false)
   hold=true;await type(' Primeira em trânsito.');await until(()=>release!==null)

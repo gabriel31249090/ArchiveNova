@@ -43,16 +43,18 @@ const stub=createServer(async(req,res)=>{
    const final=page.getByRole('button',{name:'Publicar obra ✦'})
    eq(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
    if(width<680){await page.waitForTimeout(350);eq(await page.getByRole('link',{name:'← Voltar ao editor'}).isVisible(),true);const h=await final.evaluate(el=>({height:el.getBoundingClientRect().height,min:getComputedStyle(el).minHeight,transform:getComputedStyle(el).transform}));console.log('mobile target',width,h);eq(h.height>=43.99,true)}
-   await page.evaluate(({did,cid})=>localStorage.setItem('archive-nova:writer:cloud:'+did+':v1',JSON.stringify({version:1,draftId:did,chapterId:cid,title:'QA mirror',content:'<p>Local fictional changes</p>',pendingSync:true})),{did,cid})
+   await page.evaluate(({did,cid,owner})=>localStorage.setItem('archive-nova:writer:cloud:'+owner+':'+did+':v2',JSON.stringify({version:2,ownerId:owner,draftId:did,chapterId:cid,title:'QA mirror',content:'<p>Local fictional changes</p>',pendingSync:true})),{did,cid,owner})
    await final.click();await page.getByRole('alert').filter({hasText:'não sincronizadas'}).waitFor();eq(calls.length,0)
-   eq(await page.evaluate(did=>JSON.parse(localStorage.getItem('archive-nova:writer:cloud:'+did+':v1')).pendingSync,did),true)
-   await page.evaluate(did=>localStorage.removeItem('archive-nova:writer:cloud:'+did+':v1'),did)
+   eq(await page.evaluate(({did,owner})=>JSON.parse(localStorage.getItem('archive-nova:writer:cloud:'+owner+':'+did+':v2')).pendingSync,{did,owner}),true)
+   await page.evaluate(({did,owner})=>localStorage.removeItem('archive-nova:writer:cloud:'+owner+':'+did+':v2'),{did,owner})
+   await page.evaluate(({did,cid})=>localStorage.setItem('archive-nova:writer:cloud:'+did+':v1',JSON.stringify({version:1,draftId:did,chapterId:cid,content:'<p>Legacy preserved QA</p>',pendingSync:true})),{did,cid})
+   await final.click();await page.getByRole('alert').filter({hasText:'cópia local antiga'}).waitFor();eq(calls.length,0);await page.getByRole('checkbox',{name:/Reconheço que existe/}).check()
    await final.evaluate(el=>{el.click();el.click()});await page.getByRole('alert').filter({hasText:'mudou em outro dispositivo'}).waitFor()
    eq(calls.length,1);eq(calls[0].expected_revision,1)
    await final.waitFor();await page.getByText('Capítulos agendados',{exact:true}).waitFor()
    if(process.env.NOVA_QA_SCREENSHOTS){await page.locator('.publish-schedule-review').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/writer-schedule-'+width+'.png'})}
-   mode='ok';await final.click();await page.waitForURL('**/works/'+wid+'/manage?published=1')
-   eq(calls.length,2);eq(calls[1].expected_revision,2)
+   mode='ok';await page.getByRole('checkbox',{name:/Reconheço que existe/}).check();await final.click();await page.waitForURL('**/works/'+wid+'/manage?published=1')
+   eq(calls.length,2);eq(calls[1].expected_revision,2);eq(await page.evaluate(did=>JSON.parse(localStorage.getItem('archive-nova:writer:cloud:'+did+':v1')).content,did),'<p>Legacy preserved QA</p>')
    // Reload the original cloud publication URL after a previously lost response.
    await page.goto(origin+'/publish/'+did);await page.waitForURL('**/works/'+wid+'/manage?published=1');eq(calls.length,2)
    await ctx.close()

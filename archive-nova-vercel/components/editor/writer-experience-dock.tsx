@@ -7,6 +7,7 @@ import { MAX_IMPORT_FILE_BYTES, IMPORT_FILE_LIMIT_MESSAGE } from '@/lib/import-l
 
 import { useCallback, useEffect, useMemo, useState, useRef, type DragEvent } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import type {PrivateViewer} from '@/hooks/use-private-viewer'
 import { WriterExperienceView } from '@/components/editor/writer-experience-view'
 import type { CloudDraft, CloudDraftChapter } from '@/lib/cloud-drafts'
 import {
@@ -48,8 +49,17 @@ function dateTimeLocal(value?: string | null) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-export function WriterExperienceDock({draftId,beforeStructureChange,onStructureChanged,onOpenChapter,onOpenHeading,onInsertSnippet,suppressLauncher}:{draftId:string;beforeStructureChange:()=>Promise<boolean>;onStructureChanged:(draft:CloudDraft)=>void;onOpenChapter:(id:string)=>Promise<boolean>;onOpenHeading:(id:string,target:HeadingTarget)=>Promise<boolean>;onInsertSnippet:(body:string)=>boolean;suppressLauncher?:boolean}) {
+export function WriterExperienceDock({draftId,viewer,beforeStructureChange,onStructureChanged,onOpenChapter,onOpenHeading,onInsertSnippet,suppressLauncher}:{draftId:string;viewer:PrivateViewer;beforeStructureChange:()=>Promise<boolean>;onStructureChanged:(draft:CloudDraft)=>void;onOpenChapter:(id:string)=>Promise<boolean>;onOpenHeading:(id:string,target:HeadingTarget)=>Promise<boolean>;onInsertSnippet:(body:string)=>boolean;suppressLauncher?:boolean}) {
   const supabase = useMemo(() => createClient(), [])
+  const {authorize,isCurrent,id:viewerId}=viewer
+  const request=useRef<AbortController|null>(null)
+  useEffect(()=>()=>request.current?.abort(),[])
+  const rpc=useCallback(async(name:string,args:Record<string,unknown>)=>{
+    const token=await authorize()
+    if(!token)return {data:null,error:{message:'SESSION_CHANGED'}}
+    const result=await supabase.rpc(name,args).setHeader('Authorization','Bearer '+token)
+    return isCurrent()?result:{data:null,error:{message:'SESSION_CHANGED'}}
+  },[supabase,authorize,isCurrent])
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<Tab>('overview')
   const [draft, setDraft] = useState<CloudDraft | null>(null)
@@ -78,11 +88,13 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
   const [importing, setImporting] = useState(false)
 
   const load = useCallback(async () => {
+    if(!isCurrent())return null
     setLoading(true)
     const [draftResult, workspaceResult] = await Promise.all([
-      supabase.rpc('get_writer_draft', { target_draft: draftId }),
-      supabase.rpc('writer_workspace_state', { target_draft: draftId }),
+      rpc('get_writer_draft', { target_draft: draftId }),
+      rpc('writer_workspace_state', { target_draft: draftId }),
     ])
+    if(!isCurrent())return null
     if (draftResult.error || !draftResult.data) {
       console.error(draftResult.error)
       setNotice('Não foi possível carregar o Writer Workspace.')
@@ -95,7 +107,7 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
     if (!workspaceResult.error && workspaceResult.data) setState(workspaceResult.data as unknown as WriterWorkspaceState)
     setLoading(false)
     return nextDraft
-  }, [draftId, supabase])
+  }, [draftId,rpc,isCurrent])
 
   useEffect(() => { if(open)void load() }, [open,load])
   useEffect(() => {
@@ -114,7 +126,7 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
   async function saveGoals() {
     if (!draft) return
     setBusy(true)
-    const { error } = await supabase.rpc('writer_update_goals', {
+    const { error } = await rpc('writer_update_goals', {
       target_draft: draftId,
       daily_goal: Number(draft.daily_word_goal || 0),
       weekly_goal: Number(draft.weekly_word_goal || 0),
@@ -128,7 +140,7 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
     if(structuralBusy.current)return;structuralBusy.current=true;setBusy(true)
     try{
       if(!await beforeStructureChange()){setNotice('Aguarde a sincronização do texto antes de salvar o planejamento.');return}
-      const { error } = await supabase.rpc('writer_update_chapter_meta', {
+      const { error } = await rpc('writer_update_chapter_meta', {
         target_chapter: chapter.id,next_stage: chapter.stage || 'DRAFT',next_synopsis: chapter.synopsis || '',
         next_pov: chapter.pov || '',next_target_words: chapter.target_words || null,next_scheduled_for: chapter.scheduled_for || null,
       })
@@ -155,7 +167,7 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
         if(fresh)onStructureChanged(fresh)
         setNotice('A ordem mudou em outro dispositivo. Confira o quadro e tente novamente.');return
       }
-      const {error}=await supabase.rpc('reorder_writer_draft_chapters',{target_draft:draftId,ordered_chapter_ids:next})
+      const {error}=await rpc('reorder_writer_draft_chapters',{target_draft:draftId,ordered_chapter_ids:next})
       if(error){setNotice('Não foi possível reordenar os capítulos.');return}
       const updated=await load();if(updated)onStructureChanged(updated);setNotice('Ordem dos capítulos atualizada.')
     }finally{setBusy(false);structuralBusy.current=false}
@@ -177,7 +189,7 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
   async function saveAsset() {
     if (!assetTitle.trim()) { setNotice('Dê um título ao item.'); return }
     setBusy(true)
-    const { error } = await supabase.rpc('writer_upsert_asset', {
+    const { error } = await rpc('writer_upsert_asset', {
       target_draft: draftId,
       asset_id: editingAsset,
       asset_kind: assetKind,
@@ -197,14 +209,14 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
   }
 
   async function deleteAsset(id: string) {
-    const { error } = await supabase.rpc('writer_delete_asset', { asset_id: id })
+    const { error } = await rpc('writer_delete_asset', { asset_id: id })
     setNotice(error ? 'Não foi possível excluir.' : 'Item removido.')
     if (!error) void load()
   }
 
   async function addNote() {
     if (!noteBody.trim()) return
-    const { error } = await supabase.rpc('writer_add_annotation', {
+    const { error } = await rpc('writer_add_annotation', {
       target_draft: draftId,
       target_chapter: selectedChapter?.id || null,
       note_body: noteBody.trim(),
@@ -215,20 +227,20 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
   }
 
   async function toggleNote(id: string, resolved: boolean) {
-    await supabase.rpc('writer_set_annotation_resolved', { note_id: id, next_resolved: resolved })
+    await rpc('writer_set_annotation_resolved', { note_id: id, next_resolved: resolved })
     void load()
   }
 
   async function snapshot() {
     if (!selectedChapter) return
-    const { error } = await supabase.rpc('writer_create_snapshot', { target_chapter: selectedChapter.id })
+    const { error } = await rpc('writer_create_snapshot', { target_chapter: selectedChapter.id })
     setNotice(error ? 'Não foi possível criar a versão.' : 'Versão manual criada.')
     if (!error) void load()
   }
 
   async function restoreVersion(id: string) {
     if (!window.confirm('Restaurar esta versão? A versão atual será preservada no histórico.')) return
-    const { error } = await supabase.rpc('writer_restore_snapshot', { version_id: id })
+    const { error } = await rpc('writer_restore_snapshot', { version_id: id })
     setNotice(error ? 'Não foi possível restaurar.' : 'Versão restaurada. Recarregando o editor…')
     if (!error) window.setTimeout(() => window.location.reload(), 700)
   }
@@ -236,7 +248,7 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
   async function searchEverywhere() {
     if (!find) return
     if(!await beforeStructureChange()){setNotice('Sincronize o texto antes de buscar na obra.');return}
-    const { data, error } = await supabase.rpc('writer_search_draft', { target_draft: draftId, search_text: find })
+    const { data, error } = await rpc('writer_search_draft', { target_draft: draftId, search_text: find })
     if (error) { setNotice(error.message.includes('WRITER_DRAFT_TOO_LARGE')?'Obra muito grande para busca global. Use a busca de cada capítulo.':'Busca global falhou.'); return }
     setSearchHits(Array.isArray(data) ? data as unknown as SearchHit[] : [])
   }
@@ -245,7 +257,7 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
     if (!find) return
     if(!await beforeStructureChange()){setNotice('Sincronize o texto antes de substituir na obra.');return}
     if (apply && !window.confirm(`Substituir “${find}” em todos os capítulos encontrados? Uma versão será criada antes da mudança.`)) return
-    const { data, error } = await supabase.rpc('writer_replace_draft', { target_draft: draftId, find_text: find, replacement_text: replaceWith, apply_changes: apply })
+    const { data, error } = await rpc('writer_replace_draft', { target_draft: draftId, find_text: find, replacement_text: replaceWith, apply_changes: apply })
     if (error) { setNotice(error.message.includes('WRITER_DRAFT_TOO_LARGE')?'Obra muito grande. Use a substituição por capítulo.':'Não foi possível executar a substituição.'); return }
     const result = (data || {}) as Record<string, unknown>
     if(apply){const updated=await load();if(updated)onStructureChanged(updated)}
@@ -257,11 +269,14 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
     try {
       if(!await beforeStructureChange())throw new Error('Sincronize o texto antes de importar capítulos.')
       if (file.size > MAX_IMPORT_FILE_BYTES) throw new Error(IMPORT_FILE_LIMIT_MESSAGE)
+      if(!await authorize())throw new Error('Sua conta mudou.')
+      request.current?.abort();const controller=new AbortController();request.current=controller
       const body = new FormData(); body.set('file', file)
-      const response = await fetch('/api/import-document', { method: 'POST', body })
+      const response = await fetch('/api/import-document', { method: 'POST', body,signal:controller.signal })
+      if(!isCurrent())return
       const imported = await response.json() as { html?: string; title?: string; error?: string;images?:ImportedImage[] }
       if (!response.ok || !imported.html) throw new Error(imported.error || 'Falha na importação')
-      const result=await materializeImportedImages(imported.html,imported.images)
+      const result=await materializeImportedImages(imported.html,imported.images,{id:viewerId,isCurrent})
       const parser = new DOMParser()
       const doc = parser.parseFromString(result.html, 'text/html')
       const sections: Array<{ title: string; html: string }> = []
@@ -276,7 +291,7 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
       }
       if (current.html.trim()) sections.push(current)
       if (!sections.length) sections.push({ title: imported.title || 'Capítulo importado', html: result.html })
-      const { data, error } = await supabase.rpc('writer_import_chapters', { target_draft: draftId, imported_chapters: sections })
+      const { data, error } = await rpc('writer_import_chapters', { target_draft: draftId, imported_chapters: sections })
       if (error) throw error
       setNotice(`${Number(data || sections.length)} capítulo(s) importado(s). ${result.uploaded} imagem(ns) adicionada(s). ${result.skipped?result.skipped+' imagem(ns) não puderam ser salvas.':''}`)
       const updated=await load();if(updated)onStructureChanged(updated)
@@ -286,13 +301,13 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
   }
 
   async function runConsistency() {
-    const { data, error } = await supabase.rpc('writer_consistency_report', { target_draft: draftId })
+    const { data, error } = await rpc('writer_consistency_report', { target_draft: draftId })
     if (error) { setNotice('Não foi possível analisar a consistência.'); return }
     setConsistency((data || {}) as Consistency)
   }
 
   async function createBetaInvite() {
-    const { data, error } = await supabase.rpc('writer_create_beta_invite', { target_draft: draftId, invite_label: betaLabel, valid_days: 30 })
+    const { data, error } = await rpc('writer_create_beta_invite', { target_draft: draftId, invite_label: betaLabel, valid_days: 30 })
     if (error || !data) { setNotice('Não foi possível criar o convite.'); return }
     const token = String((data as Record<string, unknown>).token || '')
     const link = `${window.location.origin}/beta/${token}`
@@ -301,7 +316,7 @@ export function WriterExperienceDock({draftId,beforeStructureChange,onStructureC
   }
 
   async function revokeBeta(id: string) {
-    const { error } = await supabase.rpc('writer_revoke_beta_invite', { invite_id: id })
+    const { error } = await rpc('writer_revoke_beta_invite', { invite_id: id })
     setNotice(error ? 'Não foi possível revogar.' : 'Convite revogado.')
     if (!error) void load()
   }
