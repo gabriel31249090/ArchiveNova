@@ -12,7 +12,8 @@ out=Path(sys.argv[sys.argv.index('--')+1]);out.mkdir(parents=True,exist_ok=True)
 preview='preview' in sys.argv
 body_modes=['walk','sit','idle-free','wave','bow','jump','delight','run-circle']
 prop_modes=['read-context','recommend']
-all_modes=body_modes+prop_modes
+emotion_modes=['sleepy','lost']
+all_modes=body_modes+prop_modes+emotion_modes
 render_only=next((x.split('=',1)[1].split(',') for x in sys.argv if x.startswith('render-only=')),all_modes)
 requested=[x.split('=',1)[1] for x in sys.argv if x.startswith('only=')]
 modes=requested or (all_modes if 'all' in sys.argv else ['walk','sit'])
@@ -186,6 +187,11 @@ c=sum((v.co for v in eye.data.vertices),Vector())/len(eye.data.vertices)
 for i,v in enumerate(eye.data.vertices):
  d=v.co-c;star_emotion.data[i].co=c+Vector((d.x*1.16,d.y,d.z*1.16))
 star_emotion.slider_min=0;star_emotion.slider_max=1
+# The single facial star itself squints during a sleepy nod. No second eye.
+star_sleep=eye.shape_key_add(name='Star sleepy squint')
+for i,v in enumerate(eye.data.vertices):
+ d=v.co-c;star_sleep.data[i].co=c+Vector((d.x*1.06,d.y,d.z*.40))
+star_sleep.slider_min=0;star_sleep.slider_max=1
 # Deform all cape panels AND seam ornaments together with one lattice.
 ld=bpy.data.lattices.new('Nova cape secondary drape');ld.points_u=4;ld.points_v=3;ld.points_w=5
 lat=O.new('NOVA cape drape lattice',ld);sc.collection.objects.link(lat);lat.location=(0,.23,1.12);lat.scale=(2.42,1.65,1.99)
@@ -207,6 +213,27 @@ def set_book_visibility(visible):
  for part in book_children:
   part.hide_render=not visible;part.hide_set(not visible)
 set_book_visibility(False)
+# Small, deliberately separate visual emotion symbols, not body pieces.
+# They use curved hand-drawn strokes and match the existing warm star accent.
+symbol_mat=bpy.data.materials.new('Nova expression symbols');symbol_mat.diffuse_color=(.95,.35,.48,1);symbol_mat.use_nodes=True
+bsdf=symbol_mat.node_tree.nodes.get('Principled BSDF');bsdf.inputs['Base Color'].default_value=(.95,.35,.48,1);bsdf.inputs['Roughness'].default_value=.42
+def stroke(name,points,radius=.018):
+ data=bpy.data.curves.new(name,'CURVE');data.dimensions='3D';data.bevel_depth=radius;data.bevel_resolution=3
+ q=data.splines.new('POLY');q.points.add(len(points)-1)
+ for p,co in zip(q.points,points):p.co=(*co,1)
+ obj=O.new(name,data);sc.collection.objects.link(obj);obj.data.materials.append(symbol_mat);keep.add(obj)
+ return obj
+sleep_a=stroke('NOVA sleep glyph small',[(-.08,0,.07),(.08,0,.07),(-.08,0,-.07),(.08,0,-.07)],.018)
+sleep_b=stroke('NOVA sleep glyph large',[(-.10,0,.09),(.10,0,.09),(-.10,0,-.09),(.10,0,-.09)],.020)
+lost_q=stroke('NOVA lost question stroke',[(.0,0,.18),(.025,0,.225),(.08,0,.245),(.14,0,.225),(.17,0,.18),(.168,0,.13),(.13,0,.083),(.075,0,.046),(.065,0,.0)],.026)
+lost_dot=stroke('NOVA lost question dot',[(.065,0,-.07),(.065,0,-.075)],.037)
+symbols=[sleep_a,sleep_b,lost_q,lost_dot]
+def hide_symbols():
+ for obj in symbols:
+  obj.hide_render=True;obj.hide_set(True);obj.scale=(0,0,0)
+hide_symbols()
+def show_symbol(obj,location,scale):
+ obj.hide_render=False;obj.hide_set(False);obj.location=location;obj.scale=(scale,)*3
 # Hide original unused objects, including detached limbs and props.
 for o in list(sc.objects):
  if o not in keep:
@@ -240,8 +267,8 @@ def solve_pair(first,second,target,pole,roll=0):
 def reset():
  for b in rig.pose.bones:b.matrix_basis=Matrix.Identity(4)
  for p,v in zip(ld.points,lattice_rest):p.co_deform=v.copy()
- star_emotion.value=0
- set_book_visibility(False)
+ star_emotion.value=0;star_sleep.value=0
+ hide_symbols();set_book_visibility(False)
  # A hidden prop is also zero-scale in the editable viewport; hide_render
  # alone is not a viewport animation channel.
  book.scale=(0,0,0)
@@ -433,7 +460,54 @@ def stage_book(mode,t):
  bpy.context.view_layer.update()
  return {n:tuple(round(v,4) for v in rig.pose.bones[n].head) for n in ['foot.L','foot.R','hand.L','hand.R','tail.4']}
 
+def stage_emotion(mode,t):
+ q=sin(2*pi*t)
+ if mode=='sleepy':
+  stage_pose_original('sit',t)
+  dip=smoothstep(.04,.55,t)*(1-smoothstep(.72,.98,t))
+  rot('spine',.035+.07*dip,0,.014*q)
+  rot('head',.10+.27*dip,.035*q,.08*dip)
+  star_sleep.value=.18+.52*dip
+  for side,tag in [(-1,'L'),(1,'R')]:
+   bpy.context.view_layer.update()
+   # Let each forearm rest on its own lap; no book at all in a doze.
+   target=Vector((side*.29,-.245+.018*q*side,.70+.014*q*side))
+   solve_pair('upper_arm.'+tag,'forearm.'+tag,target,(side*.8,.25,-.3),side*.08)
+   hand=rig.pose.bones['hand.'+tag]
+   orient('hand.'+tag,hand.head.copy(),Vector((-side*.08,-.14,-.035)),side*.08)
+  for i in range(5):
+   phase=2*pi*t*.55-i*.40;rot('tail.'+str(i),.045*sin(phase),.032*cos(phase),.075*cos(phase))
+  if dip>.02:
+   show_symbol(sleep_a,(.64,-.34,2.34+.09*dip),.45+.48*dip)
+   show_symbol(sleep_b,(.86,-.32,2.58+.07*dip),.30+.70*dip)
+ else:
+  stage_gesture('idle-free',t)
+  # Search left, pause, look right, and shrug. The two wrists move
+  # differently and the head yaw is around its vertical bone axis.
+  shrug=smoothstep(.10,.36,t)*(1-smoothstep(.78,.98,t))
+  rot('spine',.015,.07*q,.04*q)
+  rot('head',.045+.06*shrug,.56*q,.10*cos(2*pi*t))
+  bpy.context.view_layer.update()
+  for side,tag in [(-1,'L'),(1,'R')]:
+   shoulder=rig.pose.bones['upper_arm.'+tag].head.copy()
+   amount=shrug*((.92+.08*q) if side>0 else (.44-.22*q))
+   offset=Vector((side*.235,-.09,-.46)).lerp(Vector((side*(.43 if side>0 else .33),-.30 if side>0 else -.16,.095 if side>0 else -.22)),amount)
+   solve_pair('upper_arm.'+tag,'forearm.'+tag,shoulder+offset,(side*.8,.15,-.62),side*.10*amount)
+   hand=rig.pose.bones['hand.'+tag]
+   direction=Vector((side*.025,-.08,-.14)).lerp(Vector((side*.16,-.12,.12 if side>0 else -.06)),amount)
+   orient('hand.'+tag,hand.head.copy(),direction,side*.5*amount)
+  star_emotion.value=.22+.30*shrug
+  if shrug>.02:
+   loc=(.98,-.50,2.53+.06*q)
+   show_symbol(lost_q,loc,.50+.50*shrug);show_symbol(lost_dot,loc,.50+.50*shrug)
+ bpy.context.view_layer.update()
+ for name in ['thigh.L','shin.L','thigh.R','shin.R','upper_arm.L','forearm.L','upper_arm.R','forearm.R']:
+  b=rig.pose.bones[name]
+  if abs((b.tail-b.head).length-b.bone.length)>.004:raise RuntimeError('Emotion bone length changed '+name)
+ return {n:tuple(round(v,4) for v in rig.pose.bones[n].head) for n in ['foot.L','foot.R','hand.L','hand.R','tail.4']}
+
 def stage_pose(mode,t):
+ if mode in emotion_modes:return stage_emotion(mode,t)
  if mode in prop_modes:return stage_book(mode,t)
  return stage_pose_original(mode,t) if mode in ('walk','sit') else stage_gesture(mode,t)
 def set_cam(mode,angle='front'):
@@ -479,7 +553,9 @@ else:
     b.keyframe_insert(data_path='rotation_euler' if b.rotation_mode=='XYZ' else 'rotation_quaternion',frame=first+i)
     b.keyframe_insert(data_path='scale',frame=first+i)
    for idx,p in enumerate(ld.points):ld.keyframe_insert(data_path=f'points[{idx}].co_deform',frame=first+i)
-   star_emotion.keyframe_insert(data_path='value',frame=first+i)
+   star_emotion.keyframe_insert(data_path='value',frame=first+i);star_sleep.keyframe_insert(data_path='value',frame=first+i)
+   for obj in symbols:
+    obj.keyframe_insert(data_path='location',frame=first+i);obj.keyframe_insert(data_path='scale',frame=first+i);obj.keyframe_insert(data_path='hide_render',frame=first+i)
    for obj in (book,hinge):
     obj.keyframe_insert(data_path='location',frame=first+i)
     obj.keyframe_insert(data_path='rotation_euler',frame=first+i)
@@ -509,5 +585,6 @@ else:
  sc.frame_start=1;sc.frame_end=timeline[-1][1]+47
  for mode,first in timeline:sc.timeline_markers.new(mode+' 30 FPS',frame=first)
  (out/'rig-evidence.json').write_text(json.dumps({'mesh_vertices':len(skin.data.vertices),'mesh_components':sizes,'bones':len(bones),'baked_pose_checks':checks,'max_baked_pose_error':maxerr,'grip_checks':grip_checks,'max_grip_error':grip_max,'visibility_checks':visibility_checks,'sampled':evidence},indent=2))
+ for obj in symbols:obj.hide_set(False)
  sc.frame_set(1);set_cam(modes[0])
  bpy.ops.wm.save_as_mainfile(filepath=str(out/'ArchiveNova-Mascote-v8-Connected.blend'))
