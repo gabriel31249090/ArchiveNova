@@ -835,21 +835,21 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
       <div className="app-shell">
         <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Navegação principal">
-          <Link className="brand brand-link" href="/" aria-labelledby="legacy-brand-title legacy-brand-subtitle">
+          <Link prefetch={false} className="brand brand-link" href="/" aria-labelledby="legacy-brand-title legacy-brand-subtitle">
             <div className="brand-mark" aria-hidden="true">✦</div>
             <div><strong id="legacy-brand-title">Archive Nova</strong>{' '}<span id="legacy-brand-subtitle">histórias, bem organizadas</span></div>
           </Link>
 
           <nav className="nav-stack">
-            <Link className={`nav-item ${view === 'home' ? 'active' : ''}`} href="/home"><span><NovaIcon name="archive" size={18} /></span> Início</Link>
+            <Link prefetch={false} className={`nav-item ${view === 'home' ? 'active' : ''}`} href="/home"><span><NovaIcon name="archive" size={18} /></span> Início</Link>
             <button className={`nav-item ${view === 'explore' ? 'active' : ''}`} onClick={() => changeView('explore')}><span><NovaIcon name="search" size={18} /></span> Explorar</button>
-            <Link className="nav-item" href="/feed"><span><NovaIcon name="feed" size={18} /></span> Feed</Link>
-            <Link className="nav-item" href="/posts"><span><NovaIcon name="posts" size={18} /></span> Posts</Link>
+            <Link prefetch={false} className="nav-item" href="/feed"><span><NovaIcon name="feed" size={18} /></span> Feed</Link>
+            <Link prefetch={false} className="nav-item" href="/posts"><span><NovaIcon name="posts" size={18} /></span> Posts</Link>
             <button className={`nav-item ${view === 'library' ? 'active' : ''}`} onClick={() => changeView('library')}><span><NovaIcon name="book" size={18} /></span> Minha biblioteca</button>
             <button className={`nav-item ${view === 'history' ? 'active' : ''}`} onClick={() => changeView('history')}><span><NovaIcon name="history" size={18} /></span> Histórico</button>
-            <Link className="nav-item" href="/dashboard"><span><NovaIcon name="studio" size={18} /></span> Creator Studio</Link>
-            <Link className="nav-item" href="/notifications"><span><NovaIcon name="bell" size={18} /></span> Notificações</Link>
-            <Link className="nav-item" href="/faq"><span><NovaIcon name="help" size={18} /></span> FAQ</Link>
+            <Link prefetch={false} className="nav-item" href="/dashboard"><span><NovaIcon name="studio" size={18} /></span> Creator Studio</Link>
+            <Link prefetch={false} className="nav-item" href="/notifications"><span><NovaIcon name="bell" size={18} /></span> Notificações</Link>
+            <Link prefetch={false} className="nav-item" href="/faq"><span><NovaIcon name="help" size={18} /></span> FAQ</Link>
           </nav>
 
           <div className="sidebar-section">
@@ -865,7 +865,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
             <button className="theme-toggle" onClick={toggleTheme} aria-labelledby="legacy-theme-label">
               <span aria-hidden="true">{theme === 'dark' ? <NovaIcon name="sun" size={18} /> : <NovaIcon name="moon" size={18} />}</span><span id="legacy-theme-label">{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</span>
             </button>
-            <Link className="theme-toggle nova-appearance-link" href="/settings/appearance"><span aria-hidden="true">✦</span>Aparência</Link>
+            <Link prefetch={false} className="theme-toggle nova-appearance-link" href="/settings/appearance"><span aria-hidden="true">✦</span>Aparência</Link>
             <button className="profile-mini profile-button" onClick={() => { if (profile) { window.location.href = `/users/${encodeURIComponent(profile.username)}`; return } setAuthError(''); authDialog.current?.showModal() }}>
               <div className="avatar">{profile?.username?.slice(0, 1).toUpperCase() || '?'}</div>
               <div>
@@ -904,7 +904,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                 <p>Histórias recentes, recomendações transparentes, posts da comunidade e ferramentas para quem escreve — tudo conectado ao seu arquivo pessoal.</p>
                 <div className="home-v4-actions">
                   <button className="primary-button large" onClick={() => changeView('explore')}>Explorar histórias</button>
-                  <Link className="secondary-button large" href="/feed">Abrir meu feed</Link>
+                  <Link prefetch={false} className="secondary-button large" href="/feed">Abrir meu feed</Link>
                   <button className="ghost-button large" onClick={randomWork}>Surpreenda-me</button>
                 </div>
                 <div className="home-v4-pulse">
@@ -923,10 +923,10 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
             </section>
 
             <section className="home-v4-shortcuts" aria-label="Atalhos do Archive Nova">
-              <Link href="/feed"><span><NovaIcon name="feed" size={19} /></span><div><strong>Para você</strong><small>Recomendações explicadas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
-              <Link href="/posts"><span><NovaIcon name="posts" size={19} /></span><div><strong>Comunidade</strong><small>Posts, enquetes e conversas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
-              <Link href="/write"><span><NovaIcon name="write" size={19} /></span><div><strong>Continuar escrevendo</strong><small>Writer Cloud e autosave</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
-              <Link href="/dashboard"><span><NovaIcon name="studio" size={19} /></span><div><strong>Creator Studio</strong><small>Obras, drafts e métricas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
+              <Link prefetch={false} href="/feed"><span><NovaIcon name="feed" size={19} /></span><div><strong>Para você</strong><small>Recomendações explicadas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
+              <Link prefetch={false} href="/posts"><span><NovaIcon name="posts" size={19} /></span><div><strong>Comunidade</strong><small>Posts, enquetes e conversas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
+              <Link prefetch={false} href="/write"><span><NovaIcon name="write" size={19} /></span><div><strong>Continuar escrevendo</strong><small>Writer Cloud e autosave</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
+              <Link prefetch={false} href="/dashboard"><span><NovaIcon name="studio" size={19} /></span><div><strong>Creator Studio</strong><small>Obras, drafts e métricas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
             </section>
 
             <section className="section-block home-v4-section">
@@ -969,13 +969,13 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
             </section>
 
             <section className="home-v4-bottom-grid">
-              <Link href="/posts" className="home-v4-community-card">
+              <Link prefetch={false} href="/posts" className="home-v4-community-card">
                 <p className="eyebrow">Comunidade</p>
                 <h2>O arquivo também conversa.</h2>
                 <p>Acompanhe atualizações de escritores, vote em enquetes e participe das discussões.</p>
                 <span>Ir para Posts →</span>
               </Link>
-              <Link href="/faq" className="home-v4-help-card">
+              <Link prefetch={false} href="/faq" className="home-v4-help-card">
                 <span><NovaIcon name="help" size={22} /></span>
                 <div><strong>Precisa de ajuda?</strong><p>Veja como publicar, colaborar, apoiar autores e usar os recursos do Archive Nova.</p></div>
                 <b>FAQ →</b>
@@ -1183,12 +1183,12 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                   {reader.chapters.map((chapter) => <option key={chapter.id} value={chapter.id}>{chapter.chapter_number}. {chapter.title || `Capítulo ${chapter.chapter_number}`}</option>)}
                 </select>
               </label>
-              <div className="reader-page-links"><Link className="secondary-button reader-manage-link" href={`/works/${reader.work.id}`} onClick={() => readerDialog.current?.close()}>↗ Página da obra</Link>{isOwner && <Link className="secondary-button reader-manage-link" href={`/works/${reader.work.id}/manage`} onClick={() => readerDialog.current?.close()}>⚙ Gerenciar obra</Link>}</div>
+              <div className="reader-page-links"><Link prefetch={false} className="secondary-button reader-manage-link" href={`/works/${reader.work.id}`} onClick={() => readerDialog.current?.close()}>↗ Página da obra</Link>{isOwner && <Link prefetch={false} className="secondary-button reader-manage-link" href={`/works/${reader.work.id}/manage`} onClick={() => readerDialog.current?.close()}>⚙ Gerenciar obra</Link>}</div>
             </div>
 
             <article className="reader-content" style={{ '--reader-size': `${readerFont}px` } as CSSProperties}>
               <h1>{reader.work.title}</h1>
-              <div className="byline">por <Link href={`/users/${encodeURIComponent(reader.work.author_username)}`} onClick={() => readerDialog.current?.close()}>{reader.work.author_display_name}</Link> • {ratingLabel(reader.work.rating)} • {reader.work.tags.join(' · ')}</div>
+              <div className="byline">por <Link prefetch={false} href={`/users/${encodeURIComponent(reader.work.author_username)}`} onClick={() => readerDialog.current?.close()}>{reader.work.author_display_name}</Link> • {ratingLabel(reader.work.rating)} • {reader.work.tags.join(' · ')}</div>
               {currentChapter ? (
                 <>
                   {currentChapter.title && <h2>{currentChapter.title}</h2>}
@@ -1247,7 +1247,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                   <label>Senha<input name="password" type="password" required autoComplete="current-password" /></label>
                   <button className="primary-button" disabled={busy||!!loginRetryUntil} type="submit">{loginRetryUntil?'Aguarde…':'Entrar'}</button>
                   {loginRetryUntil?<p className="account-summary" role="status">O acesso ficará disponível para nova tentativa em instantes. Não é necessário cadastrar outra conta.</p>:null}
-                  {process.env.NEXT_PUBLIC_NOVA_RECOVERY_ENABLED === 'true' ? <Link href="/auth/recover" className="ghost-button">Esqueci minha senha</Link> : null}
+                  {process.env.NEXT_PUBLIC_NOVA_RECOVERY_ENABLED === 'true' ? <Link prefetch={false} href="/auth/recover" className="ghost-button">Esqueci minha senha</Link> : null}
                 </form>
               ) : (
                 <form className="auth-form" onSubmit={submitRegister}>
@@ -1255,7 +1255,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                   <label>Nome exibido (opcional)<input name="displayName" disabled={busy} maxLength={80} /></label>
                   <label>E-mail<input name="email" disabled={busy} type="email" required autoComplete="email" /></label>
                   <label>Senha<input name="password" disabled={busy} type="password" minLength={10} maxLength={120} required autoComplete="new-password" /></label>
-                   {QUEUED_SIGNUP ? <div className="nova-legal-consent"><input id="nova-accepted-terms" name="acceptedTerms" disabled={busy} type="checkbox" required /><div><label htmlFor="nova-accepted-terms">Li a política de privacidade e aceito os termos de uso.</label><Link href="/legal" target="_blank" rel="noopener">Termos de uso e política de privacidade</Link></div></div> : null}
+                   {QUEUED_SIGNUP ? <div className="nova-legal-consent"><input id="nova-accepted-terms" name="acceptedTerms" disabled={busy} type="checkbox" required /><div><label htmlFor="nova-accepted-terms">Li a política de privacidade e aceito os termos de uso.</label><Link prefetch={false} href="/legal" target="_blank" rel="noopener">Termos de uso e política de privacidade</Link></div></div> : null}
                   {QUEUED_SIGNUP&&challengeRequired?<NovaQueueChallenge key={challengeAttempt} onToken={setChallengeToken}/>:null}
                   {resumeStatus&&!queueStatus?<p role="status" aria-live="polite" className="account-summary">{resumeStatus}</p>:null}
                   {queueStatus ? <p role="status" aria-live="polite" className="account-summary">{queueStatus}</p> : null}

@@ -40,5 +40,5 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const websiteJsonLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Archive Nova', alternateName: 'ArchiveNova', url: absoluteUrl('/'), description: 'Arquivo comunitário para ler, escrever, publicar e colaborar em histórias.', inLanguage: 'pt-BR' }
-  return <html lang="pt-BR" suppressHydrationWarning><body><SiteTheme/><SiteWallpaper/><JsonLd value={websiteJsonLd}/><PwaRegistrar/>{children}</body></html>
+  return <html lang="pt-BR" suppressHydrationWarning><head><script src="/nova-theme-boot.js"></script></head><body><SiteTheme/><SiteWallpaper/><JsonLd value={websiteJsonLd}/><PwaRegistrar/>{children}</body></html>
 }

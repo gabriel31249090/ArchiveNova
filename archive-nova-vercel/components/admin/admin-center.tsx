@@ -173,7 +173,7 @@ export function AdminCenter({ section }: { section: string }) {
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
   const {ready,viewer}=usePrivateViewer(supabase,'admin:'+currentSection)
   if(!ready)return <><NovaHeader title="Admin Center"/><main className="admin-shell"><div className="admin-loading">Carregando Admin Center…</div></main></>
-  if(!viewer||!supabase)return <><NovaHeader title="Admin Center"/><main className="admin-shell"><section className="admin-gate"><span>✦</span><h1>Área administrativa</h1><p>Entre com uma conta administradora.</p><Link className="primary-button" href="/explore?auth=login&return=/admin">Entrar</Link></section></main></>
+  if(!viewer||!supabase)return <><NovaHeader title="Admin Center"/><main className="admin-shell"><section className="admin-gate"><span>✦</span><h1>Área administrativa</h1><p>Entre com uma conta administradora.</p><Link prefetch={false} className="primary-button" href="/explore?auth=login&return=/admin">Entrar</Link></section></main></>
   return <AdminSession key={currentSection+':'+viewer.epoch} currentSection={currentSection} supabase={supabase} viewer={viewer}/>
 }
 function AdminSession({currentSection,supabase,viewer}:{currentSection:AdminSection;supabase:ReturnType<typeof createClient>;viewer:PrivateViewer}){
@@ -507,7 +507,7 @@ function AdminSession({currentSection,supabase,viewer}:{currentSection:AdminSect
   if (role !== 'ADMIN') return (
     <>
       <NovaHeader title="Admin Center" />
-      <main className="admin-shell"><section className="admin-gate"><span>!</span><h1>Acesso negado</h1><p>Esta área é exclusiva para administradores do Archive Nova. Moderadores devem usar a central de moderação.</p><Link className="secondary-button" href="/moderation">Abrir Moderação</Link></section></main>
+      <main className="admin-shell"><section className="admin-gate"><span>!</span><h1>Acesso negado</h1><p>Esta área é exclusiva para administradores do Archive Nova. Moderadores devem usar a central de moderação.</p><Link prefetch={false} className="secondary-button" href="/moderation">Abrir Moderação</Link></section></main>
     </>
   )
 
@@ -517,12 +517,12 @@ function AdminSession({currentSection,supabase,viewer}:{currentSection:AdminSect
       <main className="admin-shell">
         <aside className="admin-sidebar">
           <div className="admin-sidebar-brand"><span>✦</span><div><strong>Archive Nova</strong><small>Admin Center</small></div></div>
-          <nav aria-label="Seções administrativas">{NAV.map((item, index) => <div key={item.key}>{item.group && (index === 0 || NAV[index - 1]?.group !== item.group) ? <p>{item.group}</p> : null}<Link aria-current={currentSection===item.key?'page':undefined} className={currentSection === item.key ? 'active' : ''} href={item.key === 'overview' ? '/admin' : `/admin/${item.key}`}>{item.label}</Link></div>)}</nav>
-          <footer><Link href="/moderation">Central de Moderação</Link><Link href="/sac/staff">NovaCare Staff</Link><Link href="/">Voltar ao site</Link></footer>
+          <nav aria-label="Seções administrativas">{NAV.map((item, index) => <div key={item.key}>{item.group && (index === 0 || NAV[index - 1]?.group !== item.group) ? <p>{item.group}</p> : null}<Link prefetch={false} aria-current={currentSection===item.key?'page':undefined} className={currentSection === item.key ? 'active' : ''} href={item.key === 'overview' ? '/admin' : `/admin/${item.key}`}>{item.label}</Link></div>)}</nav>
+          <footer><Link prefetch={false} href="/moderation">Central de Moderação</Link><Link prefetch={false} href="/sac/staff">NovaCare Staff</Link><Link prefetch={false} href="/">Voltar ao site</Link></footer>
           <details key={currentSection} className="admin-mobile-sections">
             <summary><span>Seções administrativas</span><strong>{sectionTitle(currentSection)}</strong></summary>
-            <nav aria-label="Seções administrativas no celular">{NAV.map(item=><div key={item.key}><Link aria-current={currentSection===item.key?'page':undefined} className={currentSection===item.key?'active':''} href={item.key==='overview'?'/admin':`/admin/${item.key}`}>{item.label}</Link></div>)}</nav>
-            <footer><Link href="/moderation">Central de Moderação</Link><Link href="/sac/staff">NovaCare Staff</Link><Link href="/">Voltar ao site</Link></footer>
+            <nav aria-label="Seções administrativas no celular">{NAV.map(item=><div key={item.key}><Link prefetch={false} aria-current={currentSection===item.key?'page':undefined} className={currentSection===item.key?'active':''} href={item.key==='overview'?'/admin':`/admin/${item.key}`}>{item.label}</Link></div>)}</nav>
+            <footer><Link prefetch={false} href="/moderation">Central de Moderação</Link><Link prefetch={false} href="/sac/staff">NovaCare Staff</Link><Link prefetch={false} href="/">Voltar ao site</Link></footer>
           </details>
         </aside>
 
@@ -536,7 +536,7 @@ function AdminSession({currentSection,supabase,viewer}:{currentSection:AdminSect
 
           {currentSection === 'users' ? <section className="admin-section">
             <div className="admin-section-head"><div><h2>Usuários e equipe</h2><p>Pesquise contas, altere cargos e suspenda acessos.</p></div><form onSubmit={(event) => { event.preventDefault(); void loadUsers(userQuery).catch(()=>setError('Não foi possível buscar usuários.')) }}><input aria-label="Buscar usuário" value={userQuery} onChange={(event) => setUserQuery(event.target.value)} placeholder="Buscar @username ou e-mail" /><button className="secondary-button">Buscar</button></form></div>
-            <div className="admin-table-wrap" role="region" aria-label="Tabela administrativa com rolagem horizontal" tabIndex={0}><table className="admin-table"><thead><tr><th>Usuário</th><th>Atividade</th><th>Cargo</th><th>Status</th></tr></thead><tbody>{users.map((item) => <tr key={item.id}><td><div className="admin-user-cell"><strong>{item.display_name || item.username}</strong><Link href={`/users/${encodeURIComponent(item.username)}`}>@{item.username}</Link><small>{item.email || 'sem e-mail disponível'} · criado {dateTime(item.created_at)}</small></div></td><td><span>{item.works_count} obras</span><span>{item.posts_count} posts</span><span>{item.reports_count} denúncias</span></td><td><select aria-label={'Cargo de @'+item.username} disabled={busy === item.id} value={item.role} onChange={(event) => void updateRole(item, event.target.value as AdminUser['role'])}><option value="USER">Usuário</option><option value="MODERATOR">Moderador</option><option value="ADMIN">Administrador</option></select></td><td><select aria-label={'Status de @'+item.username} disabled={busy === item.id} value={item.status} onChange={(event) => void updateStatus(item, event.target.value as AdminUser['status'])}><option value="ACTIVE">Ativa</option><option value="SUSPENDED">Suspensa</option><option value="DELETED">Desativada</option></select></td></tr>)}</tbody></table></div>
+            <div className="admin-table-wrap" role="region" aria-label="Tabela administrativa com rolagem horizontal" tabIndex={0}><table className="admin-table"><thead><tr><th>Usuário</th><th>Atividade</th><th>Cargo</th><th>Status</th></tr></thead><tbody>{users.map((item) => <tr key={item.id}><td><div className="admin-user-cell"><strong>{item.display_name || item.username}</strong><Link prefetch={false} href={`/users/${encodeURIComponent(item.username)}`}>@{item.username}</Link><small>{item.email || 'sem e-mail disponível'} · criado {dateTime(item.created_at)}</small></div></td><td><span>{item.works_count} obras</span><span>{item.posts_count} posts</span><span>{item.reports_count} denúncias</span></td><td><select aria-label={'Cargo de @'+item.username} disabled={busy === item.id} value={item.role} onChange={(event) => void updateRole(item, event.target.value as AdminUser['role'])}><option value="USER">Usuário</option><option value="MODERATOR">Moderador</option><option value="ADMIN">Administrador</option></select></td><td><select aria-label={'Status de @'+item.username} disabled={busy === item.id} value={item.status} onChange={(event) => void updateStatus(item, event.target.value as AdminUser['status'])}><option value="ACTIVE">Ativa</option><option value="SUSPENDED">Suspensa</option><option value="DELETED">Desativada</option></select></td></tr>)}</tbody></table></div>
           </section> : null}
 
           {currentSection === 'moderation' ? <PortalSection title="Trust & Safety" description="Denúncias continuam separadas do Admin Center para que moderadores trabalhem sem receber privilégios administrativos." href="/moderation" action="Abrir Central de Moderação" stats={[['Denúncias abertas', fmt(dashboard.trust?.open_reports)], ['Contas suspensas', fmt(dashboard.users?.suspended)], ['Moderadores', fmt(dashboard.users?.moderators)]]} /> : null}
@@ -544,7 +544,7 @@ function AdminSession({currentSection,supabase,viewer}:{currentSection:AdminSect
           {currentSection === 'content' ? <section className="admin-section">
             <div className="admin-section-head"><div><h2>Conteúdo da plataforma</h2><p>Ocultar e restaurar obras, posts e comentários sem apagar dados definitivamente.</p></div></div>
             <h3 className="admin-subtitle">Obras recentes</h3>
-            <div className="admin-list">{(content.works || []).map((item) => <article key={item.id}><div><strong>{item.title}</strong><span>@{item.author_username} · {item.status} · {item.visibility}</span><small>Atualizada {dateTime(item.updated_at)}</small></div><div><Link className="ghost-button" href={`/works/${item.id}`}>Abrir</Link><button className={item.deleted_at ? 'secondary-button' : 'danger-button'} disabled={busy === item.id} onClick={() => void toggleWork(item)}>{item.deleted_at ? 'Restaurar' : 'Ocultar'}</button></div></article>)}</div>
+            <div className="admin-list">{(content.works || []).map((item) => <article key={item.id}><div><strong>{item.title}</strong><span>@{item.author_username} · {item.status} · {item.visibility}</span><small>Atualizada {dateTime(item.updated_at)}</small></div><div><Link prefetch={false} className="ghost-button" href={`/works/${item.id}`}>Abrir</Link><button className={item.deleted_at ? 'secondary-button' : 'danger-button'} disabled={busy === item.id} onClick={() => void toggleWork(item)}>{item.deleted_at ? 'Restaurar' : 'Ocultar'}</button></div></article>)}</div>
             <h3 className="admin-subtitle">Posts recentes</h3>
             <div className="admin-list">{(content.posts || []).map((item) => <article key={item.id}><div><strong>@{item.author_username}</strong><span>{item.body || 'Post sem texto'}</span><small>{dateTime(item.created_at)}</small></div><button className={item.deleted_at ? 'secondary-button' : 'danger-button'} disabled={busy === item.id} onClick={() => void togglePost(item)}>{item.deleted_at ? 'Restaurar' : 'Ocultar'}</button></article>)}</div>
             <h3 className="admin-subtitle">Comentários recentes</h3>
@@ -634,20 +634,20 @@ function Overview({ dashboard }: { dashboard: DashboardPayload }) {
       <Metric label="Leituras em 24h" value={dashboard.activity?.hits_24h} />
     </section>
     <section className="admin-quick-grid">
-      <Link href="/admin/users"><strong>Usuários</strong><span>Gerenciar cargos, suspensões e equipe.</span></Link>
-      <Link href="/moderation"><strong>Trust & Safety</strong><span>{fmt(dashboard.trust?.open_reports)} denúncias aguardando tratamento.</span></Link>
-      <Link href="/admin/content"><strong>Conteúdo</strong><span>Ocultar ou restaurar obras, posts e comentários.</span></Link>
-      <Link href="/admin/taxonomy"><strong>Taxonomia</strong><span>Fandoms, tags, aliases e organização.</span></Link>
-      <Link href="/admin/audit"><strong>Audit Log</strong><span>Rastrear ações administrativas sensíveis.</span></Link>
-      <Link href="/admin/health"><strong>Saúde & flags</strong><span>Banco, segurança e rollout de módulos novos.</span></Link>
-      <Link href="/admin/settings"><strong>Configurações</strong><span>Aviso global e controles operacionais.</span></Link>
+      <Link prefetch={false} href="/admin/users"><strong>Usuários</strong><span>Gerenciar cargos, suspensões e equipe.</span></Link>
+      <Link prefetch={false} href="/moderation"><strong>Trust & Safety</strong><span>{fmt(dashboard.trust?.open_reports)} denúncias aguardando tratamento.</span></Link>
+      <Link prefetch={false} href="/admin/content"><strong>Conteúdo</strong><span>Ocultar ou restaurar obras, posts e comentários.</span></Link>
+      <Link prefetch={false} href="/admin/taxonomy"><strong>Taxonomia</strong><span>Fandoms, tags, aliases e organização.</span></Link>
+      <Link prefetch={false} href="/admin/audit"><strong>Audit Log</strong><span>Rastrear ações administrativas sensíveis.</span></Link>
+      <Link prefetch={false} href="/admin/health"><strong>Saúde & flags</strong><span>Banco, segurança e rollout de módulos novos.</span></Link>
+      <Link prefetch={false} href="/admin/settings"><strong>Configurações</strong><span>Aviso global e controles operacionais.</span></Link>
     </section>
   </div>
 }
 
 function PortalSection({ title, description, href, action, stats = [] }: { title: string; description: string; href: string; action: string; stats?: Array<[string, string]> }) {
   return <section className="admin-section admin-portal">
-    <div><p className="eyebrow">Módulo integrado</p><h2>{title}</h2><p>{description}</p><Link className="primary-button" href={href}>{action}</Link></div>
+    <div><p className="eyebrow">Módulo integrado</p><h2>{title}</h2><p>{description}</p><Link prefetch={false} className="primary-button" href={href}>{action}</Link></div>
     {stats.length ? <div className="admin-portal-stats">{stats.map(([label, value]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div> : null}
   </section>
 }

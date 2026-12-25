@@ -57,12 +57,12 @@ export function resolvedTheme(mode:ThemeMode):'dark'|'light'{
 export function applyAppearance(pref=readAppearance(),mode=readThemeMode()){
  if(typeof document==='undefined')return
  const root=document.documentElement
- root.dataset.theme=resolvedTheme(mode)
- root.dataset.novaPalette=pref.palette
- root.dataset.novaBackground=pref.background
- root.dataset.novaEffects=pref.effects
- root.dataset.novaFrame=pref.frame
- applyLocalCustomColors(root,readCustomColors(activeAppearanceAccount),resolvedTheme(mode),pref.palette)
+ const resolved=resolvedTheme(mode)
+ // The before-paint bootstrap already applies the guest attributes. Avoid
+ // reassigning unchanged values and triggering unnecessary style invalidation.
+ const attrs={theme:resolved,novaPalette:pref.palette,novaBackground:pref.background,novaEffects:pref.effects,novaFrame:pref.frame}
+ for(const [key,value] of Object.entries(attrs))if(root.dataset[key]!==value)root.dataset[key]=value
+ applyLocalCustomColors(root,readCustomColors(activeAppearanceAccount),resolved,pref.palette)
 }
 export function saveAppearance(pref:Appearance,mode:ThemeMode){
  let persisted=true

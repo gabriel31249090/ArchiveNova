@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T05:27:57Z",
-  "tested_commit": "bf20168a2a54a41ddb8673db1eadc41f160b4f72",
+  "as_of": "2026-12-25T05:51:28Z",
+  "tested_commit": "09e9d14b7953fcf37fa9bb9d9f565d50c8dd63f2",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,9 +9,9 @@
   },
   "counts": {
     "total": 155,
-    "T": 48,
+    "T": 49,
     "E": 29,
-    "P": 70,
+    "P": 69,
     "N": 8
   },
   "evidence": {
@@ -72,7 +72,29 @@
       "total_source_migrations_applied": 41,
       "age_guard_enabled": false,
       "queue_claim_v3": true,
-      "migration_count_note": "41 previously validated/applied hosted QA; not rerun/promoted during recent local work. 41 newer source migrations staged only."
+      "migration_count_note": "41 previously validated/applied hosted QA; not rerun/promoted during recent local work. 41 newer source migrations staged only.",
+      "latest_readonly_census": {
+        "checked_at": "2026-12-25T05:44Z",
+        "status": "ACTIVE_HEALTHY",
+        "source_migrations_applied": 41,
+        "staged": 41,
+        "migration_history_batches": 16,
+        "public_tables": 67,
+        "public_tables_without_rls": 0,
+        "public_policies": 157,
+        "storage_policies": 11,
+        "public_anon_security_definers": 28,
+        "auth_user_custom_triggers": 2,
+        "preview_commit": "09e9d14b7953fcf37fa9bb9d9f565d50c8dd63f2",
+        "preview_state": "READY",
+        "preview_target": "non-production",
+        "handoff": "docs/NOVA_HOSTED_QA_HANDOFF.md",
+        "baseline_matching_fingerprints": 7,
+        "total_fingerprint_categories": 7,
+        "public_columns": 548,
+        "public_security_definer_functions": 197,
+        "parity_report": "docs/NOVA_HOSTED_QA_CENSUS_20261225.json"
+      }
     },
     "full_schema": {
       "local_migrations": 82,
@@ -2250,7 +2272,81 @@
       "overflow": 0,
       "theme_confirmed": 174,
       "scope": "local WPE WebKit; contrast and select/front-face improvements visual; residual intermittent contrast and TLS fixture RSC access errors remain pending, not Safari hardware",
-      "report": "docs/NOVA_PREAUDIT_20261225_WEBKIT.csv"
+      "report": "docs/NOVA_PREAUDIT_20261225_WEBKIT.csv",
+      "repeat": {
+        "views": 156,
+        "theme_confirmed": 156,
+        "automated_violations": 0,
+        "js_error_views": 0,
+        "document_overflows": 0,
+        "http_200": 152,
+        "expected_404": 4,
+        "incomplete_nodes": 1266,
+        "report": "docs/NOVA_PREAUDIT_20261225_WEBKIT_BOOT.csv",
+        "scope": "local WPE WebKit, not physical Safari; human checks pending",
+        "final_admin_fixed_repeat": {
+          "views": 156,
+          "theme_confirmed": 156,
+          "automated_violations": 0,
+          "js_errors": 0,
+          "document_overflows": 0,
+          "incomplete_nodes": 1266
+        }
+      }
+    },
+    "theme_startup": {
+      "fresh_webkit_cases": 12,
+      "dark_first_before": 0,
+      "dark_first_after": 12,
+      "first_paint_ms_median_before": 110.5,
+      "first_paint_ms_median_after": 118,
+      "unit_assertions": 83,
+      "report": "docs/NOVA_THEME_STARTUP_QA.md",
+      "scope": "isolated compiled guest contexts; account configured UI still uses the authenticated client",
+      "final_asserted_webkit_views": 12,
+      "final_asserted_chromium_views": 12,
+      "session_cache_http_assertions": 41,
+      "appearance_regressions": 1112,
+      "public_webkit_assertions": 330,
+      "typecheck": true,
+      "build": true
+    },
+    "legacy_navigation_rsc": {
+      "web_kit_cases_per_run": 12,
+      "checks_per_run": 36,
+      "rsc_before_click_before": 192,
+      "rsc_before_click_after": 0,
+      "total_rsc_before": 230,
+      "total_rsc_after": 66,
+      "median_click_ms_before": 100,
+      "median_click_ms_after": 119,
+      "scope": "measured local signed-out fixture; does not prove hosted latency or total traffic",
+      "final_asserted_checks": 72,
+      "admin_keyboard_navigation_assertions": 16
+    },
+    "admin_theme_surface": {
+      "manual_defect": "Legacy undefined admin tokens left body light when root/header dark",
+      "palette_views": 60,
+      "palette_checks": 451,
+      "full_staff_views": 108,
+      "automated_violations": 0,
+      "document_overflows": 0,
+      "palette_incomplete_nodes": 402,
+      "staff_incomplete_nodes": 833,
+      "report": "docs/NOVA_ADMIN_THEME_QA.md",
+      "inventory": "docs/NOVA_PREAUDIT_20261225_ADMIN_THEME.csv",
+      "scope": "local synthetic Admin, guest, moderation and SAC; physical and hosted tests pending",
+      "cross_engine_actual_gate_assertions": "12 WebKit + 12 Chromium fresh views, actual bg/fg/heading verified on gate at both widths",
+      "functional_staff_regression": 57
+    },
+    "firefox_runner_recheck": {
+      "headless": "SWGL framebuffer failure despite software preferences",
+      "virtual_display": "Signed Debian Xvfb local extraction, unable to initialize local display socket",
+      "status": "blocked; no Firefox coverage claimed"
+    },
+    "dark_theme_isolated_task_completion": {
+      "status": "T",
+      "scope": "Local Chromium/WebKit, 12 palettes, guest/admin, broad route and signed-in preaudit; actual dark shell, first-paint and contrast verified. Hosted QA, Firefox, physical devices and full manual accessibility separately remain pending."
     }
   },
   "groups": [
@@ -2735,7 +2831,7 @@
           "task": "Testar tema claro"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Testar tema escuro"
         },
         {

@@ -39,20 +39,43 @@ async function main(){
   app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
   for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
-  async function open(width=390,id=a,path="/admin/users",theme=null){const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme||'light'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());if(theme)await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme);const p=await ctx.newPage();await p.goto(origin+path);return {ctx,p}}
+  async function open(width=390,id=a,path="/admin/users",theme=null,palette=null){const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme||'light'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());if(theme)await ctx.addInitScript(({theme,palette})=>{localStorage.setItem('archiveNovaTheme',theme);if(palette)localStorage.setItem('archiveNovaAppearance:v1',JSON.stringify({palette,background:'default',effects:'reduced',frame:'archive'}))},{theme,palette});const p=await ctx.newPage(),rsc=[];p.on('response',resp=>{const u=new URL(resp.url());if(u.searchParams.has('_rsc'))rsc.push(u.pathname)});await p.goto(origin+path);return {ctx,p,rsc}}
   async function change(t,id){await t.ctx.clearCookies();if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)}
   const admin=t=>t.p.getByText(privateUser.email,{exact:false})
   const mod=t=>t.p.getByText(privateReport.details,{exact:true})
+  if(process.env.NOVA_QA_ADMIN_THEME==='1'){
+   const fs=require('node:fs'),path=require('node:path'),axe=require('axe-core'),out=process.env.NOVA_QA_SCREENSHOTS
+   if(!out)throw Error('Set a local screenshot directory');fs.mkdirSync(out,{recursive:true})
+   const results=[]
+   for(const theme of ['light','dark'])for(const palette of ['classic','astral','paper','aurora','contrast','ocean','sakura','noir','forest','coffee','lavender','aero'])for(const width of ['classic','astral','contrast'].includes(palette)?[390,1366]:[390])for(const actor of [null,a]){
+    const t=await open(width,actor,'/admin/users',theme,palette)
+    try{
+     if(actor)await admin(t).waitFor();else await t.p.getByRole('heading',{name:'Área administrativa'}).waitFor()
+     const state=await t.p.evaluate(()=>{
+      const root=document.documentElement,main=document.querySelector('.admin-shell'),probe=document.createElement('span');probe.hidden=true;main.append(probe)
+      const resolve=token=>{probe.style.color=`var(${token})`;return getComputedStyle(probe).color}
+      const bg=resolve('--bg'),fg=resolve('--text'),surface=resolve('--surface'),accent=resolve('--accent'),muted=resolve('--muted'),style=getComputedStyle(main),side=main.querySelector('.admin-sidebar'),select=main.querySelector('select'),gate=main.querySelector('.admin-gate > span'),input=main.querySelector('input[placeholder]')
+      const result={theme:root.dataset.theme,palette:root.dataset.novaPalette,bg,fg,accent,surface,actualBg:style.backgroundColor,actualFg:style.color,sidebar:side?getComputedStyle(side).backgroundColor:null,select:select?getComputedStyle(select).color:null,selectBg:select?getComputedStyle(select).backgroundColor:null,gateAccent:gate?getComputedStyle(gate).color:null,muted,placeholder:input?getComputedStyle(input,'::placeholder').color:null,overflow:root.scrollWidth>innerWidth+1};probe.remove();return result
+     })
+     eq(state.theme,theme);eq(state.palette,palette);eq(state.actualBg,state.bg);eq(state.actualFg,state.fg);eq(state.overflow,false)
+     if(actor){eq(state.sidebar,state.surface);eq(state.select,state.fg);eq(state.selectBg,state.surface);eq(state.placeholder,state.muted)}else eq(state.gateAccent,state.accent)
+     await t.p.evaluate(axe.source);const audit=await t.p.evaluate(async()=>{const a=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {violations:a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:a.incomplete.reduce((n,v)=>n+v.nodes.length,0)}})
+     const file=`${theme}-${palette}-${width}-${actor?'member':'guest'}.png`;await t.p.screenshot({path:path.join(out,file),animations:'disabled'});results.push({theme,palette,width,actor:actor?'synthetic-admin':'guest',state,audit,file})
+    }finally{await t.ctx.close()}
+   }
+   fs.writeFileSync(path.join(out,'admin-theme.json'),JSON.stringify({checks,results,scope:'local fixture, no real accounts or writes'},null,2));eq(writes.length,0)
+   console.log(JSON.stringify({adminThemeViews:results.length,violationViews:results.filter(x=>x.audit.violations.length).length,checks}));return
+  }
   if(process.env.NOVA_QA_ADMIN_NAV==='1'){
    for(const width of [320,390]){
     const t=await open(width,a,'/admin/users');await admin(t).waitFor();const details=t.p.locator('.admin-mobile-sections'),summary=details.locator('summary')
     eq(await details.evaluate(el=>el.open),false);eq(await summary.isVisible(),true)
     await summary.focus();await t.p.keyboard.press('Enter');eq(await details.evaluate(el=>el.open),true)
-    const link=details.getByRole('link',{name:'Analytics',exact:true});await link.focus();await t.p.keyboard.press('Enter')
+    const link=details.getByRole('link',{name:'Analytics',exact:true});await link.focus();await t.p.waitForTimeout(700);eq(t.rsc.filter(path=>path.startsWith('/admin/')&&path!=='/admin/users').length,0);await t.p.keyboard.press('Enter')
     await t.p.waitForURL('**/admin/analytics');await t.p.locator('.admin-content h1').filter({hasText:'Analytics'}).waitFor();eq(await details.evaluate(el=>el.open),false)
     const table=t.p.getByRole('region',{name:'Tabela administrativa com rolagem horizontal'}).first();await table.focus();eq(await table.evaluate(el=>document.activeElement===el),true);await t.ctx.close()
    }
-   const t=await open(1366,a,'/admin/users');await admin(t).waitFor();eq(await t.p.locator('.admin-mobile-sections').isVisible(),false);eq(await t.p.locator('.admin-sidebar > nav').isVisible(),true);await t.ctx.close();eq(writes.length,0);return
+   const t=await open(1366,a,'/admin/users');await admin(t).waitFor();eq(await t.p.locator('.admin-mobile-sections').isVisible(),false);eq(await t.p.locator('.admin-sidebar > nav').isVisible(),true);await t.p.waitForTimeout(700);eq(t.rsc.filter(path=>path.startsWith('/admin/')&&path!=='/admin/users').length,0);await t.ctx.close();eq(writes.length,0);return
   }
   if(process.env.NOVA_QA_SAC_LEGACY==='1'){const t=await open(390,a,'/sac/staff');await t.p.getByText('Chamado Alfa 1 QA',{exact:true}).waitFor();await t.p.getByText('Chamado Alfa 1 QA',{exact:true}).click();await t.p.getByText('Mensagem privada staff 1 QA',{exact:true}).waitFor();await change(t,b);await sleep(700);eq(await t.p.getByText('Mensagem privada staff 1 QA',{exact:true}).count(),1);await t.ctx.close();return}
   if(process.env.NOVA_QA_AUTH_VISUAL==='1'){await require('./authenticated-visual.cjs').runAuthenticatedVisual('staff-session-privacy',[

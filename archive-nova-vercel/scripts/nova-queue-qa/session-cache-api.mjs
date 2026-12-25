@@ -4,9 +4,10 @@ import {spawn} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 const root=fileURLToPath(new URL('../../',import.meta.url))
 const origin='http://127.0.0.1:3100'
+const dbPort=Number(process.env.NOVA_QA_DB_PORT||3119),backend='http://127.0.0.1:'+dbPort
 const user={id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'qa@example.invalid',app_metadata:{},user_metadata:{},created_at:new Date().toISOString()}
 function token(expiresIn) {
- const claims={sub:user.id,aud:'authenticated',role:'authenticated',session_id:'00000000-0000-4000-8000-000000000003',exp:Math.floor(Date.now()/1000)+expiresIn,iat:Math.floor(Date.now()/1000),iss:'http://127.0.0.1:3101/auth/v1'}
+ const claims={sub:user.id,aud:'authenticated',role:'authenticated',session_id:'00000000-0000-4000-8000-000000000003',exp:Math.floor(Date.now()/1000)+expiresIn,iat:Math.floor(Date.now()/1000),iss:backend+'/auth/v1'}
  return [Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify(claims)).toString('base64url'),'qa-signature'].join('.')
 }
 const authResponse=(seconds,refresh)=>JSON.stringify({access_token:token(seconds),refresh_token:refresh,expires_in:seconds,token_type:'bearer',user})
@@ -28,8 +29,8 @@ const stub=createServer(async(req,res)=>{
 
  res.statusCode=404;res.end('{}')
 })
-await new Promise(ok=>stub.listen(3101,'127.0.0.1',ok))
-const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3100'],{cwd:root,env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:3101',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_localtest',NEXT_TELEMETRY_DISABLED:'1'},stdio:'inherit'})
+await new Promise(ok=>stub.listen(dbPort,'127.0.0.1',ok))
+const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3100'],{cwd:root,env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_localtest',NEXT_TELEMETRY_DISABLED:'1'},stdio:'inherit'})
 let checks=0
 const eq=(a,b)=>{assert.equal(a,b);checks++}
 const privateHeader=r=>eq(r.headers.get('cache-control')?.includes('no-store'),true)
@@ -46,6 +47,12 @@ try{
  eq(cookies.some(c=>c.startsWith('sb-')),true)
  const jar=cookies.map(x=>x.split(';')[0]).join('; ')
  await new Promise(r=>setTimeout(r,1200))
+ // Static first-paint script contains no user state and must never refresh Auth.
+ const beforeBoot=providerCalls,beforeBootRefresh=refreshes
+ const boot=await fetch(origin+'/nova-theme-boot.js',{headers:{cookie:jar}})
+ eq(boot.status,200);eq(boot.headers.getSetCookie().length,0);eq(providerCalls,beforeBoot);eq(refreshes,beforeBootRefresh)
+ eq(boot.headers.get('content-type')?.includes('javascript'),true)
+ eq((await boot.text()).includes('archiveNovaTheme'),true)
  const page=await fetch(origin+'/explore',{headers:{cookie:jar}})
  eq(page.status,200);privateHeader(page)
  eq(refreshes>=1,true)
