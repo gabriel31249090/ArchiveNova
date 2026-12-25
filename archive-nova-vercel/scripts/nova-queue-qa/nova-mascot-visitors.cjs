@@ -53,7 +53,7 @@ async function makePage(browser,route,random,width=390,motion='no-preference',op
   if(screenshots)mkdirSync(screenshots,{recursive:true})
   const flagOff=process.env.NOVA_QA_FLAG_OFF==='1'
   if(flagOff){for(const route of ['/','/home','/library','/users/autorqa','/does-not-exist-qa']){const {ctx,p,net}=await makePage(browser,route,.12);eq(await p.locator('.nova-surprise-with-mascot,.nova-mascot-lost,.nova-mascot-teaser').count(),0);eq(net.some(u=>u.includes('/visit-')&&!u.includes('-poster.webp')),false);await ctx.close()}return}
-  for(const [route,location,random,kind,width] of [['/','landing',.16,'bow',1366],['/home','home-teaser',.02,'delight',390],['/library','shelf',.09,'sleepy',390],['/library','shelf',.02,'read-context',320],['/library','shelf',.16,'retrieve',390],['/home','home-teaser',.07,'idle-free',1366],['/home','home-teaser',.16,'run-circle',390],['/users/autorqa','author-shelf',.12,'recommend',320],['/does-not-exist-qa','lost',.02,'lost',390]]){
+  for(const [route,location,random,kind,width] of [['/','landing',.16,'bow',1366],['/','landing',.12,'wave',1366],['/home','home-teaser',.02,'delight',390],['/library','shelf',.09,'sleepy',390],['/library','shelf',.02,'read-context',320],['/library','shelf',.16,'retrieve',390],['/home','home-teaser',.07,'idle-free',1366],['/home','home-teaser',.16,'run-circle',390],['/home','home-teaser',.11,'jump',390],['/users/autorqa','author-shelf',.12,'recommend',320],['/does-not-exist-qa','lost',.02,'lost',390]]){
    const {ctx,p,net,errors}=await makePage(browser,route,random,width)
    const slot=p.locator('.nova-surprise-'+location);await slot.waitFor();eq(net.some(u=>u.includes('/visit-')&&!u.includes('-poster.webp')),false);
    await slot.scrollIntoViewIfNeeded()
@@ -96,7 +96,7 @@ async function makePage(browser,route,random,width=390,motion='no-preference',op
    const {ctx,p,net,errors}=await makePage(browser,'/mascot',.9,width)
    const collection=p.locator('.nova-mascot-scenes');await collection.waitFor()
    await collection.scrollIntoViewIfNeeded()
-   eq(await collection.locator('.nova-mascot-scene-choices>button').count(),17)
+   eq(await collection.locator('.nova-mascot-scene-choices>button').count(),19)
    eq(net.some(u=>u.includes('.glb')),false)
    eq(net.some(u=>/\/(?:visit|sticker)-[^/]+(?<!-poster)\.webp$/.test(u)),false)
    const preview=collection.locator('.nova-mascot-scene-preview')

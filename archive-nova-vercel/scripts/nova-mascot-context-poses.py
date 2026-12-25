@@ -20,7 +20,7 @@ scene.world=bpy.data.worlds.new('Context world');scene.world.use_nodes=True
 bg=scene.world.node_tree.nodes['Background'];bg.inputs[0].default_value=(.12,.12,.15,1);bg.inputs[1].default_value=.7
 area('Softbox',(-4,-4,6),650,(1,.98,.97),4);area('Fill',(4,-3,4),340,(.89,.92,1),4);area('Rim',(0,4,5),350,(1,.93,.96),3)
 d=bpy.data.cameras.new('Context camera');camera=objects.new('Context camera',d);scene.collection.objects.link(camera);scene.camera=camera;d.type='ORTHO'
-scene.render.engine='CYCLES';scene.cycles.samples=24;scene.cycles.use_denoising=False
+scene.render.engine='CYCLES';scene.cycles.samples=48 if preview else 32;scene.cycles.use_denoising=False
 scene.render.threads_mode='FIXED';scene.render.threads=8
 scene.render.resolution_percentage=100;scene.render.film_transparent=True;scene.render.image_settings.color_mode='RGBA';scene.render.image_settings.file_format='PNG';scene.view_settings.view_transform='AgX'
 star=objects['Estrela facial'];base_verts=[v.co.copy() for v in star.data.vertices];center=Vector((0,-.605,2.08))
@@ -30,20 +30,69 @@ mesh_visibility={o.name:o.hide_render for o in scene.objects if o.type in ('MESH
 def mat(name,c):
  m=bpy.data.materials.new(name);m.diffuse_color=(*c,1);m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(*c,1);bs.inputs['Roughness'].default_value=.5;bs.inputs['Emission Color'].default_value=(*c,1);bs.inputs['Emission Strength'].default_value=.35;return m
 pink=mat('Expression rose',(.95,.21,.39));gold=mat('Expression gold',(.97,.68,.29));blue=mat('Expression tear',(.23,.64,.96))
+glitter=mat('Kawaii light',(.98,.84,.46));bubble_mat=mat('Thought bubble',(.92,.73,.87));bubble_ink=mat('Thought dots',(.24,.065,.17))
 def glyph(name,coords,material):
  mesh=bpy.data.meshes.new(name);mesh.from_pydata([(x,-.715,z) for x,z in coords],[],[list(range(len(coords)))]);mesh.update()
  o=objects.new(name,mesh);scene.collection.objects.link(o);o.parent=star;o.matrix_parent_inverse.identity();o.data.materials.append(material);o.hide_render=True;return o
 def diamond(x,z,w,h):return [(x,z+h),(x+w,z),(x,z-h),(x-w,z)]
 def heartpoly(x,z,s):
  return [(x+s*16*sin(t)**3/18,z+s*(13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t))/18) for t in [i*2*pi/60 for i in range(60)]]
+# One central star is the eye. No pair of artificial eyes: only one
+# expressive V-shaped eyebrow for anger, and asymmetrical decorative glitter.
 glyphs={
- 'happy':[glyph('Happy sparkle L',diamond(-.39,2.28,.06,.09),gold),glyph('Happy sparkle R',diamond(.39,2.33,.05,.08),gold)],
- 'angry':[glyph('Frown L',[(-.48,2.43),(-.20,2.31),(-.20,2.36),(-.48,2.48)],pink),glyph('Frown R',[(.48,2.43),(.20,2.31),(.20,2.36),(.48,2.48)],pink)],
- 'surprised':[glyph('Surprise mark',[(.39,2.53),(.47,2.53),(.45,2.27),(.41,2.27)],gold),glyph('Surprise point',diamond(.43,2.19,.045,.045),gold)],
- 'sad':[glyph('Tiny tear',[(.35,2.02),(.30,1.90),(.30,1.85),(.35,1.80),(.41,1.85),(.40,1.90)],blue)],
- 'thinking':[glyph('Thinking dot 1',diamond(.36,2.34,.045,.045),pink),glyph('Thinking dot 2',diamond(.47,2.43,.034,.034),pink)],
- 'heart':[glyph('Heart left',heartpoly(-.42,2.32,.095),pink),glyph('Heart right',heartpoly(.42,2.34,.115),pink)]
+ 'happy':[glyph('Happy sparkle upper',diamond(.40,2.48,.050,.071),glitter),glyph('Happy sparkle outer',diamond(-.43,1.91,.038,.055),glitter),glyph('Happy glint',diamond(.52,2.38,.028,.040),glitter)],
+ 'angry':[glyph('Single strong brow',[(-.47,2.57),(0,2.41),(.47,2.57),(.43,2.46),(0,2.31),(-.43,2.46)],pink)],
+ 'surprised':[],
+ 'sad':[glyph('Single falling tear',[(.18,1.98),(.12,1.890),(.10,1.845),(.12,1.810),(.17,1.795),(.22,1.819),(.24,1.857),(.22,1.904)],blue)],
+ 'thinking':[glyph('Thought cloud',[(.66+.21*cos(t),2.61+.13*sin(t)) for t in [i*2*pi/40 for i in range(40)]],bubble_mat),glyph('Thought trail',diamond(.485,2.455,.035,.038),bubble_mat),*[glyph('Thought dot '+str(i),[(.55+i*.11+.024*cos(t),2.61+.024*sin(t)) for t in [j*2*pi/20 for j in range(20)]],bubble_ink) for i in range(3)]],
+ 'heart':[]
 }
+# Radial morph of the actual existing star vertices into one central heart.
+# Keep bevel/depth and material; use the original outline, not a second eye.
+outline={}
+for v in base_verts:
+ x,z=v.x-center.x,v.z-center.z;r=math.hypot(x,z)
+ if r<1e-6:continue
+ a=math.atan2(z,x)%(2*pi);key=round(a,6)
+ outline[key]=max(outline.get(key,0),r)
+star_angles=sorted(outline)
+def star_radius(a):
+ a%=2*pi
+ import bisect
+ i=bisect.bisect_right(star_angles,a)
+ hi=star_angles[i%len(star_angles)]+(2*pi if i==len(star_angles) else 0)
+ lo=star_angles[(i-1)%len(star_angles)]-(2*pi if i==0 else 0)
+ f=(a-lo)/(hi-lo) if hi!=lo else 0
+ return outline[star_angles[(i-1)%len(star_angles)]]*(1-f)+outline[star_angles[i%len(star_angles)]]*f
+heart_outline=[(x,z-.015) for x,z in heartpoly(0,0,.355)]
+def cross2(a,b):return a[0]*b[1]-a[1]*b[0]
+def heart_radius(a):
+ ray=(cos(a),sin(a));r=[]
+ for i,p in enumerate(heart_outline):
+  q=heart_outline[(i+1)%len(heart_outline)];edge=(q[0]-p[0],q[1]-p[1]);den=cross2(ray,edge)
+  if abs(den)<1e-8:continue
+  t=cross2(p,edge)/den;u=cross2(p,ray)/den
+  if t>=0 and -.00001<=u<=1.00001:r.append(t)
+ return max(r) if r else .15
+heart_scales=[1 for v in base_verts]
+# Rebuild one clean, planar eye silhouette with the same material. The
+# original star's converted curve topology folds if deformed into a heart;
+# triangulated radial fan avoids self-intersections while morphing.
+heart_count=160
+angles=[2*pi*i/heart_count for i in range(heart_count)]
+heart_mesh=bpy.data.meshes.new('Single star to heart morph')
+heart_vertices=[(0,-.710,2.12)]+[(0,-.710,2.12) for a in angles]
+heart_faces=[(0,1+i,1+(i+1)%heart_count) for i in range(heart_count)]
+heart_mesh.from_pydata(heart_vertices,[],heart_faces);heart_mesh.update()
+heart_eye=objects.new('Single heart eye',heart_mesh);scene.collection.objects.link(heart_eye);heart_eye.parent=star;heart_eye.matrix_parent_inverse.identity()
+heart_eye.data.materials.append(star.data.materials[0]);heart_eye.hide_render=True
+def morph_heart(beat,p,q):
+ star.hide_render=True;heart_eye.hide_render=False
+ for i,a in enumerate(angles):
+  r=(star_radius(a)*(1-beat)+heart_radius(a)*beat)*(1+.10*p)
+  # Face plane is a single shape; slight forward depth keeps it above the hood's face.
+  heart_eye.data.vertices[i+1].co=(r*cos(a),-.715,2.12+r*sin(a))
+ heart_eye.data.update()
 lost_mark=[glyph('Lost question stem',[(.47,2.55),(.50,2.62),(.60,2.64),(.67,2.60),(.70,2.53),(.67,2.47),(.60,2.42),(.58,2.35),(.53,2.35),(.54,2.44),(.62,2.51),(.63,2.55),(.58,2.58),(.53,2.57),(.52,2.53)],gold),glyph('Lost question point',diamond(.555,2.27,.045,.045),gold)]
 sleep_mark=[glyph('Sleep Z',[(.48,2.59),(.70,2.59),(.70,2.55),(.55,2.43),(.70,2.43),(.70,2.39),(.48,2.39),(.48,2.43),(.63,2.55),(.48,2.55)],gold)]
 def pose(track,f):
@@ -64,9 +113,12 @@ def pose(track,f):
  bpy.context.view_layer.update()
 def smooth(x):x=max(0,min(1,x));return x*x*(3-2*x)
 def pulse(t):return sin(pi*t)**2
-def alter_star(sx,sz,angle=0,shear=0):
- for v,b in zip(star.data.vertices,base_verts):
-  p=b-center;x=p.x*sx;z=p.z*sz;v.co=(center.x+x*cos(angle)-z*sin(angle)+shear*z, b.y-.065*(1-min(sx,sz))-.025,center.z+x*sin(angle)+z*cos(angle))
+def alter_star(sx,sz,angle=0,shear=0,morph=0,droop=0,fat=0,lift=0,shift=0):
+ for i,(v,b) in enumerate(zip(star.data.vertices,base_verts)):
+  p=b-center;theta=math.atan2(p.z,p.x);scale=1+fat*(1-abs(cos(2*theta)));x=p.x*sx*scale;z=p.z*sz*scale
+  if droop:z-=droop*(.42+max(0,-p.z)*2.2)
+  v.co=(center.x+shift+x*cos(angle)-z*sin(angle)+shear*z,b.y-.065*(1-min(sx,sz))-.048,center.z+.045+lift+x*sin(angle)+z*cos(angle))
+
  star.data.update()
 # Purpose-made stationery, attached to the actual hand/torso rig only during
 # the note-taking poses. Geometry stays off in every other clip.
@@ -103,7 +155,7 @@ def note_pose(t,writing):
  pose('Leitura',58);book_visible(False);stationary(True,writing)
  # Board is tilted toward the mascot; no book geometry or page facing viewer.
  p=pulse(t);q=sin(2*pi*t);left.rotation_euler.z+=.04*sin(8*pi*t) if writing else -.03*p
- head.rotation_euler.x+=.19+.06*p;head.rotation_euler.y+=.07*q
+ head.rotation_euler.x+=.12+.04*p;head.rotation_euler.y+=.07*q
  if writing:left.rotation_euler.y+=.09;wrist.rotation_euler.x-=.06
  bpy.context.view_layer.update()
  paper_root.matrix_world=torso.matrix_world@Matrix.Translation(Vector((.02,-.76,.16)))@Matrix.Rotation(-.22 if writing else -.48+.12*q,4,'X')
@@ -136,6 +188,16 @@ def arm_toward(direction):
  # Shoulder pivot stays fixed; rotate the existing arm rather than detach it.
  base=Vector((.425,-.53,-.32))
  right.rotation_euler=base.rotation_difference(Vector(direction)).to_euler()
+def articulate_tail(name,t):
+ rig=objects['NOVA_Rig_Cauda']
+ amp={'sleepy':.045,'read-context':.065,'writing-note':.065,'paper-note':.065,'run-circle':.16,'delight':.18,'jump':.18,'idle-free':.11,'wave':.13}.get(name,.11)
+ speed=2.0 if name in ('run-circle','delight','jump','wave') else 1.3
+ # Phase lag along the existing deform bones creates visible follow-through.
+ for i,b in enumerate(rig.pose.bones):
+  phase=2*pi*speed*t-i*.52
+  spread=amp*(.55+i*.15)
+  b.matrix_basis=b.matrix_basis@Matrix.Rotation(spread*sin(phase),4,'X')@Matrix.Rotation(spread*.7*cos(phase+.5),4,'Z')
+ tail.rotation_euler.z+=amp*.55*sin(2*pi*speed*t)
 def body(name,t):
  # Choose poses by narrative, not a common repeated idle.
  p=pulse(t);q=sin(2*pi*t);book_visible(True);stationary(False)
@@ -166,18 +228,18 @@ def body(name,t):
   alter_star(.90+.15*v,.86+.22*v,.12*r*(1-v))
  elif name=='read-context':
   pose('Leitura',35+65*t);inward_book()
-  head.rotation_euler.x+=.23+.06*q;head.rotation_euler.z+=.07*q
+  head.rotation_euler.x+=.14+.04*q;head.rotation_euler.z+=.07*q
   hinge.rotation_euler.z+=.12*sin(2*pi*t)
   alter_star(.93,1-.09*p,.05*q)
  elif name=='bow':
   pose('Em pe',1+72*t)
-  torso.rotation_euler.x+=.24*p;head.rotation_euler.x+=.34*p
+  torso.rotation_euler.x+=.14*p;head.rotation_euler.x+=.17*p
   left.rotation_euler.y-=.12*p;wrist.rotation_euler.z-=.16*p;alter_star(1+.06*p,.87+.13*(1-p),.08*q)
  elif name=='sleepy':
   pose('Leitura',50+20*t);inward_book()
   dip=smooth(t/.58)*(1-smooth((t-.66)/.34))
-  head.rotation_euler.x+=.32*dip;head.rotation_euler.y-=.19*dip
-  torso.rotation_euler.x+=.055*dip; tail.rotation_euler.z+=.075*q;alter_star(1,.9-.26*dip)
+  head.rotation_euler.x+=.19*dip;head.rotation_euler.y-=.11*dip
+  torso.rotation_euler.x+=.035*dip; tail.rotation_euler.z+=.075*q;alter_star(1,.9-.26*dip)
   for o in sleep_mark:o.hide_render=False;o.location.z=.025*q
  elif name=='recommend':
   pose('Leitura',58)
@@ -186,46 +248,83 @@ def body(name,t):
   hinge.rotation_euler.z+=.17*p;left.rotation_euler.z+=.08*p;left.rotation_euler.y+=.14*p;right.rotation_euler.z-=.09*p;right.rotation_euler.x-=.12*p;alter_star(1+.10*p,1+.08*p,.06*q)
  elif name=='lost':
   pose('Leitura',58);inward_book()
-  head.rotation_euler.z+=.56*sin(2*pi*t);head.rotation_euler.y+=.23*cos(2*pi*t);head.rotation_euler.x+=.13*p
+  head.rotation_euler.z+=.56*sin(2*pi*t);head.rotation_euler.y+=.17*cos(2*pi*t);head.rotation_euler.x+=.09*p
   torso.rotation_euler.z+=.10*q; book.rotation_euler.x-=.08*p;alter_star(.83+.10*p,.93,.17*q)
   for o in lost_mark:o.hide_render=False;o.location.z=.035*q
- elif name=='delight':
+ elif name=='wave':
+  pose('Aceno',1+72*t);book_visible(False)
+  right.rotation_euler.y+=.24;head.rotation_euler.y+=.09*q
+  alter_star(1+.18*p,1+.07*p,.07*q)
+ elif name in ('delight','jump'):
   pose('Pulo',1+47*t)
+  if name=='jump':book_visible(False);right.rotation_euler.y+=.20
+
   head.rotation_euler.y+=.14*q;left.rotation_euler.y+=.14*p;wrist.rotation_euler.z+=.18*q
   alter_star(1+.10*p,1+.14*p,.10*q)
+ articulate_tail(name,t)
 
+glyph_geometry={o.name:[v.co.copy() for v in o.data.vertices] for group in glyphs.values() for o in group}
+def animate_glyph(o,scale,zshift=0):
+ vs=glyph_geometry[o.name];pivot=sum(vs,Vector())/len(vs)
+ for v,b in zip(o.data.vertices,vs):v.co=pivot+(b-pivot)*scale
+ o.data.update();o.location.z=zshift
 def sticker(name,t):
  stationary(False)
- # The floating glyphs are isolated to head stickers. No facial human anatomy.
  pose('Em pe',1)
  p=pulse(t);q=sin(2*pi*t)
  for n,group in glyphs.items():
   for i,o in enumerate(group):
-   o.hide_render=(n!=name);o.location.z=.025*sin(2*pi*t+i*.8);o.location.x=0
- if name=='happy':head.rotation_euler.y+=.10*q;head.rotation_euler.x-=.08*p;alter_star(1.03+.14*p,.90+.18*p,.08*q)
- elif name=='angry':head.rotation_euler.x+=.12;head.rotation_euler.z+=.045*sin(6*pi*t);alter_star(1.12,.68+.06*q,0,-.12)
- elif name=='surprised':head.rotation_euler.x-=.16*p;alter_star(.76+.42*p,.80+.36*p,.01)
- elif name=='sad':head.rotation_euler.x+=.15+.10*p;head.rotation_euler.y-=.11;alter_star(.82,.83,-.08,-.10);glyphs['sad'][0].location.z=-.07*t
- elif name=='thinking':head.rotation_euler.y+=.20*p+.08;head.rotation_euler.z+=.11*q;alter_star(.94,.94,.24+.12*q)
- elif name=='heart':head.rotation_euler.y+=.13*q;alter_star(1+.15*p,1+.16*p,.07*q)
+   o.hide_render=(n!=name);o.location.z=.025*sin(4*pi*t+i*.8);o.location.x=0
+ if name=='happy':
+  happy=smooth(t/.18)
+  head.rotation_euler.y+=.07*q;head.rotation_euler.x-=.07*p
+  alter_star(1.13+.15*p,1.00+.09*p,.05*q)
+  for i,o in enumerate(glyphs['happy']):
+   twinkle=.52+.75*(.5+.5*sin(4*pi*t+i*2.1))
+   animate_glyph(o,twinkle,.018*sin(4*pi*t+i))
+  glitter.node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'].default_value=1.0+1.9*(.5+.5*sin(4*pi*t))
+ elif name=='angry':
+  head.rotation_euler.x+=.07;head.rotation_euler.z+=.055*sin(8*pi*t)
+  alter_star(1.14,.61+.05*q)
+ elif name=='surprised':
+  shock=smooth(t/.16)*(1-.18*smooth((t-.78)/.22))
+  head.rotation_euler.x-=.17*shock
+  alter_star(.90+.39*shock,.82+.27*shock,.015*q,fat=.50*shock,lift=.02*shock)
+ elif name=='sad':
+  head.rotation_euler.x+=.08+.06*p;head.rotation_euler.y-=.09
+  alter_star(.77,.69,-.08,-.04,droop=.07+.018*p,lift=.045)
+  # One tear falls from the single eye, shrinks and does not resemble eyes.
+  animate_glyph(glyphs['sad'][0],.85+.12*p,-.045*t)
+ elif name=='thinking':
+  head.rotation_euler.y+=.16*p+.04;head.rotation_euler.z+=.07*q;head.rotation_euler.x-=.10*p
+  alter_star(.91,.76,.21+.13*q,lift=.04*p,shift=.055*p)
+  for i,o in enumerate(glyphs['thinking']):
+   animate_glyph(o,1 if i<2 else .82+.17*sin(2*pi*t+i),.02*p)
+   if i>=2:o.location.y=-.012
+ elif name=='heart':
+  beat=smooth(t/.27);head.rotation_euler.y+=.07*q
+  morph_heart(beat,p,q)
 def render(name,t,folder,is_head=False):
+ heart_eye.hide_render=True
  for o in scene.objects:
   if o.name in mesh_visibility:o.hide_render=(is_head and o.name not in ('Cabeça sem rosto humano','Capuz volumétrico — casca e forro','Estrela facial')) or mesh_visibility[o.name]
  for group in [*glyphs.values(),lost_mark,sleep_mark]:
   for o in group:o.hide_render=True
  if is_head:
-  sticker(name,t);camera.location=(0,-8.2,2.7);target=Vector((0,0,2.18));d.ortho_scale=2.34;size=256 if preview else 160
+  sticker(name,t);camera.location=(0,-8.2,2.7);target=Vector((0,0,2.18));d.ortho_scale=2.34;size=320 if preview else 224
  else:
-  body(name,t);camera.location=((-4.1,-6.5,6.2) if name=='writing-note' else (-3.6,-6.6,6.0) if name=='paper-note' else (-3.6,-8.5,3.6) if name=='sleepy' else (2.3,-8.5,3.6) if name=='lost' else (-.6,-8.5,3.7) if name=='recommend' else (-2.2,-8.5,3.7));target=Vector((.09,0,1.56 if name!='delight' else 1.78));d.ortho_scale=4.8 if name=='run-circle' else 3.70 if name!='delight' else 4.18;size=320 if preview else 224
+  body(name,t);camera.location=((-4.1,-6.5,6.2) if name=='writing-note' else (-3.6,-6.6,6.0) if name=='paper-note' else (-3.6,-8.5,3.6) if name=='sleepy' else (2.3,-8.5,3.6) if name=='lost' else (-.6,-8.5,3.7) if name=='recommend' else (-2.2,-8.5,3.7));target=Vector((.09,0,1.78 if name in ('delight','jump') else 1.56));d.ortho_scale=4.8 if name=='run-circle' else 4.18 if name in ('delight','jump') else 3.70;size=320 if preview else 224
  camera.rotation_euler=(target-camera.location).to_track_quat('-Z','Y').to_euler();scene.render.resolution_x=scene.render.resolution_y=size
  bpy.context.view_layer.update()
  scene.render.filepath=str(folder);bpy.ops.render.render(write_still=True)
-for name,is_head in [(n,False) for n in ('bow','sleepy','recommend','lost','delight','idle-free','retrieve','read-context','writing-note','paper-note','run-circle')]+[(n,True) for n in glyphs]:
+for name,is_head in [(n,False) for n in ('bow','sleepy','recommend','lost','delight','idle-free','retrieve','read-context','writing-note','paper-note','run-circle','wave','jump')]+[(n,True) for n in glyphs]:
  folder=out/('sticker-'+name if is_head else 'visit-'+name);folder.mkdir(exist_ok=True)
- if preview and name not in ('sleepy','lost','idle-free','retrieve','read-context','writing-note','paper-note','run-circle'):continue
- count=24 if is_head else 40
+ if preview and name not in ('happy','angry','surprised','sad','thinking','heart','idle-free','delight','read-context'):continue
+ count=30 if is_head else 48
  if preview:
   render(name,.52,folder/'preview.png',is_head)
+  if not is_head:
+   for i,t in enumerate((.08,.31,.64,.89)):render(name,t,folder/f'tail-{i}.png',is_head)
   if name=='read-context':
    # Looking down toward the open pages from the mascot's side.
    camera.location=(3.1,-2.8,6.6);camera.rotation_euler=(Vector((0,-.40,1.25))-camera.location).to_track_quat('-Z','Y').to_euler();d.ortho_scale=3.45

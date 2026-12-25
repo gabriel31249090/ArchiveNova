@@ -72,7 +72,7 @@ const waitImage=async locator=>locator.evaluate(img=>img.complete?img.naturalWid
    const {ctx,p,main,requests,errors}=await openPage(browser,{width,theme})
    const card=main.locator('.nova-help-card'),toggle=card.getByRole('button',{name:'Perguntar ao mascote'})
    eq(await toggle.getAttribute('aria-expanded'),'false')
-   eq(faqRequests().length,0);eq(await waitImage(card.locator('header img')),160)
+   eq(faqRequests().length,0);eq(await waitImage(card.locator('header img')),224)
    await toggle.click()
    const panel=card.locator('.nova-help-panel')
    await panel.waitFor()

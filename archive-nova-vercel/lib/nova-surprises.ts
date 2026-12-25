@@ -3,6 +3,8 @@ export const NOVA_SURPRISES_ENABLED=process.env.NEXT_PUBLIC_NOVA_SURPRISES==='tr
 export const SURPRISE_COOLDOWN_MS=20*60*1000
 export const SURPRISE_DELAY_MS=12_000
 export const SURPRISE_DURATION_MS=3200
+export const MASCOT_BODY_DURATION_MS=1600
+export const MASCOT_VISITOR_DURATION_MS=2050
 export const SURPRISE_KEY='archiveNovaSurprise:last:v1'
 export const SURPRISES=['comet','cat','book'] as const
 export const MASCOT_SURPRISES=['mascot-wave','mascot-read','mascot-jump','mascot-bow','mascot-sleepy','mascot-recommend','mascot-lost','mascot-delight','mascot-idle-free','mascot-retrieve','mascot-read-context','mascot-run-circle'] as const

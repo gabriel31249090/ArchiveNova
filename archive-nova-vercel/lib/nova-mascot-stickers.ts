@@ -3,6 +3,7 @@
  * The comment body remains plain text; no image URL or HTML is accepted.
  * Unknown tokens stay ordinary comment text, including old client versions.
  */
+export const MASCOT_STICKER_DURATION_MS=1000
 export const MASCOT_STICKERS_ENABLED = process.env.NEXT_PUBLIC_NOVA_MASCOT_PREVIEW === 'true'
 
 export const MASCOT_STICKERS = [

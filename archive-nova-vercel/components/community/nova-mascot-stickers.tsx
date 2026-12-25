@@ -3,7 +3,7 @@
 import {useEffect, useId, useRef, useState} from 'react'
 import {readAppearance, subscribeAppearance} from '@/lib/nova-appearance'
 import {
-  encodeMascotSticker, MASCOT_STICKERS, MASCOT_STICKERS_ENABLED,
+  encodeMascotSticker, MASCOT_STICKERS, MASCOT_STICKERS_ENABLED, MASCOT_STICKER_DURATION_MS,
   mascotStickerImage, parseMascotSticker, type MascotSticker,
   type MascotStickerId, type MascotStickerMode,
 } from '@/lib/nova-mascot-stickers'
@@ -110,11 +110,11 @@ function AnimatedMascotSticker({sticker}: {sticker: MascotSticker}) {
   }, [])
 
   const active = playing && available && !failed
-  // The rendered sticker clips last 1.5 seconds and play once. Restore the
+  // The rendered sticker clips last one second and play once. Restore the
   // poster after that so readers can explicitly replay, never loop forever.
   useEffect(() => {
     if (!active || !loaded) return
-    const stop = window.setTimeout(() => {setPlaying(false); setLoaded(false)}, 1650)
+    const stop = window.setTimeout(() => {setPlaying(false); setLoaded(false)}, MASCOT_STICKER_DURATION_MS+150)
     return () => window.clearTimeout(stop)
   }, [active, loaded])
   return <figure ref={area} className="nova-comment-sticker">

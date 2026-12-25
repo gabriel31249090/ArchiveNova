@@ -1,7 +1,8 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
 import {readAppearance,subscribeAppearance} from '@/lib/nova-appearance'
-import {MASCOT_STICKERS} from '@/lib/nova-mascot-stickers'
+import {MASCOT_STICKERS,MASCOT_STICKER_DURATION_MS} from '@/lib/nova-mascot-stickers'
+import {MASCOT_BODY_DURATION_MS} from '@/lib/nova-surprises'
 const SCENES=[
  {id:'idle-free',label:'Descanso',description:'Sem livro na mão, observando o espaço.'},
  {id:'retrieve',label:'Pega o livro',description:'Tira o livro de junto do manto e segura pela capa.'},
@@ -9,13 +10,15 @@ const SCENES=[
  {id:'writing-note',label:'Escrevendo',description:'Papel, prancheta e caneta para anotar uma ideia.'},
  {id:'paper-note',label:'Consulta',description:'Conferindo as anotações antes de ajudar.'},
  {id:'run-circle',label:'Corridinha',description:'Dá uma volta animada sem carregar nenhum livro.'},
+ {id:'wave',label:'Aceno livre',description:'Cumprimenta sem carregar o livro.'},
+ {id:'jump',label:'Pulo livre',description:'Comemora com a cauda acompanhando o movimento.'},
  {id:'bow',label:'Boas-vindas',description:'Uma reverência para quem chega à landing.'},
  {id:'delight',label:'Animado',description:'Um pequeno pulo ao encontrar você na página inicial.'},
  {id:'sleepy',label:'Sonolento',description:'Cochilando sobre o livro na biblioteca.'},
  {id:'recommend',label:'Indicação',description:'Erguendo o livro nas estantes dos autores.'},
  {id:'lost',label:'Perdido',description:'Procurando o caminho quando o link não existe.'},
 ] as const
-const ITEMS=[...SCENES.map(s=>({...s,kind:'visit' as const,duration:2500})),...MASCOT_STICKERS.map(s=>({...s,description:'Expressão da estrela facial para comentários.',kind:'sticker' as const,duration:1500}))]
+const ITEMS=[...SCENES.map(s=>({...s,kind:'visit' as const,duration:MASCOT_BODY_DURATION_MS})),...MASCOT_STICKERS.map(s=>({...s,description:'Expressão da estrela facial para comentários.',kind:'sticker' as const,duration:MASCOT_STICKER_DURATION_MS}))]
 export function NovaMascotScenes(){
  const [selected,setSelected]=useState('idle-free'),[allowed,setAllowed]=useState(false),[playing,setPlaying]=useState(false),[loaded,setLoaded]=useState(false),[failed,setFailed]=useState(false)
  const area=useRef<HTMLDivElement>(null)

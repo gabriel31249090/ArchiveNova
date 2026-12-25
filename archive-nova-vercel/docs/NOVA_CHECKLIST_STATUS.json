@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-25T00:13:00Z",
+  "as_of": "2026-12-25T00:17:00Z",
   "tested_commit": "2201e84538fd3326992507264ea7acc8693a5cd7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
@@ -1593,6 +1593,30 @@
       "additional_cost_brl": 0,
       "remaining": "Hosted QA and orphan cleanup; legacy external URL exposure audit.",
       "flag_off_assertions": 4
+    },
+    "mascot_fluid_revision": {
+      "body_clips": 13,
+      "head_stickers": 6,
+      "source_frames": 804,
+      "encoded_distinct_frames": 804,
+      "frames_per_second": 30,
+      "body_duration_ms": 1600,
+      "sticker_duration_ms": 1000,
+      "asset_bytes": 3521132,
+      "max_clip_bytes": 242526,
+      "min_alpha_margin_px": 6,
+      "context_policy_assertions": 44,
+      "context_browser_assertions": 217,
+      "sticker_policy_assertions": 161,
+      "sticker_browser_assertions": 157,
+      "sac_retrieval_assertions": 76,
+      "sac_browser_assertions": 138,
+      "legacy_svg_assertions": 54,
+      "flag_off_assertions": 17,
+      "reported_assertions": 864,
+      "build": true,
+      "typecheck": true,
+      "scope": "Isolated local synthetic browser QA. Face morph and 5-bone articulated tail; original GLB unchanged. No production or extra costs."
     }
   },
   "groups": [

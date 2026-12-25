@@ -2,7 +2,7 @@
 
 import {useEffect,useRef,useState} from 'react'
 import {readAppearance,subscribeAppearance} from '@/lib/nova-appearance'
-import {NOVA_SURPRISES_ENABLED,chooseSurprise,cooldownReady,SURPRISE_KEY,SURPRISE_DELAY_MS,SURPRISE_DURATION_MS,MASCOT_SURPRISES_ENABLED,MASCOT_SURPRISES,type Surprise,type SurpriseLocation} from '@/lib/nova-surprises'
+import {NOVA_SURPRISES_ENABLED,chooseSurprise,cooldownReady,SURPRISE_KEY,SURPRISE_DELAY_MS,SURPRISE_DURATION_MS,MASCOT_VISITOR_DURATION_MS,MASCOT_SURPRISES_ENABLED,MASCOT_SURPRISES,type Surprise,type SurpriseLocation} from '@/lib/nova-surprises'
 
 /** Only mounted on decorative surfaces; never in the reader or Writer. */
 export function NovaQuietSurprise({location,paused=false}:{location:SurpriseLocation;paused?:boolean}){
@@ -37,7 +37,7 @@ export function NovaQuietSurprise({location,paused=false}:{location:SurpriseLoca
      localStorage.setItem(SURPRISE_KEY,String(now))
     }catch{return} // Storage unavailable: fail closed, don't repeat indefinitely.
     setEffect(kind)
-    finish=window.setTimeout(()=>{finish=undefined;setEffect(null);setReady(false)},SURPRISE_DURATION_MS)
+    finish=window.setTimeout(()=>{finish=undefined;setEffect(null);setReady(false)},MASCOT_SURPRISES.some(name=>name===kind)?MASCOT_VISITOR_DURATION_MS:SURPRISE_DURATION_MS)
    }
    // In supporting browsers, arbitrate simultaneous tabs before checking the cooldown.
    if(navigator.locks?.request){void navigator.locks.request('archive-nova-surprise',claim).catch(()=>{})}

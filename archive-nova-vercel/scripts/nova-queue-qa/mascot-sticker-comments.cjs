@@ -88,7 +88,7 @@ const waitPoster=async image=>image.evaluate(el=>{if(el.complete)return el.natur
      for(const label of ['Feliz','Carinho','Surpreso','Pensativo','Triste','Bravo']){
        const option=picker.getByRole('button',{name:label,exact:true})
        await option.scrollIntoViewIfNeeded()
-       eq(await waitPoster(option.locator('img')),160)
+       eq(await waitPoster(option.locator('img')),224)
      }
      await picker.getByRole('button',{name:'Bravo',exact:true}).click()
      eq(await picker.getByRole('button',{name:'Bravo',exact:true}).getAttribute('aria-pressed'),'true')
@@ -114,7 +114,7 @@ const waitPoster=async image=>image.evaluate(el=>{if(el.complete)return el.natur
      await posted.scrollIntoViewIfNeeded()
      await play.click()
      await p.waitForFunction(()=>document.querySelector('.nova-comment-sticker img[alt="Mascote Nova: Bravo"]')?.dataset.playing==='true')
-     eq(await waitPoster(posted.locator('img')),160)
+     eq(await waitPoster(posted.locator('img')),224)
      eq(animatedRequests(requests).some(url=>url.endsWith('/sticker-angry.webp')),true)
      if(screenshots){await p.screenshot({path:screenshots+'/comment-'+width+'.png'})}
      // The one-shot clip returns to poster without leaving a stale "stop"
