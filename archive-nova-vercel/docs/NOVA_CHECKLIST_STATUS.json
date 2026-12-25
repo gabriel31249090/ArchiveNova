@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T04:25:45Z",
-  "tested_commit": "87bb61a273682cf5aae5bb5f9966ae9c5260158a",
+  "as_of": "2026-12-25T04:37:01Z",
+  "tested_commit": "a893aca05b4110b8067d4c07a395f733bee89871",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1968,6 +1968,14 @@
       "post_gc_dom_and_listener_delta": 0,
       "observed_heap_growth_mib_approx": 0.79,
       "scope": "local synthetic Chromium; 390px throttled CPU and network, desktop unthrottled; further memory profiling needed"
+    },
+    "staff_and_support_session_privacy": {
+      "legacy_baseline_repros": 3,
+      "browser_assertions": 57,
+      "support_regression": 52,
+      "queue_admin_regression": 21,
+      "profile_media_regression": 184,
+      "scope": "isolated local fictional users; owner/role changes and stale actions; hosted QA pending; production unchanged"
     }
   },
   "groups": [

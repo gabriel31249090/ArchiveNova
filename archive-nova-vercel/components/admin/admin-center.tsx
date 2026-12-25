@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { FormEvent, useEffect, useMemo, useState } from 'react'
-import type { User } from '@supabase/supabase-js'
+import { FormEvent, useEffect, useMemo, useState, useCallback, useRef } from 'react'
+import {usePrivateViewer,type PrivateViewer} from '@/hooks/use-private-viewer'
 import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { useNovaConfirm } from '@/components/ui/nova-confirm'
@@ -171,9 +171,17 @@ export function AdminCenter({ section }: { section: string }) {
   const currentSection = (NAV.some((item) => item.key === section) ? section : 'overview') as AdminSection
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
+  const {ready,viewer}=usePrivateViewer(supabase,'admin:'+currentSection)
+  if(!ready)return <><NovaHeader title="Admin Center"/><main className="admin-shell"><div className="admin-loading">Carregando Admin Center…</div></main></>
+  if(!viewer||!supabase)return <><NovaHeader title="Admin Center"/><main className="admin-shell"><section className="admin-gate"><span>✦</span><h1>Área administrativa</h1><p>Entre com uma conta administradora.</p><Link className="primary-button" href="/explore?auth=login&return=/admin">Entrar</Link></section></main></>
+  return <AdminSession key={currentSection+':'+viewer.epoch} currentSection={currentSection} supabase={supabase} viewer={viewer}/>
+}
+function AdminSession({currentSection,supabase,viewer}:{currentSection:AdminSection;supabase:ReturnType<typeof createClient>;viewer:PrivateViewer}){
+  const {id:viewerId,isCurrent,authorize}=viewer
   const { ask, dialog } = useNovaConfirm()
+  const toast=useRef<number|undefined>(undefined)
+  useEffect(()=>()=>window.clearTimeout(toast.current),[])
 
-  const [user, setUser] = useState<User | null>(null)
   const [role, setRole] = useState('USER')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState('')
@@ -200,79 +208,93 @@ export function AdminCenter({ section }: { section: string }) {
   })
 
   function flash(value: string) {
+    if(!isCurrent())return
     setMessage(value)
-    window.setTimeout(() => setMessage((current) => current === value ? '' : current), 3200)
+    window.clearTimeout(toast.current)
+    toast.current=window.setTimeout(() => setMessage((current) => current === value ? '' : current), 3200)
   }
 
-  async function requireAdmin() {
-    if (!supabase) return false
-    const current = (await supabase.auth.getUser()).data.user || null
-    setUser(current)
-    if (!current) {
-      setRole('USER')
-      return false
-    }
-    const { data } = await supabase.from('profiles').select('role').eq('id', current.id).maybeSingle()
-    const nextRole = String(data?.role || 'USER')
+  const requireAdmin=useCallback(async()=>{
+    const token=await authorize()
+    if(!token){if(isCurrent())setRole('USER');return false}
+    const {data,error}=await supabase.from('profiles').select('role,status').eq('id',viewerId).setHeader('Authorization','Bearer '+token).maybeSingle()
+    if(!isCurrent())return false
+    const nextRole=!error&&data?.status==='ACTIVE'?String(data.role||'USER'):'USER'
     setRole(nextRole)
-    return nextRole === 'ADMIN'
-  }
+    return nextRole==='ADMIN'
+  },[supabase,viewerId,isCurrent,authorize])
+  const rpc=useCallback(async(name:string,args?:Record<string,unknown>)=>{
+    const token=await authorize()
+    if(!token){if(isCurrent())setRole('USER');return {data:null,error:{message:'SESSION_CHANGED'}}}
+    const result=await supabase.rpc(name,args).setHeader('Authorization','Bearer '+token)
+    if(!isCurrent())return {data:null,error:{message:'SESSION_CHANGED'}}
+    if(result.error?.message==='ADMIN_ONLY')setRole('USER')
+    return result
+  },[supabase,authorize,isCurrent])
+  useEffect(()=>{const check=()=>{void requireAdmin()};window.addEventListener('focus',check);return()=>window.removeEventListener('focus',check)},[requireAdmin])
 
   async function loadDashboard() {
     if (!supabase) return
-    const { data, error: rpcError } = await supabase.rpc('admin_dashboard')
-    if (rpcError) throw rpcError
+    const { data, error: rpcError } = await rpc('admin_dashboard')
+    if(!isCurrent())return
+    if (rpcError){if(rpcError.message==='SESSION_CHANGED')return;throw rpcError}
     setDashboard((data || {}) as DashboardPayload)
   }
 
   async function loadUsers(query = userQuery) {
     if (!supabase) return
-    const { data, error: rpcError } = await supabase.rpc('admin_users', {
+    const { data, error: rpcError } = await rpc('admin_users', {
       search_text: query,
       limit_count: 100,
       offset_count: 0,
     })
-    if (rpcError) throw rpcError
+    if(!isCurrent())return
+    if (rpcError){if(rpcError.message==='SESSION_CHANGED')return;throw rpcError}
     setUsers((data || []) as AdminUser[])
   }
 
   async function loadContent() {
     if (!supabase) return
-    const { data, error: rpcError } = await supabase.rpc('admin_content', { limit_count: 80 })
-    if (rpcError) throw rpcError
+    const { data, error: rpcError } = await rpc('admin_content', { limit_count: 80 })
+    if(!isCurrent())return
+    if (rpcError){if(rpcError.message==='SESSION_CHANGED')return;throw rpcError}
     setContent((data || {}) as ContentPayload)
   }
 
   async function loadTaxonomy(query = taxonomyQuery) {
     if (!supabase) return
-    const { data, error: rpcError } = await supabase.rpc('admin_taxonomy', {
+    const { data, error: rpcError } = await rpc('admin_taxonomy', {
       search_text: query,
       limit_count: 100,
     })
-    if (rpcError) throw rpcError
+    if(!isCurrent())return
+    if (rpcError){if(rpcError.message==='SESSION_CHANGED')return;throw rpcError}
     setTaxonomy((data || {}) as TaxonomyPayload)
   }
 
   async function loadAudit() {
     if (!supabase) return
-    const { data, error: rpcError } = await supabase.rpc('admin_audit_log', { limit_count: 200 })
-    if (rpcError) throw rpcError
+    const { data, error: rpcError } = await rpc('admin_audit_log', { limit_count: 200 })
+    if(!isCurrent())return
+    if (rpcError){if(rpcError.message==='SESSION_CHANGED')return;throw rpcError}
     setAudit((data || []) as AuditItem[])
   }
 
   async function loadAnalytics() {
     if (!supabase) return
-    const { data, error: rpcError } = await supabase.rpc('admin_platform_analytics', { days_back: 30 })
-    if (rpcError) throw rpcError
+    const { data, error: rpcError } = await rpc('admin_platform_analytics', { days_back: 30 })
+    if(!isCurrent())return
+    if (rpcError){if(rpcError.message==='SESSION_CHANGED')return;throw rpcError}
     setAnalytics((data || []) as AnalyticsDay[])
   }
 
   async function loadHealth() {
     if (!supabase) return
     const [healthResponse, flagsResponse] = await Promise.all([
-      supabase.rpc('admin_health_summary'),
-      supabase.rpc('admin_feature_flags'),
+      rpc('admin_health_summary'),
+      rpc('admin_feature_flags'),
     ])
+    if(!isCurrent())return
     if (healthResponse.error) throw healthResponse.error
     if (flagsResponse.error) throw flagsResponse.error
     setHealth((healthResponse.data || {}) as HealthPayload)
@@ -281,8 +303,9 @@ export function AdminCenter({ section }: { section: string }) {
 
   async function loadSettings() {
     if (!supabase) return
-    const { data, error: rpcError } = await supabase.rpc('admin_get_settings')
-    if (rpcError) throw rpcError
+    const { data, error: rpcError } = await rpc('admin_get_settings')
+    if(!isCurrent())return
+    if (rpcError){if(rpcError.message==='SESSION_CHANGED')return;throw rpcError}
     const next = (data || {}) as Partial<AdminSettings>
     setSettings({
       announcement_enabled: Boolean(next.announcement_enabled),
@@ -297,7 +320,7 @@ export function AdminCenter({ section }: { section: string }) {
     setError('')
     try {
       const admin = await requireAdmin()
-      if (!admin) {
+      if (!admin||!isCurrent()) {
         setLoading(false)
         return
       }
@@ -310,6 +333,7 @@ export function AdminCenter({ section }: { section: string }) {
       if (currentSection === 'health') await loadHealth()
       if (currentSection === 'settings') await loadSettings()
     } catch (loadError) {
+      if(!isCurrent())return
       console.error(loadError)
       setError('Não foi possível carregar esta área administrativa. Confirme se a migration v4.6 foi aplicada.')
     } finally {
@@ -328,7 +352,8 @@ export function AdminCenter({ section }: { section: string }) {
       tone: nextRole === 'ADMIN' ? 'danger' : 'default',
     }))) return
     setBusy(target.id)
-    const { error: rpcError } = await supabase.rpc('admin_set_user_role', { target_user: target.id, next_role: nextRole })
+    const { error: rpcError } = await rpc('admin_set_user_role', { target_user: target.id, next_role: nextRole })
+    if(!isCurrent())return
     setBusy('')
     if (rpcError) return flash(rpcError.message.includes('OWNER_ADMIN_PROTECTED') ? 'A conta proprietária não pode perder o cargo ADMIN.' : 'Não foi possível alterar o cargo.')
     flash('Cargo atualizado.')
@@ -344,7 +369,8 @@ export function AdminCenter({ section }: { section: string }) {
       tone: nextStatus === 'ACTIVE' ? 'default' : 'danger',
     }))) return
     setBusy(target.id)
-    const { error: rpcError } = await supabase.rpc('admin_set_user_status', { target_user: target.id, next_status: nextStatus, reason: 'Alteração pelo Admin Center' })
+    const { error: rpcError } = await rpc('admin_set_user_status', { target_user: target.id, next_status: nextStatus, reason: 'Alteração pelo Admin Center' })
+    if(!isCurrent())return
     setBusy('')
     if (rpcError) return flash(rpcError.message.includes('OWNER_ADMIN_PROTECTED') ? 'A conta proprietária não pode ser suspensa.' : 'Não foi possível alterar o status.')
     flash('Status atualizado.')
@@ -361,7 +387,8 @@ export function AdminCenter({ section }: { section: string }) {
       tone: hide ? 'danger' : 'default',
     }))) return
     setBusy(item.id)
-    const { error: rpcError } = await supabase.rpc('admin_set_work_hidden', { target_work: item.id, hide })
+    const { error: rpcError } = await rpc('admin_set_work_hidden', { target_work: item.id, hide })
+    if(!isCurrent())return
     setBusy('')
     if (rpcError) return flash('Não foi possível atualizar a obra.')
     flash(hide ? 'Obra ocultada.' : 'Obra restaurada.')
@@ -378,7 +405,8 @@ export function AdminCenter({ section }: { section: string }) {
       tone: hide ? 'danger' : 'default',
     }))) return
     setBusy(item.id)
-    const { error: rpcError } = await supabase.rpc('admin_set_post_hidden', { target_post: item.id, hide })
+    const { error: rpcError } = await rpc('admin_set_post_hidden', { target_post: item.id, hide })
+    if(!isCurrent())return
     setBusy('')
     if (rpcError) return flash('Não foi possível atualizar o post.')
     flash(hide ? 'Post ocultado.' : 'Post restaurado.')
@@ -390,7 +418,8 @@ export function AdminCenter({ section }: { section: string }) {
     const hide = item.status === 'VISIBLE'
     setBusy(item.id)
     const rpcName = item.kind === 'POST' ? 'admin_set_post_comment_hidden' : 'admin_set_comment_hidden'
-    const { error: rpcError } = await supabase.rpc(rpcName, { target_comment: item.id, hide })
+    const { error: rpcError } = await rpc(rpcName, { target_comment: item.id, hide })
+    if(!isCurrent())return
     setBusy('')
     if (rpcError) return flash('Não foi possível atualizar o comentário.')
     flash(hide ? 'Comentário ocultado.' : 'Comentário restaurado.')
@@ -408,7 +437,8 @@ export function AdminCenter({ section }: { section: string }) {
     const args = editingTaxonomy.kind === 'fandom'
       ? { target_fandom: editingTaxonomy.id, next_name: nextName }
       : { target_tag: editingTaxonomy.id, next_name: nextName }
-    const { error: rpcError } = await supabase.rpc(fn, args)
+    const { error: rpcError } = await rpc(fn, args)
+    if(!isCurrent())return
     setBusy('')
     if (rpcError) return flash('Não foi possível renomear.')
     setEditingTaxonomy(null)
@@ -427,7 +457,8 @@ export function AdminCenter({ section }: { section: string }) {
       tone: 'danger',
     }))) return
     setBusy('merge-tags')
-    const { error: rpcError } = await supabase.rpc('admin_merge_tags', { source_tag: mergeSource, target_tag: mergeTarget })
+    const { error: rpcError } = await rpc('admin_merge_tags', { source_tag: mergeSource, target_tag: mergeTarget })
+    if(!isCurrent())return
     setBusy('')
     if (rpcError) return flash('Não foi possível fundir as tags.')
     setMergeSource('')
@@ -439,10 +470,11 @@ export function AdminCenter({ section }: { section: string }) {
   async function toggleFeatureFlag(flag: FeatureFlag) {
     if (!supabase) return
     setBusy('flag-' + flag.key)
-    const { error: rpcError } = await supabase.rpc('admin_set_feature_flag', {
+    const { error: rpcError } = await rpc('admin_set_feature_flag', {
       flag_key: flag.key,
       next_enabled: !flag.enabled,
     })
+    if(!isCurrent())return
     setBusy('')
     if (rpcError) return flash('Não foi possível atualizar a feature flag.')
     setFeatureFlags((current) => current.map((item) => item.key === flag.key ? { ...item, enabled: !item.enabled, updated_at: new Date().toISOString() } : item))
@@ -453,11 +485,12 @@ export function AdminCenter({ section }: { section: string }) {
     event.preventDefault()
     if (!supabase) return
     setBusy('settings')
-    const { error: rpcError } = await supabase.rpc('admin_update_settings', {
+    const { error: rpcError } = await rpc('admin_update_settings', {
       next_announcement_enabled: settings.announcement_enabled,
       next_announcement_text: settings.announcement_text || '',
       next_allow_new_ad_requests: settings.allow_new_ad_requests,
     })
+    if(!isCurrent())return
     setBusy('')
     if (rpcError) return flash('Não foi possível salvar as configurações.')
     flash('Configurações da plataforma atualizadas.')
@@ -468,13 +501,6 @@ export function AdminCenter({ section }: { section: string }) {
     <>
       <NovaHeader title="Admin Center" />
       <main className="admin-shell"><div className="admin-loading">Carregando Admin Center…</div></main>
-    </>
-  )
-
-  if (!user) return (
-    <>
-      <NovaHeader title="Admin Center" />
-      <main className="admin-shell"><section className="admin-gate"><span>✦</span><h1>Área administrativa</h1><p>Entre com uma conta administradora.</p><Link className="primary-button" href="/explore?auth=login&return=/admin">Entrar</Link></section></main>
     </>
   )
 
@@ -504,8 +530,8 @@ export function AdminCenter({ section }: { section: string }) {
           {currentSection === 'overview' ? <Overview dashboard={dashboard} /> : null}
 
           {currentSection === 'users' ? <section className="admin-section">
-            <div className="admin-section-head"><div><h2>Usuários e equipe</h2><p>Pesquise contas, altere cargos e suspenda acessos.</p></div><form onSubmit={(event) => { event.preventDefault(); void loadUsers(userQuery) }}><input value={userQuery} onChange={(event) => setUserQuery(event.target.value)} placeholder="Buscar @username ou e-mail" /><button className="secondary-button">Buscar</button></form></div>
-            <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Usuário</th><th>Atividade</th><th>Cargo</th><th>Status</th></tr></thead><tbody>{users.map((item) => <tr key={item.id}><td><div className="admin-user-cell"><strong>{item.display_name || item.username}</strong><Link href={`/users/${encodeURIComponent(item.username)}`}>@{item.username}</Link><small>{item.email || 'sem e-mail disponível'} · criado {dateTime(item.created_at)}</small></div></td><td><span>{item.works_count} obras</span><span>{item.posts_count} posts</span><span>{item.reports_count} denúncias</span></td><td><select disabled={busy === item.id} value={item.role} onChange={(event) => void updateRole(item, event.target.value as AdminUser['role'])}><option value="USER">Usuário</option><option value="MODERATOR">Moderador</option><option value="ADMIN">Administrador</option></select></td><td><select disabled={busy === item.id} value={item.status} onChange={(event) => void updateStatus(item, event.target.value as AdminUser['status'])}><option value="ACTIVE">Ativa</option><option value="SUSPENDED">Suspensa</option><option value="DELETED">Desativada</option></select></td></tr>)}</tbody></table></div>
+            <div className="admin-section-head"><div><h2>Usuários e equipe</h2><p>Pesquise contas, altere cargos e suspenda acessos.</p></div><form onSubmit={(event) => { event.preventDefault(); void loadUsers(userQuery).catch(()=>setError('Não foi possível buscar usuários.')) }}><input aria-label="Buscar usuário" value={userQuery} onChange={(event) => setUserQuery(event.target.value)} placeholder="Buscar @username ou e-mail" /><button className="secondary-button">Buscar</button></form></div>
+            <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Usuário</th><th>Atividade</th><th>Cargo</th><th>Status</th></tr></thead><tbody>{users.map((item) => <tr key={item.id}><td><div className="admin-user-cell"><strong>{item.display_name || item.username}</strong><Link href={`/users/${encodeURIComponent(item.username)}`}>@{item.username}</Link><small>{item.email || 'sem e-mail disponível'} · criado {dateTime(item.created_at)}</small></div></td><td><span>{item.works_count} obras</span><span>{item.posts_count} posts</span><span>{item.reports_count} denúncias</span></td><td><select aria-label={'Cargo de @'+item.username} disabled={busy === item.id} value={item.role} onChange={(event) => void updateRole(item, event.target.value as AdminUser['role'])}><option value="USER">Usuário</option><option value="MODERATOR">Moderador</option><option value="ADMIN">Administrador</option></select></td><td><select aria-label={'Status de @'+item.username} disabled={busy === item.id} value={item.status} onChange={(event) => void updateStatus(item, event.target.value as AdminUser['status'])}><option value="ACTIVE">Ativa</option><option value="SUSPENDED">Suspensa</option><option value="DELETED">Desativada</option></select></td></tr>)}</tbody></table></div>
           </section> : null}
 
           {currentSection === 'moderation' ? <PortalSection title="Trust & Safety" description="Denúncias continuam separadas do Admin Center para que moderadores trabalhem sem receber privilégios administrativos." href="/moderation" action="Abrir Central de Moderação" stats={[['Denúncias abertas', fmt(dashboard.trust?.open_reports)], ['Contas suspensas', fmt(dashboard.users?.suspended)], ['Moderadores', fmt(dashboard.users?.moderators)]]} /> : null}
@@ -521,7 +547,7 @@ export function AdminCenter({ section }: { section: string }) {
           </section> : null}
 
           {currentSection === 'taxonomy' ? <section className="admin-section">
-            <div className="admin-section-head"><div><h2>Fandoms e tags</h2><p>Organize nomes, slugs, tags canônicas e aliases.</p></div><form onSubmit={(event) => { event.preventDefault(); void loadTaxonomy(taxonomyQuery) }}><input value={taxonomyQuery} onChange={(event) => setTaxonomyQuery(event.target.value)} placeholder="Buscar fandom ou tag" /><button className="secondary-button">Buscar</button></form></div>
+            <div className="admin-section-head"><div><h2>Fandoms e tags</h2><p>Organize nomes, slugs, tags canônicas e aliases.</p></div><form onSubmit={(event) => { event.preventDefault(); void loadTaxonomy(taxonomyQuery).catch(()=>setError('Não foi possível buscar fandoms ou tags.')) }}><input aria-label="Buscar fandom ou tag" value={taxonomyQuery} onChange={(event) => setTaxonomyQuery(event.target.value)} placeholder="Buscar fandom ou tag" /><button className="secondary-button">Buscar</button></form></div>
             <div className="admin-taxonomy-grid"><div><h3>Fandoms</h3>{(taxonomy.fandoms || []).map((item) => <article key={item.id}><div><strong>{item.name}</strong><small>/{item.slug} · {item.work_count} obras</small></div><button className="ghost-button" onClick={() => setEditingTaxonomy({ kind: 'fandom', id: item.id, name: item.name })}>Renomear</button></article>)}</div><div><h3>Tags</h3>{(taxonomy.tags || []).map((item) => <article key={item.id}><div><strong>{item.name}</strong><small>{item.type} · {item.work_count} obras {item.canonical ? '· canônica' : ''}</small></div><button className="ghost-button" onClick={() => setEditingTaxonomy({ kind: 'tag', id: item.id, name: item.name })}>Renomear</button></article>)}</div></div>
             {editingTaxonomy ? <form className="admin-inline-form" onSubmit={saveTaxonomyRename}><strong>Renomear {editingTaxonomy.kind === 'tag' ? 'tag' : 'fandom'}</strong><input name="name" defaultValue={editingTaxonomy.name} required /><button className="primary-button" disabled={busy === editingTaxonomy.id}>Salvar</button><button className="ghost-button" type="button" onClick={() => setEditingTaxonomy(null)}>Cancelar</button></form> : null}
             <div className="admin-merge-box"><div><h3>Fundir tags</h3><p>A tag de origem vira alias da tag de destino e as associações das obras são migradas.</p></div><select value={mergeSource} onChange={(event) => setMergeSource(event.target.value)}><option value="">Tag de origem</option>{(taxonomy.tags || []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><select value={mergeTarget} onChange={(event) => setMergeTarget(event.target.value)}><option value="">Tag canônica</option>{(taxonomy.tags || []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><button className="danger-button" disabled={!mergeSource || !mergeTarget || mergeSource === mergeTarget || busy === 'merge-tags'} onClick={() => void mergeTags()}>Fundir</button></div>
@@ -566,7 +592,7 @@ export function AdminCenter({ section }: { section: string }) {
             </div>
           </section> : null}
 
-          {currentSection === 'queue' ? <NovaQueueAdmin confirm={ask} /> : null}
+          {currentSection === 'queue' ? <NovaQueueAdmin confirm={ask} rpc={rpc} isCurrent={isCurrent}/> : null}
 
           {currentSection === 'settings' ? <section className="admin-section">
             <div className="admin-section-head"><div><h2>Configurações globais</h2><p>Controles que alteram comportamento público do Archive Nova.</p></div></div>

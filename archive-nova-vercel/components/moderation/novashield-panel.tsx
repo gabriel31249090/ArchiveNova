@@ -1,8 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { useEffect, useState } from 'react'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import { useNovaConfirm } from '@/components/ui/nova-confirm'
 
@@ -30,9 +29,7 @@ function dt(value:string|null){
   return new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value))
 }
 
-export function NovaShieldPanel(){
-  const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
-  const supabase=useMemo(()=>configured?createClient():null,[configured])
+export function NovaShieldPanel({rpc,isCurrent}:{rpc:(name:string,args:Record<string,unknown>)=>Promise<{data:unknown;error:{message:string}|null}>;isCurrent:()=>boolean}){
   const {ask,dialog}=useNovaConfirm()
   const [queue,setQueue]=useState<QueuePayload>({})
   const [loading,setLoading]=useState(true)
@@ -42,15 +39,16 @@ export function NovaShieldPanel(){
   const [tab,setTab]=useState<'flagged'|'pending'>('flagged')
 
   async function load(){
-    if(!supabase)return
+    if(!isCurrent())return
     setError('')
-    const {data,error:rpcError}=await supabase.rpc('novashield_staff_queue',{limit_count:100})
+    const {data,error:rpcError}=await rpc('novashield_staff_queue',{limit_count:100})
+    if(!isCurrent())return
     if(rpcError){setError('Não foi possível carregar a fila do NovaShield.');setLoading(false);return}
     setQueue((data||{}) as QueuePayload)
     setLoading(false)
   }
 
-  useEffect(()=>{void load()},[supabase])
+  useEffect(()=>{void load()},[rpc,isCurrent])
 
   function flash(value:string){
     setMessage(value)
@@ -58,10 +56,11 @@ export function NovaShieldPanel(){
   }
 
   async function scanWork(work:PendingItem){
-    if(!supabase)return
+    if(!isCurrent())return
     setBusy('scan-'+work.id)
-    const {data,error:rpcError}=await supabase.rpc('novashield_scan_work',{target_work:work.id,scan_source:'STAFF_MANUAL'})
+    const {data,error:rpcError}=await rpc('novashield_scan_work',{target_work:work.id,scan_source:'STAFF_MANUAL'})
     setBusy('')
+    if(!isCurrent())return
     if(rpcError){flash('O scan manual falhou.');return}
     const result=(data||{}) as {score?:number;severity?:string}
     flash('Scan concluído · risco '+String(result.score||0)+'/100 · '+String(result.severity||'CLEAR'))
@@ -69,26 +68,28 @@ export function NovaShieldPanel(){
   }
 
   async function review(item:FlaggedItem,status:'FALSE_POSITIVE'|'CONFIRMED_SAFE'|'ACTION_REQUIRED'){
-    if(!supabase)return
+    if(!isCurrent())return
     const title=status==='ACTION_REQUIRED'?'Confirmar necessidade de ação?':status==='FALSE_POSITIVE'?'Marcar como falso positivo?':'Confirmar como seguro?'
     const description=status==='ACTION_REQUIRED'
       ?'O alerta continuará associado à obra e a denúncia interna permanecerá disponível para ação da equipe.'
       :'O risco ativo da obra será limpo e a denúncia automática do NovaShield será encerrada.'
     if(!(await ask({title,description,confirmLabel:status==='ACTION_REQUIRED'?'Manter para ação':'Concluir revisão',tone:status==='ACTION_REQUIRED'?'danger':'default'})))return
     setBusy('review-'+item.scan_id)
-    const {error:rpcError}=await supabase.rpc('novashield_review_scan',{target_scan:item.scan_id,next_review_status:status,moderator_note:'Revisão pelo painel NovaShield'})
+    const {error:rpcError}=await rpc('novashield_review_scan',{target_scan:item.scan_id,next_review_status:status,moderator_note:'Revisão pelo painel NovaShield'})
     setBusy('')
+    if(!isCurrent())return
     if(rpcError){flash('Não foi possível registrar a revisão.');return}
     flash('Revisão registrada.')
     await load()
   }
 
   async function hideWork(item:FlaggedItem){
-    if(!supabase)return
+    if(!isCurrent())return
     if(!(await ask({title:'Ocultar obra sinalizada?',description:'A obra sai da área pública, mas permanece disponível ao autor e à equipe para revisão.',confirmLabel:'Ocultar obra',tone:'danger'})))return
     setBusy('hide-'+item.work_id)
-    const {error:rpcError}=await supabase.rpc('moderate_work',{target_work:item.work_id,hide:true})
+    const {error:rpcError}=await rpc('moderate_work',{target_work:item.work_id,hide:true})
     setBusy('')
+    if(!isCurrent())return
     if(rpcError){flash('Não foi possível ocultar a obra.');return}
     flash('Obra retirada do público.')
   }

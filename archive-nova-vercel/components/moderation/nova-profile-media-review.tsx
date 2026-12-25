@@ -27,13 +27,13 @@ function ReportCard({report,busy,onDecision}:{report:ProfileMediaReport;busy:boo
   </div>
  </article>
 }
-export function ProfileMediaReview({client,confirm}:{client:SupabaseClient;confirm:(options:NovaConfirmOptions)=>Promise<boolean>}){
+export function ProfileMediaReview({client,confirm,rpc,isCurrent}:{client:SupabaseClient;confirm:(options:NovaConfirmOptions)=>Promise<boolean>;rpc:(name:string,args:Record<string,unknown>)=>Promise<{data:unknown;error:{message:string}|null}>;isCurrent:()=>boolean}){
  const [open,setOpen]=useState(false),[data,setData]=useState<{reports:ProfileMediaReport[];locks:ProfileMediaLock[]}|null>(null),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
  const guard=useRef(false),epoch=useRef(0)
  async function refresh(){
   const request=++epoch.current;setLoading(true)
-  try{const {data:payload,error}=await client.rpc('nova_profile_media_review_queue',{limit_count:40})
-   if(request!==epoch.current)return
+  try{const {data:payload,error}=await rpc('nova_profile_media_review_queue',{limit_count:40})
+   if(request!==epoch.current||!isCurrent())return
    const result=normalizeMediaReview(payload)
    if(error||!result){setData(null);setNotice('Não foi possível abrir a fila de imagens.');return}
    setData(result)
@@ -46,7 +46,8 @@ export function ProfileMediaReview({client,confirm}:{client:SupabaseClient;confi
   guard.current=true;setBusy(true)
   try{
    if(decision==='HIDE'&&!(await confirm({title:'Ocultar esta imagem?',description:'O avatar ou banner ficará indisponível ao público. Novos envios desse tipo ficam bloqueados até a revisão da equipe.',confirmLabel:'Ocultar imagem',tone:'danger'})))return
-   const {error}=await client.rpc('nova_review_profile_media_report',{target_report:report.id,decision})
+   const {error}=await rpc('nova_review_profile_media_report',{target_report:report.id,decision})
+   if(!isCurrent())return
    setNotice(error?(error.message.includes('REPORT_STALE_ASSET')?'A versão mudou. Nenhuma imagem nova foi ocultada.':'Não foi possível registrar a decisão. A fila será atualizada.'):'Decisão registrada.')
    await refresh()
   }catch{setNotice('Conexão indisponível. Atualize a fila para confirmar.');await refresh()}
@@ -57,7 +58,8 @@ export function ProfileMediaReview({client,confirm}:{client:SupabaseClient;confi
   guard.current=true;setBusy(true)
   try{
    if(!(await confirm({title:'Restaurar '+mediaKindLabel(lock.kind).toLowerCase()+'?',description:'Este tipo de imagem voltará a poder aparecer no perfil, inclusive se o usuário tiver um link anterior salvo.',confirmLabel:'Restaurar permissão'})))return
-   const {error}=await client.rpc('nova_restore_profile_media_lock',{target_owner:lock.owner_id,target_kind:lock.kind,expected_updated_at:lock.updated_at})
+   const {error}=await rpc('nova_restore_profile_media_lock',{target_owner:lock.owner_id,target_kind:lock.kind,expected_updated_at:lock.updated_at})
+   if(!isCurrent())return
    setNotice(error?'O bloqueio mudou ou não pôde ser restaurado. Atualize a fila.':'Permissão restaurada e decisão registrada.')
    await refresh()
   }catch{setNotice('Conexão indisponível. Atualize a fila para confirmar.');await refresh()}

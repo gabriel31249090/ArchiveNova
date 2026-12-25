@@ -1,6 +1,5 @@
 'use client'
-import {useCallback,useEffect,useMemo,useState} from 'react'
-import {createClient} from '@/lib/supabase/client'
+import {useCallback,useEffect,useState} from 'react'
 import type {NovaConfirmOptions} from '@/components/ui/nova-confirm'
 
 type Metrics={gateEnabled:boolean;admissionsPaused:boolean;capacity:number;adaptiveEnabled?:boolean;effectiveCapacity?:number;adaptiveReason?:string;waiting:number;admitted:number;processing:number;completedFiveMinutes:number;staleClaims:number;available:number;sampledAt:string}
@@ -12,19 +11,19 @@ function parseMetrics(value:unknown):Metrics|null{
  if(m.adaptiveEnabled!==undefined&&typeof m.adaptiveEnabled!=='boolean'||m.effectiveCapacity!==undefined&&(!Number.isSafeInteger(m.effectiveCapacity)||Number(m.effectiveCapacity)<1)||m.adaptiveReason!==undefined&&typeof m.adaptiveReason!=='string')return null
  return m as unknown as Metrics
 }
-export function NovaQueueAdmin({confirm}:{confirm:(options:NovaConfirmOptions)=>Promise<boolean>}){
- const client=useMemo(()=>createClient(),[]),[metrics,setMetrics]=useState<Metrics|null>(null),[capacity,setCapacity]=useState(''),[paused,setPaused]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('')
+export function NovaQueueAdmin({confirm,rpc,isCurrent}:{confirm:(options:NovaConfirmOptions)=>Promise<boolean>;rpc:(name:string,args?:Record<string,unknown>)=>Promise<{data:unknown;error:{message:string}|null}>;isCurrent:()=>boolean}){
+ const [metrics,setMetrics]=useState<Metrics|null>(null),[capacity,setCapacity]=useState(''),[paused,setPaused]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('')
  const update=useCallback((value:unknown)=>{const m=parseMetrics(value);if(!m){setMessage('Não foi possível consultar a fila.');return false}setMetrics(m);setCapacity(String(m.capacity));setPaused(m.admissionsPaused);return true},[])
  const refresh=useCallback(async()=>{
-  setBusy(true);setMessage('');try{const result=await client.rpc('nova_queue_admin_metrics');if(result.error||!update(result.data))setMessage('Não foi possível consultar os dados da fila.')}catch{setMessage('Não foi possível consultar os dados da fila.')}finally{setBusy(false)}
- },[client,update])
+  setBusy(true);setMessage('');try{const result=await rpc('nova_queue_admin_metrics');if(!isCurrent())return;if(result.error||!update(result.data))setMessage('Não foi possível consultar os dados da fila.')}catch{setMessage('Não foi possível consultar os dados da fila.')}finally{setBusy(false)}
+ },[rpc,update,isCurrent])
  useEffect(()=>{void refresh()},[refresh])
  async function save(){
   const n=Number(capacity)
   if(!metrics||busy||!Number.isInteger(n)||n<1||n>300)return
   if(!(await confirm({title:paused?'Pausar novas admissões?':'Atualizar capacidade da fila?',description:'Reservas em uso continuam válidas. Esta alteração não liga nem desliga a proteção do cadastro e não limita a navegação.',confirmLabel:'Aplicar',tone:paused?'danger':'default'})))return
   setBusy(true);setMessage('')
-  try{const r=await client.rpc('nova_queue_admin_controls',{next_capacity:n,next_pause:paused});if(r.error||!update(r.data))setMessage('Não foi possível atualizar a fila. Nenhuma confirmação recebida.');else setMessage('Configuração registrada.')}catch{setMessage('Não foi possível confirmar a alteração. Atualize antes de repetir.')}finally{setBusy(false)}
+  try{const r=await rpc('nova_queue_admin_controls',{next_capacity:n,next_pause:paused});if(!isCurrent())return;if(r.error||!update(r.data))setMessage('Não foi possível atualizar a fila. Nenhuma confirmação recebida.');else setMessage('Configuração registrada.')}catch{setMessage('Não foi possível confirmar a alteração. Atualize antes de repetir.')}finally{setBusy(false)}
  }
  return <section className="admin-section"><div className="admin-section-head"><div><h2>Nova Queue · cadastro</h2><p>Visão agregada de admissões e capacidade. Nenhuma senha, e-mail ou identificador de visitante é exibido.</p></div><button className="secondary-button" disabled={busy} onClick={()=>void refresh()}>Atualizar métricas</button></div>
  {message&&<p role="status" aria-live="polite">{message}</p>}

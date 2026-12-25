@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/client'
+import { createClient,getVerifiedBrowserUser } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import { NovaHelpAssistant } from '@/components/support/nova-help-assistant'
@@ -30,7 +30,7 @@ export function NovaCareCenter(){
   const [category,setCategory]=useState('BUG')
   const [subject,setSubject]=useState('')
   const [body,setBody]=useState('')
-  const [reply,setReply]=useState('')
+  const [reply,setReply]=useState('');const replyRef=useRef('');replyRef.current=reply
 
   const viewer=useRef<string|null>(null)
   const epoch=useRef(0)
@@ -40,10 +40,24 @@ export function NovaCareCenter(){
   const composer=useRef<HTMLDialogElement>(null)
   const thread=useRef<HTMLElement>(null)
 
+  async function rpc(name:string,args?:Record<string,unknown>){
+    const account=viewer.current,version=epoch.current
+    const valid=()=>Boolean(account&&viewer.current===account&&epoch.current===version)
+    if(!supabase||!valid())return {data:null,error:{message:'SESSION_CHANGED'}}
+    try{
+      const {data}=await getVerifiedBrowserUser(supabase)
+      if(!valid()||data.user?.id!==account)return {data:null,error:{message:'SESSION_CHANGED'}}
+      const {data:{session}}=await supabase.auth.getSession()
+      if(!valid()||session?.user.id!==account)return {data:null,error:{message:'SESSION_CHANGED'}}
+      const result=await supabase.rpc(name,args).setHeader('Authorization','Bearer '+session.access_token)
+      return valid()?result:{data:null,error:{message:'SESSION_CHANGED'}}
+    }catch{return {data:null,error:{message:'SESSION_CHANGED'}}}
+  }
+
   async function loadTickets(){
     if(!supabase||!viewer.current)return
     const version=++listVersion.current,accountEpoch=epoch.current
-    const {data,error:rpcError}=await supabase.rpc('my_support_tickets')
+    const {data,error:rpcError}=await rpc('my_support_tickets')
     if(version!==listVersion.current||accountEpoch!==epoch.current)return
     if(rpcError){setError('Não foi possível carregar seus chamados.');return}
     setTickets(Array.isArray(data)?data as TicketSummary[]:[])
@@ -53,7 +67,7 @@ export function NovaCareCenter(){
     const version=++ticketVersion.current,accountEpoch=epoch.current
     setBusy('ticket-'+id);setError('')
     if(!preserveReply){setSelected(null);setReply('')}
-    const {data,error:rpcError}=await supabase.rpc('get_support_ticket',{target_ticket:id})
+    const {data,error:rpcError}=await rpc('get_support_ticket',{target_ticket:id})
     if(version!==ticketVersion.current||accountEpoch!==epoch.current)return
     setBusy('')
     if(rpcError||!data||data.ticket?.id!==id||!Array.isArray(data.messages)){
@@ -68,7 +82,7 @@ export function NovaCareCenter(){
     let active=true,timer:number|undefined
     const hydrate=async()=>{
       const version=epoch.current
-      const current=(await supabase.auth.getUser()).data.user||null
+      const current=(await getVerifiedBrowserUser(supabase)).data.user||null
       if(!active||version!==epoch.current)return
       viewer.current=current?.id||null
       setUser(current)
@@ -106,7 +120,7 @@ export function NovaCareCenter(){
     const accountEpoch=epoch.current
     submission.current=true;setBusy('create');setError('');setNotice('')
     try{
-      const {data,error:rpcError}=await supabase.rpc('create_support_ticket',{ticket_category:category,ticket_subject:subject.trim(),ticket_body:body.trim()})
+      const {data,error:rpcError}=await rpc('create_support_ticket',{ticket_category:category,ticket_subject:subject.trim(),ticket_body:body.trim()})
       if(accountEpoch!==epoch.current)return
       if(rpcError){setError(rpcError.message?.includes('RATE_LIMITED')?'Você abriu muitos chamados em pouco tempo. Tente novamente mais tarde.':'Não foi possível abrir o chamado.');return}
       setSubject('');setBody('');setComposerOpen(false)
@@ -119,14 +133,17 @@ export function NovaCareCenter(){
   async function sendReply(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
     if(!supabase||!viewer.current||!selected||!reply.trim()||submission.current)return
-    const accountEpoch=epoch.current,id=selected.ticket.id
+    const accountEpoch=epoch.current,id=selected.ticket.id,version=ticketVersion.current,submitted=reply
     submission.current=true;setBusy('reply');setError('')
     try{
-      const {error:rpcError}=await supabase.rpc('reply_support_ticket',{target_ticket:id,message_body:reply.trim()})
+      const {error:rpcError}=await rpc('reply_support_ticket',{target_ticket:id,message_body:submitted.trim()})
       if(accountEpoch!==epoch.current)return
       if(rpcError){setError(rpcError.message?.includes('RATE_LIMITED')?'Limite de respostas atingido. Tente novamente mais tarde.':'Não foi possível enviar a mensagem.');return}
-      setReply('')
-      await Promise.all([loadTicket(id,true),loadTickets()])
+      if(version===ticketVersion.current){
+        if(replyRef.current===submitted)setReply('')
+        await loadTicket(id,true)
+      }
+      await loadTickets()
     }catch{if(accountEpoch===epoch.current)setError('Falha de conexão. Confira o chamado e tente novamente.')}finally{if(accountEpoch===epoch.current){submission.current=false;setBusy('')}}
   }
 
