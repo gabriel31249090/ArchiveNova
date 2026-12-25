@@ -43,7 +43,7 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 
 - [x] B16 Nova Cover Studio: criação manual de capa, lombada e contracapa com medidas e prévia 3D, exportação PNG em alta resolução.
 - [x] B17 Importar imagens próprias/autorizadas de frente e verso, enquadrar, alertar sobre baixa resolução, ajustar revestimento e tipografia.
-- [~] B18 Vincular as capas à obra do autor, armazenar e servir miniaturas seguras com RLS e regras de visibilidade. Atualizar estante e página da obra sem expor rascunhos. (Rota, vínculo, SQL/RLS em bancada e visualização pública anônima testados localmente; Cartões de busca e listas com miniaturas sob demanda testados localmente; QA hospedado e limpeza de órfãos pendentes.)
+- [~] B18 Vincular as capas à obra do autor, armazenar e servir miniaturas seguras com RLS e regras de visibilidade. Atualizar estante e página da obra sem expor rascunhos. (Rota, vínculo, SQL/RLS em bancada e visualização pública anônima testados localmente; Cartões de busca e listas com miniaturas sob demanda testados localmente; Retirada/expiração/limpeza limitada por Storage API de versões conhecidas e uploads interrompidos, RLS e corrida bind-vs-claim testadas em bancada; QA hospedado, órfãos antigos desconhecidos, manutenção de donos excluídos e cotas globais pendentes.)
 
 - [x] B19 Modo CSS limitado e validado: dimensões, cores, gradientes, padrões, moldura, fonte e alinhamento; importar e exportar sem executar CSS arbitrário.
 - [x] B20 Capas estáticas: recusar GIF/vídeo/APNG/WebP animado e arquivos falsos; decodificar e reexportar sem metadados. Validação do upload público é uma etapa separada.

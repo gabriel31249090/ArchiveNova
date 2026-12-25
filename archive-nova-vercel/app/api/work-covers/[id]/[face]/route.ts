@@ -3,6 +3,7 @@ import type {NextRequest} from 'next/server'
 import {createClient} from '@/lib/supabase/server'
 import {createAdminClient} from '@/lib/supabase/admin'
 import {normalizeWorkCover,COVER_UPLOAD_MAX_BYTES,COVER_DISPLAY_MAX_BYTES,COVER_THUMB_MAX_BYTES} from '@/lib/nova-cover-normalize'
+import {reclaimRetiredWorkCovers} from '@/lib/nova-work-cover-retired'
 import {validateStaticCoverImage} from '@/lib/nova-cover-image'
 import {privateReply,sameOrigin,InvalidRequest} from '@/lib/nova-queue/request'
 export const runtime='nodejs'
@@ -23,7 +24,6 @@ async function readBytes(request:NextRequest){
  try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>COVER_UPLOAD_MAX_BYTES){await reader.cancel();throw new InvalidRequest(413)}parts.push(value)}if(!size)throw new InvalidRequest(400);return Buffer.concat(parts,size)}
  catch(error){if(error instanceof InvalidRequest)throw error;throw new InvalidRequest(400)}
 }
-function oldPaths(value:unknown,owner:string,id:string){const body=value&&typeof value==='object'?value as Record<string,unknown>:{};return [body.old_display,body.old_thumb].filter((v):v is string=>typeof v==='string'&&v.startsWith(owner+'/'+id+'/')&&pathPattern.test(v))}
 export async function GET(request:NextRequest,{params}:Params){
  const {id,face}=await params,variant=request.nextUrl.searchParams.get('variant')||'display'
  if(!enabled()||!valid(id,face)||!['display','thumb'].includes(variant))return missing()
@@ -46,25 +46,25 @@ export async function POST(request:NextRequest,{params}:Params){
  try{
   const caller=await createClient(),auth=await caller.auth.getUser(),owner=auth.data.user?.id
   if(auth.error||!owner||!uuid.test(owner))return privateReply({error:'auth_required'},401)
-  const admin=createAdminClient();if(!admin)return privateReply({error:'unavailable'},503)
+  const admin=createAdminClient(AbortSignal.any([request.signal,AbortSignal.timeout(20000)]));if(!admin)return privateReply({error:'unavailable'},503)
+  await reclaimRetiredWorkCovers(owner,request.signal)
   const quota=await caller.rpc('nova_cover_upload_begin',{target_work:id})
   if(quota.error)return privateReply({error:quota.error.message.includes('RATE_LIMITED')||quota.error.message.includes('COVER_STORAGE_QUOTA')?'cover_limit':'forbidden'},quota.error.message.includes('RATE_LIMITED')||quota.error.message.includes('COVER_STORAGE_QUOTA')?429:403)
   const bytes=await readBytes(request)
   let raster;try{raster=await normalizeWorkCover(bytes,mime)}catch{return privateReply({error:'invalid_static_image'},400)}
   const asset=randomUUID(),base=owner+'/'+id+'/'+asset,display=base+'/display.webp',thumb=base+'/thumb.webp'
+  const staged=await admin.rpc('nova_stage_work_cover',{actor:owner,target_work:id,target_face:face,target_asset:asset})
+  if(staged.error||staged.data!==true)return privateReply({error:staged.error?.message.includes('WORK_COVER_STORAGE_LIMIT')?'cover_limit':'storage_unavailable'},staged.error?.message.includes('WORK_COVER_STORAGE_LIMIT')?429:503)
   const bucket=admin.storage.from(BUCKET)
   const upload=await bucket.upload(display,raster.display,{contentType:'image/webp',cacheControl:'0',upsert:false})
   if(upload.error)return privateReply({error:'storage_unavailable'},503)
   const second=await bucket.upload(thumb,raster.thumb,{contentType:'image/webp',cacheControl:'0',upsert:false})
-  if(second.error){await bucket.remove([display,thumb]);return privateReply({error:'storage_unavailable'},503)}
+  if(second.error)return privateReply({error:'storage_unavailable'},503)
   const bind=await admin.rpc('nova_bind_work_cover',{actor:owner,target_work:id,target_face:face,target_asset:asset,target_width:raster.width,target_height:raster.height,target_color:raster.spineColor})
-  if(bind.error){
-   // Avoid deleting an asset if the bind committed but its response was lost.
-   const current=await admin.from('work_cover_assets').select('asset_id').eq('work_id',id).eq('face',face).maybeSingle()
-   if(!current.error&&current.data?.asset_id!==asset)await bucket.remove([display,thumb])
-   return privateReply({error:'binding_unavailable'},503)
-  }
-  const old=oldPaths(bind.data,owner,id).filter(x=>x!==display&&x!==thumb);if(old.length)await bucket.remove(old)
+  // On any ambiguous response, preserve the fresh namespace. An expired
+  // unbound stage can be reclaimed; a committed bind cannot be claimed.
+  if(bind.error)return privateReply({error:'binding_unavailable'},503)
+  await reclaimRetiredWorkCovers(owner,request.signal)
   return privateReply({state:'saved',face,width:raster.width,height:raster.height,spineColor:raster.spineColor})
  }catch(error){return privateReply({error:error instanceof InvalidRequest?'invalid_request':'unavailable'},error instanceof InvalidRequest?error.status:503)}
 }
@@ -74,10 +74,10 @@ export async function DELETE(request:NextRequest,{params}:Params){
  try{
   const caller=await createClient(),auth=await caller.auth.getUser(),owner=auth.data.user?.id
   if(auth.error||!owner||!uuid.test(owner))return privateReply({error:'auth_required'},401)
-  const admin=createAdminClient();if(!admin)return privateReply({error:'unavailable'},503)
+  const admin=createAdminClient(AbortSignal.any([request.signal,AbortSignal.timeout(20000)]));if(!admin)return privateReply({error:'unavailable'},503)
   const result=await admin.rpc('nova_unbind_work_cover',{actor:owner,target_work:id,target_face:face})
   if(result.error)return privateReply({error:'forbidden'},403)
-  const old=oldPaths(result.data,owner,id);if(old.length)await admin.storage.from(BUCKET).remove(old)
+  await reclaimRetiredWorkCovers(owner,request.signal)
   return privateReply({state:'removed'})
  }catch{return privateReply({error:'unavailable'},503)}
 }

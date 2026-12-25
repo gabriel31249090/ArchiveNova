@@ -204,6 +204,8 @@ try {
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-writer-visible-search.sql',import.meta.url)),'utf8'))
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-work-covers.sql',import.meta.url)),'utf8'))
  console.log('Work cover authorization/bucket/replace/privacy/rate checks passed locally')
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-work-cover-lifecycle.sql',import.meta.url)),'utf8'))
+ console.log('Work cover lifecycle: stage, privacy, retirement, leases, quota, cascade and late-bind fixture passed')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-profile-media.sql',import.meta.url)),'utf8'))
  console.log('Profile media RLS/ownership/blocks/moderation/rate fixture passed locally')
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-media-reports.sql',import.meta.url)),'utf8'))
@@ -528,6 +530,39 @@ try {
   console.log('QA staged profile media race: 8 assertions; bind-first and claim-first')
  }finally{await Promise.all(stageClients.map(client=>client.end()))}
 
+
+ // Native cover lifecycle race: binding and reclamation contend on the
+ // same asset-history row, never on a guessed Storage listing.
+ const coverOwner=randomUUID(),coverWork=randomUUID(),coverA=randomUUID(),coverB=randomUUID()
+ await c.query("insert into auth.users(id,email) values($1,'qa-cover-race@example.invalid')",[coverOwner])
+ await c.query("insert into public.works(id,creator_id,title,rating,status,visibility) values($1,$2,'Cover race','GENERAL','DRAFT','PRIVATE')",[coverWork,coverOwner])
+ for(const asset of [coverA,coverB]){
+   await c.query("select public.nova_stage_work_cover($1,$2,'front',$3)",[coverOwner,coverWork,asset])
+   const base=coverOwner+'/'+coverWork+'/'+asset
+   await c.query("insert into storage.objects(bucket_id,name) values('nova-work-covers-private',$1),('nova-work-covers-private',$2)",[base+'/display.webp',base+'/thumb.webp'])
+ }
+ const coverClients=[pg.getPgClient(),pg.getPgClient()]
+ try{
+  const [binder,reclaimer]=coverClients
+  await Promise.all(coverClients.map(async client=>{await client.connect();await client.query('set role service_role')}))
+  await c.query("update nova_work_cover_private.asset_history set staged_until=clock_timestamp()+interval '1 second' where asset_id=$1",[coverA])
+  await binder.query('begin')
+  await binder.query("select public.nova_bind_work_cover($1,$2,'front',$3,400,600,'#112233')",[coverOwner,coverWork,coverA])
+  await new Promise(resolve=>setTimeout(resolve,1200))
+  assert.equal((await reclaimer.query("select * from public.nova_claim_retired_work_cover($1)",[coverOwner])).rows.length,0)
+  await binder.query('commit')
+  assert.equal((await reclaimer.query("select * from public.nova_claim_retired_work_cover($1)",[coverOwner])).rows.length,0)
+  assert.equal((await c.query("select asset_id from public.work_cover_assets where work_id=$1",[coverWork])).rows[0].asset_id,coverA)
+  await c.query("update nova_work_cover_private.asset_history set staged_until=clock_timestamp()-interval '1 second' where asset_id=$1",[coverB])
+  await reclaimer.query('begin')
+  const doomed=(await reclaimer.query("select * from public.nova_claim_retired_work_cover($1)",[coverOwner])).rows
+  assert.equal(doomed.length,1);assert.equal(doomed[0].asset_id,coverB)
+  const lateBind=assert.rejects(binder.query("select public.nova_bind_work_cover($1,$2,'front',$3,400,600,'#112233')",[coverOwner,coverWork,coverB]),/WORK_COVER_ASSET_REUSE/)
+  await new Promise(resolve=>setTimeout(resolve,80));await reclaimer.query('commit');await lateBind
+  assert.equal((await c.query("select asset_id from public.work_cover_assets where work_id=$1",[coverWork])).rows[0].asset_id,coverA)
+  assert.equal((await c.query("select count(*)::int n from nova_work_cover_private.asset_history where asset_id=$1 and staged_until is null and retired_at is not null",[coverB])).rows[0].n,1)
+  console.log('QA staged cover race: 8 assertions; bind-first and claim-first')
+ }finally{await Promise.all(coverClients.map(client=>client.end()))}
  if(process.argv.includes('--audit')){
    const result=await c.query(`select p.proname,pg_get_function_identity_arguments(p.oid) as args,
      has_function_privilege('anon',p.oid,'EXECUTE') anon,
