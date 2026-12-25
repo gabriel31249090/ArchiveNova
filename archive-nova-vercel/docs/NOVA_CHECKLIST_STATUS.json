@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T01:16:34Z",
-  "tested_commit": "2201e84538fd3326992507264ea7acc8693a5cd7",
+  "as_of": "2026-12-25T02:56:31Z",
+  "tested_commit": "6e673ab1bed937cbca2c1bbd086ed8e5f6c95aac",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -69,16 +69,17 @@
       "authenticated_queue_poll": false,
       "service_role_queue_poll": true,
       "rpc_hardening_applied": true,
-      "total_source_migrations_applied": 32,
+      "total_source_migrations_applied": 41,
       "age_guard_enabled": false,
-      "queue_claim_v3": true
+      "queue_claim_v3": true,
+      "migration_count_note": "41 previously validated/applied hosted QA; not re-run or promoted during recent local work. 33 newer source migrations staged only."
     },
     "full_schema": {
-      "local_migrations": 66,
+      "local_migrations": 74,
       "public_tables": 69,
       "public_policies": 162,
       "public_tables_missing_rls": 0,
-      "fixtures": "GoTrue, Storage and cron stubs; actual hosted platform validation separate"
+      "fixtures": "native PostgreSQL; local auth/storage/cron stubs; hosted QA has separate gates"
     },
     "privileged_rpc_audit": {
       "hosted_anon_security_definer": 98,
@@ -1800,6 +1801,57 @@
       "hosted_qa": false,
       "additional_cost_brl": 0,
       "remaining": "Hosted QA, unknown historical orphan policy, bounded discovery/maintenance for deleted-account owners, work-cover lifecycle and retention review; no production scheduler or cleanup activated."
+    },
+    "appearance_account_copy": {
+      "local_migration": true,
+      "sql_assertions": 54,
+      "concurrency_assertions": 8,
+      "browser_enabled": 119,
+      "browser_disabled": 5,
+      "previous_appearance_regression": 572,
+      "custom_media_synced": false,
+      "flag_default": false,
+      "hosted_validation": false
+    },
+    "session_identity_lifecycle": {
+      "legacy_defects_reproduced": 2,
+      "browser_assertions": 18,
+      "search_regression_assertions": 15,
+      "authenticated_explore_mock_auth_requests_before": 26,
+      "after": 2,
+      "scope": "local compiled synthetic data; no hosted capacity claim"
+    },
+    "mascot_v85": {
+      "body_context_clips": 15,
+      "connected_vertices": 27684,
+      "joints": 21,
+      "joint_checks": 3600,
+      "stationery_contacts": 192,
+      "new_rigid_collision_checks": 2400,
+      "visitor_and_comment_browser": 400,
+      "interactive_glb_bytes": 4998764,
+      "glb_joint_position_checks": 3600,
+      "glb_prop_checks": 22320,
+      "glb_browser_assertions": 63,
+      "hosted": false
+    },
+    "performance_lab_followup": {
+      "local_navigations_before_after": 80,
+      "widths": [
+        390,
+        1366
+      ],
+      "explore_js_transfer_enabled_kib_before": 396,
+      "after": 245,
+      "max_observed_cls": 0,
+      "scope": "single local synthetic lab samples, not production measurements; hosted, actual CPU/RAM and field INP pending"
+    },
+    "experience_expansion": {
+      "total": 64,
+      "tested": 31,
+      "partial": 21,
+      "pending": 12,
+      "scope": "separate from original 155 checklist; no hosted rollout"
     }
   },
   "groups": [
