@@ -14,7 +14,12 @@ This is a development/QA checkpoint, not a production release.
 - Marquee is continuous horizontal movement with manual pause and accessibility behavior, and a dismissible contextual card, validated locally (229 assertions, 12 screenshots). QA flag only, default-off for release.
 - New plush illustration is a 480-square WebP, 9,212 bytes, rendered from V11d. It represents a future concept, not an available product, preorder or real-world sale.
 - No advertising network, payment, tracking or user-interest collection. No paid service.
-- The revised motion teaser and contextual static poses are still being prepared separately.
+- The revised 6.6-second 1080×1080 H.264 silent teaser is now available after an explicit button activation; native controls require a separate Play action. No video request before opening. Accessible dialog, escape/close and focus return.
 
 ## Deployment
 Only the development branch was modified. Production data and deployments are unchanged by this checkpoint; the independent production backup/restore and migration gates still apply.
+
+## Contextual assets and mobile regression
+- Replaced all 15 contextual single-play WebP animations and 15 exact midpoint posters; 48 distinct frames, 224×224, 1600 ms, 0–255 alpha and loop=1. Exact file sizes and SHA-256 in NOVA_MASCOT_V11_CONTEXT_MANIFEST.json. Total pair size 2,276,970 bytes vs 2,744,144 previously (17% reduction). Main static poster is also updated; existing older unused alias and 2D emoji/sticker assets are unchanged.
+- Final browser runs: 336 focused assertions, 45 actual scene plays at 320/390/1366; 403 visitor checks; 96 non-WebGL fallback checks. Separate teaser-on (224), teaser-off (44), and FAQ/menu (232) suites passed with the same V11 assets/feature gate. All tested with fictional local data. No video/animated WebP/GLB transfer before required interaction in the tested paths.
+- Fixed real keyboard focus obstruction behind the fixed header/mobile navigation bar: CSS scroll margins for scene controls, 63 out of 63 real focus checks visible across three widths. Preserved previous tap size, alignment, and exact intended Root CTA while updating the regression assertion.

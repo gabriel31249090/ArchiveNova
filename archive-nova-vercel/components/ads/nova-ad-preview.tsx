@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { RootCommunityLink } from '@/components/shared/root-community-link'
 import { readAppearance, subscribeAppearance } from '@/lib/nova-appearance'
 
@@ -45,6 +45,50 @@ function PlushLink() {
   return mascotGallery ? <Link href="/mascot" prefetch={false}>Conhecer o guardião →</Link> : null
 }
 
+// Nothing mounts or requests the teaser until an explicit button activation.
+// Playback is a separate action using the browser's native controls.
+function PlushTeaser() {
+  const [open,setOpen]=useState(false)
+  const trigger=useRef<HTMLButtonElement>(null)
+  const dialog=useRef<HTMLDialogElement>(null)
+  const closeButton=useRef<HTMLButtonElement>(null)
+  const video=useRef<HTMLVideoElement>(null)
+  const titleId=useId()
+  const captionId=useId()
+
+  useEffect(()=>{
+    const node=dialog.current
+    if(!open||!node)return
+    if(!node.open)node.showModal()
+    closeButton.current?.focus()
+    return ()=>{if(node.open)node.close()}
+  },[open])
+
+  function close(){
+    video.current?.pause()
+    if(dialog.current?.open)dialog.current.close()
+    setOpen(false)
+    // Restore the exact opening control, including its belt position.
+    requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}))
+  }
+
+  return <>
+    <button ref={trigger} className="nova-plush-teaser-trigger" type="button" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>▶ Ver teaser</button>
+    {open?<dialog ref={dialog} className="nova-plush-teaser-dialog" aria-labelledby={titleId} aria-describedby={captionId}
+      onCancel={event=>{event.preventDefault();close()}}>
+      <header>
+        <div><p className="nova-ad-preview-kicker">Prévia QA · Projeto futuro</p><h2 id={titleId}>Nova em pelúcia</h2></div>
+        <button ref={closeButton} className="nova-plush-teaser-close" type="button" aria-label="Fechar teaser" onClick={close}>×</button>
+      </header>
+      <figure>
+        <video ref={video} controls muted playsInline preload="metadata" poster="/nova-mascot/nova-plush-concept-preview.webp"
+          aria-label="Teaser visual, sem áudio, de Nova em pelúcia" src="/nova-mascot/nova-plush-teaser.mp4"/>
+        <figcaption id={captionId}>Apresentação visual, sem áudio, do conceito de pelúcia do guardião do Archive Nova. É um projeto futuro, ainda não disponível para venda.</figcaption>
+      </figure>
+    </dialog>:null}
+  </>
+}
+
 // This is an internal editorial announcement, not a product listing. No pricing,
 // tracking, interest form, external creative or checkout.
 function PlushNotice({ location }: { location: 'landing' | 'home' }) {
@@ -74,7 +118,7 @@ function PlushNotice({ location }: { location: 'landing' | 'home' }) {
       <p className="nova-ad-preview-kicker">Um guardião para sua estante</p>
       <h3>Nova em pelúcia</h3>
       <p>Conceito de um projeto futuro. Ainda não está disponível para venda.</p>
-      <PlushLink />
+      <div className="nova-plush-teaser-actions"><PlushLink /><PlushTeaser /></div>
     </div>
   </aside>
 }
@@ -172,7 +216,7 @@ function PreviewStrip() {
       onKeyDown={e=>{if(e.target!==e.currentTarget)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}}}>
       <article className="nova-ad-preview-banner root"><div className="nova-ad-preview-symbol" aria-hidden="true">✧</div><div><span>Comunidade oficial</span><h3>Histórias se encontram.</h3><p>Converse com leitores e autores no nosso servidor do Root.</p><RootCommunityLink compact /></div></article>
       <article className="nova-ad-preview-banner writer"><div className="nova-ad-preview-symbol" aria-hidden="true">✎</div><div><span>Writer Cloud</span><h3>Seu próximo capítulo.</h3><p>Crie e organize suas histórias. Escrever continua grátis.</p><Link href="/write" prefetch={false}>Abrir Writer →</Link></div></article>
-      <article className="nova-ad-preview-banner plush"><PlushArt/><div><span>Projeto futuro · conceitual</span><h3>Nova em pelúcia</h3><p>Um pequeno guardião para sua estante. Não disponível para venda.</p><PlushLink/></div></article>
+      <article className="nova-ad-preview-banner plush"><PlushArt/><div><span>Projeto futuro · conceitual</span><h3>Nova em pelúcia</h3><p>Um pequeno guardião para sua estante. Não disponível para venda.</p><div className="nova-plush-teaser-actions"><PlushLink/><PlushTeaser/></div></div></article>
     </div>
     {mode==='slider'?<div className="nova-ad-preview-dots" role="group" aria-label="Selecionar banner">{['Comunidade','Writer','Pelúcia'].map((name,i)=><button type="button" key={name} aria-label={'Mostrar '+name} aria-pressed={index===i} onClick={()=>go(i)}>{i+1}</button>)}</div>:null}
   </section>

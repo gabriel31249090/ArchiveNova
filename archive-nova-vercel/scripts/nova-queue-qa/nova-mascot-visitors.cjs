@@ -85,7 +85,10 @@ async function makePage(browser,route,random,width=390,motion='no-preference',op
    await p.waitForFunction(()=>document.querySelector('.home-v47-pulse')?.getAttribute('aria-busy')==='false')
    if(state==='error'){eq(await pulse.locator('strong').allTextContents().then(v=>v.every(x=>x==='—')),true);eq(await p.getByRole('button',{name:'Tentar novamente'}).count(),1)}
    else{eq(await pulse.locator('strong').first().textContent(),'16');eq(await pulse.locator('strong').last().textContent(),state==='member'?'7':'1');eq(await pulse.locator('span').last().textContent(),state==='member'?'SUA BIBLIOTECA':'FANDOMS')}
-   const links=p.locator('.home-v47-actions>a');eq(await links.count(),3)
+   const links=p.locator('.home-v47-actions>a');eq(await links.count(),4)
+   eq(await links.nth(0).getAttribute('href'),'/explore');eq(await links.nth(1).getAttribute('href'),'/feed');eq(await links.nth(2).getAttribute('href'),'/write')
+   eq(await links.nth(3).getAttribute('href'),'https://rootapp.gg/ADNQAZLMigqxWBVOItKl-g')
+   eq(await links.nth(3).getAttribute('target'),'_blank');eq(await links.nth(3).getAttribute('rel'),'noopener noreferrer')
    eq(await links.evaluateAll(els=>els.every(el=>el.getBoundingClientRect().height>=44)),true)
    eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
    if(width<500){const a=await links.nth(1).boundingBox(),b=await links.nth(2).boundingBox();eq(Math.abs(a.y-b.y)<=1,true)}
@@ -97,14 +100,29 @@ async function makePage(browser,route,random,width=390,motion='no-preference',op
    const collection=p.locator('.nova-mascot-scenes');await collection.waitFor()
    await collection.scrollIntoViewIfNeeded()
    eq(await collection.locator('.nova-mascot-scene-choices>button').count(),21)
+   // Real Tab traversal: fixed header/dock must not obscure focused controls.
+   const choices=collection.locator('.nova-mascot-scene-choices>button')
+   await choices.first().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+   await choices.first().focus()
+   const focusHit=()=>{const b=document.activeElement;if(!b?.closest('.nova-mascot-scenes'))return false;const r=b.getBoundingClientRect();return r.height>=44&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}
+   for(let j=0;j<21;j++){
+    if(j)await p.keyboard.press('Tab')
+    await p.waitForFunction(focusHit)
+    eq(await choices.nth(j).evaluate(el=>el===document.activeElement),true)
+    eq(await p.evaluate(focusHit),true)
+   }
    eq(net.some(u=>u.includes('.glb')),false)
    eq(net.some(u=>/\/(?:visit|sticker)-[^/]+(?<!-poster)\.webp$/.test(u)),false)
    const preview=collection.locator('.nova-mascot-scene-preview')
    const play=preview.getByRole('button',{name:'Reproduzir animação'})
-   await preview.scrollIntoViewIfNeeded()
+   await preview.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
    await collection.getByRole('button',{name:'Bravo',exact:true}).click()
-   await preview.scrollIntoViewIfNeeded()
+   await preview.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
    eq(await preview.locator('img').getAttribute('src'),'/nova-mascot/sticker-angry-poster.webp')
+   // The fixed header and bottom dock are real UI. Center the preview and
+   // require pointer hit-testing before clicking instead of bypassing them.
+   await p.waitForFunction(()=>{const b=document.querySelector('.nova-mascot-scene-preview button');if(!b||b.disabled)return false;const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})
+   eq(await play.isEnabled(),true)
    await play.click()
    await preview.locator('img[src="/nova-mascot/sticker-angry.webp"]').waitFor()
    await p.waitForTimeout(250)
@@ -118,10 +136,14 @@ async function makePage(browser,route,random,width=390,motion='no-preference',op
    await p.emulateMedia({reducedMotion:'no-preference'})
    for(const [label,url] of [['Escrevendo','writing-note'],['Consulta','paper-note'],['Corridinha','run-circle'],['Sentadinho','sit-perch'],['Passeio','walk']]){
     await collection.getByRole('button',{name:label,exact:true}).click()
-    await preview.scrollIntoViewIfNeeded()
+    await preview.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
     await p.waitForFunction(path=>document.querySelector('.nova-mascot-scene-preview img')?.getAttribute('src')===path&&document.querySelector('.nova-mascot-scene-preview img')?.naturalWidth===224,'/nova-mascot/visit-'+url+'-poster.webp')
     eq(await preview.locator('img').evaluate(e=>e.naturalWidth),224)
-    await play.click()
+    // The fixed header and bottom dock are real UI. Center the preview and
+   // require pointer hit-testing before clicking instead of bypassing them.
+   await p.waitForFunction(()=>{const b=document.querySelector('.nova-mascot-scene-preview button');if(!b||b.disabled)return false;const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})
+   eq(await play.isEnabled(),true)
+   await play.click()
     await preview.locator('img[src="/nova-mascot/visit-'+url+'.webp"]').waitFor()
     eq(await preview.locator('img').getAttribute('src'),'/nova-mascot/visit-'+url+'.webp')
     await p.emulateMedia({reducedMotion:'reduce'})

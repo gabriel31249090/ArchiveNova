@@ -66,3 +66,6 @@
   .faq-contact.nova-faq-companion { grid-template-columns:76px minmax(0,1fr); }
   .nova-faq-companion .faq-contact-actions a { padding:6px; font-size:12px; }
 }
+
+/* Keyboard/browser autoscroll leaves room for the fixed header and mobile dock. */
+.nova-mascot-scenes button { scroll-margin-block-start: 104px; scroll-margin-block-end: 116px; }
