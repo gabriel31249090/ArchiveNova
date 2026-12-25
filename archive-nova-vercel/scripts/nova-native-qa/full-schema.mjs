@@ -255,6 +255,8 @@ try {
  console.log('Collaboration invitations: blocks, idempotence, consent, direct grants, declined metadata, alert visibility and quotas passed')
  console.log('Social notification privacy: guest/owner, both block directions, inactive actors, hidden works/comments, read counts and history restoration passed')
  console.log('Recommendation/resume: private interests, withdrawn chapters, saved data retention, restored access, all feed modes and guest passed')
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-extra-palettes.sql',import.meta.url)),'utf8'))
+ console.log('New palette copy allowlist: four built-ins saved, extra local color and arbitrary palette rejected')
  console.log('Taxonomy visibility: guest, blocked, inactive, adult guard, related, suggestions, stats and sitemap passed')
  console.log('Block management: private owner list, inactive targets, pagination, idempotent state, reverse isolation passed')
  console.log('Calendar/support privacy: public, follower, owner, hidden publication, blocks and suspended account fixtures passed')

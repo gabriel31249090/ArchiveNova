@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T03:44:13Z",
-  "tested_commit": "15256feb70a208e45b30a08276106c90dcf2bd6b",
+  "as_of": "2026-12-25T03:51:02Z",
+  "tested_commit": "040a7eed010b3a9117629680b5883f96e6f74cec",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -72,10 +72,10 @@
       "total_source_migrations_applied": 41,
       "age_guard_enabled": false,
       "queue_claim_v3": true,
-      "migration_count_note": "41 previously validated/applied hosted QA; not rerun/promoted during recent local work. 39 newer source migrations staged only."
+      "migration_count_note": "41 previously validated/applied hosted QA; not rerun/promoted during recent local work. 40 newer source migrations staged only."
     },
     "full_schema": {
-      "local_migrations": 80,
+      "local_migrations": 81,
       "public_tables": 69,
       "public_policies": 162,
       "public_tables_missing_rls": 0,
@@ -1919,6 +1919,22 @@
       "inbox_regression": 20,
       "feed_regression": 27,
       "scope": "Synthetic isolated native SQL and compiled browser only, 320/390/1366. No hosted invitation, data or production changes. Existing accepted collaborators preserved."
+    },
+    "custom_color_palettes": {
+      "native_migrations": 81,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 40,
+      "presets": 12,
+      "new_presets": 4,
+      "custom_unit_assertions": 241,
+      "existing_account_appearance_assertions": 19,
+      "custom_browser_assertions": 188,
+      "appearance_regression_assertions": 776,
+      "appearance_axe_scans": 25,
+      "scope": "Native local PostgreSQL plus compiled Chromium 320/390/1366, synthetic users; custom colors device-local, not transmitted. Hosted and production untouched. Expansion C07 test-local complete.",
+      "copy_browser_regression": 119,
+      "frame_browser_regression": 254,
+      "frame_axe_scans": 12
     }
   },
   "groups": [

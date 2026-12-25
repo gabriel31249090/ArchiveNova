@@ -1,7 +1,8 @@
+import {applyLocalCustomColors,readCustomColors,writeCustomColors,validateCustomColors,DEFAULT_CUSTOM_COLORS,type CustomColors} from './nova-custom-colors.ts'
 export const APPEARANCE_KEY='archiveNovaAppearance:v1'
 export const THEME_KEY='archiveNovaTheme'
 export const APPEARANCE_EVENT='archive-nova:appearance-change'
-export const PALETTES=['classic','astral','paper','aurora','contrast','ocean','sakura','noir'] as const
+export const PALETTES=['classic','astral','paper','aurora','contrast','ocean','sakura','noir','forest','coffee','lavender','aero'] as const
 export const BACKGROUNDS=['default','stars','paper','plain','custom'] as const
 export const FRAMES=['archive','medieval','victorian','cozy','lofi','beach'] as const
 export type Frame=typeof FRAMES[number]
@@ -59,6 +60,7 @@ export function applyAppearance(pref=readAppearance(),mode=readThemeMode()){
  root.dataset.novaBackground=pref.background
  root.dataset.novaEffects=pref.effects
  root.dataset.novaFrame=pref.frame
+ applyLocalCustomColors(root,readCustomColors(activeAppearanceAccount),resolvedTheme(mode),pref.palette)
 }
 export function saveAppearance(pref:Appearance,mode:ThemeMode){
  let persisted=true
@@ -74,3 +76,13 @@ export function subscribeAppearance(callback:()=>void){
  window.addEventListener('storage',callback);window.addEventListener(APPEARANCE_EVENT,callback);media.addEventListener('change',callback)
  return()=>{window.removeEventListener('storage',callback);window.removeEventListener(APPEARANCE_EVENT,callback);media.removeEventListener('change',callback)}
 }
+
+export function readAccountCustomColors(){return readCustomColors(activeAppearanceAccount)}
+export function saveAccountCustomColors(value:CustomColors){
+ const valid=validateCustomColors(value)
+ const persisted=writeCustomColors(activeAppearanceAccount,valid)
+ if(typeof document!=='undefined')applyLocalCustomColors(document.documentElement,valid,resolvedTheme(readThemeMode()),readAppearance().palette)
+ if(persisted&&typeof window!=='undefined')window.dispatchEvent(new Event(APPEARANCE_EVENT))
+ return persisted
+}
+export function resetAccountCustomColors(){return saveAccountCustomColors(DEFAULT_CUSTOM_COLORS)}

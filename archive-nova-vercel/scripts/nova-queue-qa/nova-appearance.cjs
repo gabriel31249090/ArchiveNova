@@ -27,7 +27,7 @@ const contrast=(a,b)=>{const lum=h=>{if(/^#[0-9a-f]{3}$/i.test(h))h='#'+Array.fr
    const rootEl=p.locator('html');await p.waitForFunction(()=>document.documentElement.dataset.novaPalette==='classic')
    eq(await rootEl.getAttribute('data-theme'),'light');eq(await rootEl.getAttribute('data-nova-background'),'default')
    eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
-   for(const [name,id] of [['Nova Clássico','classic'],['Biblioteca Astral','astral'],['Papel & Âmbar','paper'],['Aurora','aurora'],['Alto contraste','contrast'],['Mar Profundo','ocean'],['Sakura','sakura'],['Noir Editorial','noir']]){
+   for(const [name,id] of [['Nova Clássico','classic'],['Biblioteca Astral','astral'],['Papel & Âmbar','paper'],['Aurora','aurora'],['Alto contraste','contrast'],['Mar Profundo','ocean'],['Sakura','sakura'],['Noir Editorial','noir'],['Bosque','forest'],['Café & Canela','coffee'],['Lavanda','lavender'],['Aero Cristal','aero']]){
     await p.getByRole('group',{name:'Paletas de cor'}).getByRole('button',{name:new RegExp(name)}).click()
     eq(await rootEl.getAttribute('data-nova-palette'),id)
     for(const [label,mode] of [['Claro','light'],['Escuro','dark']]){
