@@ -15,7 +15,8 @@ prop_modes=['read-context','recommend']
 emotion_modes=['sleepy','lost']
 retrieve_modes=['retrieve']
 book_modes=prop_modes+retrieve_modes
-all_modes=body_modes+prop_modes+emotion_modes+retrieve_modes
+stationery_modes=['writing-note','paper-note']
+all_modes=body_modes+prop_modes+emotion_modes+retrieve_modes+stationery_modes
 render_only=next((x.split('=',1)[1].split(',') for x in sys.argv if x.startswith('render-only=')),all_modes)
 requested=[x.split('=',1)[1] for x in sys.argv if x.startswith('only=')]
 modes=requested or (all_modes if 'all' in sys.argv else ['walk','sit'])
@@ -236,6 +237,49 @@ def hide_symbols():
 hide_symbols()
 def show_symbol(obj,location,scale):
  obj.hide_render=False;obj.hide_set(False);obj.location=location;obj.scale=(scale,)*3
+# Reuse the original notation palette and board design with physically resolved contacts.
+paper_root=O.new('Nova note pivot',None);pen_root=O.new('Nova writing pen pivot',None)
+for ob in (paper_root,pen_root):sc.collection.objects.link(ob);keep.add(ob);ob.rotation_mode='XYZ'
+def stationery_mat(name,c):
+ m=bpy.data.materials.new(name);m.diffuse_color=(*c,1);m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(*c,1);bs.inputs['Roughness'].default_value=.45;return m
+paper_mat=stationery_mat('Ivory paper',(.88,.81,.65));board_mat=stationery_mat('Plum board',(.12,.055,.11));ink_mat=stationery_mat('Warm graphite',(.34,.20,.23));pen_mat=stationery_mat('Rose fountain pen',(.52,.12,.22));gold=stationery_mat('Brass clip',(.80,.51,.24))
+note_parts=[];pen_parts=[];ink_segments=[]
+def note_cube(name,parent,location,dimensions,material,bevel=.008):
+ bpy.ops.mesh.primitive_cube_add(size=1);ob=bpy.context.object;ob.name=name;ob.parent=parent;ob.location=location;ob.scale=dimensions
+ bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+ if bevel:
+  mod=ob.modifiers.new('Rounded stationery edges','BEVEL');mod.width=bevel;mod.segments=3
+ ob.data.materials.append(material);keep.add(ob);return ob
+note_parts.append(note_cube('Nova note board',paper_root,(0,0,0),(.66,.48,.026),board_mat))
+note_parts.append(note_cube('Nova note sheet',paper_root,(0,0,.017),(.625,.447,.012),paper_mat,.003))
+for i in range(4):note_parts.append(note_cube('Nova note rule '+str(i),paper_root,(0,.13-i*.075,.024),(.47,.005,.001),ink_mat,0))
+note_parts.append(note_cube('Nova note clip',paper_root,(0,.205,.034),(.19,.035,.025),gold,.005))
+def pen_path(t):return Vector((-.08+.30*t,-.035+.014*sin(12*pi*t),.025))
+for i in range(24):
+ a,b=pen_path(i/24),pen_path((i+1)/24);mid=(a+b)/2
+ ob=note_cube('Nova ink stroke '+str(i),paper_root,(mid.x,mid.y,.0265),((b-a).length,.010,.002),ink_mat,0)
+ ob.rotation_euler.z=math.atan2(b.y-a.y,b.x-a.x);ink_segments.append(ob)
+def pen_cylinder(name,z,radius,length,material,cone=False):
+ if cone:bpy.ops.mesh.primitive_cone_add(vertices=20,radius1=radius,radius2=.002,depth=length)
+ else:bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=radius,depth=length)
+ ob=bpy.context.object;ob.name=name;ob.parent=pen_root;ob.location=(0,0,z);ob.data.materials.append(material);pen_parts.append(ob);keep.add(ob)
+pen_cylinder('Nova pen barrel',-.035,.026,.31,pen_mat)
+pen_cylinder('Nova pen nib',.16,.022,.08,gold,True)
+pen_cylinder('Nova pen ring',.12,.028,.025,gold)
+pen_cylinder('Nova pen cap',-.205,.029,.04,gold)
+note_all=note_parts+ink_segments+pen_parts
+def hide_stationery():
+ for obj in note_all:obj.hide_render=True;obj.hide_set(True)
+ paper_root.scale=(0,0,0);pen_root.scale=(0,0,0)
+def show_stationery(mode,t):
+ paper_root.scale=(1,1,1)
+ for obj in note_parts:obj.hide_render=False;obj.hide_set(False)
+ visible=mode=='writing-note'
+ pen_root.scale=(1,1,1) if visible else (0,0,0)
+ for obj in pen_parts:obj.hide_render=not visible;obj.hide_set(not visible)
+ for i,obj in enumerate(ink_segments):
+  show=visible and i<int(t*len(ink_segments));obj.hide_render=not show;obj.hide_set(not show)
+hide_stationery()
 # Hide original unused objects, including detached limbs and props.
 for o in list(sc.objects):
  if o not in keep:
@@ -270,7 +314,7 @@ def reset():
  for b in rig.pose.bones:b.matrix_basis=Matrix.Identity(4)
  for p,v in zip(ld.points,lattice_rest):p.co_deform=v.copy()
  star_emotion.value=0;star_sleep.value=0
- hide_symbols();set_book_visibility(False)
+ hide_symbols();set_book_visibility(False);hide_stationery()
  # A hidden prop is also zero-scale in the editable viewport; hide_render
  # alone is not a viewport animation channel.
  book.scale=(0,0,0)
@@ -545,7 +589,46 @@ def stage_retrieve(t):
  if error>.040:raise RuntimeError(f'Retrieve grip unreachable {t}: {error}')
  return {n:tuple(round(v,4) for v in rig.pose.bones[n].head) for n in ['foot.L','foot.R','hand.L','hand.R','tail.4']}
 
+def stage_stationery(mode,t):
+ stage_gesture('idle-free',t)
+ q=sin(2*pi*t);writing=mode=='writing-note'
+ lift=sin(pi*t)**2
+ paper_root.location=(.015*q,-.59-.012*q-(0 if writing else .025*lift),1.02+.015*q+(0 if writing else .085*lift))
+ paper_root.rotation_euler=(.15 if writing else .28+.13*lift+.06*q, .035*q, .025*q if writing else .085*q)
+ show_stationery(mode,t)
+ rot('head',.18+.08*lift if writing else .20+.13*lift,.035*q if writing else .095*q,.03*q if writing else -.045*q)
+ star_emotion.value=.12+.17*sin(pi*t)**2
+ bpy.context.view_layer.update()
+ # Both hands use the actual solid board edge in reading. In writing the
+ # left hand holds the board and the right hand follows the pen barrel.
+ for side,tag in [(-1,'L'),(1,'R')]:
+  if writing and side>0:continue
+  contact=paper_root.matrix_world@Vector((side*.33,.065,-.005))
+  normal=(paper_root.matrix_world.to_3x3()@Vector((side,0,0))).normalized()
+  palm=contact+normal*.112
+  hand=rig.pose.bones['hand.'+tag];direction=Vector((-side*.46,-.60,.30)).normalized()
+  wrist=palm-direction*(hand.bone.length*.56)
+  solve_pair('upper_arm.'+tag,'forearm.'+tag,wrist,(side*.80,.18,-.64),side*.08)
+  orient('hand.'+tag,hand.head.copy(),direction,side*.13)
+ if writing:
+  target=paper_root.matrix_world@pen_path(t)
+  axis=(paper_root.matrix_world.to_3x3()@Vector((-.30,.12,-.95))).normalized()
+  pen_root.location=target-axis*.20;pen_root.rotation_euler=axis.to_track_quat('Z','Y').to_euler()
+  bpy.context.view_layer.update()
+  # The midpoint of the hand is offset from the pen barrel exterior,
+  # so the pen is held rather than floating or passing through the palm.
+  normal=(Vector((1,0,0))-axis*axis.x).normalized()
+  contact=pen_root.matrix_world@Vector((0,0,-.015))+normal*.026
+  palm=contact+normal*.127
+  hand=rig.pose.bones['hand.R'];direction=Vector((-.48,-.47,.12)).normalized()
+  wrist=palm-direction*(hand.bone.length*.56)
+  solve_pair('upper_arm.R','forearm.R',wrist,(.8,.18,-.55),.08)
+  orient('hand.R',hand.head.copy(),direction,.12)
+ bpy.context.view_layer.update()
+ return {n:tuple(round(v,4) for v in rig.pose.bones[n].head) for n in ['foot.L','foot.R','hand.L','hand.R','tail.4']}
+
 def stage_pose(mode,t):
+ if mode in stationery_modes:return stage_stationery(mode,t)
  if mode=='retrieve':return stage_retrieve(t)
  if mode in emotion_modes:return stage_emotion(mode,t)
  if mode in prop_modes:return stage_book(mode,t)
@@ -554,6 +637,7 @@ def set_cam(mode,angle='front'):
  if angle=='rear':cam.location=(3.5,7.4,3.4)
  elif angle=='side':cam.location=(-8.0,-.7,2.8)
  elif angle=='right':cam.location=(8,-.7,2.8)
+ elif mode in stationery_modes:cam.location=(-3.2,-7.4,5.6)
  elif mode=='walk':cam.location=(-4.6,-8.0,3.35)
  else:cam.location=(-.7,-8.5,3.25)
  target=Vector((.0,.10,1.43));cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
@@ -597,11 +681,11 @@ else:
    star_emotion.keyframe_insert(data_path='value',frame=first+i);star_sleep.keyframe_insert(data_path='value',frame=first+i)
    for obj in symbols:
     obj.keyframe_insert(data_path='location',frame=first+i);obj.keyframe_insert(data_path='scale',frame=first+i);obj.keyframe_insert(data_path='hide_render',frame=first+i)
-   for obj in (book,hinge):
+   for obj in (book,hinge,paper_root,pen_root):
     obj.keyframe_insert(data_path='location',frame=first+i)
     obj.keyframe_insert(data_path='rotation_euler',frame=first+i)
     obj.keyframe_insert(data_path='scale',frame=first+i)
-   for obj in book_children:obj.keyframe_insert(data_path='hide_render',frame=first+i)
+   for obj in book_children+note_all:obj.keyframe_insert(data_path='hide_render',frame=first+i)
  # Independently evaluate the actual editable timeline and verify agreement.
  maxerr=0;checks=0;grip_max=0;grip_checks=0;visibility_checks=0
  for mode,first in timeline:
@@ -626,6 +710,6 @@ else:
  sc.frame_start=1;sc.frame_end=timeline[-1][1]+47
  for mode,first in timeline:sc.timeline_markers.new(mode+' 30 FPS',frame=first)
  (out/'rig-evidence.json').write_text(json.dumps({'mesh_vertices':len(skin.data.vertices),'mesh_components':sizes,'bones':len(bones),'baked_pose_checks':checks,'max_baked_pose_error':maxerr,'grip_checks':grip_checks,'max_grip_error':grip_max,'visibility_checks':visibility_checks,'sampled':evidence},indent=2))
- for obj in symbols:obj.hide_set(False)
+ for obj in symbols+note_all:obj.hide_set(False)
  sc.frame_set(1);set_cam(modes[0])
  bpy.ops.wm.save_as_mainfile(filepath=str(out/'ArchiveNova-Mascote-v8-Connected.blend'))
