@@ -22,3 +22,19 @@ With `NOVA_QA_RESOURCE_LIFECYCLE=1`, the existing wallpaper suite instruments ac
 
 ## Workspace navigation follow-up
 A compiled synthetic authenticated Explore view made 1 direct browser verification and 26 total mock Auth requests with automatic link prefetch enabled. After disabling speculative prefetch for workspace and shared-header navigation links, the same fixture recorded 1 direct and 2 total Auth requests; the explicit Explore→Home navigation worked. The new helper deduplicates only concurrent browser `getUser` verification, never a cached identity. This is a controlled local request-count observation (mock HS256 session/proxy, speculative route traffic), not a real hosted latency promise. Re-run full lab after other final changes. Official Next App Router Link API: https://nextjs.org/docs/app/api-reference/components/link.
+
+## Follow-up after navigation/session changes and connected GLB
+Source snapshot 6e673ab1bed937cbca2c1bbd086ed8e5f6c95aac. Same five-route local lab, 390/1366, cold/warm, 40 additional navigations, all HTTP 200; max observed CLS remained 0, no external requests. Feature-enabled build also includes optional appearance copy; the new GLB remains lazy and is not downloaded on these routes. The disabled build excludes appearance copy/surprises and mascot preview flag. Raw rows in `qa/nova-perf-after-disabled.json` and `qa/nova-perf-after-mascot-enabled.json`.
+
+| Cold visit (KiB, 390px) | Before disabled | After disabled | Before enabled | After enabled |
+|---|---:|---:|---:|---:|
+| Explore transfer | 507 | 323 | 517 | 330 |
+| Explore JS transfer | 395 | 245 | 396 | 245 |
+| Library transfer | 449 | 339 | 458 | 346 |
+| Classics transfer | 439 | 296 | 448 | 305 |
+| Landing transfer | 444 | 445 | 453 | 455 |
+| Appearance transfer | 358 | 358 | 366 | 368 |
+
+The desktop Explore figures are identical (330/323 KiB after); cold transferred JavaScript is about 38% lower in this controlled lab. This reflects actual browser resource timings, including avoided speculative route downloads, **not** a reduction of compiled bundle size by the same percentage. Other pages vary with viewport/prefetch. After disabled cold/warm LCP medians were 80/100ms (before 90/88ms); enabled 114/100ms (before 106/82ms). These single samples do not establish a latency improvement. Post-GC heap 2.71–4.04 MiB in observed views; cold max long task 83ms enabled (previous sample 159ms, insufficient to claim CPU speedup). Max mock API requests 6 unchanged in anonymous metrics; authenticated Explore background Auth test separately recorded 26→2. Warm transfers 0–24 KiB. E02/E03 remain partial: hosted traffic, physical devices, complete routes, field INP, native CPU/RAM and long sessions still pending.
+
+Final flag-off compiled regression: 10 visitor and 5 appearance-copy checks passed. The original mascot static fallback/lazy loading and local appearance remain accessible. Production untouched.

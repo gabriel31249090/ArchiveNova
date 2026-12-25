@@ -73,7 +73,7 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 
 ## E. Garantia de qualidade e otimização
 - [ ] E01 Auditoria de cada aba e função, manual e automatizada; prints diferentes, temas, desktop/tablet/celular.
-- [~] E02 Medir CPU, RAM, LCP, INP, CLS, rede, consultas, bundle e cache em QA isolado; comparar antes/depois. (Baseline local: 40 navegações em cinco rotas, desktop e celular, flags do mascote nos dois estados, cache frio/quente; latências, tarefas longas, heap após GC, recursos e chamadas fictícias registrados. RAM total, INP real, QA hospedado, demais rotas e comparação após otimização pendentes.)
+- [~] E02 Medir CPU, RAM, LCP, INP, CLS, rede, consultas, bundle e cache em QA isolado; comparar antes/depois. (80 navegações locais antes/depois em cinco rotas, desktop e celular, flags nos dois estados, cache frio/quente. Explorar JS transferido 396→245 KiB no teste local com flags; Auth fictício 26→2 no teste autenticado. RAM total, INP real, QA hospedado e demais rotas pendentes.)
 - [~] E03 Corrigir vazamentos de memória, listeners/timers/URLs de objeto; acompanhar navegação longa e repetida. (Wallpaper: 113 asserções nos três tamanhos, 9 ciclos efeitos/vai-e-volta SPA no mesmo documento, URLs de objeto voltam a 0 após excluir mídia; demais fluxos, listeners, timers e sessão longa pendentes.)
 - [ ] E04 Otimizar mídia e armazenamento, vídeo não deve atrasar a primeira renderização; testar aparelho lento.
 - [ ] E05 Testar políticas de acesso, cadastro, login, fila, proteção de dados e segurança no QA gratuito.
