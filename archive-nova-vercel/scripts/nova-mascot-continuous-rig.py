@@ -10,7 +10,10 @@ from math import sin, cos, pi, sqrt
 from mathutils.bvhtree import BVHTree
 out=Path(sys.argv[sys.argv.index('--')+1]);out.mkdir(parents=True,exist_ok=True)
 preview='preview' in sys.argv
-all_modes=['walk','sit','idle-free','wave','bow','jump','delight','run-circle']
+body_modes=['walk','sit','idle-free','wave','bow','jump','delight','run-circle']
+prop_modes=['read-context','recommend']
+all_modes=body_modes+prop_modes
+render_only=next((x.split('=',1)[1].split(',') for x in sys.argv if x.startswith('render-only=')),all_modes)
 requested=[x.split('=',1)[1] for x in sys.argv if x.startswith('only=')]
 modes=requested or (all_modes if 'all' in sys.argv else ['walk','sit'])
 assert all(m in all_modes for m in modes)
@@ -191,6 +194,19 @@ for o in cape_children:
  if o.type in {'MESH','CURVE'}:
   mod=o.modifiers.new('Unified secondary fabric drape','LATTICE');mod.object=lat
 lattice_rest=[p.co_deform.copy() for p in ld.points]
+# Preserve the approved book's actual two cover/page assemblies and hinge.
+# Only the connected v8 hands control it, never the original detached hands.
+book=O['Pivô do livro'];hinge=O['Dobradiça da capa e folhas dianteiras']
+book_children=descendants(book)
+for o in [book,*book_children]:
+ if o.animation_data:o.animation_data_clear()
+ keep.add(o)
+book.parent=None;book.matrix_world=world[book.name]
+book.rotation_mode='XYZ';hinge.rotation_mode='XYZ'
+def set_book_visibility(visible):
+ for part in book_children:
+  part.hide_render=not visible;part.hide_set(not visible)
+set_book_visibility(False)
 # Hide original unused objects, including detached limbs and props.
 for o in list(sc.objects):
  if o not in keep:
@@ -225,6 +241,10 @@ def reset():
  for b in rig.pose.bones:b.matrix_basis=Matrix.Identity(4)
  for p,v in zip(ld.points,lattice_rest):p.co_deform=v.copy()
  star_emotion.value=0
+ set_book_visibility(False)
+ # A hidden prop is also zero-scale in the editable viewport; hide_render
+ # alone is not a viewport animation channel.
+ book.scale=(0,0,0)
  bpy.context.view_layer.update()
 def rot(name,x=0,y=0,z=0):
  b=rig.pose.bones[name];b.rotation_mode='XYZ';b.rotation_euler=(x,y,z)
@@ -368,7 +388,53 @@ def stage_gesture(mode,t):
  if not all(math.isfinite(v) for p in bb for v in p) or max(p.length for p in bb)>5:raise RuntimeError('Invalid gesture bound')
  return {n:tuple(round(v,4) for v in rig.pose.bones[n].head) for n in ['foot.L','foot.R','hand.L','hand.R','tail.4']}
 
+def book_grip_target(side):
+ obj=hinge if side<0 else book
+ outer=Vector((0,-1 if side<0 else 1,0))
+ contact=obj.matrix_world@Vector((.37,(-.105 if side<0 else .105),-.045))
+ normal=(obj.matrix_world.to_3x3()@outer).normalized()
+ return contact+normal*.105
+def book_grip_errors():
+ result={}
+ for side,tag in [(-1,'L'),(1,'R')]:
+  hand=rig.pose.bones['hand.'+tag];palm=hand.head+(hand.tail-hand.head)*.56
+  result[tag]=(palm-book_grip_target(side)).length
+ return result
+
+def stage_book(mode,t):
+ # The lower body uses the same planted, connected idle skeleton. Solve
+ # wrist endpoints against actual cover-surface contacts in world space.
+ stage_gesture('idle-free',t)
+ p=2*pi*t
+ read=mode=='read-context'
+ weight=sin(pi*t)**2
+ present=smoothstep(.06,.33,t)*(1-smoothstep(.74,.98,t))
+ angle=math.radians(-101+4*sin(p)) if read else math.radians(-96+64*present+2*sin(p))
+ hinge.rotation_euler=(0,0,-2.58+.055*sin(p+.4))
+ book.location=(.015*sin(p),-.525-.015*weight-(0 if read else .025*present),1.205+.025*sin(p+.2)+(0 if read else .055*present))
+ book.rotation_euler=(angle,.03*sin(p),.025*sin(p+.6))
+ book.scale=(.76,)*3
+ set_book_visibility(True)
+ rot('head',.21+.065*sin(2*p) if read else .18-.22*present,.025*sin(p),.035*sin(p+.7))
+ star_emotion.value=.15 if read else .22+.33*weight
+ bpy.context.view_layer.update()
+ for side,tag in [(-1,'L'),(1,'R')]:
+  # Right palm supports the back cover; left tracks the moving front
+  # cover. Local contact is the physical outer bottom area of each.
+  palm_target=book_grip_target(side)
+  hand_dir=Vector((-side*.65,-.55,.34)).normalized()
+  hand=rig.pose.bones['hand.'+tag]
+  wrist=palm_target-hand_dir*(hand.bone.length*.56)
+  solve_pair('upper_arm.'+tag,'forearm.'+tag,wrist,(side*.85,.15,-.65),side*.05)
+  orient('hand.'+tag,hand.head.copy(),hand_dir,side*.17)
+  palm=hand.head+(hand.tail-hand.head)*.56
+  error=(palm-palm_target).length
+  if error>.035:raise RuntimeError(f'Book grip unreachable {mode} {t} {tag}: {error}')
+ bpy.context.view_layer.update()
+ return {n:tuple(round(v,4) for v in rig.pose.bones[n].head) for n in ['foot.L','foot.R','hand.L','hand.R','tail.4']}
+
 def stage_pose(mode,t):
+ if mode in prop_modes:return stage_book(mode,t)
  return stage_pose_original(mode,t) if mode in ('walk','sit') else stage_gesture(mode,t)
 def set_cam(mode,angle='front'):
  if angle=='rear':cam.location=(3.5,7.4,3.4)
@@ -380,7 +446,23 @@ def set_cam(mode,angle='front'):
 def frame_render(mode,t,path,angle='front'):
  coords=stage_pose(mode,t);set_cam(mode,angle)
  sc.render.filepath=str(path);bpy.ops.render.render(write_still=True);return coords
-if preview:
+if 'check-props' in sys.argv:
+ dist=[]
+ for mode in modes:
+  if mode not in prop_modes:continue
+  for i in range(48):
+   stage_pose(mode,i/47)
+   ev=skin.evaluated_get(bpy.context.evaluated_depsgraph_get());mesh=ev.to_mesh()
+   try:
+    tree=BVHTree.FromPolygons([ev.matrix_world@v.co for v in mesh.vertices],[tuple(p.vertices) for p in mesh.polygons])
+    for side in (-1,1):
+     obj=hinge if side<0 else book
+     contact=obj.matrix_world@Vector((.37,(-.105 if side<0 else .105),-.045))
+     nearest=tree.find_nearest(contact)
+     signed=(contact-nearest[0]).dot(nearest[1]);dist.append((signed,mode,i,side))
+   finally:ev.to_mesh_clear()
+ print('SURFACE_RANGE',min(dist),max(dist),flush=True)
+elif preview:
  for mode in modes:
   for angle,t in [('front',.06),('front',.31),('front',.56),('front',.81),('rear',.31),('side',.31)]:
    frame_render(mode,t,out/f'{mode}-{angle}-{t:.2f}.png',angle)
@@ -398,19 +480,34 @@ else:
     b.keyframe_insert(data_path='scale',frame=first+i)
    for idx,p in enumerate(ld.points):ld.keyframe_insert(data_path=f'points[{idx}].co_deform',frame=first+i)
    star_emotion.keyframe_insert(data_path='value',frame=first+i)
+   for obj in (book,hinge):
+    obj.keyframe_insert(data_path='location',frame=first+i)
+    obj.keyframe_insert(data_path='rotation_euler',frame=first+i)
+    obj.keyframe_insert(data_path='scale',frame=first+i)
+   for obj in book_children:obj.keyframe_insert(data_path='hide_render',frame=first+i)
  # Independently evaluate the actual editable timeline and verify agreement.
- maxerr=0;checks=0
+ maxerr=0;checks=0;grip_max=0;grip_checks=0;visibility_checks=0
  for mode,first in timeline:
-  folder=out/clip_names[mode];folder.mkdir(exist_ok=True)
+  folder=out/clip_names[mode]
+  if mode in render_only:folder.mkdir(exist_ok=True)
   for i in range(48):
    sc.frame_set(first+i);bpy.context.view_layer.update()
    for name,expected in evidence[mode][i].items():
     err=(rig.pose.bones[name].head-Vector(expected)).length;maxerr=max(maxerr,err);checks+=1
     if err>.002:raise RuntimeError(f'Baked pose mismatch {mode} {i} {name}: {err}')
-   set_cam(mode);sc.render.filepath=str(folder/f'{i:03}.png')
-   bpy.ops.render.render(write_still=True)
+   for obj in book_children:
+    if obj.hide_render!=(mode not in prop_modes):raise RuntimeError('Incorrect baked book visibility')
+    visibility_checks+=1
+   if mode in prop_modes:
+    for tag,err in book_grip_errors().items():
+     grip_max=max(grip_max,err);grip_checks+=1
+     if err>.035:raise RuntimeError(f'Baked book grip mismatch {mode} {i} {tag}: {err}')
+   elif book.scale.length>1e-5:raise RuntimeError('Hidden book visible in viewport')
+   if mode in render_only:
+    set_cam(mode);sc.render.filepath=str(folder/f'{i:03}.png')
+    bpy.ops.render.render(write_still=True)
  sc.frame_start=1;sc.frame_end=timeline[-1][1]+47
  for mode,first in timeline:sc.timeline_markers.new(mode+' 30 FPS',frame=first)
- (out/'rig-evidence.json').write_text(json.dumps({'mesh_vertices':len(skin.data.vertices),'mesh_components':sizes,'bones':len(bones),'baked_pose_checks':checks,'max_baked_pose_error':maxerr,'sampled':evidence},indent=2))
+ (out/'rig-evidence.json').write_text(json.dumps({'mesh_vertices':len(skin.data.vertices),'mesh_components':sizes,'bones':len(bones),'baked_pose_checks':checks,'max_baked_pose_error':maxerr,'grip_checks':grip_checks,'max_grip_error':grip_max,'visibility_checks':visibility_checks,'sampled':evidence},indent=2))
  sc.frame_set(1);set_cam(modes[0])
  bpy.ops.wm.save_as_mainfile(filepath=str(out/'ArchiveNova-Mascote-v8-Connected.blend'))
