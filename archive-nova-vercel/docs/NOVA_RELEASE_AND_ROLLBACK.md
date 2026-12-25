@@ -60,3 +60,26 @@ O ensaio reduz o risco operacional, mas não substitui a cópia real autorizada 
 - 93 tabelas, 178 políticas, 356 funções com privilégios efetivos, 98 relações e 10 schemas com grants comparados entre origem e restaurado. Foram incluídos os novos schemas privados de perfil e capas, tombstones de mídia fictícios e denúncia fictícia. Linhas, checksums, RLS, metadados de funções e privilégios anon/authenticated/service_role conferidos; as políticas de mídia privada continuam inacessíveis.
 - 1.044.356 bytes, dump 170 ms, restore 275 ms, 128 verificações. Validação alterou somente a cópia restaurada; a origem permaneceu intacta. O arquivo sintético foi removido ao final do ensaio.
 - Não inclui bytes reais de Storage, contas/credenciais hospedadas ou backup de produção. Backup real e restauração protegida continuam como gate antes de qualquer migração de produção, sujeitos à autorização e custódia apropriadas; tempo de restauração real depende do tamanho e infraestrutura.
+
+## Hosted release gate checkpoint — 25/12/2026, 15h53 MT
+
+**QA result (not production):** commit `c1e312c898beb699f2bec951fae9a6c34d793c96` is READY in Vercel Preview. The dedicated database was confirmed active and isolated. The owner provided the QA credential through the official Vercel panel; its scope was corrected to Preview on `nova-edges-security`, with no secret revealed or reused in production. A server-side configuration guard restricts its use to the exact QA project and preview branch (58 isolated checks plus Node 22 build and TypeScript passed).
+
+- All 83 ordered source migrations were applied/checked in the isolated QA; the hosted migration ledger has 22 grouped entries. Real browser signup with exclusively synthetic identity, fictional terms, immediate login, and completion/release of one queue reservation passed. Database verification confirmed exactly one matching created account and recorded consent, and zero active reservations for that account.
+- Hosted reader: explored a fictitious book, saved it in the bookshelf, gave kudos, marked as reading, posted a fictitious comment, and saved an explicitly public offline copy. The database confirmed the bookmark, kudos, reading state and comment. Physical airplane-mode navigation is still unverified.
+- Hosted writer: created a fictitious draft, edited/saved two chapters, reloaded and reopened both, completed the four-stage publish wizard using the existing QA fandom and tag, and read both published chapters. The database confirmed one owned published work with two published chapters. The hosted FAQ search without accents and official help links also worked.
+
+### Production inventory (read-only)
+
+- The owner-triggered production redeployment at 15h41 used the unchanged baseline `5d736e7cfd4176cd9de73c1f0d77099e824d6f61`. No new application code or migration was released. A newly added, unused QA secret setting was moved out of production configuration; the prior production credential remained unchanged. The next production build must be made from `main` with checked production-only variables, not from the QA deployment or its historical build environment.
+- GitHub comparison: development is 197 commits ahead, 0 behind at this checkpoint. The production migration ledger has 24 entries, of which 20 match the 83 source migration filenames. **63 source migrations are not recorded in production.** Four historical production-only NovaLink migrations remain in the ledger; do not delete, replay or assume equivalence with grouped QA ledger entries. Review the exact ordered source files against the production schema metadata before any real migration; no blanket replay or automatic schema reset.
+
+### Gates remaining before release
+
+1. Obtain and validate a private owner-controlled production backup including Auth/database and a separate Storage-object backup; rehearse restoration without copying real records to synthetic QA. Confirm the previous eligible deployment and SQL compatibility, including the four historical migrations.
+2. Reconcile the 63 pending source files with production metadata and stage compatible migration batches with documented stop/rollback checks. No production writes without separate explicit approval.
+3. Finish normal hosted regressions, free-plan capacity evaluation using controlled synthetic local tests and provider quotas; do not assert 300 simultaneous registrations on hosted infrastructure. QA capacity of one was intentionally used for the functional signup fixture. Restore the QA-only test flags to a safe default after functional validation.
+4. Review the actual legal documents, responsible contact, age and recovery settings before activating registration changes; payments remain a disabled beta. Complete final mobile/device tests, optional banner/emoji work separately.
+5. At release, deploy approved changes from the production branch using the production database/settings, with the unvalidated features disabled; verify the public URL and normal user flows. Confirm separately before changing production.
+
+This is a release-readiness checkpoint, not a production publication or a claim that all checklist items are complete. Additional contracted cost: R$0.

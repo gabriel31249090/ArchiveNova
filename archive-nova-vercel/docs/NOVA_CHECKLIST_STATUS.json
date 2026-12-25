@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T12:58:12Z",
-  "tested_commit": "4baa5a1aa64c4a436f6787190b9af8da58c019aa",
+  "as_of": "2026-12-25T19:53:00Z",
+  "tested_commit": "c1e312c898beb699f2bec951fae9a6c34d793c96",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,9 +9,9 @@
   },
   "counts": {
     "total": 155,
-    "T": 58,
+    "T": 59,
     "E": 23,
-    "P": 66,
+    "P": 65,
     "N": 8
   },
   "evidence": {
@@ -2854,6 +2854,26 @@
       "additional_cost_brl": 0,
       "next_batch": "54–62 pending native approval; no corresponding hosted ledger record at latest check",
       "functional_hosted_validation": false
+    },
+    "hosted_qa_20261225": {
+      "environment": "isolated free QA only",
+      "source_migrations_verified": 83,
+      "qa_ledger_entries": 22,
+      "qa_admin_credential_scope": "Preview branch only; server secret",
+      "signup_completed": true,
+      "immediate_login": true,
+      "synthetic_terms_consent_recorded": true,
+      "queue_ticket_finished": true,
+      "active_test_ticket_count": 0,
+      "reader_bookmark_kudos_comment_verified_in_database": true,
+      "reading_state_verified_in_database": true,
+      "offline_copy_saved": true,
+      "physical_offline_navigation_verified": false,
+      "writer_two_chapters_persisted_and_published": true,
+      "faq_accent_insensitive_search_verified": true,
+      "hosted_capacity_verified": false,
+      "production_code_changed": false,
+      "production_data_changed": false
     }
   },
   "groups": [
@@ -3330,7 +3350,7 @@
           "task": "Finalizar interface do Nova Queue"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Criar interface de aceite dos termos"
         },
         {
