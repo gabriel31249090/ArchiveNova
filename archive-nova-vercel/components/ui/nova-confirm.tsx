@@ -21,7 +21,6 @@ function NovaConfirmDialog({
   onResolve: (value: boolean) => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  const confirmButton = useRef<HTMLButtonElement>(null)
   const cancelButton = useRef<HTMLButtonElement>(null)
 
   useLayoutEffect(() => {
@@ -29,8 +28,9 @@ function NovaConfirmDialog({
     if (!dialog) return
     if (open && !dialog.open) {
       dialog.showModal()
-      // Destructive confirmations start on the safe action, not on deletion.
-      ;(options.tone==='danger'?cancelButton.current:confirmButton.current)?.focus({preventScroll:true})
+      // Every confirmation is a deliberate second step; a repeated Enter
+      // must not submit a change just because its tone is not destructive.
+      cancelButton.current?.focus({preventScroll:true})
       return()=>{if(dialog.open)dialog.close()}
     } else if (!open && dialog.open) {
       dialog.close()
@@ -60,7 +60,6 @@ function NovaConfirmDialog({
           {options.cancelLabel || 'Cancelar'}
         </button>
         <button
-          ref={confirmButton}
           type="button"
           className={options.tone === 'danger' ? 'primary-button nova-danger-button' : 'primary-button'}
           onClick={() => onResolve(true)}

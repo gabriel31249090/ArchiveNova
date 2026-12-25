@@ -5,9 +5,13 @@ async function runAuthenticatedVisual(name,cases,options={}){
  if(!out)throw Error('Set a local screenshot directory')
  fs.mkdirSync(out,{recursive:true})
  const results=[]
- for(const theme of ['light','dark'])for(const width of [320,390,1366])for(const spec of cases){
+ const widths=process.env.NOVA_QA_TABLET==='1'?[768,1024]:[320,390,1366]
+ for(const theme of ['light','dark'])for(const width of widths)for(const spec of cases){
   const t=await spec.open(width,theme),page=t.p
   try{
+   // Existing fixture journeys start at their standard height; exercise the
+   // actual tablet aspect ratio (including responsive resize) before capture.
+   if(process.env.NOVA_QA_TABLET==='1')await page.setViewportSize({width,height:width===768?1024:768})
    await spec.ready(t)
    const capture=async(state)=>{
     await page.evaluate(axe.source)
@@ -19,7 +23,7 @@ async function runAuthenticatedVisual(name,cases,options={}){
     })
     const file=theme+'-'+width+'-'+spec.name+'-'+state+'.png'
     await page.screenshot({path:path.join(out,file),animations:'disabled'})
-    results.push({surface:spec.name,state,theme,width,file,layout:result.layout,overflow:result.overflow,violations:result.audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:result.audit.incomplete.reduce((n,v)=>n+v.nodes.length,0)})
+    results.push({surface:spec.name,state,theme,width,viewport:page.viewportSize(),file,layout:result.layout,overflow:result.overflow,violations:result.audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:result.audit.incomplete.reduce((n,v)=>n+v.nodes.length,0)})
    }
    await capture('opened')
    if(spec.extra)for(const [state,action] of spec.extra){await action(t);await capture(state)}

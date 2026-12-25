@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T08:38:00Z",
-  "tested_commit": "0fd487c2ab865823f5c23567cd4a5eebdaa03c7b",
+  "as_of": "2026-12-25T08:44:00Z",
+  "tested_commit": "be4b9f36eb056faf01cb926e1ea0deb8d58ff2d7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2632,6 +2632,41 @@
       "regression_axe_views": 24,
       "regression_axe_incomplete": 35,
       "regression_axe_violations": 0
+    },
+    "authenticated_tablet_inventory": {
+      "views": 128,
+      "surface_names": 26,
+      "states_base_and_interactive": 32,
+      "viewports": [
+        "768x1024",
+        "1024x768"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "correct_theme": 128,
+      "automated_axe_violations": 0,
+      "axe_incomplete": 1686,
+      "document_overflow": 0,
+      "intentional_overflow_regions": 14,
+      "final_staff_repeat_views": 72,
+      "local_fictional_roles": true,
+      "physical_devices": false,
+      "production": false
+    },
+    "confirmation_keyboard_followup": {
+      "ordinary_confirmation_baseline_views": 8,
+      "ordinary_confirmation_baseline_assertions": 16,
+      "ordinary_confirmation_corrected_assertions": 72,
+      "regression_assertions": 464,
+      "total_corrected_assertions": 536,
+      "regression_axe_views": 16,
+      "regression_axe_violations": 0,
+      "regression_axe_incomplete": 48,
+      "default_off_build": true,
+      "typecheck": true,
+      "production": false
     }
   },
   "groups": [

@@ -78,7 +78,16 @@ const stub=createServer(async(req,res)=>{
    check(await cap.isDisabled()&&await pause.isDisabled()&&await apply.isDisabled(),width+' ambiguous response requires refresh')
    failWrite=false;await refresh.click();await p.waitForFunction(()=>!document.querySelector('.nova-queue-admin input[type=number]').disabled)
    check(await cap.inputValue()==='120'&&await pause.isChecked(),width+' refresh shows actual synthetic state')
-   await cap.fill('180');await pause.uncheck();await apply.click();await confirm.waitFor();await confirm.getByRole('button',{name:'Aplicar',exact:true}).click();await p.getByText('Configuração registrada.',{exact:true}).waitFor()
+   await cap.fill('180');await pause.uncheck();await apply.focus();await apply.press('Enter');await confirm.waitFor()
+   if(!baseline){
+    const cancel=confirm.getByRole('button',{name:'Cancelar',exact:true}),beforeCancel=writes
+    check(await cancel.evaluate(e=>e===document.activeElement),width+' non-danger confirmation starts on cancel')
+    await p.keyboard.press('Enter');await confirm.waitFor({state:'hidden'})
+    check(writes===beforeCancel,width+' repeated Enter cancels ordinary settings confirmation')
+    check(await apply.evaluate(e=>e===document.activeElement),width+' focus returns to apply')
+    await apply.click();await confirm.waitFor()
+   }
+   await confirm.getByRole('button',{name:'Aplicar',exact:true}).click();await p.getByText('Configuração registrada.',{exact:true}).waitFor()
    check(writes===writeBase+2&&metrics.capacity===180&&metrics.admissionsPaused===false,width+' confirmed local update')
    check(await p.getByText('Proteção de cadastro:',{exact:false}).isVisible()&&metrics.gateEnabled===true,width+' gate unchanged')
    await ctx.close()

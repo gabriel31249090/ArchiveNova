@@ -66,6 +66,31 @@ async function main(){
    fs.writeFileSync(path.join(out,'admin-theme.json'),JSON.stringify({checks,results,scope:'local fixture, no real accounts or writes'},null,2));eq(writes.length,0)
    console.log(JSON.stringify({adminThemeViews:results.length,violationViews:results.filter(x=>x.audit.violations.length).length,checks}));return
   }
+  if(process.env.NOVA_QA_CONFIRM_FOCUS==='1'){
+   const baseline=process.env.NOVA_QA_BASELINE==='1',fs=require('node:fs'),out=process.env.NOVA_QA_SCREENSHOTS
+   if(out)fs.mkdirSync(out,{recursive:true})
+   for(const [width,height] of [[390,844],[768,1024],[1024,768],[1366,768]])for(const theme of ['light','dark']){
+    const t=await open(width,a,'/admin/users',theme);await t.p.setViewportSize({width,height});await admin(t).waitFor()
+    const select=t.p.getByLabel('Cargo de @fixture_private'),dialog=t.p.getByRole('dialog'),before=writes.length
+    await select.focus();await select.selectOption('MODERATOR');await dialog.waitFor()
+    const cancel=dialog.getByRole('button',{name:'Cancelar',exact:true}),confirm=dialog.getByRole('button',{name:'Alterar cargo',exact:true})
+    eq(await confirm.evaluate(el=>el===document.activeElement),baseline)
+    if(out)await t.p.screenshot({path:out+'/'+width+'-'+theme+'-role-confirm.png'})
+    if(baseline){await cancel.click();await dialog.waitFor({state:'hidden'});eq(writes.length,before);await t.ctx.close();continue}
+    eq(await cancel.evaluate(el=>el===document.activeElement),true)
+    await t.p.keyboard.press('Enter');await dialog.waitFor({state:'hidden'})
+    eq(writes.length,before);eq(await select.inputValue(),'USER');eq(await select.evaluate(el=>el===document.activeElement),true)
+    await select.selectOption('MODERATOR');await dialog.waitFor();await t.p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'})
+    eq(writes.length,before);eq(await select.inputValue(),'USER')
+    // Deliberate keyboard confirmation still proceeds via the
+    // ordinary mocked UI. No real account or service is contacted.
+    await select.selectOption('MODERATOR');await dialog.waitFor();await t.p.keyboard.press('Tab');eq(await confirm.evaluate(el=>el===document.activeElement),true)
+    await t.p.keyboard.press('Enter');await dialog.waitFor({state:'hidden'})
+    await t.p.getByText('Cargo atualizado.',{exact:true}).waitFor();eq(writes.length,before+1)
+    await t.ctx.close()
+   }
+   return
+  }
   if(process.env.NOVA_QA_ADMIN_NAV==='1'){
    for(const width of [320,390]){
     const t=await open(width,a,'/admin/users');await admin(t).waitFor();const details=t.p.locator('.admin-mobile-sections'),summary=details.locator('summary')
