@@ -12,6 +12,7 @@ import { NovaIcon, type NovaIconName } from '@/components/ui/nova-icon'
 import { AstralIllustration } from './astral-illustration'
 import { NovaMascotTeaser } from '@/components/mascot/nova-mascot-teaser'
 import { RootCommunityLink } from '@/components/shared/root-community-link'
+import { version as archiveVersion } from '@/package.json'
 import { NovaWordmark } from '@/components/shared/nova-context-visitor'
 
 type LandingStats = {
@@ -140,7 +141,7 @@ export function LandingPage() {
       <section className="landing-hero landing-v4-hero" id="arquivo">
         <div className="landing-hero-copy landing-v4-copy">
           <div className="landing-v4-badge-row">
-            <div className="landing-kicker"><span /> Archive Nova v4.8</div>
+            <div className="landing-kicker"><span /> Archive Nova v{archiveVersion}</div>
             <span className="landing-v4-live"><i /> trust + criação</span>
           </div>
 
@@ -297,7 +298,7 @@ export function LandingPage() {
 
       <section className="landing-cta landing-v4-cta" data-landing-reveal>
         <div>
-          <span>ARCHIVE NOVA · V4.8</span>
+          <span>ARCHIVE NOVA · V{archiveVersion}</span>
           <h2>Leia uma história. Escreva outra. Ajude uma terceira a ficar ainda melhor.</h2>
         </div>
         <div className="landing-cta-actions">

@@ -4,6 +4,7 @@ const {spawn}=require('node:child_process'),{createServer}=require('node:http'),
 const {mkdirSync}=require('node:fs')
 const root=require('node:path').resolve(__dirname,'../..'), origin='http://127.0.0.1:3109',db='http://127.0.0.1:3119'
 const invite='https://rootapp.gg/ADNQAZLMigqxWBVOItKl-g'
+const version=require(root+'/package.json').version
 const id='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa'
 const user={id,email:'qa@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date(0).toISOString()}
 const token=[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify({sub:id,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000),iss:db+'/auth/v1'})).toString('base64url'),'qa-only'].join('.')
@@ -43,7 +44,7 @@ const test=async()=>{
    const box=await link.boundingBox();assert(box && box.x>=0 && box.x+box.width<=width+1,'button is outside viewport');checks++;assert(box.height>=40,'button too short for touch');checks++
    eq(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true)
    eq(invites,0)
-   if(route==='/'){const footer=p.getByRole('link',{name:'Comunidade no Root (abre em nova aba)',exact:true});eq(await footer.getAttribute('href'),invite);eq(await footer.getAttribute('rel'),'noopener noreferrer')}
+   if(route==='/'){const footer=p.getByRole('link',{name:'Comunidade no Root (abre em nova aba)',exact:true});eq(await footer.getAttribute('href'),invite);eq(await footer.getAttribute('rel'),'noopener noreferrer');eq(await p.locator('div.landing-kicker').textContent().then(t=>t.trim()),'Archive Nova v'+version);eq(await p.locator('.landing-cta > div > span').first().textContent(),'ARCHIVE NOVA · V'+version)}
    await link.scrollIntoViewIfNeeded(); if(screenshots)await p.screenshot({path:screenshots+'/'+(route==='/'?'landing':'home')+'-'+width+'-'+theme+'.png'})
    await link.focus();eq(await link.evaluate(e=>document.activeElement===e),true)
    const popupPromise=ctx.waitForEvent('page');await link.press('Enter');const popup=await popupPromise;await popup.waitForLoadState('domcontentloaded');eq(popup.url(),invite);eq(invites,1);eq(p.url(),origin+route);eq(await popup.evaluate(()=>window.opener===null),true)
