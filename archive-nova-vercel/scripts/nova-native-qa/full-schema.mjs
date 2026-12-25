@@ -107,6 +107,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-writer-tools-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy writer wildcard false match reproduced locally; rolled back')
    }
+   if(f.endsWith('_nova_profile_legacy_visibility.sql')){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-legacy-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy profile disclosure reproduced: 5 isolated assertions; rolled back')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -206,6 +210,8 @@ try {
  console.log('QA version-bound profile media reports: synthetic transaction rolled back')
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-media-retired.sql',import.meta.url)),'utf8'))
  console.log('QA retired profile media lifecycle: 30 transactional assertions; synthetic transaction rolled back')
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-legacy-visibility.sql',import.meta.url)),'utf8'))
+ console.log('QA profile legacy visibility and settings: 65 assertions; isolated synthetic transaction rolled back')
  console.log('Writer visible search fixture: text-only, entities, markup, image, snapshots, ownership and bounds passed')
  const publishActor=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-publish-race@example.invalid')",[publishActor])

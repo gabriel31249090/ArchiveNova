@@ -13,7 +13,12 @@ const unknownKeys=()=>Array.from(objects.keys()).filter(key=>!Array.from(history
 let blocked=false,hidden=false,limited=false,failBind=false,commitThenFail=false,checks=0,avatarManifestCalls=0,reportRate=false,reviewHidden=false,reviewQueueCalls=0
 const reports=[],reportCalls=[],decisionCalls=[];const lockTime='2026-12-24T12:00:00Z'
 const eq=(a,b)=>{assert.equal(a,b);checks++}
-const profile={id:owner,username:'qa_author',display_name:'Autor QA',bio:'Perfil fictício para teste de mídia.',created_at:'2026-01-01T00:00:00Z',role:'USER',avatar_url:null,banner_url:null,favorite_fandoms:[]}
+const draftId='10101010-1010-4010-8010-101010101010'
+const publicId='20202020-2020-4020-8020-202020202020'
+const profile={id:owner,username:'qa_author',display_name:'Autor QA',bio:'Perfil fictício para teste de mídia.',created_at:'2026-01-01T00:00:00Z',role:'USER',avatar_url:'https://example.invalid/legacy-avatar.jpg',banner_url:'https://example.invalid/legacy-banner.jpg',favorite_fandoms:['QA Fandom'],featured_work_id:draftId,location:'QA Local',website_url:'https://example.invalid/'}
+const settingsCalls=[],settingsUpdates=[];let settingsFail=false,wrongSettingsOwner=false,rawProfileReads=0
+const legacy=(kind,actor)=>hidden||reviewHidden&&kind==='banner'||blocked&&actor===other||assets.has(kind)?null:profile[kind+'_url']
+const publicProfile=actor=>({...profile,avatar_url:legacy('avatar',actor),banner_url:legacy('banner',actor),featured_work_id:null})
 const stub=createServer(async(req,res)=>{
  const u=new URL(req.url,db),p=u.pathname,auth=req.headers.authorization||'',isAdmin=auth.includes(admin),actor=auth.includes(ownerToken)?owner:auth.includes(otherToken)?other:auth.includes(staffToken)?staff:null
  const chunks=[];for await(const chunk of req)chunks.push(chunk);const body=Buffer.concat(chunks)
@@ -21,10 +26,29 @@ const stub=createServer(async(req,res)=>{
  if(req.method==='OPTIONS'){res.end();return}
  const send=(status,data)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data))}
  if(p==='/auth/v1/user')return actor?send(200,user(actor)):send(401,{message:'No QA user'})
- if(p.endsWith('/get_taxonomy_page'))return send(200,{taxonomy:{id:'cccccccc-cccc-4ccc-accc-cccccccccccc',name:'Fandom QA',slug:'qa',description:'Índice fictício',kind:'FANDOM'},stats:{works:0,words:0,kudos:0,authors:2},works:[],related:[],fandoms:[],authors:[{id:owner,username:'qa_author',display_name:'Autor QA',avatar_url:'https://example.invalid/legacy.jpg',work_count:0},{id:other,username:'qa_second',display_name:'Outro QA',work_count:0}]})
+ if(p.endsWith('/get_taxonomy_page'))return send(200,{taxonomy:{id:'cccccccc-cccc-4ccc-accc-cccccccccccc',name:'Fandom QA',slug:'qa',description:'Índice fictício',kind:'FANDOM'},stats:{works:0,words:0,kudos:0,authors:2},works:[],related:[],fandoms:[],authors:[...(blocked&&actor===other?[]:[{id:owner,username:'qa_author',display_name:'Autor QA',avatar_url:legacy('avatar',actor),work_count:0}]),{id:other,username:'qa_second',display_name:'Outro QA',work_count:0}]})
  if(p.endsWith('/nova_profile_avatar_manifest')){avatarManifestCalls++;const ids=JSON.parse(body).target_ids||[];return send(200,ids.filter(id=>!(id===owner&&(hidden||blocked&&actor===other))).map(id=>({owner_id:id,asset_id:id===owner?assets.get('avatar')?.asset_id||null:null})))}
- if(p.endsWith('/get_public_profile'))return send(200,{profile,stats:{works:0,words:0,hits:0,kudos:0,followers:0,following:0},viewer:{is_self:actor===owner,following:false,blocked:actor===other&&blocked},works:[],series:[],collections:[]})
- if(p.endsWith('/profiles'))return send(200,[actor===staff?{...profile,id:staff,username:'qa_staff',role:'MODERATOR'}:profile])
+ if(p.endsWith('/get_public_profile'))return blocked&&actor===other?send(403,{message:'PROFILE_BLOCKED'}):send(200,{profile:publicProfile(actor),stats:{works:0,words:0,hits:0,kudos:0,followers:0,following:0},viewer:{is_self:actor===owner,following:false,blocked:false},works:[],series:[],collections:[]})
+ if(p.endsWith('/nova_get_my_profile_settings')){
+  settingsCalls.push({actor,parameters:body.length?JSON.parse(body.toString()):{}})
+  if(!actor||settingsFail)return send(settingsFail?503:403,{message:'QA settings unavailable'})
+  return send(200,actor===owner?{...profile,id:wrongSettingsOwner?other:owner}:{id:actor,username:'qa_second',display_name:'Outro QA',avatar_url:null,banner_url:null,featured_work_id:null})
+ }
+ if(p.endsWith('/update_profile_v2')){
+  const values=JSON.parse(body.toString());settingsUpdates.push({actor,values})
+  if(actor!==owner)return send(403,{message:'denied'})
+  return send(200,profile)
+ }
+ if(p.endsWith('/profiles')){
+  const cols=u.searchParams.get('select')||''
+  if(cols.includes('avatar_url')||cols.includes('banner_url')||cols.includes('featured_work_id')||cols==='*'){rawProfileReads++;return send(403,{message:'QA protected profile column'})}
+  const p={id:owner,username:profile.username,display_name:profile.display_name,bio:profile.bio,role:'USER',status:'ACTIVE'}
+  return send(200,[actor===staff?{...p,id:staff,username:'qa_staff',role:'MODERATOR'}:p])
+ }
+ if(p.endsWith('/public_work_cards')){
+  const filter=u.searchParams.get('creator_id')
+  return send(200,actor===owner&&filter==='eq.'+owner?[{id:draftId,title:'QA private draft',status:'DRAFT',visibility:'PRIVATE'},{id:publicId,title:'QA published work',status:'COMPLETE',visibility:'PUBLIC'}]:[])
+ }
  if(p.endsWith('/nova_profile_media_visibility'))return send(200,{avatar_allowed:!hidden&&!(blocked&&actor===other),banner_allowed:!hidden&&!reviewHidden&&!(blocked&&actor===other)})
  if(p.endsWith('/nova_report_profile_media')){
   const b=JSON.parse(body);reportCalls.push(b)
@@ -138,6 +162,15 @@ async function gif(){const width=64,h=48,frames=4,b=Buffer.alloc(width*h*frames*
      eq(await p.locator('.nova-media-report,.nova-media-review').count(),0);await ctx.close()
     }
     eq(reportCalls.length,0);eq(reviewQueueCalls,0)
+    const ctx=await browser.newContext({viewport:{width:390,height:850},serviceWorkers:'block'})
+    await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(owner).split('=').slice(1).join('='),url:origin,sameSite:'Lax'}])
+    await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+    const page=await ctx.newPage();await page.goto(origin+'/settings/profile')
+    await page.getByLabel('Avatar por URL').waitFor()
+    eq(await page.getByLabel('Avatar por URL').inputValue(),profile.avatar_url)
+    eq(await page.getByLabel('Obra destacada').inputValue(),draftId)
+    eq(settingsCalls.every(call=>call.actor===owner&&Object.keys(call.parameters).length===0),true)
+    eq(rawProfileReads,0);await ctx.close()
    }finally{await browser.close()}
    console.log('Profile media flag-off assertions:',checks);return
   }
@@ -218,6 +251,22 @@ async function gif(){const width=64,h=48,frames=4,b=Buffer.alloc(width*h*frames*
    await editor.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
    const ep=await editor.newPage();await ep.goto(origin+'/settings/profile')
    const file=ep.getByLabel('Enviar avatar',{exact:true});await file.waitFor()
+   const legacyChecksBefore=checks
+   eq(await ep.getByLabel('Avatar por URL').inputValue(),profile.avatar_url)
+   eq(await ep.getByLabel('Banner por URL').inputValue(),profile.banner_url)
+   eq(await ep.getByLabel('Obra destacada').inputValue(),draftId)
+   eq(await ep.getByLabel('Obra destacada').locator('option[value="'+draftId+'"]').count(),1)
+   eq(settingsCalls.length>=1,true)
+   eq(settingsCalls.every(call=>call.actor===owner&&Object.keys(call.parameters).length===0),true)
+   eq(rawProfileReads,0)
+   await ep.getByRole('button',{name:'Salvar perfil'}).click()
+   await ep.getByText('Perfil atualizado.',{exact:true}).waitFor()
+   eq(settingsUpdates.length,1)
+   eq(settingsUpdates[0].actor,owner)
+   eq(settingsUpdates[0].values.next_avatar_url,profile.avatar_url)
+   eq(settingsUpdates[0].values.next_banner_url,profile.banner_url)
+   eq(settingsUpdates[0].values.next_featured_work,draftId)
+   console.log('Owner settings stored link/draft/own-only RPC assertions:',checks-legacyChecksBefore)
    const before=assets.get('avatar').asset_id
    await file.setInputFiles({name:'synthetic-avatar.gif',mimeType:'image/gif',buffer:bytes})
    eq(assets.get('avatar').asset_id,before)
@@ -229,6 +278,20 @@ async function gif(){const width=64,h=48,frames=4,b=Buffer.alloc(width*h*frames*
    eq(await ep.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
    if(process.env.NOVA_QA_SCREENSHOTS)await ep.locator('[aria-label="Imagens do perfil"]').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/profile-media-settings-390.png'})
    await editor.close()
+   for(const scenario of ['wrong-owner','read-error']){
+    wrongSettingsOwner=scenario==='wrong-owner';settingsFail=scenario==='read-error'
+    const gate=await browser.newContext({viewport:{width:390,height:850},serviceWorkers:'block'})
+    await gate.addCookies([{name:'sb-127-auth-token',value:cookie(owner).split('=').slice(1).join('='),url:origin,sameSite:'Lax'}])
+    await gate.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+    const page=await gate.newPage();await page.goto(origin+'/settings/profile')
+    await page.getByRole('heading',{name:'Não foi possível carregar seu perfil.'}).waitFor()
+    eq(await page.getByRole('button',{name:'Salvar perfil'}).count(),0)
+    eq(await page.getByLabel('Avatar por URL').count(),0)
+    eq(await page.getByRole('button',{name:'Tentar novamente'}).count(),1)
+    await gate.close()
+   }
+   settingsFail=false;wrongSettingsOwner=false
+   eq(settingsUpdates.length,1)
    for(const width of [320,390,1366]){
     const ctx=await browser.newContext({viewport:{width,height:width<500?850:960},deviceScaleFactor:width<500?2:1,serviceWorkers:'block',reducedMotion:'no-preference'})
     await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
@@ -236,6 +299,7 @@ async function gif(){const width=64,h=48,frames=4,b=Buffer.alloc(width*h*frames*
     await page.goto(origin+'/users/qa_author');const img=page.getByAltText('Avatar de Autor QA');await img.waitFor();await page.waitForFunction(()=>document.querySelector('.profile-avatar-large img')?.naturalWidth>0)
     const toggle=page.getByRole('button',{name:'Reproduzir animações deste perfil'});await toggle.waitFor()
     eq(requests.some(x=>x.includes('variant=animation')),false)
+    eq(requests.some(x=>x.includes('example.invalid/legacy')),false)
     eq(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
     eq(await page.evaluate(()=>document.querySelector('.profile-identity .eyebrow').getBoundingClientRect().top>=document.querySelector('.profile-cover').getBoundingClientRect().bottom),true)
     await toggle.click();await page.waitForFunction(()=>document.querySelector('.profile-avatar-large img')?.getAttribute('src')?.includes('variant=animation'))
@@ -295,6 +359,7 @@ async function gif(){const width=64,h=48,frames=4,b=Buffer.alloc(width*h*frames*
    hidden=true;await page.reload();await section.waitFor();await section.scrollIntoViewIfNeeded();await page.waitForTimeout(250)
    eq(await section.locator('img').count(),0);eq(avatarReq.some(x=>x.includes('example.invalid/legacy')),false);hidden=false
    await ctx.close()
+   eq(rawProfileReads,0)
   }finally{await browser.close()}
   const del=who=>fetch(endpoint,{method:'DELETE',headers:{origin,...(who?{cookie:cookie(who)}:{})}})
   const deleted=assets.get('avatar'),beforeDelete=removeCalls.length

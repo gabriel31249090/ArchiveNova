@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-25T01:00:08Z",
+  "as_of": "2026-12-25T01:07:44Z",
   "tested_commit": "2201e84538fd3326992507264ea7acc8693a5cd7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
@@ -1733,6 +1733,21 @@
       "hosted_qa": false,
       "additional_cost_brl": 0,
       "remaining": "Port remaining v7 body gestures and prop scenes/interactive GLB to connected rig only after additional pose/attachment verification. No cloth simulation or all-animation claim."
+    },
+    "profile_legacy_visibility": {
+      "native_migrations": 68,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 27,
+      "pre_fix_reproduced": 5,
+      "post_fix_transactional_assertions": 65,
+      "http_browser_assertions": 164,
+      "new_http_assertions_included": 23,
+      "flag_off_assertions": 8,
+      "reported_assertions": 242,
+      "production": false,
+      "hosted_qa": false,
+      "additional_cost_brl": 0,
+      "notes": "Stored legacy media/featured ID only via no-target own settings RPC; blocked identity direct select protected; public profile/search/fandom masks hidden and replaced legacy URLs; authorized staff reports/admin retained. No external URL fetches or real user data. Coordinated migration and client rollout required."
     }
   },
   "groups": [
