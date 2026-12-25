@@ -1,0 +1,48 @@
+begin;
+do $$
+declare a uuid:=gen_random_uuid();b uuid:=gen_random_uuid();hidden uuid:=gen_random_uuid();visible uuid:=gen_random_uuid();resume uuid:=gen_random_uuid();chapter uuid:=gen_random_uuid();tag uuid:=gen_random_uuid();r jsonb;
+begin
+ insert into auth.users(id,email,raw_user_meta_data) values(a,'newfeed-a@example.invalid','{"username":"newfeed_a"}'),(b,'newfeed-b@example.invalid','{"username":"newfeed_b"}');
+ insert into public.works(id,creator_id,title,rating,status,visibility,published_at) values
+ (hidden,b,'Old feed source','GENERAL','ONGOING','PUBLIC',now()),(visible,b,'QA Visible feed','GENERAL','ONGOING','PUBLIC',now()),(resume,b,'QA Resume','GENERAL','ONGOING','PUBLIC',now());
+ insert into public.bookmarks(user_id,work_id) values(a,hidden);
+ insert into public.library_entries(user_id,work_id,state) values(a,hidden,'FAVORITE');
+ update public.works set visibility='PRIVATE' where id=hidden;
+ insert into public.tags(id,name,slug,type) values(tag,'New oldfeed hidden tag','newfeed-hidden-tag','FREEFORM');
+ insert into public.work_tags(work_id,tag_id) values(hidden,tag),(visible,tag);
+ insert into public.chapters(id,work_id,chapter_number,title,content,status,published_at) values(chapter,resume,1,'QA Withdrawn chapter','QA','PUBLISHED',now());
+ insert into public.reading_history(user_id,work_id,chapter_id,progress_percent,completed) values(a,resume,chapter,30,false);
+ update public.chapters set status='DRAFT' where id=chapter;
+ perform set_config('request.jwt.claim.sub',a::text,true);set local role authenticated;
+ r:=public.discovery_feed('RECOMMENDED',50,0);
+ if not exists(select 1 from jsonb_array_elements(r) x where x->'work'->>'id'=visible::text and x->>'reason_code'='DISCOVERY') then raise exception 'inaccessible interest still affects recommendations: %',r;end if;
+ if exists(select 1 from jsonb_array_elements(r) x where x->'work'->>'id'=hidden::text) then raise exception 'hidden candidate';end if;
+ r:=public.personalized_home(16);
+ if exists(select 1 from jsonb_array_elements(r->'continue_reading') x where x->>'last_chapter_id'=chapter::text) then raise exception 'withdrawn chapter resume';end if;
+ if r->'viewer'->>'library_count'<>'0' then raise exception 'hidden library count';end if;
+ reset role;
+ if not exists(select 1 from public.bookmarks where user_id=a and work_id=hidden) or not exists(select 1 from public.library_entries where user_id=a and work_id=hidden) or not exists(select 1 from public.reading_history where user_id=a and chapter_id=chapter) then raise exception 'private saved data destroyed';end if;
+ update public.works set visibility='PUBLIC' where id=hidden;
+ update public.chapters set status='PUBLISHED' where id=chapter;
+ set local role authenticated;
+ r:=public.discovery_feed('RECOMMENDED',50,0);
+ if not exists(select 1 from jsonb_array_elements(r) x where x->'work'->>'id'=visible::text and x->>'reason_code'='TAG') then raise exception 'legitimate interest lost';end if;
+ r:=public.personalized_home(16);
+ if not exists(select 1 from jsonb_array_elements(r->'continue_reading') x where x->>'last_chapter_id'=chapter::text) then raise exception 'legitimate resume lost';end if;
+ if r->'viewer'->>'library_count'<>'1' then raise exception 'legitimate library count lost';end if;
+ reset role;
+ insert into public.user_subscriptions(subscriber_id,author_id) values(a,b);
+ insert into public.user_blocks(blocker_id,blocked_id) values(a,b);
+ set local role authenticated;
+ r:=public.discovery_feed('RECOMMENDED',50,0);if exists(select 1 from jsonb_array_elements(r) x where x->'work'->>'id' in (hidden::text,visible::text,resume::text)) then raise exception 'blocked feed';end if;
+ r:=public.discovery_feed('RECENT',50,0);if exists(select 1 from jsonb_array_elements(r) x where x->'work'->>'id' in (hidden::text,visible::text,resume::text)) then raise exception 'blocked recent';end if;
+ r:=public.discovery_feed('FOLLOWING',50,0);if exists(select 1 from jsonb_array_elements(r) x where x->'work'->>'id' in (hidden::text,visible::text,resume::text)) then raise exception 'blocked following';end if;
+ r:=public.personalized_home(16);if r->'viewer'->>'library_count'<>'0' or jsonb_array_length(r->'continue_reading')<>0 then raise exception 'blocked home';end if;
+ reset role;
+ perform set_config('request.jwt.claim.sub','',true);set local role anon;
+ r:=public.personalized_home(16);if r->'viewer'->>'authenticated'<>'false' or jsonb_array_length(r->'continue_reading')<>0 or jsonb_array_length(r->'following')<>0 then raise exception 'guest personalization';end if;
+ reset role;
+ if has_table_privilege('authenticated','nova_security.viewer_readable_history','SELECT') then raise exception 'private history view grant';end if;
+ reset role;
+end $$;
+rollback;

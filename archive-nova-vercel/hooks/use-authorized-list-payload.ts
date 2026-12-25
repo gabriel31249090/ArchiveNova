@@ -1,13 +1,13 @@
 'use client'
 
 import {useCallback,useEffect,useRef,useState} from 'react'
-import type {createClient} from '@/lib/supabase/client'
+import {getVerifiedBrowserUser,type createClient} from '@/lib/supabase/client'
 
 /** Reuse the existing permission-filtered RPC. Never retain results from a
  * different signed-in viewer or route while a fresh authorization is loading.
  * Auth callbacks only update state, avoiding nested Supabase auth operations.
  */
-export function useAuthorizedListPayload<T>(client:ReturnType<typeof createClient>,rpc:string,args:Record<string,string>,failure:string){
+export function useAuthorizedListPayload<T>(client:ReturnType<typeof createClient>|null,rpc:string,args:Record<string,string|number>,failure:string){
  const routeKey=rpc+JSON.stringify(args)
  const [result,setResult]=useState<{route:string;epoch:number;data:T|null;error:string}|null>(null)
  const [viewer,setViewer]=useState<{id:string|null;epoch:number}|null>(null)
@@ -15,6 +15,7 @@ export function useAuthorizedListPayload<T>(client:ReturnType<typeof createClien
  const authEvent=useRef(0)
  const request=useRef<AbortController|null>(null)
  useEffect(()=>{
+  if(!client)return
   let active=true
   function receive(id:string|null){
    if(!active||activeViewer.current?.id===id)return
@@ -26,11 +27,11 @@ export function useAuthorizedListPayload<T>(client:ReturnType<typeof createClien
    if(event==='INITIAL_SESSION')return
    ++authEvent.current;receive(session?.user.id||null)
   })
-  void client.auth.getUser().then(({data})=>{if(initial===authEvent.current)receive(data.user?.id||null)}).catch(()=>{if(initial===authEvent.current)receive(null)})
+  void getVerifiedBrowserUser(client).then(({data})=>{if(initial===authEvent.current)receive(data.user?.id||null)}).catch(()=>{if(initial===authEvent.current)receive(null)})
   return()=>{active=false;++authEvent.current;request.current?.abort();subscription.unsubscribe();activeViewer.current=null}
  },[client])
  const load=useCallback(async()=>{
-  if(!viewer||viewer.epoch!==activeViewer.current?.epoch)return
+  if(!client||!viewer||viewer.epoch!==activeViewer.current?.epoch)return
   request.current?.abort();const controller=new AbortController();request.current=controller
   setResult(null)
   try{
@@ -46,5 +47,5 @@ export function useAuthorizedListPayload<T>(client:ReturnType<typeof createClien
   setResult(previous=>previous?.route===routeKey&&previous.epoch===viewer?.epoch&&viewer.epoch===activeViewer.current?.epoch&&previous.data?{...previous,data:produce(previous.data)}:previous)
  }
  const current=result?.route===routeKey&&result.epoch===viewer?.epoch&&viewer.epoch===activeViewer.current?.epoch?result:null
- return {payload:current?.data||null,loading:!current,error:current?.error||'',load,update,viewerIs:(id:string|null)=>Boolean(viewer&&activeViewer.current?.epoch===viewer.epoch&&activeViewer.current.id===id)}
+ return {payload:current?.data||null,loading:!!client&&!current,error:client?current?.error||'':'Supabase não configurado.',load,update,viewerIs:(id:string|null)=>Boolean(viewer&&activeViewer.current?.epoch===viewer.epoch&&activeViewer.current.id===id)}
 }

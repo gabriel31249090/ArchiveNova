@@ -86,3 +86,12 @@ lifecycle tests verify that delayed responses and generated QR data do not survi
 an account or route change. The new block manager is feature-flagged off by
 default; the privacy corrections require coordinated migrations and UI validation
 in hosted free QA before production rollout.
+
+### Recommendation and home resume privacy (25 Dec UTC, local)
+See [NOVA_RECOMMENDATION_PRIVACY.md](NOVA_RECOMMENDATION_PRIVACY.md). Recommendation
+weighting previously inferred new tags from works that became inaccessible,
+home resume linked to withdrawn chapters, and library totals included hidden
+works. Private readable work/history gates correct these without deleting
+saved records. Existing three feed modes use one public/catalog eligibility rule;
+browser state is viewer-aware. Local 78-migration schema and synthetic before/after
+checks passed. Hosted migration rollout and real device validation pending.

@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T03:19:21Z",
-  "tested_commit": "2369f9d04d02e42eddb6d36b7c6be205c5ede70c",
+  "as_of": "2026-12-25T03:23:49Z",
+  "tested_commit": "78cd3f2eed1d9f90c5cee8fb6e9938e85845348d",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -72,10 +72,10 @@
       "total_source_migrations_applied": 41,
       "age_guard_enabled": false,
       "queue_claim_v3": true,
-      "migration_count_note": "41 previously validated/applied hosted QA; not re-run or promoted during recent local work. 36 newer source migrations staged only."
+      "migration_count_note": "41 previously validated/applied hosted QA; not re-run or promoted during recent local work. 37 newer source migrations staged only."
     },
     "full_schema": {
-      "local_migrations": 77,
+      "local_migrations": 78,
       "public_tables": 69,
       "public_policies": 162,
       "public_tables_missing_rls": 0,
@@ -1878,6 +1878,17 @@
       "legacy_search_regression": 7,
       "build": true,
       "scope": "local synthetic browser; no hosted or production changes"
+    },
+    "recommendation_resume_privacy": {
+      "native_migrations": 78,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 37,
+      "legacy_database_defects": 3,
+      "legacy_browser_assertions": 2,
+      "feed_browser_assertions": 27,
+      "shelf_regression_assertions": 90,
+      "shared_home_header_assertions": 18,
+      "scope": "Native local Postgres, isolated test data, compiled local Chromium at 320/390/1366 px; hosted and production unchanged. First card compact mobile plus automated accessibility; physical devices pending."
     }
   },
   "groups": [

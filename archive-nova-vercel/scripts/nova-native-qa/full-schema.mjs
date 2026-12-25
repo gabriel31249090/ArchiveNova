@@ -123,6 +123,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-taxonomy-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy taxonomy: count/association/suggestion/sidebar defects despite already filtered work cards reproduced locally')
    }
+   if(f.endsWith('_nova_recommendation_resume_privacy.sql')){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-recommendation-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy recommendations inferred unavailable tags and home referenced withdrawn chapters and hidden count')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -237,6 +241,8 @@ try {
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-calendar-privacy.sql',import.meta.url)),'utf8'))
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-block-management.sql',import.meta.url)),'utf8'))
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-taxonomy-privacy.sql',import.meta.url)),'utf8'))
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-recommendation-privacy.sql',import.meta.url)),'utf8'))
+ console.log('Recommendation/resume: private interests, withdrawn chapters, saved data retention, restored access, all feed modes and guest passed')
  console.log('Taxonomy visibility: guest, blocked, inactive, adult guard, related, suggestions, stats and sitemap passed')
  console.log('Block management: private owner list, inactive targets, pagination, idempotent state, reverse isolation passed')
  console.log('Calendar/support privacy: public, follower, owner, hidden publication, blocks and suspended account fixtures passed')
