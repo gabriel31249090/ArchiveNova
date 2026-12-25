@@ -1,4 +1,4 @@
-/* QA-only editor. Uses inherited Archive themes; no live ad styling or delivery. */
+/* Private draft editor. Uses inherited Archive themes; no live ad styling or delivery. */
 .partners-admin{margin-bottom:20px;min-width:0;overflow-wrap:anywhere}
 .partners-admin-header,.partners-list-head,.partners-editor-head,.partners-preview-top,.partners-popup-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0}
 .partners-admin-header h2{font:600 clamp(24px,3vw,34px)/1.15 Georgia,serif;margin:5px 0}

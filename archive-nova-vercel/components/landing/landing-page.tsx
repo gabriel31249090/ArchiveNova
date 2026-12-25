@@ -11,7 +11,7 @@ import { compactNumber, fullNumber } from '@/lib/format'
 import { NovaIcon, type NovaIconName } from '@/components/ui/nova-icon'
 import { AstralIllustration } from './astral-illustration'
 import { NovaMascotTeaser } from '@/components/mascot/nova-mascot-teaser'
-import { NovaAdPreviewLanding, NovaPartnerPlacementPreview } from '@/components/ads/nova-ad-preview'
+import { NovaAdPreviewLanding, NovaPartnerNotice } from '@/components/ads/nova-ad-preview'
 import { RootCommunityLink } from '@/components/shared/root-community-link'
 import { version as archiveVersion } from '@/package.json'
 import { NovaWordmark } from '@/components/shared/nova-context-visitor'
@@ -139,7 +139,7 @@ export function LandingPage() {
         </nav>
       </header>
 
-      <NovaPartnerPlacementPreview />
+      <NovaPartnerNotice />
 
       <section className="landing-hero landing-v4-hero" id="arquivo">
         <div className="landing-hero-copy landing-v4-copy">

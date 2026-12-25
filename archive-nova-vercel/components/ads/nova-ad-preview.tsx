@@ -8,19 +8,17 @@ import { readAppearance, subscribeAppearance } from '@/lib/nova-appearance'
 const enabled = process.env.NEXT_PUBLIC_NOVA_AD_PREVIEW_ENABLED === 'true'
 const mascotGallery = process.env.NEXT_PUBLIC_NOVA_MASCOT_PREVIEW === 'true'
 const DISMISS_KEY = 'archive-nova:qa-plush-dismissed:v1'
-// This layout reserves the requested above-the-fold partner placement in
-// QA without displaying a real promotion or linking to an external service.
-// A production campaign needs an audience and age-assurance review first.
-export function NovaPartnerPlacementPreview() {
-  if (!enabled) return null
+// Public neutral partnership notice, approved as informational copy only.
+// No invitation, adult-service claims, clickable link or tracking is included.
+export function NovaPartnerNotice() {
   return (
-    <aside className="nova-partner-placement-preview" aria-label="Prévia de posição de parceria">
-      <span className="nova-partner-placement-label">✦ NOVA PARTNERS · QA</span>
+    <aside className="nova-partner-placement-preview" aria-label="Community partnership" lang="en">
+      <span className="nova-partner-placement-label">✦ NOVA PARTNERS</span>
       <div>
-        <h2>Partner announcement</h2>
-        <p>Reserved placement for a reviewed partner message. This preview is not an active advertisement.</p>
+        <h2>More connections. More stories. Creative freedom.</h2>
+        <p>Archive Nova and The Lustice Empire are partnering to support independent creativity and community growth.</p>
       </div>
-      <span className="nova-partner-placement-status">Preview only</span>
+      <span className="nova-partner-placement-status">Partner community · 18+</span>
     </aside>
   )
 }

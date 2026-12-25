@@ -11,15 +11,15 @@ const stub=createServer((req,res)=>{
  const p=new URL(req.url,db).pathname,actor=tokens.findIndex(t=>(req.headers.authorization||'').includes(t))
  res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS,PATCH,DELETE');res.setHeader('Content-Type','application/json')
  if(req.method==='OPTIONS'){res.end();return}
- if(p==='/auth/v1/user'){res.end(JSON.stringify(users[actor]||users[0]));return}
- if(p==='/rest/v1/profiles'){res.end(JSON.stringify({...users[actor]||users[0],role,username:'qa',status:'ACTIVE',display_name:'QA'}));return}
+ if(p==='/auth/v1/user'){if(actor<0){res.statusCode=401;res.end(JSON.stringify({message:'No test session'}));return}res.end(JSON.stringify(users[actor]));return}
+ if(p==='/rest/v1/profiles'){if(actor<0){res.statusCode=401;res.end(JSON.stringify({message:'No test session'}));return}res.end(JSON.stringify({...users[actor],role,username:'qa',status:'ACTIVE',display_name:'QA'}));return}
  if(p==='/rest/v1/rpc/admin_dashboard'){metrics++;res.end(JSON.stringify({trust:{open_ad_requests:0,active_campaigns:0}}));return}
- if(p.includes('/ad_campaigns')||p.includes('/ad_requests')||p.includes('/ads/'))writes++
+ if(['POST','PATCH','PUT','DELETE'].includes(req.method)&&(p.includes('/ad_campaigns')||p.includes('/ad_requests')||p.includes('/ads/')))writes++
  res.end(p.includes('/rpc/')?'{}':'[]')
 })
 async function main(){
  await new Promise(ok=>stub.listen(3139,'127.0.0.1',ok))
- const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3140'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1',NOVA_QA_AD_PREVIEW:'true',NEXT_PUBLIC_SUPABASE_URL:db,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_localtest'},stdio:'ignore'})
+ const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3140'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1',NOVA_QA_AD_PREVIEW:'false',NEXT_PUBLIC_SUPABASE_URL:db,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_localtest'},stdio:'ignore'})
  let browser
  const screenshots=process.env.NOVA_QA_SCREENSHOTS
  if(screenshots)mkdirSync(screenshots,{recursive:true})
@@ -35,6 +35,7 @@ async function main(){
  for(const width of [320,390,1366]){
   role='ADMIN';const {ctx,page:p}=await make(width)
   await p.getByRole('heading',{name:'Banners e pop-ups'}).waitFor({timeout:20000})
+  eq(await p.getByText('Prévia privada · sem publicação',{exact:true}).count(),1)
   eq(await p.getByRole('link',{name:'Gerenciar publicidade'}).getAttribute('href'),'/advertise')
   await p.getByRole('button',{name:'+ Novo',exact:true}).click()
   await p.getByLabel('Título',{exact:true}).fill('Anúncio de teste')
@@ -83,11 +84,13 @@ async function main(){
   await ctx.clearCookies();await ctx.addCookies([{name:'sb-127-auth-token',value:cookies[1],url:origin,sameSite:'Lax'}]);await p.reload()
   await p.getByText('Nenhum rascunho salvo.',{exact:true}).waitFor()
   eq(await p.locator('.partners-draft-row').count(),0)
+  for(const path of ['/','/home','/advertise']){await p.goto(origin+path);eq(await p.locator('.partners-admin').count(),0);eq(await p.getByText('Anúncio de teste',{exact:true}).count(),0)}
   await ctx.close()
-  console.log('QA admin viewport',width,'OK')
+  console.log('Private admin viewport',width,'OK')
  }
  role='MODERATOR';{const{ctx,page}=await make();await page.getByRole('heading',{name:'Acesso negado'}).waitFor();eq(await page.locator('.partners-admin').count(),0);await ctx.close()}
  role='USER';{const{ctx,page}=await make();await page.getByRole('heading',{name:'Acesso negado'}).waitFor();eq(await page.locator('.partners-admin').count(),0);await ctx.close()}
+ role='ADMIN';{const{ctx,page}=await make(390,-1);await page.getByRole('heading',{name:'Área administrativa'}).waitFor();eq(await page.locator('.partners-admin').count(),0);await ctx.close()}
  eq(writes,0);eq(external,0)
  console.log('PASS',checks,'UI assertions; zero campaign or external requests')
  }finally{await browser?.close();app.kill();stub.closeAllConnections();stub.close()}

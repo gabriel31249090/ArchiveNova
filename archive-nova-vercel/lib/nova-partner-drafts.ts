@@ -1,4 +1,4 @@
-/** Local QA-only creative drafts. Never use these records to serve real advertising. */
+/** Local private creative drafts. Never use these records to serve real advertising. */
 export const PARTNER_ASSETS = {
   none: { label: 'Sem imagem', src: '' },
   mascot: { label: 'Nova · mascote', src: '/nova-mascot/mascot.webp' },
