@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { User } from '@supabase/supabase-js'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {usePrivateViewer,type PrivateViewer} from '@/hooks/use-private-viewer'
 import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import {WorkCoverThumb} from '@/components/shared/work-cover-thumb'
@@ -33,7 +33,18 @@ const LABELS: Record<LibraryState,string> = {
 export function LibraryPage() {
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null,[configured])
-  const [user,setUser] = useState<User|null>(null)
+  const {ready,viewer}=usePrivateViewer(supabase,'library')
+  if(!ready)return <LibraryLoading/>
+  if(!viewer||!supabase)return <LibraryGate/>
+  return <LibrarySession key={viewer.epoch} supabase={supabase} viewer={viewer}/>
+}
+
+function LibraryLoading(){return <div className="nova-library-world"><NovaHeader title="Biblioteca" /><main className="nova-library-page library-immersive"><div className="studio-loading"><span /><h1>Abrindo sua biblioteca…</h1></div></main></div>}
+function LibraryGate(){return <div className="nova-library-world"><NovaHeader title="Biblioteca" /><main className="nova-library-page library-immersive"><section className="library-gate"><span>✦</span><h1>Sua biblioteca mora na sua conta.</h1><p>Entre para sincronizar leituras, estantes e progresso entre dispositivos.</p><Link className="primary-button" href="/explore?auth=login&return=%2Flibrary">Entrar</Link></section></main></div>}
+
+function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClient>;viewer:PrivateViewer}){
+  const {id:viewerId,isCurrent,authorize}=viewer
+  const request=useRef<AbortController|null>(null),mutating=useRef(false)
   const [entries,setEntries] = useState<LibraryEntry[]>([])
   const [history,setHistory] = useState<HistoryEntry[]>([])
   const [shelves,setShelves] = useState<Shelf[]>([])
@@ -43,37 +54,37 @@ export function LibraryPage() {
   const [catalogOpen,setCatalogOpen] = useState(false)
 
   const load = useCallback(async () => {
-    if (!supabase) { setLoading(false); return }
-    const current = (await supabase.auth.getUser()).data.user || null
-    setUser(current)
-    if (!current) { setLoading(false); return }
-    const { data,error } = await supabase.rpc('my_library')
-    if (error) { setMessage(error.message); setLoading(false); return }
+    if(!isCurrent())return
+    request.current?.abort();const controller=new AbortController();request.current=controller
+    const valid=()=>isCurrent()&&!controller.signal.aborted
+    setLoading(true)
+    const token=await authorize();if(!token){if(valid()){setEntries([]);setHistory([]);setShelves([]);setMessage('Não foi possível confirmar sua sessão.');setLoading(false)}return}
+    const { data,error } = await supabase.rpc('my_library').setHeader('Authorization','Bearer '+token).abortSignal(controller.signal)
+    if(!valid())return
+    if (error) { setEntries([]);setHistory([]);setShelves([]);setMessage('Não foi possível abrir sua biblioteca.');setLoading(false);return }
     const payload = (data || {}) as { entries?:LibraryEntry[]; history?:HistoryEntry[]; shelves?:Shelf[] }
     setEntries(payload.entries || [])
     setHistory(payload.history || [])
     setShelves(payload.shelves || [])
     setLoading(false)
-  },[supabase])
-
-  useEffect(() => { void load() },[load])
+  },[supabase,isCurrent,authorize])
+  useEffect(() => { void load();return()=>request.current?.abort() },[load])
   useEffect(()=>{const sync=()=>{try{setCatalogOpen(localStorage.getItem('archiveNovaShelfView:v1')==='list')}catch{}};sync();window.addEventListener('archive-nova:shelf-view',sync);window.addEventListener('storage',sync);return()=>{window.removeEventListener('archive-nova:shelf-view',sync);window.removeEventListener('storage',sync)}},[])
 
-  async function setState(workId:string,state:LibraryState) {
-    if (!supabase) return
-    const { error } = await supabase.rpc('set_library_state',{ target_work:workId,next_state:state })
-    if (error) return setMessage(error.message)
-    await load()
+  async function mutate(method:'set_library_state'|'remove_from_library',args:{target_work:string;next_state?:LibraryState}){
+    if(mutating.current||!isCurrent())return
+    mutating.current=true
+    try{
+      const token=await authorize();if(!token)return
+      const {error}=await supabase.rpc(method,args).setHeader('Authorization','Bearer '+token)
+      if(!isCurrent())return
+      if(error){setMessage('Não foi possível atualizar a biblioteca.');return}
+      await load()
+    }finally{mutating.current=false}
   }
-
-  async function remove(workId:string) {
-    if (!supabase) return
-    await supabase.rpc('remove_from_library',{ target_work:workId })
-    await load()
-  }
-
-  if (loading) return <div className="nova-library-world"><NovaHeader title="Biblioteca" /><main className="nova-library-page library-immersive"><div className="studio-loading"><span /><h1>Abrindo sua biblioteca…</h1></div></main></div>
-  if (!user) return <div className="nova-library-world"><NovaHeader title="Biblioteca" /><main className="nova-library-page library-immersive"><section className="library-gate"><span>✦</span><h1>Sua biblioteca mora na sua conta.</h1><p>Entre para sincronizar leituras, estantes e progresso entre dispositivos.</p><Link className="primary-button" href="/explore?auth=login&return=%2Flibrary">Entrar</Link></section></main></div>
+  function setState(workId:string,state:LibraryState){return mutate('set_library_state',{target_work:workId,next_state:state})}
+  function remove(workId:string){return mutate('remove_from_library',{target_work:workId})}
+  if (loading) return <LibraryLoading/>
 
   const visible = tab === 'HISTORY' ? history : tab === 'ALL' ? entries : entries.filter(item => item.library_state === tab)
   const authorIndex=new Map<string,{username:string;name:string;count:number}>()
@@ -102,7 +113,7 @@ export function LibraryPage() {
           <button className={tab==='HISTORY'?'active':''} onClick={()=>setTab('HISTORY')}>Histórico</button>
         </nav>
 
-        {visible.length?<NovaBookShelf mascotVisitor works={visible} title={tab==='HISTORY'?'Histórico de leitura':tab==='ALL'?'Sua estante':LABELS[tab]} continueReading orderKey={tab==='ALL'?'library:'+user.id:undefined}/>:null}
+        {visible.length?<NovaBookShelf mascotVisitor works={visible} title={tab==='HISTORY'?'Histórico de leitura':tab==='ALL'?'Sua estante':LABELS[tab]} continueReading orderKey={tab==='ALL'?'library:'+viewerId:undefined}/>:null}
         {favoriteAuthors.length?<section className="library-author-index"><header><p className="eyebrow">ÍNDICE DE AUTORES</p><h2>Autores das suas favoritas</h2><p>Autores das obras que você marcou como favoritas.</p></header><div>{favoriteAuthors.map(author=><Link href={'/users/'+encodeURIComponent(author.username)} key={author.username}><span aria-hidden="true">✦</span><strong>{author.name}</strong><small>{author.count} obra{author.count===1?'':'s'} favorita{author.count===1?'':'s'}</small></Link>)}</div></section>:null}
         {shelves.length ? <section className="library-shelves"><header><div><p className="eyebrow">Estantes</p><h2>Coleções com personalidade</h2></div><Link href="/dashboard/library">Gerenciar</Link></header><div>{shelves.map(shelf=><Link key={shelf.id} href={'/shelves/' + shelf.id}><strong>{shelf.name}</strong><span>{shelf.count} obras · {shelf.visibility==='PRIVATE'?'privada':shelf.visibility==='UNLISTED'?'não listada':'pública'}</span></Link>)}</div></section> : null}
         {visible.length?<details className="library-catalog-drawer" open={catalogOpen} onToggle={event=>setCatalogOpen(event.currentTarget.open)}><summary><span><b>Fichas e progresso</b><small>{visible.length} obra{visible.length===1?'':'s'} · Gerenciar leitura e organização</small></span><span aria-hidden="true">⌄</span></summary><section className="library-grid">
