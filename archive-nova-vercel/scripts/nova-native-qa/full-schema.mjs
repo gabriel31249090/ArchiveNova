@@ -111,6 +111,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-legacy-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy profile disclosure reproduced: 5 isolated assertions; rolled back')
    }
+   if(f.endsWith('_nova_list_owner_privacy.sql')){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-list-owner-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy public-list owner metadata and hidden counts reproduced locally; rolled back')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -220,6 +224,8 @@ try {
  console.log('QA media owner discovery: 15 privilege, freshness, cap, cascade and fairness checks passed')
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-shelf-order.sql',import.meta.url)),'utf8'))
  console.log('QA shelf order: privacy/ownership/visibility/limits/conflict fixture passed')
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-list-owner-privacy.sql',import.meta.url)),'utf8'))
+ console.log('QA list owner privacy: blocked/inactive lists, visible counts, owner access passed')
  console.log('Writer visible search fixture: text-only, entities, markup, image, snapshots, ownership and bounds passed')
  const publishActor=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-publish-race@example.invalid')",[publishActor])
