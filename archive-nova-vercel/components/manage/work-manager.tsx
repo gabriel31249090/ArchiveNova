@@ -1,5 +1,8 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+import { publicWorkError } from '@/lib/public-work-error'
+
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -137,6 +140,7 @@ function WorkSession({workId,supabase,viewer}:{workId:string;supabase:ReturnType
     setFandoms(normalized.fandoms)
     setTags(normalized.tags)
     setLoading(false)
+    return true
   },[supabase,workId,viewerId,authorize,isCurrent])
 
   useEffect(()=>{void load();return()=>request.current?.abort()},[load])
@@ -179,8 +183,8 @@ function WorkSession({workId,supabase,viewer}:{workId:string;supabase:ReturnType
     setBusy(false)
 
     if (updateError) {
-      console.error(updateError)
-      setError(updateError.message || 'Não foi possível salvar a obra. A migration da Fase 3 foi executada no Supabase?')
+      reportClientIssue('work-update')
+      setError(publicWorkError(updateError,'work_update'))
       return
     }
     await load()
@@ -202,8 +206,8 @@ function WorkSession({workId,supabase,viewer}:{workId:string;supabase:ReturnType
     if(!isCurrent())return
     setBusy(false)
     if (updateError) {
-      console.error(updateError)
-      setError(updateError.message || 'Não foi possível salvar o capítulo.')
+      reportClientIssue('chapter-update')
+      setError(publicWorkError(updateError,'chapter_update'))
       return
     }
     await load()
@@ -224,8 +228,8 @@ function WorkSession({workId,supabase,viewer}:{workId:string;supabase:ReturnType
     if(!isCurrent())return
     setBusy(false)
     if (deleteError) {
-      console.error(deleteError)
-      setError(deleteError.message || 'Não foi possível excluir o capítulo.')
+      reportClientIssue('chapter-delete')
+      setError(publicWorkError(deleteError,'chapter_delete'))
       return
     }
     await load()
@@ -247,9 +251,11 @@ function WorkSession({workId,supabase,viewer}:{workId:string;supabase:ReturnType
     })
     if(!isCurrent())return
     if (reorderError) {
-      console.error(reorderError)
-      setError(reorderError.message || 'Não foi possível reordenar os capítulos.')
-      await load()
+      reportClientIssue('chapter-reorder')
+      const failure=publicWorkError(reorderError,'chapter_reorder')
+      // Reload the authoritative order before presenting the failure. The old
+      // order was restored silently because load() immediately cleared error.
+      if(await load()&&isCurrent())setError(failure)
       return
     }
     notify('Ordem dos capítulos atualizada.')
@@ -271,8 +277,8 @@ function WorkSession({workId,supabase,viewer}:{workId:string;supabase:ReturnType
     if(!isCurrent())return
     setBusy(false)
     if (chapterError) {
-      console.error(chapterError)
-      setError(chapterError.message || 'Não foi possível adicionar o capítulo.')
+      reportClientIssue('chapter-add')
+      setError(publicWorkError(chapterError,'chapter_add'))
       return
     }
     setNewChapterTitle('')
@@ -297,8 +303,8 @@ function WorkSession({workId,supabase,viewer}:{workId:string;supabase:ReturnType
     if(!isCurrent())return
     setBusy(false)
     if (deleteError) {
-      console.error(deleteError)
-      setError(deleteError.message || 'Não foi possível excluir a obra.')
+      reportClientIssue('work-delete')
+      setError(publicWorkError(deleteError,'work_delete'))
       return
     }
     if(isCurrent())router.push('/explore')

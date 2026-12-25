@@ -4,7 +4,11 @@
 .auth-form .nova-legal-consent a { color:var(--accent); text-decoration:underline; }
 /* Keep keyboard focus visible in both themes, including focus inside the modal. */
 .auth-dialog :is(input,button,a):focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-.auth-dialog .auth-form input:focus { outline:2px solid var(--accent); outline-offset:2px; }
+/* Outline width has been intermittent in WPE WebKit during real keyboard
+   focus. The coincident solid shadow supplies a second, visible paint path,
+   with no additional ring thickness when both are rendered. */
+.auth-dialog .auth-form input:focus { outline:2px solid var(--accent); outline-offset:0; border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); transition-property:background-color,border-color,color; }
+@media (forced-colors:active) { .auth-dialog .auth-form input:focus { outline:2px solid Highlight; box-shadow:none; } }
 .auth-form .nova-legal-consent > div { display:grid; gap:.35rem; min-width:0; }
 .auth-form .nova-legal-consent label { display:block; cursor:pointer; }
 .auth-form .nova-legal-consent a { font-size:.8rem; overflow-wrap:anywhere; }
@@ -13,6 +17,8 @@
 .auth-dialog .auth-form { padding:0; }
 .auth-dialog .auth-shell { padding:clamp(16px,4vw,24px); }
 .auth-dialog .form-error { overflow-wrap:anywhere; }
+/* Errors used to retain a dark red on the dark account surface (2.64:1). */
+[data-theme="dark"] .auth-dialog .form-error { color:#ff93a7; }
 /* Preserve the pink accent while making its text legible on dark theme. */
 [data-theme="dark"] .auth-dialog .primary-button:not(:disabled) { color:#201b1c; }
 

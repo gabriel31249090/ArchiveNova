@@ -1,5 +1,7 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import { safeExternalUrl } from '@/lib/safe-external-url'
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -127,7 +129,7 @@ export function AdvertisePage() {
       status: String(values.get('status') || 'DRAFT'), weight: Number(values.get('weight') || 1), created_by: user?.id || null,
     })
     setBusy(false)
-    if (error) { console.error(error); setMessage('Não foi possível criar a campanha.'); return }
+    if (error) { reportClientIssue('ad-create'); setMessage('Não foi possível criar a campanha.'); return }
     form.reset(); setMessage('Campanha criada.'); await load()
   }
 

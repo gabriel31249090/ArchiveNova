@@ -1,5 +1,7 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -58,7 +60,7 @@ export function FAQPage() {
     const result = editing
       ? await supabase.from('faq_items').update(payload).eq('id', editing.id)
       : await supabase.from('faq_items').insert(payload)
-    if (result.error) { console.error(result.error); setAdminMessage('Não foi possível salvar a pergunta.') }
+    if (result.error) { reportClientIssue('faq-save'); setAdminMessage('Não foi possível salvar a pergunta.') }
     else { form.reset(); setEditing(null); setAdminMessage(editing ? 'Pergunta atualizada.' : 'Pergunta criada.'); await load() }
   }
 

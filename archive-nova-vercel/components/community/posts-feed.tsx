@@ -1,5 +1,7 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import { filterPostMediaUrls, imageExtension } from '@/lib/post-media'
 
 const PRIVATE_MEDIA = process.env.NEXT_PUBLIC_NOVA_PRIVATE_POST_MEDIA === 'true'
@@ -188,7 +190,7 @@ export function PostsFeed() {
       setMessage('Post publicado.')
       await load(mode)
     } catch (error) {
-      console.error(error)
+      reportClientIssue('community-publish')
       if(accountEpoch===identityVersion.current)setMessage((error as {message?:string})?.message==='RATE_LIMITED'?'Limite temporário de publicações. Tente novamente em instantes.':'Não foi possível publicar. Tente novamente.')
     } finally { if(accountEpoch===identityVersion.current){publishPending.current=false;setBusy(false)} }
   }

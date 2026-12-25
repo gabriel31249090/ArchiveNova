@@ -1,8 +1,10 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import {useVisibleFandoms} from '@/hooks/use-visible-fandoms'
 
-import { publicLoginError, publicLoginRetrySeconds } from '@/lib/auth-public-error'
+import { publicLoginError, publicLoginRetrySeconds, publicSignupError } from '@/lib/auth-public-error'
 import { NovaQueueChallenge } from '@/components/shared/nova-queue-challenge'
 
 import Link from 'next/link'
@@ -28,7 +30,7 @@ import type {
 } from '@/lib/types'
 import { compactNumber, formatDate, fullNumber, ratingLabel } from '@/lib/format'
 import { sanitizeStoryHtml } from '@/lib/writer-draft'
-import { QUEUED_SIGNUP, LEGAL_VERSION, waitForSignupSlot, safeReturnPath, setQueueResume, hasQueueResume, readQueueResume, QueueChallengeRequired } from '@/lib/nova-queue/client'
+import { QUEUED_SIGNUP, LEGAL_VERSION, waitForSignupSlot, safeReturnPath, setQueueResume, hasQueueResume, readQueueResume, QueueChallengeRequired, publicQueueWaitError } from '@/lib/nova-queue/client'
 import '@/app/nova-signup.css'
 
 const PAGE_SIZE = 12
@@ -201,7 +203,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
     if(requestViewer.current!==user.id)return
     if (error) {
-      console.error(error)
+      reportClientIssue('legacy-profile')
       setProfile(null)
       return
     }
@@ -212,7 +214,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
     if (!supabase) return
     const statsResponse = await supabase.rpc('platform_stats')
 
-    if (statsResponse.error) console.error(statsResponse.error)
+    if (statsResponse.error) reportClientIssue('legacy-stats')
 
     const rawStats = statsResponse.data as Record<string, unknown> | null
     setStats(rawStats ? {
@@ -267,7 +269,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       const { works } = await runWorkSearch({ search: '', filterState: EMPTY_FILTERS, sort: sortMode, requestedPage: 0, size: 6, signal:controller.signal })
       if(!controller.signal.aborted)setFeatured(works)
     } catch (error) {
-      if(!controller.signal.aborted)console.error(error)
+      if(!controller.signal.aborted)reportClientIssue('legacy-featured')
     }
   }, [runWorkSearch, sortMode])
 
@@ -279,7 +281,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       const { works, total } = await runWorkSearch({search:debouncedQuery,filterState:filters,sort:sortMode,requestedPage:page,signal:controller.signal})
       if(!controller.signal.aborted){setResults(works);setResultTotal(total)}
     } catch (error) {
-      if(!controller.signal.aborted){console.error(error);notify('Não foi possível carregar as obras.')}
+      if(!controller.signal.aborted){reportClientIssue('legacy-search');notify('Não foi possível carregar as obras.')}
     } finally {
       if(!controller.signal.aborted)setResultsLoading(false)
     }
@@ -290,7 +292,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
     const { data, error } = await supabase.rpc('my_bookmarks', { limit_count: 100 })
     if(requestViewer.current!==profile.id)return
     if (error) {
-      console.error(error)
+      reportClientIssue('legacy-library')
       notify('Não foi possível carregar sua biblioteca.')
       return
     }
@@ -304,7 +306,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
     const { data, error } = await supabase.rpc('my_history', { limit_count: 100 })
     if(requestViewer.current!==profile.id)return
     if (error) {
-      console.error(error)
+      reportClientIssue('legacy-history')
       notify('Não foi possível carregar seu histórico.')
       return
     }
@@ -484,7 +486,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       queueLegacyHistory(accountId,id,selected)
     } catch (error) {
       if(controller.signal.aborted)return
-      console.error(error)
+      reportClientIssue('legacy-work-open')
       notify('Não foi possível abrir essa obra.')
     }
   }
@@ -505,7 +507,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
     if(controller.signal.aborted)return
     if (error) {
-      console.error(error)
+      reportClientIssue('legacy-comment-load')
       setComments([])
       return
     }
@@ -545,7 +547,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       await Promise.all([refreshPublic(), loadLibrary()])
       if (reader?.work.id === work.id) await refreshReader()
     } catch (error) {
-      console.error(error)
+      reportClientIssue('legacy-bookmark')
       notify('Não foi possível alterar o bookmark.')
     }
   }
@@ -589,7 +591,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
     setBusy(false)
 
     if (error) {
-      console.error(error)
+      reportClientIssue('legacy-comment-write')
       notify('Não foi possível publicar o comentário.')
       return
     }
@@ -705,7 +707,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
           if(challengeRequired&&!signupProcessing.current)setChallengeAttempt(n=>n+1)
           setAuthError(signupProcessing.current
             ? 'Não foi possível confirmar o cadastro. Tente entrar antes de repetir.'
-            : error instanceof Error ? error.message : 'O cadastro está temporariamente indisponível.')
+            : publicQueueWaitError(error))
         }
       } finally {
         signupProcessing.current = false
@@ -721,7 +723,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
     try {
       const availability = await supabase.rpc('is_username_available', { candidate: username })
       if (availability.error || availability.data !== true) {
-        setAuthError(availability.error?.message || 'Esse nome de usuário já está em uso.')
+        setAuthError(availability.error ? 'Não foi possível verificar o nome de usuário. Tente novamente.' : 'Esse nome de usuário já está em uso.')
         return
       }
 
@@ -735,8 +737,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       })
 
       if (error) {
-        console.error('Erro ao criar conta:', error)
-        setAuthError(error.message || 'Não foi possível criar sua conta.')
+        reportClientIssue('signup-provider')
+        setAuthError(publicSignupError(error))
         return
       }
 
@@ -752,7 +754,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
         setAuthError('Conta criada. Confira seu e-mail para confirmar o cadastro.')
       }
     } catch (error) {
-      console.error('Erro inesperado no cadastro:', error)
+      reportClientIssue('signup-unexpected')
       setAuthError('Ocorreu um erro inesperado ao criar sua conta.')
     } finally {
       setBusy(false)

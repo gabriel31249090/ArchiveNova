@@ -1,5 +1,7 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import Link from 'next/link'
 import { FormEvent, useMemo, useState } from 'react'
 import {createClient,getVerifiedBrowserUser} from '@/lib/supabase/client'
@@ -83,7 +85,7 @@ function CollaborationSession({supabase,workId,userId,hub,load,viewerIs}:{supaba
     const { error } = await supabase.rpc('invite_work_collaborator', { target_work: workId, collaborator_username: String(data.get('username') || '').replace(/^@/, ''), collaborator_role: String(data.get('role') || 'REVIEWER') })
     if(!viewerIs(userId))return
     setBusy(false)
-    if (error) { console.error(error); setMessage(error.message?.includes('PROFILE_NOT_FOUND') ? 'Usuário não encontrado.' : 'Não foi possível enviar o convite.'); return }
+    if (error) { reportClientIssue('collaboration-invite'); setMessage(error.message?.includes('PROFILE_NOT_FOUND') ? 'Usuário não encontrado.' : 'Não foi possível enviar o convite.'); return }
     form.reset(); setMessage('Convite enviado.'); await load(true)
   }
 
@@ -115,7 +117,7 @@ function CollaborationSession({supabase,workId,userId,hub,load,viewerIs}:{supaba
     })
     if(!viewerIs(userId))return
     setBusy(false)
-    if (error) { console.error(error); setMessage('Não foi possível enviar a contribuição.'); return }
+    if (error) { reportClientIssue('collaboration-submit'); setMessage('Não foi possível enviar a contribuição.'); return }
     setTitle(''); setChapterTitle(''); setChapterId(''); setContent('<p></p>'); setNote(''); setMessage('Contribuição enviada para revisão.'); await load(true)
   }
 
@@ -146,7 +148,7 @@ function CollaborationSession({supabase,workId,userId,hub,load,viewerIs}:{supaba
     const { error } = await supabase.rpc('merge_work_contribution', { target_contribution: contributionId })
     if(!viewerIs(userId))return
     setBusy(false)
-    if (error) { console.error(error); setMessage('Não foi possível aceitar a contribuição.'); return }
+    if (error) { reportClientIssue('collaboration-accept'); setMessage('Não foi possível aceitar a contribuição.'); return }
     setMessage('Contribuição aceita e aplicada à obra.'); await load(true)
   }
 

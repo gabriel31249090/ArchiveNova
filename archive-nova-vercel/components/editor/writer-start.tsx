@@ -1,5 +1,7 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -72,7 +74,7 @@ function WriterHomeSession({supabase,viewer}:{supabase:ReturnType<typeof createC
     const {data,error:loadError}=await rpc('my_writer_drafts')
     if(!isCurrent()||version!==loadVersion.current)return
     if (loadError) {
-      console.error(loadError)
+      reportClientIssue('writer-start')
       setError('Não foi possível carregar seus rascunhos agora.')
       setDrafts([])
     } else {

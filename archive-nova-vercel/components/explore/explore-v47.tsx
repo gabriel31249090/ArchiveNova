@@ -1,5 +1,7 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import {useVisibleFandoms} from '@/hooks/use-visible-fandoms'
 
 import Link from 'next/link'
@@ -139,7 +141,7 @@ export function ExploreV47(){
     }).abortSignal(controller.signal)
     if(controller.signal.aborted)return
     if(searchError){
-      console.error(searchError)
+      reportClientIssue('explore-search')
       setError('Não foi possível carregar a busca.')
       setResults([])
       setLoading(false)

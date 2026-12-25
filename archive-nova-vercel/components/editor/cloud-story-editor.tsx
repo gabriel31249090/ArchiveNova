@@ -1,4 +1,7 @@
 'use client'
+
+import { reportClientIssue } from '@/lib/client-diagnostic'
+import { publicImportMessage } from '@/lib/public-import-error'
 import {materializeImportedImages} from './writer-import-images'
 import {WriterExperienceDock} from './writer-experience-dock'
 import {insertWriterBlocks,snippetHtml} from './writer-templates'
@@ -150,7 +153,7 @@ function CloudWriterSession({draftId,supabase,viewer}:{draftId:string;supabase:R
     const {data,error}=await supabase.rpc('get_writer_draft',{target_draft:draftId}).setHeader('Authorization','Bearer '+token).abortSignal(controller.signal)
     if(!valid())return false
     if (error || !data) {
-      console.error(error)
+      reportClientIssue('writer-load')
       setLoadError('Não foi possível abrir este rascunho. Verifique se ele existe e pertence à sua conta.')
       setLoadingDraft(false)
       return false
@@ -310,7 +313,7 @@ function CloudWriterSession({draftId,supabase,viewer}:{draftId:string;supabase:R
       return unchanged
     } catch (error) {
       if(!isCurrent())return false
-      console.error('Falha ao sincronizar rascunho:', error)
+      reportClientIssue('writer-sync')
       setSaveState(navigator.onLine ? 'error' : 'idle')
       setPendingSync(true)
       return false
@@ -370,7 +373,7 @@ function CloudWriterSession({draftId,supabase,viewer}:{draftId:string;supabase:R
   }, [editor, saveDraftImmediately, writerMode])
 
   async function toggleFullscreen() {
-    try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen() } catch (error) { console.error(error) }
+    try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen() } catch (error) { reportClientIssue('writer-fullscreen') }
   }
 
   async function createNewDraft() {
@@ -510,9 +513,9 @@ function CloudWriterSession({draftId,supabase,viewer}:{draftId:string;supabase:R
       const response = await fetch('/api/import-document', { method: 'POST', body,signal:controller.signal })
       if(!isCurrent())return
       const data = await response.json() as ImportResult & { error?: string }
-      if (!response.ok) throw new Error(data.error || 'Não foi possível importar esse arquivo.')
+      if (!response.ok) { setImportError(publicImportMessage(data.error)); return }
       if(isCurrent())setImportResult(data)
-    } catch (error) { setImportError(error instanceof Error ? error.message : 'Não foi possível importar esse arquivo.') }
+    } catch (error) { if(isCurrent())setImportError(publicImportMessage(error)) }
     finally { if(isCurrent())setImportLoading(false) }
   }, [isCurrent,authorize])
 
@@ -529,7 +532,7 @@ function CloudWriterSession({draftId,supabase,viewer}:{draftId:string;supabase:R
       if (!title.trim() && importResult.title) setTitle(importResult.title)
       setImportOpen(false);setImportResult(null)
       setNotice(importResult.name+' importado. '+(result.uploaded?result.uploaded+' imagem(ns) adicionada(s). ':'')+(result.skipped?result.skipped+' imagem(ns) não puderam ser salvas.':''))
-    }catch(error){setImportError(error instanceof Error?error.message:'Falha ao aplicar importação.')}
+    }catch(error){if(isCurrent())setImportError(publicImportMessage(error,true))}
     finally{importingApply.current=false;setImportLoading(false)}
   }
 

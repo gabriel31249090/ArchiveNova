@@ -9,7 +9,7 @@ const root=fileURLToPath(new URL('../../',import.meta.url))
 const require=createRequire(new URL('../../package.json',import.meta.url))
 const JSZip=require('jszip')
 const {PDFDocument}=require('pdf-lib')
-const origin='http://127.0.0.1:3106', dbOrigin='http://127.0.0.1:3107'
+const dbPort=Number(process.env.NOVA_QA_DB_PORT||3119),origin='http://127.0.0.1:3106', dbOrigin='http://127.0.0.1:'+dbPort
 const user={id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'user@example.invalid',app_metadata:{},user_metadata:{},created_at:new Date(0).toISOString()}
 const jwtPart=x=>Buffer.from(JSON.stringify(x)).toString('base64url')
 const header=jwtPart({alg:'HS256',typ:'JWT'}),payload=jwtPart({sub:user.id,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000),iss:dbOrigin+'/auth/v1'})
@@ -28,7 +28,7 @@ const mock=createServer((req,res)=>{
  }
  res.writeHead(401);res.end(JSON.stringify({message:'no auth fixture'}))
 })
-await new Promise(ok=>mock.listen(3107,'127.0.0.1',ok))
+await new Promise(ok=>mock.listen(dbPort,'127.0.0.1',ok))
 const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3106'],{cwd:root,env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:dbOrigin,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_localtest',NEXT_TELEMETRY_DISABLED:'1'},stdio:'inherit'})
 function form(name,data,type='application/octet-stream'){const f=new FormData();f.set('file',new Blob([data],{type}),name);return f}
 async function post(body,headers={}){const response=await fetch(origin+'/api/import-document',{method:'POST',body,headers:{origin,cookie,...headers},...(body instanceof ReadableStream?{duplex:'half'}:{})});return {status:response.status,data:await response.json(),headers:response.headers}}
@@ -39,10 +39,20 @@ async function makeDocx(extra={}){const z=new JSZip();for(const [name,data] of O
 }))z.file(name,data);return z.generateAsync({type:'nodebuffer',compression:'DEFLATE'})}
 try{
  for(let i=0;i<40;i++){try{if((await fetch(origin+'/offline')).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
+ const customStyle=async()=>{
+  const {Document,Paragraph,Packer}=require('docx')
+  const custom=await Packer.toBuffer(new Document({styles:{paragraphStyles:[{id:'QAFictional',name:'QA_FICTIONAL_STYLE_DETAIL',basedOn:'Normal',next:'Normal',quickFormat:true}]},sections:[{children:[new Paragraph({style:'QAFictional',text:'Texto fictício com estilo personalizado.'})]}]}))
+  const r=await post(form('style.docx',custom));eq(r.status,200);yes(r.data.html.includes('Texto fictício com estilo personalizado.'))
+  if(process.env.NOVA_QA_EXPECT_LEGACY_WARNING==='1')yes(r.data.warnings.some(w=>w.includes('QA_FICTIONAL_STYLE_DETAIL')))
+  else {yes(r.data.warnings.includes('Parte da formatação do DOCX pode ter sido simplificada. Revise a prévia antes de importar.'));yes(!r.data.warnings.some(w=>w.includes('QA_FICTIONAL_STYLE_DETAIL')))}
+ }
+ if(process.env.NOVA_QA_EXPECT_LEGACY_WARNING==='1'){await customStyle();console.log('DOCX converter warning baseline assertions:',checks);process.exitCode=0}
+ else {
  eq((await post(form('a.txt','abc'),{origin:'https://other.invalid'})).status,403)
  eq((await post('not-multipart',{'content-type':'text/plain'})).status,415)
  eq((await post(form('a.txt','abc'),{cookie:''})).status,401)
  eq(rateCalls,0)
+ await customStyle()
  const valid=await post(form('a.txt','Texto QA'))
  eq(valid.status,200);yes(valid.data.html.includes('Texto QA'));yes(valid.headers.get('cache-control').includes('no-store'))
  const literal=await post(form('literal.txt','<img src=x onerror=qa> & "literal"'))
@@ -76,4 +86,5 @@ try{
  eq(pdfResult.status,200);yes(pdfResult.data.html.includes('PDF QA'))
  rateLimited=true;const limited=await post(form('a.txt','abc'));eq(limited.status,429);eq(limited.headers.get('retry-after'),'600')
  console.log('Import API assertions:',checks)
+ }
 }finally{app.kill();mock.close()}

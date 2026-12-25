@@ -148,3 +148,8 @@ html[data-theme] body {
   color: var(--text); background-color: var(--bg); transition: none;
 }
 .nova-cover-main h1,.nova-cover-measures,.nova-cover-measures b { color: var(--text); }
+
+/* The active destructive button in Work Manager missed AA in the light error
+   state (4.46:1); use the same semantic warning colors as moderation. */
+.manage-page .danger-button { color:#a72a44; }
+[data-theme="dark"] .manage-page .danger-button { color:#ff93a7; }

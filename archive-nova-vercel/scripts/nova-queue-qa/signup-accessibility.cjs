@@ -18,7 +18,7 @@ let checks=0;const check=(x,label)=>{assert.ok(x,label);checks++}
    await ctx.route('**/*',route=>{
     const url=new URL(route.request().url())
     if(url.origin===fixture.origin)return route.continue()
-    if(url.hostname==='example.supabase.co')return route.fulfill({status:200,headers:{'access-control-allow-origin':fixture.origin,'access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'},contentType:'application/json',body:'[]'})
+    if(url.hostname==='example.supabase.co'||(url.hostname==='127.0.0.1'&&url.port===(process.env.NOVA_QA_DB_PORT||'3119')))return route.fulfill({status:200,headers:{'access-control-allow-origin':fixture.origin,'access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'},contentType:'application/json',body:'[]'})
     return route.abort()
    })
    let polls=0
@@ -50,8 +50,11 @@ let checks=0;const check=(x,label)=>{assert.ok(x,label);checks++}
     check(await input.count()===1,'field name: '+name)
     await input.focus()
     await page.waitForTimeout(250)
-    const focused=await input.evaluate(x=>{const c=getComputedStyle(x);return {outline:c.outlineStyle,width:c.outlineWidth,focus:x.matches(':focus'),focusVisible:x.matches(':focus-visible'),active:document.activeElement===x,activeTag:document.activeElement?.tagName,activeName:document.activeElement?.getAttribute('name')}})
-    check(focused.outline!=='none'&&parseFloat(focused.width)>=2,'keyboard focus ring '+name+' '+JSON.stringify(focused))
+    const focused=await input.evaluate(x=>{const c=getComputedStyle(x),probe=document.createElement('span');probe.style.color='var(--accent)';probe.hidden=true;x.parentElement.append(probe);const accent=getComputedStyle(probe).color;probe.remove();return {outline:c.outlineStyle,width:c.outlineWidth,shadow:c.boxShadow,border:c.borderColor,outlineColor:c.outlineColor,accent,focus:x.matches(':focus'),focusVisible:x.matches(':focus-visible'),active:document.activeElement===x,activeTag:document.activeElement?.tagName,activeName:document.activeElement?.getAttribute('name')}})
+    const outline=focused.outline!=='none'&&parseFloat(focused.width)>=2
+    // A coincident, opaque 2px spread shadow is a second visible focus paint, not a waiver.
+    const shadow=focused.shadow!=='none'&&/0px 0px 0px 2px/.test(focused.shadow)&&focused.border===focused.accent&&focused.shadow.includes(focused.accent)
+    check(focused.focus&&focused.active&&(outline||shadow),'keyboard focus ring '+name+' '+JSON.stringify(focused))
    }
    const consent=dialog.getByRole('checkbox',{name:/Li a política de privacidade/})
    check(await consent.count()===1,'named checkbox')

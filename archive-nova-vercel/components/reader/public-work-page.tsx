@@ -1,5 +1,7 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import Link from 'next/link'
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { User } from '@supabase/supabase-js'
@@ -155,7 +157,7 @@ function PublicWorkSession({workId,supabase,verifiedUser,isCurrent,viewerCurrent
     const { data, error: detailError, status } = await supabase.rpc('get_work_detail', { target_work: workId }).abortSignal(controller.signal)
     if(!valid())return
     if (detailError || !data || (data as {work?:{id?:string}}).work?.id!==workId) {
-      console.error(detailError)
+      reportClientIssue('reader-load')
       const snapshot = canUseOfflineFallback(status, Boolean(data)) ? readOfflineCopy(offlineStorage(), workId) : null
       if (snapshot) {
         setUser(null)
@@ -228,7 +230,7 @@ function PublicWorkSession({workId,supabase,verifiedUser,isCurrent,viewerCurrent
     const target=currentChapter.id
     const { data, error: commentsError } = await supabase.from('comments').select('id,chapter_id,user_id,parent_id,body,status,created_at,updated_at,profile:profiles!comments_user_id_fkey(username,display_name)').eq('chapter_id', currentChapter.id).eq('status', 'VISIBLE').order('created_at', { ascending: true }).abortSignal(controller.signal)
     if(!isCurrent()||controller.signal.aborted||chapterRef.current!==target)return
-    if (commentsError) { console.error(commentsError); return }
+    if (commentsError) { reportClientIssue('reader-comments'); return }
     setComments(((data || []) as unknown as CommentItem[]).filter(item=>item.chapter_id===target).map((item) => ({ ...item, profile: Array.isArray(item.profile) ? item.profile[0] : item.profile })))
   }, [supabase, currentChapter, offlineReading,isCurrent])
 

@@ -1,4 +1,7 @@
 'use client'
+
+import { reportClientIssue } from '@/lib/client-diagnostic'
+import { publicImportMessage } from '@/lib/public-import-error'
 import {materializeImportedImages} from './writer-import-images'
 
 import { MAX_IMPORT_FILE_BYTES, IMPORT_FILE_LIMIT_MESSAGE } from '@/lib/import-limits'
@@ -93,7 +96,7 @@ export function StoryEditor() {
       setLastSaved(savedAt)
       setSaveState('saved')
     } catch (error) {
-      console.error('Falha ao salvar o rascunho local:', error)
+      reportClientIssue('local-draft-save')
       setSaveState('error')
     }
   }, [chapterTitle, contentHtml, hydratedDraft, title])
@@ -118,7 +121,7 @@ export function StoryEditor() {
         }
       }
     } catch (error) {
-      console.error('Falha ao restaurar o rascunho local:', error)
+      reportClientIssue('local-draft-restore')
     } finally {
       setHydratedDraft(true)
       setSaveState('saved')
@@ -181,7 +184,7 @@ export function StoryEditor() {
       if (document.fullscreenElement) await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
     } catch (error) {
-      console.error('Não foi possível alternar a tela cheia:', error)
+      reportClientIssue('local-editor-fullscreen')
     }
   }
 
@@ -217,10 +220,10 @@ export function StoryEditor() {
       body.set('file', file)
       const response = await fetch('/api/import-document', { method: 'POST', body })
       const data = await response.json() as ImportResult & { error?: string }
-      if (!response.ok) throw new Error(data.error || 'Não foi possível importar esse arquivo.')
+      if (!response.ok) { setImportError(publicImportMessage(data.error)); return }
       setImportResult(data)
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : 'Não foi possível importar esse arquivo.')
+      setImportError(publicImportMessage(error))
     } finally {
       setImportLoading(false)
     }
@@ -244,7 +247,7 @@ export function StoryEditor() {
       if (!title.trim() && importResult.title) setTitle(importResult.title)
       setImportOpen(false);setImportResult(null)
       setNotice(importResult.name+' importado. '+(result.uploaded?result.uploaded+' imagem(ns) adicionada(s). ':'')+(result.skipped?result.skipped+' imagem(ns) não puderam ser salvas.':''))
-    }catch(error){setImportError(error instanceof Error?error.message:'Falha ao aplicar importação.')}
+    }catch(error){setImportError(publicImportMessage(error,true))}
     finally{importingApply.current=false;setImportLoading(false)}
   }
 

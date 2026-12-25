@@ -15,3 +15,18 @@ The approved 15-clip, 21-joint model contained thousands of byte-identical buffe
 - Byte/metadata equivalence: 10,125 checks including canonical semantic identities and every original accessor/view. Independent prior rig-target verification on candidate: 3,600 joint samples (max deviation ~0.0000832 model units), 22,320 prop checks, 720 morph checks; validated copy byte-for-byte identical to optimized candidate.
 - Actual Model Viewer local Chromium before/after: 63 assertions in each run across 320/390/1366, all named clips, rotation, correct voluntary load/fallback, and reduced motion. Eight fixed-frame pose renders (560×560 idle, sit, walk, jump, read, retrieve, writing, paper) are **pixel-for-pixel identical** before/after (maximum RGB difference 0). See `NOVA_MASCOT_LOSSLESS_METRICS.json`.
 - No new engine/decoder needed. Keep both palette and physical-device checks in the final review; no production changes or costs.
+
+### Actual loopback A/B performance, 25/12 02h20 MT
+Independent fresh-browser cold load lab with unchanged model-viewer: two observations per variant on 1366 px unthrottled desktop and 390 px simulated slow device (4× CPU, 1.6 Mbps down, 120ms RTT, SwiftShader). Each variant serves its actual GLB through the local compiled Next HTTP server, caches disabled, restores the compact asset, and verifies no model request before voluntary activation, exactly one fetch after click, 15 clips, pause/fallback and decoded size. 8 observations/72 checks; zero external requests. Raw data `NOVA_MASCOT_PERFORMANCE_LAB_RESULTS.json`.
+
+| Metric | Original | Compact |
+|---|---:|---:|
+| Raw decoded asset bytes | 4,998,764 | 4,241,288 |
+| Actual encoded body bytes (local HTTP) | 2,869,385 | 2,665,639 |
+| 390 px asset duration median | 14,477 ms | 13,455 ms |
+| 390 px click → 3D loaded median | 16,892 ms | 15,763 ms |
+| 390 px JS heap increase after forced GC, median | 11.77 MB | 9.55 MB |
+| 1366 px click → 3D loaded median | 396 ms | 316 ms |
+| 1366 px JS heap increase after GC, median | 11.75 MB | 9.51 MB |
+
+The transferred encoded body was 7.1% smaller on the actual local server, while the uncompressed asset is 15.15% smaller. Small emulated samples show about 1.13s less click-to-loaded on the throttled setup, not a field performance guarantee. Browser process PSS was available for all four processes in each observation, but varies with rendering and shared memory. Median PSS increase was 111,644.5→101,992 KiB for the throttled setup and 183,378→177,261.5 KiB desktop; not physical-device RAM or a general memory guarantee. After returning to the light image, forced-GC JS heap remains ~7.9 MB above the preactivation baseline in compact cases (original ~9.4 MB); retained lazy library/asset state requires lifecycle study, not proof of a leak or proof all memory is released. No physical phone/hosted performance or site-wide capacity claim. No extra decoder, costs or production changes.

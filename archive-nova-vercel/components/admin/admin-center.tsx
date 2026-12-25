@@ -1,5 +1,7 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import Link from 'next/link'
 import { FormEvent, useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import {usePrivateViewer,type PrivateViewer} from '@/hooks/use-private-viewer'
@@ -334,8 +336,8 @@ function AdminSession({currentSection,supabase,viewer}:{currentSection:AdminSect
       if (currentSection === 'settings') await loadSettings()
     } catch (loadError) {
       if(!isCurrent())return
-      console.error(loadError)
-      setError('Não foi possível carregar esta área administrativa. Confirme se a migration v4.6 foi aplicada.')
+      reportClientIssue('admin-load')
+      setError('Não foi possível carregar esta área administrativa. Tente novamente.')
     } finally {
       setLoading(false)
     }

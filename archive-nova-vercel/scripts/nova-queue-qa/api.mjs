@@ -10,15 +10,18 @@ await db.exec("create role anon; create role authenticated; create role service_
 const root=fileURLToPath(new URL('../../', import.meta.url))
 for(const f of ['20261224024000_nova_queue_foundation.sql','20261224025000_nova_queue_signup_release.sql','20261224025001_nova_queue_reservation_safety.sql','20261224025216_nova_queue_signup_gate.sql','20261224035500_nova_queue_expired_claim_recovery.sql','20261224040200_nova_queue_bind_auth_user_id.sql','20261224045400_nova_queue_resume_existing.sql','20261224050100_nova_queue_admin_controls.sql','20261224050600_nova_queue_adaptive_capacity_stage.sql'])await db.exec(readFileSync(root+'/supabase/migrations/'+f,'utf8'))
 await db.exec('update nova_queue.settings set enabled=true,capacity=1')
-let calls=0,resumeCalls=0; let fail=false; let creations=0; let createdPayload=null
+let calls=0,resumeCalls=0; let fail=false; let creations=0,creationAttempts=0,providerMode='success'; let createdPayload=null
 const stub=createServer(async(req,res)=>{
  try{
   const name=req.url.split('/').at(-1)
   let raw='';for await(const chunk of req)raw+=chunk
   const input=JSON.parse(raw);calls++;if(name==='nova_queue_resume')resumeCalls++
   if(name==='users' && req.method==='POST') {
-    creations++; createdPayload=input
+    creationAttempts++; createdPayload=input
+    if(providerMode==='reject'){res.writeHead(503,{'content-type':'application/json'});res.end(JSON.stringify({message:'QA_FICTIONAL_PROVIDER_DETAIL'}));return}
+    creations++
     const stored=await db.query('insert into auth.users(id,raw_app_meta_data,raw_user_meta_data) values($1,$2,$3) returning raw_app_meta_data',[input.id,JSON.stringify(input.app_metadata),JSON.stringify(input.user_metadata)])
+    if(providerMode==='ambiguous'){res.writeHead(503,{'content-type':'application/json'});res.end(JSON.stringify({message:'QA_FICTIONAL_PROVIDER_DETAIL'}));return}
     res.setHeader('content-type','application/json');res.end(JSON.stringify({id:input.id,aud:'authenticated',role:'authenticated',email:input.email,app_metadata:stored.rows[0].raw_app_meta_data,user_metadata:input.user_metadata,created_at:new Date().toISOString()}));return
   }
   if(name==='is_username_available') {
@@ -105,6 +108,29 @@ const signup=origin+'/api/nova-signup'
  await db.exec('update nova_queue.settings set admissions_paused=false')
  fail=true
  eq((await post({})).status,503)
+ eq((await fetch(origin)).status,200)
+ fail=false
+ // The disposable mock models two ordinary upstream failure outcomes: no account
+ // created, and account committed but provider response failed. No actual Auth request.
+ async function freshAdmission(){
+  await db.exec("update nova_queue.tickets set waiting_until=clock_timestamp()-interval '1 second',admitted_until=clock_timestamp()-interval '1 second' where finished_at is null")
+  const r=await post();eq(r.status,200);eq(r.data.state,'admitted')
+  return r.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ')
+ }
+ for(const mode of ['reject','ambiguous']){
+  providerMode=mode
+  const reserved=await freshAdmission(),id=reserved.match(/nova_queue_visitor=([0-9a-f-]{36})/)[1]
+  const beforeCount=(await db.query('select count(*)::int n from auth.users')).rows[0].n,beforeAttempts=creationAttempts
+  const error=await post({...input,username:'qa_'+mode,email:mode+'@example.invalid'},reserved,{},signup)
+  eq(error.status,400);eq(error.data.state,'signup_failed');eq(Object.keys(error.data).length,1);eq(JSON.stringify(error.data).includes('QA_FICTIONAL_PROVIDER_DETAIL'),false)
+  eq(error.headers.getSetCookie().filter(x=>x.includes('Max-Age=0')).length,2)
+  const state=(await db.query('select finished_at is not null as finished,signup_used_at is not null as used from nova_queue.tickets where id=$1',[id])).rows[0]
+  eq(state.finished,true);eq(state.used,mode==='ambiguous')
+  eq((await db.query('select count(*)::int n from auth.users')).rows[0].n,beforeCount+(mode==='ambiguous'?1:0))
+  eq(creationAttempts,beforeAttempts+1)
+  const repeated=await post(input,reserved,{},signup);eq(repeated.status,409);eq(creationAttempts,beforeAttempts+1)
+ }
+ providerMode='success'
  eq((await fetch(origin)).status,200)
  console.log('HTTP route integration assertions:',checks)
 }finally{

@@ -221,7 +221,7 @@ export async function POST(request: NextRequest) {
         },
       )
       html = result.value
-      warnings.push(...result.messages.map((message) => message.message).filter(Boolean))
+      if(result.messages.some(message=>Boolean(message.message)))warnings.push('Parte da formatação do DOCX pode ter sido simplificada. Revise a prévia antes de importar.')
     } else if (extension === 'pdf') {
       await import('pdf-parse/worker')
       const { PDFParse } = await import('pdf-parse')

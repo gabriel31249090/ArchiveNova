@@ -1,5 +1,7 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import Link from 'next/link'
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import {usePrivateViewer,type PrivateViewer} from '@/hooks/use-private-viewer'
@@ -56,7 +58,7 @@ function ModerationSession({supabase,viewer}:{supabase:ReturnType<typeof createC
     const { data, error: queueError } = await rpc('moderation_queue', { limit_count: 100 })
     if(!isCurrent())return
     if (queueError) {
-      console.error(queueError)
+      reportClientIssue('moderation-load')
       setError('Não foi possível abrir a fila. Execute a migration das Fases 6–8.')
       setLoading(false)
       return

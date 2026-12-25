@@ -11,7 +11,8 @@ const who=id=>id===a?'Alfa':'Beta',date=new Date(0).toISOString()
 const draft=id=>({id:did,title:'Rascunho privado '+who(id)+' QA',revision:1,created_at:date,updated_at:date,chapter_count:1,word_count:10,first_chapter_title:'Capítulo QA'})
 const work=id=>({id:id===a?widA:widB,creator_id:id,title:'Obra privada '+who(id)+' QA',summary:'Sinopse privada '+who(id)+' QA',visibility:'PRIVATE',status:'ONGOING',rating:'GENERAL',fandoms:['QA'],tags:[],word_count:10,chapter_count:1,author_username:'qa_'+who(id).toLowerCase(),updated_at:date,created_at:date})
 const chapter=id=>({id:cid,work_id:id===a?widA:widB,chapter_number:1,title:'Capítulo privado '+who(id)+' QA',content:'<p>Texto privado '+who(id)+' QA</p>',status:'DRAFT',word_count:10,created_at:date,updated_at:date})
-let delay=false,writeDelay=false,reads=[],writes=[],checks=0,admin=true
+let delay=false,writeDelay=false,reads=[],writes=[],checks=0,admin=true,mutationError=null
+const publicErrorMode=process.env.NOVA_QA_PUBLIC_ERRORS==='1',privateFixtureMarker='QA_FICTIONAL_PROVIDER_DETAIL'
 const eq=(x,y)=>{assert.deepEqual(x,y);checks++},sleep=ms=>new Promise(r=>setTimeout(r,ms))
 const stub=createServer(async(req,res)=>{
  const url=new URL(req.url,db),p=url.pathname,auth=req.headers.authorization||'',actor=Object.keys(tokens).find(id=>auth.includes(tokens[id]))||null
@@ -39,10 +40,11 @@ const stub=createServer(async(req,res)=>{
    if(!actor||id&&id!=='eq.'+work(actor).id)return send(200,[])
    return send(200,[work(actor)])
  }
- if(p.endsWith('/chapters')){reads.push({actor,type:'chapters'});return actor?send(200,[chapter(actor)]):send(403,{})}
+ if(p.endsWith('/chapters')){reads.push({actor,type:'chapters'});return actor?send(200,publicErrorMode?[chapter(actor),{...chapter(actor),id:'99999999-9999-4999-8999-999999999999',chapter_number:2,title:'Segundo capítulo QA'}]:[chapter(actor)]):send(403,{})}
  if(p.endsWith('/writer_beta_preview')){reads.push({actor,type:'beta'});return actor===a?send(200,{draft_id:did,title:'Leitura beta privada Alfa QA',invite_id:cid,chapters:[{id:cid,title:'Capítulo beta QA',position:1,content_html:'<p>Segredo beta Alfa QA</p>',word_count:10}]}):send(403,{message:'INVITE_NOT_CLAIMED'})}
- if(/restore_chapter_version$|schedule_chapter$|creator_reply_comment$|create_writer_draft$|rename_writer_draft$|delete_writer_draft$|duplicate_writer_draft$|writer_beta_claim$|writer_claim_beta_invite$|writer_beta_leave_feedback$|update_work$/.test(p)){
+ if(/restore_chapter_version$|schedule_chapter$|creator_reply_comment$|create_writer_draft$|rename_writer_draft$|delete_writer_draft$|duplicate_writer_draft$|writer_beta_claim$|writer_claim_beta_invite$|writer_beta_leave_feedback$|update_work$|update_chapter$|delete_chapter$|reorder_chapters$|add_chapter$|delete_work$/.test(p)){
    writes.push({actor,p,body});if(writeDelay)await sleep(1200)
+   if(mutationError)return send(400,{code:'P0001',message:mutationError,details:privateFixtureMarker,hint:privateFixtureMarker})
    return p.endsWith('/create_writer_draft')?send(200,{id:did}):send(200,null)
  }
  if(p.endsWith('/get_writer_draft'))return actor?send(200,{...draft(actor),chapters:[{id:cid,title:'Capítulo QA',content_html:'<p>Texto na nuvem QA</p>',revision:1,position:1,word_count:5,updated_at:date}]}):send(403,{})
@@ -58,6 +60,28 @@ async function main(){
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
   async function open(width=390,id=a,path="/write",seed=null,theme=null){const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme||'light'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());if(theme)await ctx.addInitScript(theme=>{localStorage.setItem('archiveNovaTheme',theme)},theme);if(seed)await ctx.addInitScript(({key,value})=>{if(!sessionStorage.getItem('qaSeed')){localStorage.setItem(key,JSON.stringify(value));sessionStorage.setItem('qaSeed','1')}},seed);const p=await ctx.newPage();await p.goto(origin+path);return {ctx,p}}
   async function change(t,id){await t.ctx.clearCookies();if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)}
+  if(publicErrorMode){
+    const baseline=process.env.NOVA_QA_EXPECT_LEGACY==='1'
+    for(const theme of baseline?['light']:['light','dark'])for(const width of baseline?[390]:[320,1366]){
+      const t=await open(width,a,'/works/'+widA+'/manage',null,theme),p=t.p,logs=[];p.on('console',m=>logs.push(m.text()))
+      const title=p.getByLabel('Título',{exact:true});await title.waitFor();await title.fill('Título fictício editado QA');const save=p.getByRole('button',{name:'Salvar alterações',exact:true}),alert=p.locator('.manage-alert.error')
+      mutationError=privateFixtureMarker;await save.click()
+      if(baseline){await alert.waitFor();eq((await alert.innerText()).includes(privateFixtureMarker),true);eq(logs.some(x=>x.includes(privateFixtureMarker)),true);await t.ctx.close();continue}
+      const noLeak=async expected=>{await p.waitForFunction(msg=>document.querySelector('.manage-alert.error')?.textContent===msg,expected);eq(await alert.innerText(),expected);eq(await p.getByText(privateFixtureMarker,{exact:false}).count(),0);eq(logs.some(x=>x.includes(privateFixtureMarker)),false)}
+      await noLeak('Não foi possível salvar a obra. Revise os dados e tente novamente.');eq(logs.some(s=>s==='[Archive Nova] UI operation failed: work-update'),true);eq(await title.inputValue(),'Título fictício editado QA');eq(await save.isEnabled(),true)
+      mutationError='FANDOM_REQUIRED';await save.click();await noLeak('Adicione pelo menos um fandom à obra.')
+      mutationError=privateFixtureMarker;await p.locator('.manage-sidebar nav button').nth(1).click()
+      const chapter=p.locator('.chapter-manager-card').first();await chapter.getByRole('button',{name:'Salvar capítulo',exact:true}).click();await noLeak('Não foi possível salvar o capítulo. Seu editor continua aberto.');eq(await chapter.locator('input').first().inputValue(),'Capítulo privado Alfa QA')
+      await p.getByRole('button',{name:/Novo capítulo/}).click();const create=p.locator('.new-chapter-card');await create.locator('[contenteditable=true]').fill('Texto fictício do novo capítulo QA');await create.getByRole('button',{name:'Adicionar capítulo',exact:true}).click();await noLeak('Não foi possível adicionar o capítulo. Revise os dados e tente novamente.');eq(await create.locator('[contenteditable=true]').innerText(),'Texto fictício do novo capítulo QA');await create.getByRole('button',{name:'Cancelar',exact:true}).click()
+      await chapter.getByRole('button',{name:'Excluir capítulo',exact:true}).click();await p.getByRole('dialog').getByRole('button',{name:'Excluir capítulo',exact:true}).click();await noLeak('Não foi possível excluir o capítulo. Tente novamente.');eq(await p.locator('.chapter-manager-card').count(),2)
+      await chapter.getByRole('button',{name:'↓',exact:true}).click();await noLeak('Não foi possível reordenar os capítulos. A lista será atualizada.');await p.getByText('Capítulo privado Alfa QA',{exact:true}).first().waitFor();eq((await p.locator('.chapter-manager-card').first().innerText()).includes('Capítulo privado Alfa QA'),true)
+      await p.locator('.manage-sidebar nav button').nth(2).click();await p.locator('.danger-zone-card input').fill('Obra privada Alfa QA');await p.locator('.danger-zone-card').getByRole('button',{name:'Excluir obra',exact:true}).click();await p.getByRole('dialog').getByRole('button',{name:'Excluir obra',exact:true}).click();await noLeak('Não foi possível excluir a obra. Tente novamente.');eq(new URL(p.url()).pathname,'/works/'+widA+'/manage')
+      await p.evaluate(require('axe-core').source);const audit=await p.evaluate(async()=>{const a=await window.axe.run(document.querySelector('.manage-page'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {violations:a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:a.incomplete.reduce((n,v)=>n+v.nodes.length,0)}});console.log(JSON.stringify({width,theme,audit}));eq(audit.violations.length,0);eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+      if(process.env.NOVA_QA_SCREENSHOTS)await p.screenshot({path:require('node:path').join(process.env.NOVA_QA_SCREENSHOTS,'work-error-'+theme+'-'+width+'.png')})
+      await t.ctx.close()
+    }
+    eq(writes.length,baseline?1:28);eq(writes.every(w=>w.actor===a),true);return
+  }
   const creatorSupport=t=>t.p.locator('form').first()
   const projectSupport=t=>t.p.locator('.project-support-admin')
   if(process.env.NOVA_QA_LEGACY_SUPPORT==='1'){

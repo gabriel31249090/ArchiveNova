@@ -1,5 +1,7 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import {useVisibleFandoms} from '@/hooks/use-visible-fandoms'
 
 import Link from 'next/link'
@@ -54,7 +56,7 @@ export function LandingPage() {
 
       if (!active) return
 
-      if (statsResponse.error) console.error(statsResponse.error)
+      if (statsResponse.error) reportClientIssue('landing-stats')
 
       const rawStats = statsResponse.error ? null : statsResponse.data as Record<string, unknown> | null
       setStatsAvailable(Boolean(rawStats))

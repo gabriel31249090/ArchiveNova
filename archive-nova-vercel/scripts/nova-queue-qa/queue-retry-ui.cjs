@@ -16,7 +16,7 @@ const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start
    await page.clock.install()
    let polls=0,signups=0,mode='retry'
    await page.route('**/*',r=>[fixture.origin,'https://example.supabase.co'].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
-   await page.route('https://example.supabase.co/**',r=>r.fulfill({status:200,headers:{'access-control-allow-origin':fixture.origin,'access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'},contentType:'application/json',body:'[]'}))
+   await page.route(url=>url.hostname==='example.supabase.co'||(url.hostname==='127.0.0.1'&&url.port===(process.env.NOVA_QA_DB_PORT||'3119')),r=>r.fulfill({status:200,headers:{'access-control-allow-origin':fixture.origin,'access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'},contentType:'application/json',body:'[]'}))
    await page.route('**/api/nova-queue',async r=>{
     eq(r.request().postData(),'{}')
     polls++

@@ -16,7 +16,7 @@ const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start
    await engine.isolateMockNetwork(ctx)
    const page=await ctx.newPage()
    await page.route('**/*',r=>new URL(r.request().url()).origin===fixture.origin?r.continue():r.abort())
-   await page.route('https://example.supabase.co/**',async route=>route.fulfill({status:200,headers:{'access-control-allow-origin':fixture.origin,'access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'},contentType:'application/json',body:'[]'}))
+   await page.route(url=>url.hostname==='example.supabase.co'||(url.hostname==='127.0.0.1'&&url.port===(process.env.NOVA_QA_DB_PORT||'3119')),async route=>route.fulfill({status:200,headers:{'access-control-allow-origin':fixture.origin,'access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'},contentType:'application/json',body:'[]'}))
    let polls=0,signups=0,resumes=0,paused=false
    await page.route('**/api/nova-queue',async route=>{
     if(route.request().postData()==='{"resume":true}'){resumes++;return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({state:'waiting',position:23})})}

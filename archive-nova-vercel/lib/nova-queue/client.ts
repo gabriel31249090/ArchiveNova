@@ -1,4 +1,6 @@
 import { safeSameOriginPath } from '@/lib/safe-return-path'
+import { QueueWaitError } from '@/lib/nova-queue/public-error'
+export { publicQueueWaitError } from '@/lib/nova-queue/public-error'
 
 // Client-side signup queue only. Credentials are sent once to the signup endpoint,
 // never to the polling endpoint or browser storage.
@@ -66,9 +68,9 @@ export async function waitForSignupSlot(signal: AbortSignal, onStatus: (message:
       await wait(1000, signal)
       continue
     }
-    if (data.state === 'processing') throw new Error('Um cadastro anterior ainda está sendo processado. Aguarde e tente entrar.')
+    if (data.state === 'processing') throw new QueueWaitError('processing')
     if (data.state === 'challenge_required') throw new QueueChallengeRequired('A proteção contra bots solicita uma verificação.')
-    throw new Error('O cadastro está temporariamente indisponível. Você pode continuar navegando.')
+    throw new QueueWaitError('unavailable')
   }
 }
 

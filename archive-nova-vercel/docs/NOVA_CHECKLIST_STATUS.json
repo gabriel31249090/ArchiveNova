@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T05:56:14Z",
-  "tested_commit": "8a0ec7b150a347565eb822179d05f433ae14c90d",
+  "as_of": "2026-12-25T06:21:17Z",
+  "tested_commit": "31009dc4945ee8643a1744cf6b6b6d5344554e2c",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,9 +9,9 @@
   },
   "counts": {
     "total": 155,
-    "T": 49,
+    "T": 50,
     "E": 29,
-    "P": 69,
+    "P": 68,
     "N": 8
   },
   "evidence": {
@@ -94,6 +94,14 @@
         "public_columns": 548,
         "public_security_definer_functions": 197,
         "parity_report": "docs/NOVA_HOSTED_QA_CENSUS_20261225.json"
+      },
+      "preview_rate_limit": {
+        "checked_at": "2026-12-25T06:07Z",
+        "github_commit": "31009dc4945ee8643a1744cf6b6b6d5344554e2c",
+        "github_vercel_status": "failure",
+        "provider_target_reason": "build-rate-limit",
+        "last_ready_preview_commit": "8a0ec7b150a347565eb822179d05f433ae14c90d",
+        "action": "No paid upgrade, manual retry, promotion or production change; await free allowance"
       }
     },
     "full_schema": {
@@ -2367,6 +2375,79 @@
     "pwa_current_regression": {
       "checks": 22,
       "scope": "current compiled local build, actual browser offline mode, standardized fixture port, private route denial and public saved reader"
+    },
+    "client_diagnostic_privacy": {
+      "source_raw_console_sites_replaced": 42,
+      "client_modules": 18,
+      "unit_and_static_checks": 72,
+      "remaining_application_console_sites": 10,
+      "login_mapper_checks": 17,
+      "baseline_fixture_checks": {
+        "legacy_signup": 3,
+        "work_manager": 4,
+        "writer_import": 5,
+        "docx_warning": 3
+      },
+      "legacy_signup_browser_checks_per_engine": 140,
+      "queued_signup_browser_checks_per_engine": 116,
+      "engines": [
+        "Chromium",
+        "WPE WebKit"
+      ],
+      "signup_error_axe_views": 16,
+      "automated_violations_after": 0,
+      "signup_error_axe_incomplete_nodes": 24,
+      "author_error_checks": 126,
+      "author_error_axe_views": 4,
+      "author_incomplete_nodes": 64,
+      "writer_error_checks": 128,
+      "writer_error_axe_views": 8,
+      "writer_incomplete_nodes": 0,
+      "import_api_checks": 39,
+      "docx_image_import_checks": 71,
+      "writer_image_checks": 64,
+      "author_lifecycle_checks": 43,
+      "staff_lifecycle_checks": 57,
+      "writer_lifecycle_checks": 35,
+      "login_ui_checks": 40,
+      "public_chromium_checks": 330,
+      "signup_focus_checks_per_engine": 108,
+      "queue_ui_checks_per_engine": 36,
+      "queue_retry_checks_per_engine": 26,
+      "signup_error_dark_contrast_before": 2.64,
+      "danger_button_light_contrast_before": 4.46,
+      "focus_fallback": "Explicit coincident shadow and outline; WPE 108 final checks",
+      "build": true,
+      "typecheck": true,
+      "report": "docs/NOVA_CLIENT_DIAGNOSTICS_PRIVACY.md",
+      "scope": "App-owned local handling only; no claim about third-party/network logs or hosted provider behavior"
+    },
+    "signup_failure_isolated_task_completion": {
+      "status": "T",
+      "http_route_checks": 89,
+      "structured_security_events": 8,
+      "provider_declined_no_account": true,
+      "provider_response_failed_after_commit": true,
+      "reservation_consumed_and_released": true,
+      "same_ticket_retry_rejected": true,
+      "raw_fictional_provider_marker_absent": true,
+      "scope": "local mock provider and PGlite; UI failure tests both engines, previous real local GoTrue test separate; hosted QA remains pending"
+    },
+    "mascot_local_performance_ab": {
+      "observations": 8,
+      "assertions": 72,
+      "encoded_before_bytes": 2869385,
+      "encoded_after_bytes": 2665639,
+      "encoded_reduction_percent": 7.1,
+      "mobile_ready_ms_median_before": 16892,
+      "mobile_ready_ms_median_after": 15762.5,
+      "mobile_js_heap_delta_bytes_median_before": 11773800,
+      "mobile_js_heap_delta_bytes_median_after": 9548252,
+      "mobile_pss_delta_kib_median_before": 111644.5,
+      "mobile_pss_delta_kib_median_after": 101992,
+      "post_close_heap_delta_note": "~7.9 MB compact, ~9.4 MB original; retained library/asset state, further lifecycle investigation needed",
+      "report": "docs/NOVA_MASCOT_PERFORMANCE_LAB_RESULTS.json",
+      "scope": "local fresh-browser two repetitions per variant/width, 390px 4x CPU 1.6Mbps/120ms, no external network, no physical device or hosted speed claim"
     }
   },
   "groups": [
@@ -2920,7 +3001,7 @@
           "task": "Testar cadastro duplicado"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Testar falhas durante cadastro"
         },
         {

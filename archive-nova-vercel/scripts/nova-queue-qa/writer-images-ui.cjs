@@ -34,6 +34,24 @@ const stub=createServer(async(req,res)=>{
  try{
   for(let i=0;i<40;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
+  if(process.env.NOVA_QA_PUBLIC_IMPORT_ERRORS==='1'){
+   const baseline=process.env.NOVA_QA_EXPECT_LEGACY==='1',marker='QA_FICTIONAL_PROVIDER_DETAIL',generic='Não foi possível importar esse arquivo. Tente novamente.'
+   for(const theme of baseline?['light']:['light','dark'])for(const width of baseline?[390]:[320,1366])for(const cloud of baseline?[true]:[true,false]){
+    html=initial;revision=1;uploads=[];saveCalls=0;mode='allow';let scenario='unexpected',calls=0
+    const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme})
+    await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme)
+    if(cloud)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:origin,sameSite:'Lax'}])
+    await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+    await ctx.route('**/api/import-document',r=>{calls++;if(scenario==='malformed')return r.fulfill({status:502,contentType:'text/plain',body:marker});return r.fulfill({status:scenario==='known'?413:503,contentType:'application/json',body:JSON.stringify({error:scenario==='known'?'O arquivo excede o limite de 4 MB. Divida o documento em partes menores.':marker})})})
+    const page=await ctx.newPage();await page.goto(origin+(cloud?'/write/'+did:'/write'))
+    const box=page.getByRole('textbox',{name:'Texto do capítulo'});await box.waitFor();if(!cloud)await box.fill('Texto local fictício preservado QA')
+    const before=await box.innerText(),input=page.locator('input.writer-hidden-input'),dialog=page.locator('.writer-import-modal')
+    const cases=baseline?[['unexpected',marker]]:[['unexpected',generic],['malformed',generic],['known','O arquivo excede o limite de 4 MB. Divida o documento em partes menores.']]
+    for(const [kind,expected] of cases){scenario=kind;await input.setInputFiles({name:'qa-fictional.txt',mimeType:'text/plain',buffer:Buffer.from('Amostra fictícia.')});await dialog.locator('.writer-import-error p').waitFor();eq(await dialog.locator('.writer-import-error p').innerText(),expected);if(!baseline)eq(await dialog.getByText(marker,{exact:false}).count(),0);eq(await dialog.getByRole('button',{name:'Importar para o editor →'}).isDisabled(),true);if(!baseline&&kind==='known'){await page.evaluate(require('axe-core').source);const audit=await page.evaluate(async()=>{const a=await window.axe.run(document.querySelector('.writer-import-modal'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {violations:a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:a.incomplete.reduce((n,v)=>n+v.nodes.length,0)}});console.log(JSON.stringify({width,theme,cloud,audit}));eq(audit.violations.length,0);eq(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);if(process.env.NOVA_QA_SCREENSHOTS)await page.screenshot({path:require('node:path').join(process.env.NOVA_QA_SCREENSHOTS,'import-error-'+theme+'-'+width+'-'+(cloud?'cloud':'local')+'.png')})};await dialog.getByRole('button',{name:'Fechar',exact:true}).click();eq(await box.innerText(),before)}
+    eq(calls,cases.length);eq(uploads.length,0);await ctx.close()
+   }
+   console.log('Writer public import message/unchanged text assertions:',checks,'; baseline',baseline);return
+  }
   for(const width of [390,1366]){
    html=initial;revision=1;uploads=[];saveCalls=0;mode='allow'
    const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})

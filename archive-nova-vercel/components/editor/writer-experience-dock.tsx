@@ -1,5 +1,7 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import {materializeImportedImages} from './writer-import-images'
 import type {ImportedImage} from '@/lib/writer-image-import'
 import type {HeadingTarget} from '@/lib/writer-navigation'
@@ -96,7 +98,7 @@ export function WriterExperienceDock({draftId,viewer,beforeStructureChange,onStr
     ])
     if(!isCurrent())return null
     if (draftResult.error || !draftResult.data) {
-      console.error(draftResult.error)
+      reportClientIssue('writer-dock-load')
       setNotice('Não foi possível carregar o Writer Workspace.')
       setLoading(false)
       return null
@@ -296,7 +298,7 @@ export function WriterExperienceDock({draftId,viewer,beforeStructureChange,onStr
       setNotice(`${Number(data || sections.length)} capítulo(s) importado(s). ${result.uploaded} imagem(ns) adicionada(s). ${result.skipped?result.skipped+' imagem(ns) não puderam ser salvas.':''}`)
       const updated=await load();if(updated)onStructureChanged(updated)
     } catch (error) {
-      console.error(error); setNotice('Não foi possível importar o documento como capítulos.')
+      reportClientIssue('writer-dock-import'); setNotice('Não foi possível importar o documento como capítulos.')
     } finally { setImporting(false) }
   }
 

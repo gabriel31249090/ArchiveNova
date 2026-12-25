@@ -1,5 +1,7 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {usePrivateViewer,usePrivateRpc,type PrivateViewer} from '@/hooks/use-private-viewer'
@@ -73,7 +75,7 @@ function CreatorSession({supabase,viewer}:{supabase:ReturnType<typeof createClie
         setDisplayName(profile.display_name || profile.username)
       }
       if (dashboardResponse.error) {
-        console.error(dashboardResponse.error)
+        reportClientIssue('creator-dashboard')
         setError('Não foi possível carregar o Creator Studio. Execute a migration das Fases 6–8 no Supabase.')
         setLoading(false)
         return

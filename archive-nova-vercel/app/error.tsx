@@ -1,12 +1,14 @@
 'use client'
 
+import { reportClientIssue } from '@/lib/client-diagnostic'
+
 import Link from 'next/link'
 import { useEffect } from 'react'
 import { NovaHeader } from '@/components/shared/nova-header'
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    console.error(error)
+    reportClientIssue('root-error')
   }, [error])
 
   return (
