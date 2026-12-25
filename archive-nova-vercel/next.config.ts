@@ -22,6 +22,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // All runtime art already uses bounded, pre-encoded local or authorized
+  // media routes. No next/image consumers: close the generic optimizer to
+  // prevent unneeded resizing/transcoding/cache work on arbitrary requests.
+  images: { unoptimized: true },
   // The PDF parser loads a relative worker file at runtime. Preserve its native package.
   serverExternalPackages: ['pdf-parse', '@napi-rs/canvas'],
   async headers() {
