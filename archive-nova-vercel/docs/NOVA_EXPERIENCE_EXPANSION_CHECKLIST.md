@@ -85,3 +85,6 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 **Expansão de 18:36:** direção de UI e gratuidade em NOVA_VISUAL_AND_SUSTAINABILITY_DIRECTION.md; estudo de mascote em NOVA_MASCOT_POSE_STUDY.md. Não integrar mascote antes de qualidade profissional aprovada pelo Gabriel.
 
 **Estado:** desenvolvimento na branch nova-edges-security; nenhum merge para produção. Guia técnico de mídia/monetização em NOVA_MEDIA_AND_SUSTAINABILITY.md. Checklist original e roadmap permanecem independentes.
+
+**E01 keyboard navigation follow-up (25/12 03h54):** 966 targeted local Chromium/WPE WebKit checks on 17 routes/states, normal/reduced motion at 320, 390 and 1366 px. Global content bypass, modal ownership, mobile drawer and header focus, Escape and pointer dismissal tested; visual clipping/transparent overlay and WebKit compositing corrected; 36 expanded-menu axe views with zero automatic violations and 53 incomplete manual observations. Full physical/hosted and comprehensive accessibility validation still pending.
+Compact inventory follow-up: all 78 public/missing-fixture/admin-gate route states at 320 px passed 436 keyboard assertions per engine (872 additional). No hosted data or physical-device certification.

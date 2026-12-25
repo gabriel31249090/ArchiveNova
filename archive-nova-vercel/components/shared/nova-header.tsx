@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
 import { BLOCK_MANAGEMENT_ENABLED } from '@/lib/nova-block-management'
+import { useNavigationDisclosure } from '@/hooks/use-navigation-disclosure'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import { NovaWordmark } from '@/components/shared/nova-context-visitor'
 
@@ -19,6 +20,7 @@ export function NovaHeader({ title }: { title?: string }) {
   const [profile, setProfile] = useState<MiniProfile | null>(null)
   const [unread, setUnread] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
+  const navigation=useNavigationDisclosure(menuOpen,setMenuOpen)
   const [announcement, setAnnouncement] = useState('')
 
   useEffect(() => {
@@ -71,28 +73,28 @@ export function NovaHeader({ title }: { title?: string }) {
 
   return (
     <>
-      <header className="nova-header" data-signed-in={Boolean(user)}>
+      <header className="nova-header" data-menu-open={menuOpen} data-signed-in={Boolean(user)}>
         <Link prefetch={false} className="nova-header-brand" href="/" aria-label="Archive Nova — página inicial">
           <span className="nova-brand-spark" aria-hidden="true">✦</span>
           <strong><NovaWordmark paused={menuOpen} disabled={Boolean(pathname?.startsWith('/works/')||pathname?.startsWith('/write')||pathname?.startsWith('/cover-studio'))}/></strong>
         </Link>
         {title ? <div className="nova-header-context">{title}</div> : null}
-        <nav id="nova-header-navigation" className={`nova-header-nav ${menuOpen ? 'open' : ''}`} aria-label="Navegação">
-          <Link prefetch={false} href="/explore" onClick={() => setMenuOpen(false)}>Explorar</Link>
-          <Link prefetch={false} href="/feed" onClick={() => setMenuOpen(false)}>Feed</Link>
-          <Link prefetch={false} href="/posts" onClick={() => setMenuOpen(false)}>Posts</Link>
-          <Link prefetch={false} href="/classics" onClick={() => setMenuOpen(false)}>Classics</Link>
-          {user ? <Link prefetch={false} href="/library" onClick={() => setMenuOpen(false)}>Biblioteca</Link> : null}
-          {user ? <Link prefetch={false} href="/collaboration" onClick={() => setMenuOpen(false)}>Colaboração</Link> : null}
-          {user ? <Link prefetch={false} href="/dashboard" onClick={() => setMenuOpen(false)}>Studio</Link> : null}
-          {user ? <Link prefetch={false} className="nova-notification-link" href="/notifications" onClick={() => setMenuOpen(false)}>Notificações{unread > 0 ? <b>{unread > 99 ? '99+' : unread}</b> : null}</Link> : null}
-          {profile?.role === 'ADMIN' ? <Link prefetch={false} href="/admin" onClick={() => setMenuOpen(false)}>Admin Center</Link> : null}
-          {profile?.role === 'MODERATOR' || profile?.role === 'ADMIN' ? <Link prefetch={false} href="/moderation" onClick={() => setMenuOpen(false)}>Moderação</Link> : null}
-          <Link prefetch={false} href="/faq" onClick={() => setMenuOpen(false)}>FAQ</Link>
-          <Link prefetch={false} href="/settings/appearance" onClick={() => setMenuOpen(false)}>Aparência</Link>
+        <nav ref={navigation.panelRef} tabIndex={-1} id="nova-header-navigation" className={`nova-header-nav ${menuOpen ? 'open' : ''}`} aria-label="Navegação">
+          <Link prefetch={false} href="/explore" onClick={() => {if(menuOpen)navigation.close()}}>Explorar</Link>
+          <Link prefetch={false} href="/feed" onClick={() => {if(menuOpen)navigation.close()}}>Feed</Link>
+          <Link prefetch={false} href="/posts" onClick={() => {if(menuOpen)navigation.close()}}>Posts</Link>
+          <Link prefetch={false} href="/classics" onClick={() => {if(menuOpen)navigation.close()}}>Classics</Link>
+          {user ? <Link prefetch={false} href="/library" onClick={() => {if(menuOpen)navigation.close()}}>Biblioteca</Link> : null}
+          {user ? <Link prefetch={false} href="/collaboration" onClick={() => {if(menuOpen)navigation.close()}}>Colaboração</Link> : null}
+          {user ? <Link prefetch={false} href="/dashboard" onClick={() => {if(menuOpen)navigation.close()}}>Studio</Link> : null}
+          {user ? <Link prefetch={false} className="nova-notification-link" href="/notifications" onClick={() => {if(menuOpen)navigation.close()}}>Notificações{unread > 0 ? <b>{unread > 99 ? '99+' : unread}</b> : null}</Link> : null}
+          {profile?.role === 'ADMIN' ? <Link prefetch={false} href="/admin" onClick={() => {if(menuOpen)navigation.close()}}>Admin Center</Link> : null}
+          {profile?.role === 'MODERATOR' || profile?.role === 'ADMIN' ? <Link prefetch={false} href="/moderation" onClick={() => {if(menuOpen)navigation.close()}}>Moderação</Link> : null}
+          <Link prefetch={false} href="/faq" onClick={() => {if(menuOpen)navigation.close()}}>FAQ</Link>
+          <Link prefetch={false} href="/settings/appearance" onClick={() => {if(menuOpen)navigation.close()}}>Aparência</Link>
           {user&&BLOCK_MANAGEMENT_ENABLED?<Link prefetch={false} href="/settings/blocks" onClick={()=>setMenuOpen(false)}>Bloqueios</Link>:null}
-          {user ? <Link prefetch={false} href="/sac" onClick={() => setMenuOpen(false)}>SAC</Link> : null}
-          {user ? <Link prefetch={false} href={profileHref} onClick={() => setMenuOpen(false)}>Perfil</Link> : null}
+          {user ? <Link prefetch={false} href="/sac" onClick={() => {if(menuOpen)navigation.close()}}>SAC</Link> : null}
+          {user ? <Link prefetch={false} href={profileHref} onClick={() => {if(menuOpen)navigation.close()}}>Perfil</Link> : null}
         </nav>
         <div className="nova-header-actions">
           {user ? (
@@ -102,7 +104,7 @@ export function NovaHeader({ title }: { title?: string }) {
               <button className="nova-account-button" type="button" onClick={signOut} aria-label="Sair da conta" title="Sair da conta">{(profile?.display_name || profile?.username || user.email || 'U').slice(0, 1).toUpperCase()}</button>
             </>
           ) : <Link prefetch={false} className="nova-write-button" href={`/explore?auth=login&return=${encodeURIComponent(returnPath)}`} aria-label="Entrar"><NovaIcon name="user" size={17} />Entrar</Link>}
-          <button className="nova-menu-button" type="button" aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menuOpen} aria-controls="nova-header-navigation" onClick={() => setMenuOpen((value) => !value)}>
+          <button ref={navigation.triggerRef} className="nova-menu-button" type="button" aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menuOpen} aria-controls="nova-header-navigation" onClick={() => setMenuOpen((value) => !value)}>
             <NovaIcon name="menu" size={21} />
           </button>
         </div>

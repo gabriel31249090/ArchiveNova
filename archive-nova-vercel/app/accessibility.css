@@ -38,3 +38,28 @@
 .reader-theme-sepia .public-chapter-paper{--text:#3b3027;--muted:#655549;--accent:#863149;--surface-2:#dfd1b7;--border:#bcae93;color:var(--text);background:#f1e6cf}
 .reader-theme-dark .public-chapter-paper{--text:#f4eef0;--muted:#b6aeb1;--accent:#f17d99;--surface-2:#252126;--border:#393238;color:var(--text);background:#1c191d}
 .reader-pro .public-chapter-paper .reader-rich-text{color:var(--text)}
+
+/* A single first-Tab link: revealed by keyboard focus, never by layout.
+   Use an immediate transform reset so WebKit also paints it reliably. */
+.nova-skip-link{z-index:2147483000;top:10px;transform:translateY(calc(-100% - 20px));transition:none!important;max-width:calc(100vw - 20px);min-height:44px;display:flex;align-items:center;background:var(--text);color:var(--surface);font-weight:750;box-shadow:0 4px 20px #0003}
+.nova-skip-link:focus{top:10px;transform:none}
+.nova-skip-link:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+[data-nova-skip-target=true]{scroll-margin-block-start:110px}
+[data-nova-skip-target=true]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.nova-sidebar-close{display:none}
+@media(max-width:800px){
+ /* Navigation appears immediately instead of moving the focused control
+    offscreen while a layout/compositing animation catches up. */
+ .sidebar{will-change:auto;transition:none!important}
+ .sidebar:not(.open){visibility:hidden;pointer-events:none}
+ .sidebar.open{visibility:visible;animation:none!important;z-index:200;background:var(--surface);box-shadow:20px 0 50px #0006;backdrop-filter:none;-webkit-backdrop-filter:none;overflow-y:auto;overscroll-behavior:contain}
+ .sidebar .nova-sidebar-close{display:grid;place-items:center;align-self:flex-end;flex:none;width:44px;min-height:44px;font-size:24px;margin-bottom:-18px}
+}
+/* A compact dropdown must not be clipped into a composited sticky header. */
+.nova-header[data-menu-open=true]{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface)}
+.nova-header-nav.open{animation:none!important;transition:none!important}
+.nova-header-nav:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nova-sidebar-close:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* Decorative initials/arrows are not part of the visible text label. */
+.profile-mini [data-profile-decoration]::before{content:attr(data-profile-decoration)}

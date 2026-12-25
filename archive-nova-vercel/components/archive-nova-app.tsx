@@ -2,6 +2,7 @@
 
 import { reportClientIssue } from '@/lib/client-diagnostic'
 
+import {useNavigationDisclosure} from '@/hooks/use-navigation-disclosure'
 import {useVisibleFandoms} from '@/hooks/use-visible-fandoms'
 
 import { publicLoginError, publicLoginRetrySeconds, publicSignupError } from '@/lib/auth-public-error'
@@ -137,6 +138,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [resultsLoading, setResultsLoading] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const sidebar=useNavigationDisclosure(sidebarOpen,setSidebarOpen)
   const [reader, setReader] = useState<WorkDetail | null>(null)
   const [currentChapterId, setCurrentChapterId] = useState<string | null>(null)
   const [comments, setComments] = useState<CommentItem[]>([])
@@ -427,7 +429,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       return
     }
     setView(next)
-    setSidebarOpen(false)
+    if(sidebarOpen)sidebar.close()
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -435,6 +437,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
     setFilters((current) => ({ ...current, fandom: fandom.slug }))
     setPage(0)
     setView('explore')
+    if(sidebarOpen)sidebar.close()
   }
 
   function clearFilters() {
@@ -836,7 +839,6 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
   return (
     <>
-      <a className="skip-link" href="#main">Pular para o conteúdo</a>
       {!configured && (
         <div className="setup-banner">
           <strong>Supabase ainda não configurado.</strong> O layout está ativo, mas o banco permanece desconectado até você preencher <code>.env.local</code>.
@@ -844,7 +846,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       )}
 
       <div className="app-shell">
-        <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Navegação principal">
+        <aside ref={sidebar.panelRef} id="nova-sidebar-navigation" className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Navegação principal">
+          <button type="button" className="icon-button nova-sidebar-close" data-nova-menu-initial-focus aria-label="Fechar navegação" onClick={sidebar.close}>×</button>
           <Link prefetch={false} className="brand brand-link" href="/" aria-labelledby="legacy-brand-title legacy-brand-subtitle">
             <div className="brand-mark" aria-hidden="true">✦</div>
             <div><strong id="legacy-brand-title">Archive Nova</strong>{' '}<span id="legacy-brand-subtitle">histórias, bem organizadas</span></div>
@@ -876,20 +879,20 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
               <span aria-hidden="true">{theme === 'dark' ? <NovaIcon name="sun" size={18} /> : <NovaIcon name="moon" size={18} />}</span><span id="legacy-theme-label">{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</span>
             </button>
             <Link prefetch={false} className="theme-toggle nova-appearance-link" href="/settings/appearance"><span aria-hidden="true">✦</span>Aparência</Link>
-            <button className="profile-mini profile-button" onClick={() => { if (profile) { window.location.href = `/users/${encodeURIComponent(profile.username)}`; return } setAuthError(''); authDialog.current?.showModal() }}>
-              <div className="avatar">{profile?.username?.slice(0, 1).toUpperCase() || '?'}</div>
+            <button className="profile-mini profile-button" aria-label={profile?`${profile.display_name||profile.username} @${profile.username}`:"Entrar ou criar uma conta"} onClick={() => { if (profile) { window.location.href = `/users/${encodeURIComponent(profile.username)}`; return } setAuthError(''); authDialog.current?.showModal() }}>
+              <div className="avatar" aria-hidden="true" data-profile-decoration={profile?.username?.slice(0, 1).toUpperCase() || '?'}/>
               <div>
-                <strong>{profile?.display_name || profile?.username || 'Entrar'}</strong>
-                <span>{profile ? `@${profile.username}` : 'criar uma conta'}</span>
+                <strong>{profile?.display_name || profile?.username || 'Entrar'}</strong>{' '}
+                <span>{profile ? `@${profile.username}` : 'ou criar uma conta'}</span>
               </div>
-              <span aria-hidden="true">•••</span>
+              <span aria-hidden="true" data-profile-decoration="•••"/>
             </button>
           </div>
         </aside>
 
         <main className="main" id="main">
           <header className="topbar">
-            <button className="icon-button menu-button" onClick={() => setSidebarOpen((value) => !value)} aria-label={sidebarOpen ? 'Fechar menu' : 'Abrir menu'}><NovaIcon name="menu" size={20} /></button>
+            <button ref={sidebar.triggerRef} className="icon-button menu-button" type="button" aria-controls="nova-sidebar-navigation" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((value) => !value)} aria-label={sidebarOpen ? 'Fechar menu' : 'Abrir menu'}><NovaIcon name="menu" size={20} /></button>
             <div className="global-search">
               <span aria-hidden="true"><NovaIcon name="search" size={18} /></span>
               <input

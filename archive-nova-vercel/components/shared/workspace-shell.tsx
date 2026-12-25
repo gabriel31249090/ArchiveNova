@@ -4,6 +4,7 @@ import Link from 'next/link'
 import {readThemeMode,resolvedTheme,saveThemeMode,subscribeAppearance} from '@/lib/nova-appearance'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
+import { useNavigationDisclosure } from '@/hooks/use-navigation-disclosure'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import { NovaWordmark } from '@/components/shared/nova-context-visitor'
 
@@ -23,6 +24,7 @@ export function WorkspaceShell({
   const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase=useMemo(()=>configured?createClient():null,[configured])
   const [sidebarOpen,setSidebarOpen]=useState(false)
+  const sidebar=useNavigationDisclosure(sidebarOpen,setSidebarOpen)
   const [theme,setTheme]=useState<'light'|'dark'>('light')
   const [profile,setProfile]=useState<{username:string;display_name:string|null}|null>(null)
 
@@ -62,15 +64,15 @@ export function WorkspaceShell({
   }
 
   return <>
-    <a className="skip-link" href="#main">Pular para o conteúdo</a>
     <div className="app-shell novadrop-shell">
-      <aside className={`sidebar ${sidebarOpen?'open':''}`} aria-label="Navegação principal">
+      <aside ref={sidebar.panelRef} id="nova-sidebar-navigation" className={`sidebar ${sidebarOpen?'open':''}`} aria-label="Navegação principal">
+        <button type="button" className="icon-button nova-sidebar-close" data-nova-menu-initial-focus aria-label="Fechar navegação" onClick={sidebar.close}>×</button>
         <Link prefetch={false} className="brand brand-link" href="/" aria-label="Archive Nova histórias, bem organizadas — início">
           <div className="brand-mark" aria-hidden="true">✦</div>
           <div><strong><NovaWordmark/></strong>{' '}<span>histórias, bem organizadas</span></div>
         </Link>
 
-        <nav className="nav-stack">
+        <nav className="nav-stack" onClick={event=>{if(sidebarOpen&&(event.target as HTMLElement).closest('a[href]'))sidebar.close()}}>
           <Link prefetch={false} className={`nav-item ${active==='home'?'active':''}`} href="/home"><span><NovaIcon name="archive" size={18}/></span> Início</Link>
           <Link prefetch={false} className={`nav-item ${active==='explore'?'active':''}`} href="/explore"><span><NovaIcon name="search" size={18}/></span> Explorar</Link>
           <Link prefetch={false} className="nav-item" href="/feed"><span><NovaIcon name="feed" size={18}/></span> Feed</Link>
@@ -96,16 +98,16 @@ export function WorkspaceShell({
           </button>
           <Link prefetch={false} className="theme-toggle nova-appearance-link" href="/settings/appearance"><span aria-hidden="true">✦</span>Aparência</Link>
           {profile?
-            <Link prefetch={false} className="profile-mini profile-button" href={`/users/${encodeURIComponent(profile.username)}`}>
-              <div className="avatar">{profile.username.slice(0,1).toUpperCase()}</div>
-              <div><strong>{profile.display_name||profile.username}</strong><span>@{profile.username}</span></div>
-              <span aria-hidden="true">•••</span>
+            <Link prefetch={false} className="profile-mini profile-button" aria-label={`${profile.display_name||profile.username} @${profile.username}`} href={`/users/${encodeURIComponent(profile.username)}`}>
+              <div className="avatar" aria-hidden="true" data-profile-decoration={profile.username.slice(0,1).toUpperCase()}/>
+              <div><strong>{profile.display_name||profile.username}</strong>{' '}<span>@{profile.username}</span></div>
+              <span aria-hidden="true" data-profile-decoration="•••"/>
             </Link>
           :
-            <Link prefetch={false} className="profile-mini profile-button" href="/explore?auth=login">
-              <div className="avatar">?</div>
-              <div><strong>Entrar</strong><span>ou criar uma conta</span></div>
-              <span aria-hidden="true">→</span>
+            <Link prefetch={false} className="profile-mini profile-button" aria-label="Entrar ou criar uma conta" href="/explore?auth=login">
+              <div className="avatar" aria-hidden="true" data-profile-decoration="?"/>
+              <div><strong>Entrar</strong>{' '}<span>ou criar uma conta</span></div>
+              <span aria-hidden="true" data-profile-decoration="→"/>
             </Link>
           }
         </div>
@@ -113,7 +115,7 @@ export function WorkspaceShell({
 
       <main className="main" id="main">
         <header className="topbar novadrop-topbar">
-          <button className="icon-button menu-button" type="button" onClick={()=>setSidebarOpen(v=>!v)} aria-label={sidebarOpen?'Fechar menu':'Abrir menu'}><NovaIcon name="menu" size={20}/></button>
+          <button ref={sidebar.triggerRef} className="icon-button menu-button" type="button" aria-controls="nova-sidebar-navigation" aria-expanded={sidebarOpen} onClick={()=>setSidebarOpen(v=>!v)} aria-label={sidebarOpen?'Fechar menu':'Abrir menu'}><NovaIcon name="menu" size={20}/></button>
           {topbar||<form className="global-search" action="/explore"><span aria-hidden="true"><NovaIcon name="search" size={18}/></span><input name="q" type="search" placeholder="Buscar obras, autores, fandoms ou tags…" autoComplete="off"/><kbd>Ctrl K</kbd></form>}
           <Link prefetch={false} className="primary-button nova-button-with-icon" href="/write"><NovaIcon name="write" size={17}/> Escrever</Link>
         </header>
