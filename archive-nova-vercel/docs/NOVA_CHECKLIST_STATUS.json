@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T03:15:10Z",
-  "tested_commit": "03c5271acea7e1fb50bc206cd363b7141d982c16",
+  "as_of": "2026-12-25T03:19:21Z",
+  "tested_commit": "2369f9d04d02e42eddb6d36b7c6be205c5ede70c",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1870,6 +1870,14 @@
       "build_enabled": true,
       "build_disabled": true,
       "scope": "Native local PostgreSQL and synthetic local compiled Chromium; no hosted migration or production changes. See NOVA_PROFILE_ACTIVITY_PRIVACY.md."
+    },
+    "fandom_viewer_lifecycle": {
+      "legacy_before": 3,
+      "browser_after": 24,
+      "modern_search_regression": 8,
+      "legacy_search_regression": 7,
+      "build": true,
+      "scope": "local synthetic browser; no hosted or production changes"
     }
   },
   "groups": [

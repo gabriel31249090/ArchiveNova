@@ -1,5 +1,7 @@
 'use client'
 
+import {useVisibleFandoms} from '@/hooks/use-visible-fandoms'
+
 import { publicLoginError, publicLoginRetrySeconds } from '@/lib/auth-public-error'
 import { NovaQueueChallenge } from '@/components/shared/nova-queue-challenge'
 
@@ -7,7 +9,7 @@ import Link from 'next/link'
 import {readThemeMode,resolvedTheme,saveThemeMode,subscribeAppearance,initializeNewAppearanceAccount} from '@/lib/nova-appearance'
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
 import { WorkCard } from '@/components/work-card'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import type {
@@ -116,7 +118,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   const [profile, setProfile] = useState<Profile | null>(null)
   const [authUser, setAuthUser] = useState<User | null>(null)
   const [stats, setStats] = useState<PlatformStats>(EMPTY_STATS)
-  const [fandoms, setFandoms] = useState<FandomStat[]>([])
+  const {fandoms,refresh:refreshFandoms}=useVisibleFandoms(supabase,12)
   const [featured, setFeatured] = useState<WorkCardData[]>([])
   const [results, setResults] = useState<WorkCardData[]>([])
   const [library, setLibrary] = useState<WorkCardData[]>([])
@@ -206,15 +208,11 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
     if(requestViewer.current===user.id)setProfile(data as Profile)
   }, [supabase])
 
-  const loadStatsAndFandoms = useCallback(async () => {
+  const loadPlatformStats = useCallback(async () => {
     if (!supabase) return
-    const [statsResponse, fandomResponse] = await Promise.all([
-      supabase.rpc('platform_stats'),
-      supabase.rpc('active_fandoms', { limit_count: 12 }),
-    ])
+    const statsResponse = await supabase.rpc('platform_stats')
 
     if (statsResponse.error) console.error(statsResponse.error)
-    if (fandomResponse.error) console.error(fandomResponse.error)
 
     const rawStats = statsResponse.data as Record<string, unknown> | null
     setStats(rawStats ? {
@@ -223,14 +221,6 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       users: Number(rawStats.users || 0),
       words: Number(rawStats.words || 0),
     } : EMPTY_STATS)
-
-    setFandoms(((fandomResponse.data || []) as Record<string, unknown>[]).map((row) => ({
-      id: String(row.id),
-      name: String(row.name),
-      slug: String(row.slug),
-      work_count: Number(row.work_count || 0),
-      total_words: Number(row.total_words || 0),
-    })))
   }, [supabase])
 
   const runWorkSearch = useCallback(async ({
@@ -322,8 +312,9 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   }, [supabase, profile, notify])
 
   const refreshPublic = useCallback(async () => {
-    await Promise.all([loadStatsAndFandoms(),view==='home'?loadFeatured():view==='explore'?loadResults():Promise.resolve()])
-  }, [loadStatsAndFandoms, loadFeatured, loadResults, view])
+    refreshFandoms()
+    await Promise.all([loadPlatformStats(),view==='home'?loadFeatured():view==='explore'?loadResults():Promise.resolve()])
+  }, [loadPlatformStats, loadFeatured, loadResults, view,refreshFandoms])
 
   useEffect(() => {
     const sync=()=>setTheme(resolvedTheme(readThemeMode()));sync();return subscribeAppearance(sync)
@@ -348,18 +339,21 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
   useEffect(() => {
     if (!supabase) return
-    let active = true
+    let active = true, authEpoch=0
+    const first=++authEpoch
+    void getVerifiedBrowserUser(supabase).then(({data})=>{
+      if(active&&first===authEpoch)void loadProfile(data.user)
+    }).catch(()=>{if(active&&first===authEpoch)void loadProfile(null)})
 
-    supabase.auth.getUser().then(({ data }) => {
-      if (active) void loadProfile(data.user)
-    })
-
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (active) void loadProfile(session?.user || null)
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      if(event==='INITIAL_SESSION')return
+      ++authEpoch
+      if(active)void loadProfile(session?.user || null)
     })
 
     return () => {
       active = false
+      ++authEpoch
       subscription.subscription.unsubscribe()
     }
   }, [supabase, loadProfile])
@@ -371,8 +365,8 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
   useEffect(() => {
     if (!supabase) return
-    void loadStatsAndFandoms()
-  }, [supabase, loadStatsAndFandoms])
+    void loadPlatformStats()
+  }, [supabase, loadPlatformStats])
 
   useEffect(() => {
     if (!supabase||view!=='home') return

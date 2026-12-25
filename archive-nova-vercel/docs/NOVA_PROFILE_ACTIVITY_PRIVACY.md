@@ -61,3 +61,16 @@ new block manager flag defaults to false.
   Disabled build: 3 block-route, 25 profile/support and 6 discovery checks.
   Both builds/types passed. Existing visitors 229 and support/SAC 52 regressions
   passed earlier in this iteration. Real hosted authorization/load still untested.
+
+## Viewer-aware fandom lists and saved search completion
+The original active-fandom request ran once on the landing page, modern Explore
+and legacy login route, so the list persisted after switching accounts. Three
+synthetic before checks reproduced that behavior. All three now share an
+abortable viewer-aware hook, reusing the in-flight verified Auth lookup. On
+account/logout, old lists are cleared immediately and delayed results rejected.
+The global public stats still load independently. Explore resets its page and
+ignores save/delete completion (including a stale error) from an older session.
+24 browser assertions passed, covering all three routes, normal switch/logout,
+delayed response, delayed save refresh and delayed deletion error; 8 modern and
+7 legacy search request regressions passed. Compiled local build and TypeScript
+passed. No hosted account or payment activity.

@@ -1,5 +1,7 @@
 'use client'
 
+import {useVisibleFandoms} from '@/hooks/use-visible-fandoms'
+
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
@@ -11,7 +13,7 @@ import { NovaIcon } from '@/components/ui/nova-icon'
 import { normalizeWorkCard } from '@/lib/work-normalize'
 import { fullNumber } from '@/lib/format'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
-import type { FandomStat, SortMode, WorkCardData, WorkFilters } from '@/lib/types'
+import type { SortMode, WorkCardData, WorkFilters } from '@/lib/types'
 
 const PAGE_SIZE=18
 const EMPTY_FILTERS:WorkFilters={fandom:'',rating:'',status:'',minWords:'',includeTag:'',excludeTag:'',hideExplicit:false}
@@ -50,7 +52,7 @@ export function ExploreV47(){
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [filtersOpen,setFiltersOpen]=useState(true)
-  const [fandoms,setFandoms]=useState<FandomStat[]>([])
+  const {fandoms}=useVisibleFandoms(supabase,30)
   const [suggestions,setSuggestions]=useState<SuggestionPayload>({})
   const [suggestionsOpen,setSuggestionsOpen]=useState(false)
   const [saved,setSaved]=useState<SavedSearch[]>([])
@@ -90,19 +92,11 @@ export function ExploreV47(){
   useEffect(()=>{
     if(!supabase){setAuthReady(true);return}
     let active=true
-    const controller=new AbortController()
-    void supabase.rpc('active_fandoms',{limit_count:30}).abortSignal(controller.signal).then(response=>{
-      if(!active||response.error)return
-      setFandoms(((response.data||[]) as Record<string,unknown>[]).map(row=>({
-        id:String(row.id),name:String(row.name),slug:String(row.slug),
-        work_count:Number(row.work_count||0),total_words:Number(row.total_words||0),
-      })))
-    })
     const receive=(id:string|null)=>{
       if(!active)return
       if(viewerRef.current!==id){
         viewerRef.current=id;searchRequest.current?.abort();suggestionRequest.current?.abort()
-        setResults([]);setTotal(0);setSuggestions({});setSuggestionsOpen(false);setSaved([])
+        setResults([]);setTotal(0);setSuggestions({});setSuggestionsOpen(false);setSaved([]);setLoading(true);setPage(0)
       }
       setViewerId(id);setAuthenticated(!!id);setAuthReady(true)
     }
@@ -112,7 +106,7 @@ export function ExploreV47(){
       if(event==='INITIAL_SESSION')return
       ++viewerEpoch.current;receive(session?.user.id||null)
     })
-    return()=>{active=false;++viewerEpoch.current;controller.abort();subscription.unsubscribe()}
+    return()=>{active=false;++viewerEpoch.current;subscription.unsubscribe()}
   },[supabase])
 
   useEffect(()=>{
@@ -230,25 +224,30 @@ export function ExploreV47(){
       window.location.href='/explore?auth=login&return=%2Fexplore'
       return
     }
+    const actor=viewerRef.current,epoch=viewerEpoch.current
     const name=window.prompt('Nome para esta busca salva:')
-    if(!name?.trim())return
+    if(!name?.trim()||!actor||viewerRef.current!==actor||viewerEpoch.current!==epoch)return
     const {error:saveError}=await supabase.rpc('saved_search_upsert',{
       target_id:null,
       search_name:name.trim(),
       search_query:query,
       search_filters:{...filters,sortMode},
     })
+    if(viewerRef.current!==actor||viewerEpoch.current!==epoch)return
     if(saveError){
       setError('Não foi possível salvar essa busca.')
       return
     }
     const {data}=await supabase.rpc('saved_searches_list')
+    if(viewerRef.current!==actor||viewerEpoch.current!==epoch)return
     setSaved((data||[]) as SavedSearch[])
   }
 
   async function deleteSaved(id:string){
-    if(!supabase)return
+    if(!supabase||!viewerRef.current)return
+    const actor=viewerRef.current,epoch=viewerEpoch.current
     const {error:deleteError}=await supabase.rpc('saved_search_delete',{target_id:id})
+    if(viewerRef.current!==actor||viewerEpoch.current!==epoch)return
     if(deleteError){
       setError('Não foi possível excluir essa busca.')
       return

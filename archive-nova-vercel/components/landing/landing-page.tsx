@@ -1,5 +1,7 @@
 'use client'
 
+import {useVisibleFandoms} from '@/hooks/use-visible-fandoms'
+
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -14,14 +16,6 @@ type LandingStats = {
   fandoms: number
   users: number
   words: number
-}
-
-type LandingFandom = {
-  id: string
-  name: string
-  slug: string
-  work_count: number
-  total_words: number
 }
 
 const EMPTY_STATS: LandingStats = { works: 0, fandoms: 0, users: 0, words: 0 }
@@ -44,13 +38,11 @@ export function LandingPage() {
   )
   const supabase = useMemo(() => (configured ? createClient() : null), [configured])
   const [stats, setStats] = useState<LandingStats>(EMPTY_STATS)
-  const [fandoms, setFandoms] = useState<LandingFandom[]>([])
-  const [dataReady, setDataReady] = useState(false)
+  const {fandoms,ready:dataReady}=useVisibleFandoms(supabase,10)
   const [statsAvailable, setStatsAvailable] = useState(false)
 
   useEffect(() => {
     if (!supabase) {
-      setDataReady(true)
       return
     }
 
@@ -58,15 +50,11 @@ export function LandingPage() {
     let active = true
 
     async function loadLandingData() {
-      const [statsResponse, fandomResponse] = await Promise.all([
-        client.rpc('platform_stats'),
-        client.rpc('active_fandoms', { limit_count: 10 }),
-      ])
+      const statsResponse = await client.rpc('platform_stats')
 
       if (!active) return
 
       if (statsResponse.error) console.error(statsResponse.error)
-      if (fandomResponse.error) console.error(fandomResponse.error)
 
       const rawStats = statsResponse.error ? null : statsResponse.data as Record<string, unknown> | null
       setStatsAvailable(Boolean(rawStats))
@@ -80,17 +68,6 @@ export function LandingPage() {
             }
           : EMPTY_STATS,
       )
-
-      setFandoms(
-        ((fandomResponse.data || []) as Record<string, unknown>[]).map((row) => ({
-          id: String(row.id),
-          name: String(row.name),
-          slug: String(row.slug),
-          work_count: Number(row.work_count || 0),
-          total_words: Number(row.total_words || 0),
-        })),
-      )
-      setDataReady(true)
     }
 
     void loadLandingData()
