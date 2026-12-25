@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T07:17:48Z",
-  "tested_commit": "022237acae48ed0489201e71eee9b490aa426744",
+  "as_of": "2026-12-25T07:24:02Z",
+  "tested_commit": "8e393313eec4402ae39296f7a471ac621d07aea4",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,9 +9,9 @@
   },
   "counts": {
     "total": 155,
-    "T": 50,
+    "T": 51,
     "E": 29,
-    "P": 68,
+    "P": 67,
     "N": 8
   },
   "evidence": {
@@ -2510,6 +2510,21 @@
       "feature_off_build": true,
       "public_smoke_assertions": 330,
       "public_smoke_defects": 0
+    },
+    "queue_wait_room_ui": {
+      "chromium": 156,
+      "webkit": 156,
+      "registration_regression_assertions": 572,
+      "axe_wait_room_violations": 0,
+      "axe_wait_room_incomplete": 8,
+      "mock_local_only": true,
+      "hosts_tested": false,
+      "production": false,
+      "note": "Dedicated waiting room, real-response position and estimate, cancel, focus, single registration. No capacity claim.",
+      "flag_off_build": true,
+      "flag_off_public_chromium": 330,
+      "flag_off_signup_regression": 280,
+      "total_assertions": 1494
     }
   },
   "groups": [
@@ -2727,7 +2742,7 @@
           "task": "Criar módulo de processamento de cadastro"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Criar interface da sala de espera"
         },
         {

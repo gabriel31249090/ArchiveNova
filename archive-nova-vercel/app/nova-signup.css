@@ -37,3 +37,22 @@
   .app-shell .topbar .global-search input{min-width:0;width:0}
   .app-shell .topbar>.menu-button,.app-shell .topbar>.primary-button{flex-shrink:0}
 }
+/* Dedicated wait-room card; credentials remain in the original form only
+   while waiting, never copied into the room or persisted in storage. */
+.nova-queue-registration-fields { display:grid;gap:inherit;min-width:0 }
+.nova-queue-registration-fields[hidden] { display:none }
+.nova-queue-wait-card,.nova-queue-resume { box-sizing:border-box;min-width:0;padding:clamp(12px,4vw,18px);border:1px solid var(--border);border-radius:15px;background:var(--surface-2);color:var(--text);overflow-wrap:anywhere }
+.nova-queue-wait-card { display:grid;gap:12px; }
+.nova-queue-card-heading { display:flex;align-items:center;gap:10px;min-width:0; }
+.nova-queue-card-heading>div{display:grid;gap:3px;min-width:0}
+.nova-queue-card-heading small{font-size:10px;font-weight:800;letter-spacing:.11em;color:var(--muted)}
+.nova-queue-card-heading strong{font-size:16px;line-height:1.25;color:var(--text)}
+.nova-queue-dot{width:12px;height:12px;flex:none;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.nova-queue-position{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text)}
+.nova-queue-position span{font-size:12px;color:var(--muted)}
+.nova-queue-position b{font-size:clamp(23px,6vw,32px);font-variant-numeric:tabular-nums;line-height:1}
+.nova-queue-message,.nova-queue-help,.nova-queue-resume{margin:0;line-height:1.5;font-size:13px}
+.nova-queue-help{font-size:12px;color:var(--muted)}
+.nova-queue-wait-card:focus-visible,.auth-dialog .nova-queue-cancel:focus-visible{outline:2px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 2px var(--accent)}
+.auth-dialog .nova-queue-cancel{margin-top:0;min-height:44px}
+@media(forced-colors:active){.nova-queue-wait-card:focus-visible,.auth-dialog .nova-queue-cancel:focus-visible{outline:2px solid Highlight;box-shadow:none}}

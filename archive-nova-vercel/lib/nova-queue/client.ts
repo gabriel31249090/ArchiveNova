@@ -34,8 +34,9 @@ function wait(milliseconds: number, signal: AbortSignal) {
   })
 }
 
+export type QueueWaitNotice = {phase:'checking'|'waiting'|'paused'|'retrying'|'creating';message:string;position?:number;estimate?:string}
 export class QueueChallengeRequired extends Error {}
-export async function waitForSignupSlot(signal: AbortSignal, onStatus: (message: string) => void, challengeToken?: string) {
+export async function waitForSignupSlot(signal: AbortSignal, onStatus: (notice: QueueWaitNotice) => void, challengeToken?: string) {
   let challenge=challengeToken
   for (;;) {
     const response = await fetch('/api/nova-queue', {
@@ -46,20 +47,21 @@ export async function waitForSignupSlot(signal: AbortSignal, onStatus: (message:
     const data = await response.json()
     if (response.ok && data.state === 'admitted') return
     if (response.ok && data.state === 'waiting') {
-      if(data.paused===true){onStatus('Novos cadastros estão temporariamente pausados. Sua posição será mantida enquanto você aguarda.');await wait(15000+Math.random()*5000,signal);continue}
       const position = Number(data.position)
+      const validPosition=Number.isSafeInteger(position)&&position>0?position:undefined
+      if(data.paused===true){onStatus({phase:'paused',position:validPosition,message:'Novos cadastros estão temporariamente pausados. Sua posição será mantida enquanto você aguarda.'});await wait(15000+Math.random()*5000,signal);continue}
       const eta = Number(data.etaSeconds)
       const estimate = Number.isSafeInteger(eta) && eta>=5 && eta<=3600
         ? eta>=3600 ? ' Estimativa: uma hora ou mais.' : ' Estimativa aproximada: '+(eta<60?'menos de um minuto':Math.ceil(eta/60)+' min')+'.'
         : ' Calculando o tempo de espera.'
-      onStatus((Number.isSafeInteger(position) && position > 0
-        ? 'Posição na fila de cadastro: ' + position + '. Aguarde; você não precisa atualizar.'
-        : 'Aguardando uma vaga de cadastro.') + estimate)
+      onStatus({phase:'waiting',position:validPosition,estimate:estimate.trim(),message:(validPosition!==undefined
+        ? 'Posição na fila de cadastro: ' + validPosition + '. Aguarde; você não precisa atualizar.'
+        : 'Aguardando uma vaga de cadastro.') + estimate})
       await wait(10000 + Math.random() * 4000, signal)
       continue
     }
     if (data.state === 'rate_limited' || data.state === 'unavailable') {
-      onStatus('Muitos cadastros neste momento. Tentaremos novamente automaticamente.')
+      onStatus({phase:'retrying',message:'Muitos cadastros neste momento. Tentaremos novamente automaticamente.'})
       const delay = Math.max(10, Math.min(60, Number(data.retryAfter) || 30))
       await wait(delay * 1000 + Math.random() * 2000, signal)
       continue
