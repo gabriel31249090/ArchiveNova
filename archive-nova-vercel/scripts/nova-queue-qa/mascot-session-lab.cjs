@@ -1,0 +1,42 @@
+/** Repeated opt-in mascot use on one isolated browser session. No hosted traffic. */
+const {spawn}=require('node:child_process'),{createServer}=require('node:http'),{readFileSync,writeFileSync}=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path'),{chromium}=require('playwright')
+const root=path.resolve(__dirname,'../..'),origin='http://127.0.0.1:3109',db='http://127.0.0.1:3119',assetUrl=origin+'/nova-mascot/mascot.glb'
+const output=process.env.NOVA_SESSION_RESULT;if(!output)throw Error('Set NOVA_SESSION_RESULT')
+let checks=0;const eq=(a,b)=>{assert.equal(a,b);checks++},sleep=ms=>new Promise(r=>setTimeout(r,ms))
+const stub=createServer(async(req,res)=>{for await(const _ of req){};res.setHeader('access-control-allow-origin',origin);res.setHeader('access-control-allow-headers','*');res.setHeader('access-control-allow-methods','GET,POST,OPTIONS');res.setHeader('content-type','application/json');if(req.method==='OPTIONS')return res.end('{}');if(req.url.includes('/auth/v1/user')){res.statusCode=401;return res.end('{}')}res.end('[]')})
+async function main(){let app,browser;const rows=[]
+ try{
+  await new Promise(ok=>stub.listen(3119,'127.0.0.1',ok))
+  app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
+  for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}await sleep(250)}
+  for(const width of (process.env.NOVA_SESSION_WIDTH==='390'?[390]:process.env.NOVA_SESSION_WIDTH==='1366'?[1366]:[390,1366])){
+   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+   const browserCdp=await browser.newBrowserCDPSession(),ctx=await browser.newContext({viewport:{width,height:width===1366?1000:844},deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'no-preference'}),p=await ctx.newPage(),cdp=await ctx.newCDPSession(p)
+   try{
+    await cdp.send('Performance.enable');await cdp.send('Network.enable');await cdp.send('Fetch.enable',{patterns:[{urlPattern:'*',requestStage:'Request'}]})
+    let blocked=0;cdp.on('Fetch.requestPaused',async e=>{try{const u=new URL(e.request.url),allowed=[origin,db].includes(u.origin)||['blob:','data:'].includes(u.protocol);if(!allowed)blocked++;await cdp.send(allowed?'Fetch.continueRequest':'Fetch.failRequest',allowed?{requestId:e.requestId}:{requestId:e.requestId,errorReason:'BlockedByClient'})}catch{}})
+    let requests=0;const errors=[];p.on('request',r=>{if(r.url()===assetUrl)requests++});p.on('pageerror',e=>errors.push(e.message))
+    async function memory(){await cdp.send('HeapProfiler.collectGarbage');const metrics=Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value])),dom=await cdp.send('Memory.getDOMCounters'),{processInfo}=await browserCdp.send('SystemInfo.getProcessInfo');let pss=0,available=0;for(const item of processInfo){try{const m=readFileSync('/proc/'+item.id+'/smaps_rollup','utf8').match(/^Pss:\s+(\d+) kB/m);if(m){pss+=Number(m[1]);available++}}catch{}}return {heap:metrics.JSHeapUsedSize,task:metrics.TaskDuration,pssKiB:available===processInfo.length?pss:null,processes:processInfo.length,cpuSeconds:processInfo.reduce((a,x)=>a+x.cpuTime,0),...dom}}
+    await p.goto(origin+'/mascot',{waitUntil:'load',timeout:90000});const load=p.getByRole('button',{name:'Carregar modelo 3D'}),close=p.getByRole('button',{name:'Voltar à imagem leve'});await load.waitFor();eq(requests,0);eq(await p.locator('model-viewer').count(),0);await p.waitForTimeout(300)
+    const base=await memory();const cycles=[];for(let cycle=1;cycle<=Number(process.env.NOVA_SESSION_CYCLES||10);cycle++){
+     await p.locator('.nova-mascot-stage').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));const start=performance.now();await load.press('Enter');await p.waitForFunction(()=>{const e=document.querySelector('model-viewer');return e?.loaded&&e.availableAnimations?.length===15&&document.querySelector('.nova-mascot-stage')?.dataset.loaded==='true'},{},{timeout:25000});const loadedMs=Math.round(performance.now()-start)
+     eq(await p.locator('model-viewer').evaluate(e=>e.paused),true);eq(await p.locator('model-viewer').evaluate(e=>e.availableAnimations.length),15)
+     await p.getByLabel('Animação 3D').selectOption(cycle%2?'walk':'read-context');await p.getByRole('button',{name:'Reproduzir',exact:true}).press('Enter');await p.waitForFunction(()=>{const e=document.querySelector('model-viewer');return !e?.paused&&e.currentTime>0.05},{},{timeout:10000});eq(await p.locator('model-viewer').evaluate(e=>e.paused),false)
+     const mounted=await memory();await close.press('Enter');eq(await p.locator('model-viewer:not([hidden])').count(),0);if(await p.locator('model-viewer').count()){await p.waitForFunction(()=>{const e=document.querySelector('model-viewer');return e.hidden&&!e.src&&e.paused},{},{timeout:5000});eq(await p.locator('model-viewer').count(),1)}await load.waitFor();await p.waitForTimeout(300);const released=await memory();eq(errors.length,0)
+     const resources=await p.evaluate(url=>performance.getEntriesByName(url).map(r=>({duration:r.duration,transfer:r.transferSize,encoded:r.encodedBodySize,decoded:r.decodedBodySize})),assetUrl)
+     cycles.push({cycle,loadedMs,mounted,released,requests,resources:resources.length,transferBytes:resources.reduce((n,r)=>n+r.transfer,0)});console.log(JSON.stringify({width,cycle,loadedMs,requests,heapAfter:released.heap,pssAfter:released.pssKiB,nodes:released.nodes,jsEventListeners:released.jsEventListeners}))
+    }
+    // An inactive surface has no source, has no painted box and stays paused.
+    const held=await p.locator('model-viewer').count();if(held){eq(held,1);const state=await p.locator('model-viewer').evaluate(e=>({hidden:e.hidden,inert:e.inert,ariaHidden:e.getAttribute('aria-hidden'),src:e.src,paused:e.paused,display:getComputedStyle(e).display,width:e.getBoundingClientRect().width,visible:e.modelIsVisible,loaded:e.loaded}));console.log(JSON.stringify({width,dormantState:state}));eq(state.hidden&&state.inert&&state.ariaHidden==='true'&&!state.src&&state.paused&&state.display==='none'&&state.width===0&&!state.visible&&!state.loaded,true)}
+    eq(await p.locator('.nova-mascot-stage img').isVisible(),true)
+    const quietStart=await memory(),quietRequests=requests,quietTime=performance.now();await p.waitForTimeout(4000);const quietEnd=await memory(),quietMs=Math.round(performance.now()-quietTime);eq(requests,quietRequests);eq(await p.locator('model-viewer:not([hidden])').count(),0);eq(errors.length,0)
+    const quiet={durationMs:quietMs,taskSeconds:quietEnd.task-quietStart.task,processCpuSeconds:quietEnd.cpuSeconds-quietStart.cpuSeconds,start:quietStart,end:quietEnd,requests}
+    // Return from offscreen while the opt-in viewer remains selected.
+    await p.locator('.nova-mascot-stage').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await load.press('Enter');await p.waitForFunction(()=>document.querySelector('.nova-mascot-stage')?.dataset.loaded==='true');await p.locator('.nova-mascot-future').scrollIntoViewIfNeeded();await p.waitForFunction(()=>!document.querySelector('model-viewer:not([hidden])'),{},{timeout:10000});eq(await p.locator('model-viewer:not([hidden])').count(),0);await p.locator('.nova-mascot-stage').scrollIntoViewIfNeeded();await p.waitForFunction(()=>document.querySelector('.nova-mascot-stage')?.dataset.loaded==='true',{},{timeout:20000});eq(await p.locator('model-viewer').evaluate(e=>e.paused),true);await close.click();eq(await p.locator('model-viewer:not([hidden])').count(),0);eq(errors.length,0)
+    rows.push({width,base,cycles,quiet,offscreenPassed:true,blockedExternal:blocked,final:await memory()});writeFileSync(output,JSON.stringify({scope:'Local Chromium SwiftShader, same page/context within each 10-cycle series. JS heap forced GC/PSS process measurements where available, not physical RAM or hosted performance.',checks,rows},null,2))
+   }finally{await ctx.close();await browser.close();browser=null}
+  }
+  console.log('Mascot repeated session assertions:',checks)
+ }finally{await browser?.close();app?.kill();stub.close()}
+}
+main().catch(error=>{console.error(error.stack);process.exitCode=1})

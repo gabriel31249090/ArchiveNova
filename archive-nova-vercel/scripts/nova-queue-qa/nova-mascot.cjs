@@ -12,6 +12,8 @@ const stub=createServer(async(req,res)=>{for await(const _ of req){};res.setHead
    for(const width of [320,390,1366]){
     const ctx=await browser.newContext({viewport:{width,height:width<500?850:1000},deviceScaleFactor:width<500?2:1,serviceWorkers:'block',reducedMotion:'no-preference'})
     await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+    // Synthetic local preference events; not a real device or OS network change.
+    if(width===390)await ctx.addInitScript(()=>{const connection=new EventTarget();connection.saveData=false;Object.defineProperty(navigator,'connection',{configurable:true,value:connection})})
     const page=await ctx.newPage(),net=[],errors=[]
     page.on('request',r=>net.push(r.url()));page.on('pageerror',e=>errors.push(e.message))
     if(width===390){
@@ -30,6 +32,7 @@ const stub=createServer(async(req,res)=>{for await(const _ of req){};res.setHead
     eq(await page.locator('model-viewer').count(),0);eq(net.some(u=>u.endsWith('.glb')),false)
     eq(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
     await page.getByRole('button',{name:'Carregar modelo 3D'}).click()
+    await page.getByRole('button',{name:'Voltar à imagem leve'}).waitFor();await page.waitForFunction(()=>document.activeElement?.textContent==='Voltar à imagem leve');eq(await page.getByRole('button',{name:'Voltar à imagem leve'}).evaluate(e=>e===document.activeElement),true)
     await page.locator('model-viewer').waitFor({timeout:20000})
     await page.waitForFunction(()=>{const e=document.querySelector('model-viewer');return e?.loaded&&e.availableAnimations?.includes('jump')},{timeout:30000})
     eq(await page.locator('model-viewer').evaluate(e=>e.availableAnimations.length),15)
@@ -53,10 +56,34 @@ const stub=createServer(async(req,res)=>{for await(const _ of req){};res.setHead
       }
      }
     }
+    if(width===390){
+     const same=await page.locator('model-viewer').elementHandle()
+     await page.evaluate(()=>{navigator.connection.saveData=true;navigator.connection.dispatchEvent(new Event('change'))});await page.waitForFunction(()=>document.querySelector('model-viewer')?.paused&&document.querySelector('.nova-mascot-clip-picker button')?.disabled);eq(await play.isDisabled(),true)
+     await page.evaluate(()=>{navigator.connection.saveData=false;navigator.connection.dispatchEvent(new Event('change'))});await page.waitForFunction(()=>!document.querySelector('.nova-mascot-clip-picker button')?.disabled);eq(await same.evaluate(e=>e.paused),true)
+     await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))});await page.locator('model-viewer').waitFor({state:'detached'});eq(await same.evaluate(e=>!e.isConnected&&!e.src&&e.paused),true);eq(await page.locator('.nova-mascot-stage img').isVisible(),true)
+     await page.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))});await page.locator('.nova-mascot-stage').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await page.waitForFunction(()=>document.querySelector('.nova-mascot-stage')?.dataset.loaded==='true');eq(await same.evaluate(e=>e===document.querySelector('model-viewer')&&e.paused),true);eq(net.filter(u=>u.endsWith('/nova-mascot/mascot.glb')).length,1);await same.dispose()
+    }
     await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.querySelector('model-viewer')?.paused&&document.querySelector('.nova-mascot-clip-picker button')?.disabled)
     eq(await play.isDisabled(),true)
     if(process.env.NOVA_QA_SCREENSHOTS&&width!==320){await page.locator('.nova-mascot-gallery').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/mascot-viewer-'+width+'.png'})}
-    await page.getByRole('button',{name:'Voltar à imagem leve'}).click();eq(await page.locator('model-viewer').count(),0)
+    const retained=await page.locator('model-viewer').elementHandle()
+    await page.getByRole('button',{name:'Voltar à imagem leve'}).press('Enter');await page.locator('model-viewer').waitFor({state:'detached'});await page.waitForFunction(e=>!e.isConnected&&!e.src&&e.paused,retained)
+    eq(await page.locator('model-viewer').count(),0);eq(await retained.evaluate(e=>!e.isConnected&&!e.src&&e.paused&&e.getBoundingClientRect().width===0),true)
+    await page.waitForFunction(()=>document.activeElement?.textContent==='Carregar modelo 3D');eq(await page.getByRole('button',{name:'Carregar modelo 3D'}).evaluate(e=>e===document.activeElement),true)
+    eq(await page.locator('.nova-mascot-stage img').isVisible(),true)
+    await page.locator('.nova-mascot-stage').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await page.getByRole('button',{name:'Carregar modelo 3D'}).press('Enter');await page.waitForFunction(()=>{const e=document.querySelector('model-viewer');return e?.loaded&&document.querySelector('.nova-mascot-stage')?.dataset.loaded==='true'})
+    eq(await retained.evaluate(e=>document.querySelector('model-viewer')===e),true);eq(await retained.evaluate(e=>e.paused),true);eq(await play.isDisabled(),true);eq(net.filter(u=>u.endsWith('/nova-mascot/mascot.glb')).length,1)
+    await page.getByRole('button',{name:'Voltar à imagem leve'}).press('Enter');await page.locator('model-viewer').waitFor({state:'detached'});eq(await page.locator('.nova-mascot-stage img').isVisible(),true);eq(await retained.evaluate(e=>!e.isConnected&&!e.src&&e.paused),true)
+    if(width===390){
+     // The identity handle is held only in this functional test, not in the
+     // route memory lab. The optional weak cache must not activate before click.
+     await page.getByRole('link',{name:'Voltar ao Archive Nova'}).press('Enter');await page.waitForURL(origin+'/');const again=page.locator('.nova-mascot-teaser').getByRole('link',{name:'Conhecer em 3D'});await again.waitFor();eq(await page.locator('model-viewer').count(),0)
+     await again.press('Enter');await page.waitForURL('**/mascot');await page.getByRole('button',{name:'Carregar modelo 3D'}).waitFor();eq(await page.locator('model-viewer').count(),0);eq(net.filter(u=>u.endsWith('/nova-mascot/mascot.glb')).length,1)
+     await page.locator('.nova-mascot-stage').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await page.getByRole('button',{name:'Carregar modelo 3D'}).press('Enter');await page.waitForFunction(()=>document.querySelector('.nova-mascot-stage')?.dataset.loaded==='true')
+     eq(await retained.evaluate(e=>e===document.querySelector('model-viewer')&&e.paused),true);eq(net.filter(u=>u.endsWith('/nova-mascot/mascot.glb')).length,1)
+     await page.getByRole('button',{name:'Voltar à imagem leve'}).press('Enter');await page.locator('model-viewer').waitFor({state:'detached'});eq(await retained.evaluate(e=>!e.isConnected&&!e.src&&e.paused),true)
+    }
+    await retained.dispose()
     eq(errors.length,0);await ctx.close()
    }
   }finally{await browser.close()}

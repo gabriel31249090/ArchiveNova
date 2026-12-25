@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T06:52:52Z",
-  "tested_commit": "d14740b4e45e866cb0bec3e47af85ed78be457ab",
+  "as_of": "2026-12-25T07:17:48Z",
+  "tested_commit": "022237acae48ed0489201e71eee9b490aa426744",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2469,6 +2469,44 @@
       "regressions_total": 1425,
       "feature_on_build": true,
       "typecheck": true,
+      "feature_off_build": true,
+      "public_smoke_assertions": 330,
+      "public_smoke_defects": 0
+    },
+    "mascot_repeated_session": {
+      "base_commit": "022237acae48ed0489201e71eee9b490aa426744",
+      "same_gallery_baseline_assertions": 120,
+      "same_gallery_final_assertions": 120,
+      "route_baseline_assertions": 100,
+      "route_final_assertions": 100,
+      "same_gallery_heap_growth_reduction_pct": [
+        79.06,
+        79.8
+      ],
+      "spa_heap_growth_reduction_pct": [
+        67.18,
+        66.51
+      ],
+      "final_dom_growth": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "final_listener_growth": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "one_model_request_per_successful_series": true,
+      "fallback_assertions": 53,
+      "scope": "isolated local Chromium software WebGL; physical device/hosted pending; no production changes",
+      "doc": "docs/NOVA_MASCOT_SESSION_RESULTS.json",
+      "viewer_regression_assertions": 105,
+      "fixed_frame_pixel_matches": 8,
+      "typecheck": true,
+      "feature_on_build": true,
       "feature_off_build": true,
       "public_smoke_assertions": 330,
       "public_smoke_defects": 0
