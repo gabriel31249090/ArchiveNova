@@ -35,3 +35,5 @@ Two clips were rendered independently using the approved v7 editable rig, retain
 Both are 224×224, silent, one shot at 30 FPS. The first render exposed cropping near the bottom; the camera framing was adjusted and the packed files reverified frame-by-frame. The original GLB and editable model were not altered. No new dependencies.
 
 Final enlarged flag-off regression: 8 browser assertions passed, with no actor markup or asset requests. The two feature-on builds and final feature-off build passed TypeScript.
+
+**Later V8 revision:** the two contextual clips now use an entirely connected skinned body with articulated knees/elbows and rear-driven tail/cape. The previous render table above is historical; see [NOVA_MASCOT_V8_RIG_QA.md](NOVA_MASCOT_V8_RIG_QA.md) for current asset sizes, motion, and repeated site/browser verification.

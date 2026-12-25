@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-25T00:45:45Z",
+  "as_of": "2026-12-25T01:00:08Z",
   "tested_commit": "2201e84538fd3326992507264ea7acc8693a5cd7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
@@ -1699,6 +1699,40 @@
       "hosted_qa": false,
       "additional_cost_brl": 0,
       "remaining": "Never-bound upload lease phase and legacy unknown orphan audit; cleanup after account deletion needs bounded service-only maintenance discovery; hosted QA and work-cover cleanup pending."
+    },
+    "mascot_v8_connected_skin": {
+      "reference": "KayKit Rogue Hooded official CC0 GLB, 41 joints/76 clips observed; no reference geometry reused",
+      "skin_components": 1,
+      "vertices": 26496,
+      "faces": 26496,
+      "edges": 52992,
+      "nonmanifold_edges": 0,
+      "unweighted_vertices": 0,
+      "bones": 21,
+      "baked_pose_checks": 480,
+      "reopened_pose_checks": 480,
+      "max_pose_error": 8.3e-05,
+      "distinct_frames": 96,
+      "fps": 30,
+      "min_clear_margin_px": 19,
+      "body_clips_rebuilt": [
+        "walk",
+        "sit-perch"
+      ],
+      "new_clip_bytes": 369562,
+      "context_browser": 229,
+      "legacy_visitor_browser": 229,
+      "flag_off_browser": 18,
+      "reported_assertions": 1436,
+      "axe_runs": 6,
+      "axe_violations": 0,
+      "feature_on_build": true,
+      "feature_off_build": true,
+      "typecheck": true,
+      "production": false,
+      "hosted_qa": false,
+      "additional_cost_brl": 0,
+      "remaining": "Port remaining v7 body gestures and prop scenes/interactive GLB to connected rig only after additional pose/attachment verification. No cloth simulation or all-animation claim."
     }
   },
   "groups": [

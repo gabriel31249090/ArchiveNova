@@ -39,7 +39,9 @@
 .public-chapter-paper>.nova-context-reader{top:4px;left:50%;transform:translateX(-50%);width:min(380px,calc(100% - 32px));height:56px}
 .nova-context-reader>img{inset:0 auto auto 0;width:56px;height:56px}
 .nova-context-reader[data-ready=true]>img{animation:nova-reader-visit-walk 1.6s linear both}
-@keyframes nova-reader-visit-walk{0%{left:0;opacity:0}10%{opacity:1}90%{opacity:1}100%{left:calc(100% - 56px);opacity:0}}
+/* The new small chibi gait is four short steps, not a 300px slide. The
+   20px travel is scaled to its stride at this display size. */
+@keyframes nova-reader-visit-walk{0%{left:calc(50% - 38px);opacity:0}10%{opacity:1}90%{opacity:1}100%{left:calc(50% - 18px);opacity:0}}
 .reader-pro-panel .nova-reader-visit-toggle{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:44px;font-size:12px;letter-spacing:normal;text-transform:none}
 .nova-reader-visit-toggle input{flex:none;width:20px;height:20px;accent-color:var(--accent)}
 .nova-reader-visit-toggle span{display:grid;gap:3px}

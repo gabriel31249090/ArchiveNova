@@ -1,0 +1,23 @@
+# Nova v8: comparative rig study and connected locomotion
+
+## Reference inspected (not incorporated)
+- Kay Lousberg, [KayKit Character Pack: Adventurers 1.0](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0), [CC0 license](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/blob/main/addons/kaykit_character_pack_adventures/LICENSE.txt). Downloaded public Rogue_Hooded.glb, SHA-256 93e6e25213009952276d9cf34f5d96a243767334c66f280db0433ddfabb91545, inspected actual animation channels, rendered samples.
+- The reference GLB contains 41 joints and 76 clips (75 animations advertised + T-pose). It uses hips, spine, chest, upper/lower arm, wrist/hand, upper/lower leg, foot/toes, and auxiliary IK joints. Nova v7 public GLB only had five skinned tail joints; separately animated pieces made its limbs look disconnected.
+- KayKit Walking_A (1.067 s): the samples alternate planted and lifting feet, contrary wrist swings, modest hip bounce, and real knee/elbow flexion. Floor sit (1 s): hips descend, knees bend, feet move ahead and torso anticipates. KayKit's cape is rigidly attached to its chest; no claim of cape cloth simulation or tail on that character. [Quaternius Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) is a second official CC0 reference for varied directional locomotion, not used directly.
+- All new Nova geometry/motion is based on the approved original v7 mascot. No reference mesh, texture, animation, or music is incorporated.
+
+## Structural correction
+Script: `scripts/nova-mascot-continuous-rig.py`. Run with Blender and original approved editable v7 .blend as input, output to a new directory. Preserves v7 source, cloak/hood identity, emblem and single star eye. The body, both feet, arms, hands and tail are joined by voxel union into **one** connected, smooth, weighted plush surface; no floating boot/palm nodes. New 21-joint armature with two-segment analytic knee/ankle and elbow/wrist targets, pelvis/spine/head, and five caudal joints. Foot stance/swing alternation, small support-weight shift and distinct arm counter-swing, bent sitting knees, rear tail sweeps, anchored cloak lattice driven by phase-lagged secondary motion. This is demonstrative animation, not physically simulated cloth. The star at the end of the tail remains a bone-attached decoration; the body and tail are the same mesh.
+
+## Verification
+- Reopened editable Blender file; 26,496 vertices and quads, one connected component, 52,992 manifold edges, zero non-manifold edges and zero unweighted vertices; maximum normalized-weight error 0.000001006.
+- 96 rendered frames, 21 actual bones in saved .blend, 480 baked checks and 480 re-opened joint head comparisons against the generated targets; maximum difference 0.000083 scene units. The rendered clips were generated from the baked animation rather than a separate sprite-only transformation.
+- Walking foot excursions ≈ 0.319 units fore/aft and 0.095 vertical, hands ≈ 0.37–0.43 fore/aft with elbow flexion. Tail end has real excursion ≈ 0.847 across and 1.162 front/back during walk, ≈ 0.534 across/0.782 front/back seated. These are measured model-space movements, not a physics claim.
+- Encoded 48 distinct frames per clip, 30 FPS, 1.6 s; minimum clear alpha margin 19px walk, 25px sit. Walk 179,258 bytes, seat 178,652 bytes; static posters 5,918 and 5,734 bytes. No external media, no new JS dependency. Reader travels only 20 CSS pixels per short gait instead of sliding across the entire margin.
+- Front, rear and side renders at 30 FPS permit actual inspection of joints/cape/tail. Two timeline markers identify editable walk and seated animations. Older v7 book/gesture/body clips and existing interactive GLB are preserved, not represented as re-rigged; porting those scenes to the connected rig remains an explicit separate milestone.
+
+Everything is local/free QA and preview branch only; no user data or production change.
+
+## Site verification
+- Enabled production-build local synthetic browser: **229 context assertions + 229 visitor/gallery assertions** passed. Reader sprite x position increases, stays within its reserved margin, title/prose/controls do not move during playback. Six axe state scans returned zero automated violations; physical devices and human accessibility review remain pending.
+- Flag-off build: **8 context + 10 visitor assertions** passed. TypeScript and both builds passed. Total explicitly counted new-rig/timeline and browser assertions: **1,436** (480 bake, 480 reopen, 458 enabled, 18 disabled), plus topology/weights/render checks and visual inspection.
