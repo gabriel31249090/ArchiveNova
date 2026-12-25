@@ -17,19 +17,23 @@ export function validateAppearance(value:unknown):Appearance{
  return {palette:PALETTES.includes(v.palette as Palette)?v.palette as Palette:'classic',background:BACKGROUNDS.includes(v.background as Background)?v.background as Background:'default',effects:EFFECTS.includes(v.effects as Effects)?v.effects as Effects:'full',frame:FRAMES.includes(v.frame as Frame)?v.frame as Frame:'archive',surprises:v.surprises!==false}
 }
 let activeAppearanceAccount:string|null=null
+let appearanceAccountGeneration=0
+export type AppearanceAccount={id:string|null;generation:number}
+export function getAppearanceAccount():AppearanceAccount{return {id:activeAppearanceAccount,generation:appearanceAccountGeneration}}
+export function isAppearanceAccount(snapshot:AppearanceAccount){return snapshot.id===activeAppearanceAccount&&snapshot.generation===appearanceAccountGeneration}
 const validAccount=(id:string|null|undefined)=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)
 const scopedKey=(key:string)=>activeAppearanceAccount?key+':account:'+activeAppearanceAccount:key
 export function setAppearanceAccount(id:string|null){
  const next=validAccount(id)?id:null
  if(next===activeAppearanceAccount)return
- activeAppearanceAccount=next
+ activeAppearanceAccount=next;appearanceAccountGeneration++
  if(typeof window!=='undefined'){applyAppearance();window.dispatchEvent(new Event(APPEARANCE_EVENT))}
 }
 export function initializeNewAppearanceAccount(id:string|null|undefined){
  if(!validAccount(id)||typeof window==='undefined')return
  // The verified signup path knows this is a new account. Do not overwrite
  // another account's local choice or the device guest defaults.
- activeAppearanceAccount=id!
+ if(activeAppearanceAccount!==id){activeAppearanceAccount=id!;appearanceAccountGeneration++}
  const key=scopedKey(APPEARANCE_KEY),modeKey=scopedKey(THEME_KEY)
  try{if(window.localStorage.getItem(key)===null){window.localStorage.setItem(key,JSON.stringify(DEFAULT_APPEARANCE));window.localStorage.setItem(modeKey,'light')}}catch{}
  applyAppearance()

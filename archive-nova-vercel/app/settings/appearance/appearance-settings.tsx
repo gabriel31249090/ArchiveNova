@@ -3,6 +3,8 @@ import Link from 'next/link'
 import {useEffect,useState} from 'react'
 import { NOVA_SURPRISES_ENABLED } from '@/lib/nova-surprises'
 import { WallpaperSettings } from '@/components/shared/wallpaper-settings'
+import { AppearanceCopySettings } from '@/components/shared/appearance-copy-settings'
+import { APPEARANCE_COPY_ENABLED } from '@/lib/nova-appearance-copy'
 import {DEFAULT_APPEARANCE,readAppearance,readThemeMode,resolvedTheme,saveAppearance,subscribeAppearance,type Appearance,type ThemeMode,type Palette,type Background,type Effects,type Frame} from '@/lib/nova-appearance'
 const palettes:{id:Palette;name:string;description:string;colors:string[]}[]=[
  {id:'classic',name:'Nova Clássico',description:'O rosa e o papel que você já conhece.',colors:['#f5f3ef','#8d1d35','#201b1c']},
@@ -45,7 +47,8 @@ export function NovaAppearanceSettings(){
     <section className="nova-appearance-panel"><h2>Movimento e efeitos</h2><p>O modo de movimento reduzido do seu sistema sempre é respeitado.</p><div className="nova-appearance-option-list" role="group" aria-label="Efeitos visuais">{effects.map(v=><button key={v.id} type="button" aria-pressed={pref.effects===v.id} onClick={()=>choose({...pref,effects:v.id})}><b>{v.name}</b><small>{v.detail}</small></button>)}</div>{NOVA_SURPRISES_ENABLED?<div className="nova-surprise-setting"><label><input type="checkbox" checked={pref.surprises} onChange={event=>choose({...pref,surprises:event.target.checked})}/><span><strong>Pequenas surpresas</strong><small>Eventos raros e silenciosos, na entrada, no início, em perfis de autor e nas estantes. Nunca aparecem durante leitura ou escrita. Efeitos reduzidos ou desligados sempre têm prioridade.</small></span></label></div>:null}</section>
    </div>
    <WallpaperSettings selected={pref.background==='custom'} onSelect={()=>choose({...readAppearance(),background:'custom'},readThemeMode())} onRemove={()=>{const current=readAppearance();if(current.background==='custom')choose({...current,background:'default'},readThemeMode())}}/>
-   <section className="nova-appearance-reset"><div><h2>Seu padrão, a qualquer momento</h2><p>Essas escolhas ficam neste navegador, personalizações de uma conta ficam separadas das demais. A conta recém-criada começa com Archive original. Não são enviadas ao servidor; o papel de parede é local ao dispositivo.</p><p role="status" aria-live="polite">{status}</p></div><button className="secondary-button" type="button" onClick={()=>choose(DEFAULT_APPEARANCE,'light')}>Restaurar padrão</button></section>
+   {APPEARANCE_COPY_ENABLED?<AppearanceCopySettings/>:null}
+   <section className="nova-appearance-reset"><div><h2>Seu padrão, a qualquer momento</h2><p>Essas escolhas ficam neste navegador, personalizações de uma conta ficam separadas das demais. A conta recém-criada começa com Archive original. {APPEARANCE_COPY_ENABLED?'Só são enviadas à conta se você escolher salvar uma cópia; a mídia permanece local.':'Não são enviadas ao servidor; o papel de parede é local ao dispositivo.'}</p><p role="status" aria-live="polite">{status}</p></div><button className="secondary-button" type="button" onClick={()=>choose(DEFAULT_APPEARANCE,'light')}>Restaurar padrão</button></section>
   </main>
  </>
 }

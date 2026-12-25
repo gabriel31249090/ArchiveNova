@@ -625,3 +625,10 @@
 @media(max-width:720px){.nova-shelf-preview{scroll-margin-top:85px;scroll-margin-bottom:90px}}
 .nova-public-list-view{display:flex;justify-content:flex-end;margin:12px 0}
 @media(max-width:480px){.nova-work-view-label{display:none}.nova-work-view-picker button{min-width:44px;min-height:44px}}
+
+.nova-appearance-copy{margin-top:18px;padding:22px}
+.nova-appearance-copy-actions{display:flex;flex-wrap:wrap;gap:10px}
+.nova-appearance-copy-actions button,.nova-appearance-copy-confirm button{min-height:44px;white-space:normal;text-align:center}
+.nova-appearance-copy-actions button:disabled{opacity:.65;cursor:not-allowed}
+.nova-appearance-copy-confirm{padding:12px;margin-top:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px}
+@media(max-width:600px){.nova-appearance-copy-actions{display:grid;grid-template-columns:1fr}.nova-appearance-copy{padding:16px}}

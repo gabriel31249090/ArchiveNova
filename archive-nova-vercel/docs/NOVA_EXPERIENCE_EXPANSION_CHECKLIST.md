@@ -59,7 +59,7 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [x] C08 Privacidade: fundo privado separado do perfil público, dispositivo compartilhado explicado, exclusão/substituição fácil.
 - [x] C10 Coleção de molduras independentes em CSS: Archive original, Medieval, Vitoriano, Cozy, Lo-fi, Praia; sugestões de paleta e estado de alto contraste; cinco ornamentos vetoriais nove-fatias, detalhes em botões/cartões/painéis, margem e foco visual testados.
 - [x] C11 Cadastro confirmado inicia no Archive original neste navegador; não sobrescrever personalizações dos outros perfis; preferência local por conta.
-- [ ] C09 Sincronização opcional de preferências entre dispositivos só depois de testar permissões e cotas.
+- [~] C09 Sincronização opcional de preferências entre dispositivos só depois de testar permissões e cotas. (Cópia manual privada, seis valores permitidos, mídia local nunca enviada, CAS, exclusão com tombstone; 54 SQL + 8 concorrência, 119 navegador e 5 flag-off. QA hospedado/cotas reais ainda pendentes.)
 
 ## D. Sustentabilidade sem cobrança de escrita/leitura básica
 - [~] D01 Apoio direto ao projeto e aos autores: rotas existem; revisar funcionamento e titular/responsável antes de ativar.

@@ -225,6 +225,8 @@ try {
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-shelf-order.sql',import.meta.url)),'utf8'))
  console.log('QA shelf order: privacy/ownership/visibility/limits/conflict fixture passed')
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-list-owner-privacy.sql',import.meta.url)),'utf8'))
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-appearance-copy.sql',import.meta.url)),'utf8'))
+ console.log('Appearance copy: owner checks, validation, revision tombstones, rate limit and cascade passed')
  console.log('QA list owner privacy: blocked/inactive lists, visible counts, owner access passed')
  console.log('Writer visible search fixture: text-only, entities, markup, image, snapshots, ownership and bounds passed')
  const publishActor=randomUUID()
@@ -588,6 +590,29 @@ try {
   assert.deepEqual(persisted.ids,values.find(x=>x.state==='saved').ids);assert.equal(persisted.revision,1)
   console.log('QA shelf order concurrency: 5 assertions; first insert conflict preserved')
  }finally{await Promise.all(shelfClients.map(client=>client.end()))}
+ const copyActor=randomUUID()
+ await c.query("insert into auth.users(id,email) values($1,'qa-copy-race@example.invalid')",[copyActor])
+ const copyClients=[pg.getPgClient(),pg.getPgClient()]
+ const pref={mode:'dark',palette:'noir',frame:'victorian',background:null,effects:'reduced',surprises:false}
+ try{
+  await Promise.all(copyClients.map(async client=>{await client.connect();await client.query("select set_config('request.jwt.claim.sub',$1,false)",[copyActor]);await client.query('set role authenticated')}))
+  const [first,second]=copyClients
+  const firstResults=await Promise.all(copyClients.map((client,i)=>client.query("select public.nova_write_appearance_copy($1,0,'save',$2::jsonb) data",[copyActor,{...pref,palette:i?'astral':'noir'}])))
+  const values=firstResults.map(x=>x.rows[0].data)
+  assert.equal(values.filter(x=>x.state==='saved').length,1);assert.equal(values.filter(x=>x.state==='conflict').length,1)
+  assert.equal(values.every(x=>x.revision===1),true)
+  assert.deepEqual((await first.query('select public.nova_get_appearance_copy($1) data',[copyActor])).rows[0].data.prefs,values.find(x=>x.state==='saved').prefs)
+  await first.query('begin')
+  const cleared=(await first.query("select public.nova_write_appearance_copy($1,1,'clear',null) data",[copyActor])).rows[0].data
+  assert.equal(cleared.state,'empty')
+  let finished=false
+  const stale=second.query("select public.nova_write_appearance_copy($1,1,'save',$2::jsonb) data",[copyActor,pref]).finally(()=>{finished=true})
+  await new Promise(r=>setTimeout(r,80));assert.equal(finished,false)
+  await first.query('commit')
+  assert.deepEqual((await stale).rows[0].data,{state:'conflict',revision:2})
+  assert.deepEqual((await second.query('select public.nova_get_appearance_copy($1) data',[copyActor])).rows[0].data,{state:'empty',revision:2,prefs:null})
+  console.log('QA appearance copy concurrency: 8 assertions; first insert and clear versus stale save')
+ }finally{await Promise.all(copyClients.map(client=>client.end()))}
  if(process.argv.includes('--audit')){
    const result=await c.query(`select p.proname,pg_get_function_identity_arguments(p.oid) as args,
      has_function_privilege('anon',p.oid,'EXECUTE') anon,
