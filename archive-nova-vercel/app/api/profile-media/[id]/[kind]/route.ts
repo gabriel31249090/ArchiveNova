@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import type {NextRequest} from 'next/server'
 import {createClient} from '@/lib/supabase/server'
 import {createAdminClient} from '@/lib/supabase/admin'
+import {reclaimRetiredProfileMedia} from '@/lib/nova-profile-media-retired'
 import {normalizeProfileMedia,validateProfileAnimatedWebp,PROFILE_MEDIA_MIMES,PROFILE_MEDIA_UPLOAD_BYTES,PROFILE_POSTER_BYTES,PROFILE_ANIMATION_BYTES,type ProfileMediaKind} from '@/lib/nova-profile-media-normalize'
 import {validateStaticCoverImage} from '@/lib/nova-cover-image'
 import {privateReply,sameOrigin,InvalidRequest} from '@/lib/nova-queue/request'
@@ -19,7 +20,6 @@ function matchesKey(key:unknown,id:string,kind:string,variant?:string):key is st
  const s=key.split('/')
  return s.length===4&&s[0]===id&&s[1]===kind&&uuid.test(s[2])&&['poster.webp','animation.webp'].includes(s[3])&&(!variant||s[3]===variant+'.webp')
 }
-function previous(value:unknown,id:string,kind:string){const v=value&&typeof value==='object'?value as Record<string,unknown>:{};return [v.old_poster,v.old_animation].filter((x):x is string=>matchesKey(x,id,kind))}
 async function readBytes(req:NextRequest){
  const len=req.headers.get('content-length');if(len&&(!/^\d+$/.test(len)||Number(len)>PROFILE_MEDIA_UPLOAD_BYTES))throw new InvalidRequest(413)
  const reader=req.body?.getReader();if(!reader)throw new InvalidRequest(400)
@@ -53,21 +53,24 @@ export async function POST(req:NextRequest,{params}:Params){
   if(auth.data.user.id!==id)return privateReply({error:'forbidden'},403)
   const admin=createAdminClient();if(!admin)return privateReply({error:'unavailable'},503)
   const quota=await caller.rpc('nova_profile_media_begin',{target_kind:kind})
-  if(quota.error){const limited=/RATE_LIMITED|PROFILE_MEDIA_STORAGE_LIMIT|RATE_LIMIT/i.test(quota.error.message);return privateReply({error:limited?'media_limit':'forbidden'},limited?429:403)}
+  if(quota.error){
+   if(/PROFILE_MEDIA_STORAGE_LIMIT/i.test(quota.error.message))await reclaimRetiredProfileMedia(id,req.signal)
+   const limited=/RATE_LIMITED|PROFILE_MEDIA_STORAGE_LIMIT|RATE_LIMIT/i.test(quota.error.message)
+   return privateReply({error:limited?'media_limit':'forbidden'},limited?429:403)
+  }
   const bytes=await readBytes(req)
   let result;try{result=await normalizeProfileMedia(bytes,mime,kind)}catch{return privateReply({error:'invalid_image'},400)}
   const asset=randomUUID(),base=id+'/'+kind+'/'+asset,poster=base+'/poster.webp',animation=base+'/animation.webp'
   const bucket=admin.storage.from(BUCKET),opts={contentType:'image/webp',cacheControl:'0',upsert:false}
   const upload=await bucket.upload(poster,result.poster,opts)
   if(upload.error)return privateReply({error:'storage_unavailable'},503)
-  if(result.animation){const second=await bucket.upload(animation,result.animation,opts);if(second.error){await bucket.remove([poster,animation]);return privateReply({error:'storage_unavailable'},503)}}
+  if(result.animation){const second=await bucket.upload(animation,result.animation,opts);if(second.error)return privateReply({error:'storage_unavailable'},503)}
+  // If an upload or bind response is lost, the new UUID may be in-flight
+  // or live. Never delete it from a read-after-error heuristic. Unknown
+  // never-bound objects are deferred to a separate upload lease phase.
   const bind=await admin.rpc('nova_bind_profile_media',{actor:id,target_kind:kind,target_asset:asset,target_width:result.width,target_height:result.height,target_frames:result.frames,target_duration:result.duration})
-  if(bind.error){
-   const current=await admin.from('profile_media_assets').select('asset_id').eq('owner_id',id).eq('kind',kind).maybeSingle()
-   if(!current.error&&current.data?.asset_id!==asset)await bucket.remove([poster,animation])
-   return privateReply({error:'binding_unavailable'},503)
-  }
-  const old=previous(bind.data,id,kind).filter(x=>x!==poster&&x!==animation);if(old.length)await bucket.remove(old)
+  await reclaimRetiredProfileMedia(id,req.signal)
+  if(bind.error)return privateReply({error:'binding_unavailable'},503)
   return privateReply({state:'saved',kind,asset_id:asset,frames:result.frames,duration_ms:result.duration,width:result.width,height:result.height})
  }catch(error){return privateReply({error:error instanceof InvalidRequest?'invalid_request':'unavailable'},error instanceof InvalidRequest?error.status:503)}
 }
@@ -80,8 +83,8 @@ export async function DELETE(req:NextRequest,{params}:Params){
   if(auth.data.user.id!==id)return privateReply({error:'forbidden'},403)
   const admin=createAdminClient();if(!admin)return privateReply({error:'unavailable'},503)
   const unbind=await admin.rpc('nova_unbind_profile_media',{actor:id,target_kind:kind})
+  await reclaimRetiredProfileMedia(id,req.signal)
   if(unbind.error)return privateReply({error:'forbidden'},403)
-  const old=previous(unbind.data,id,kind);if(old.length)await admin.storage.from(BUCKET).remove(old)
   return privateReply({state:'removed'})
  }catch{return privateReply({error:'unavailable'},503)}
 }

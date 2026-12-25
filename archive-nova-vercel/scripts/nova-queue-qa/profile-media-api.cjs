@@ -1,10 +1,16 @@
-const {chromium}=require('playwright'),{mkdirSync}=require('node:fs'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),sharp=require('sharp'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
+const {randomUUID}=require('node:crypto'),{chromium}=require('playwright'),{mkdirSync}=require('node:fs'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),sharp=require('sharp'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
 const origin='http://127.0.0.1:3139',db='http://127.0.0.1:3129',owner='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',other='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',staff='eeeeeeee-eeee-4eee-aeee-eeeeeeeeeeee',admin='qa-profile-secret',bucket='nova-profile-media-private'
 const user=id=>({id,email:'qa@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date(0).toISOString()})
 function token(id){const c={sub:id,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000),iss:db+'/auth/v1'};return [Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify(c)).toString('base64url'),'qa-fixture-signature'].join('.')}
 const ownerToken=token(owner),otherToken=token(other),staffToken=token(staff)
 const cookie=id=>'sb-127-auth-token=base64-'+Buffer.from(JSON.stringify({access_token:id===owner?ownerToken:id===staff?staffToken:otherToken,refresh_token:'qa-only',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user:user(id)})).toString('base64url')
-const objects=new Map(),assets=new Map();let blocked=false,hidden=false,limited=false,failBind=false,commitThenFail=false,checks=0,avatarManifestCalls=0,reportRate=false,reviewHidden=false,reviewQueueCalls=0
+const objects=new Map(),assets=new Map(),history=new Map(),removeCalls=[],ackCalls=[],claimCalls=[]
+let removeFailure=false,partialRemove=false,malformedClaim=false,oversizedClaim=false,failSecondUpload=false,storageLimit=false,retiredChecks=0,delayRemove=0,unsafeRemoveCalls=0
+const expireLeases=()=>{for(const item of history.values())if(item.retired&&!item.completed)item.lease_id=null}
+const retire=old=>{if(old)history.set(old.asset_id,{...old,retired:true,completed:false,lease_id:null})}
+const liveKeys=()=>Array.from(assets.values()).flatMap(item=>[item.poster_path,item.animation_path]).filter(Boolean)
+const unknownKeys=()=>Array.from(objects.keys()).filter(key=>!Array.from(history.values()).some(item=>item.poster_path===key||item.animation_path===key))
+let blocked=false,hidden=false,limited=false,failBind=false,commitThenFail=false,checks=0,avatarManifestCalls=0,reportRate=false,reviewHidden=false,reviewQueueCalls=0
 const reports=[],reportCalls=[],decisionCalls=[];const lockTime='2026-12-24T12:00:00Z'
 const eq=(a,b)=>{assert.equal(a,b);checks++}
 const profile={id:owner,username:'qa_author',display_name:'Autor QA',bio:'Perfil fictício para teste de mídia.',created_at:'2026-01-01T00:00:00Z',role:'USER',avatar_url:null,banner_url:null,favorite_fandoms:[]}
@@ -49,18 +55,39 @@ const stub=createServer(async(req,res)=>{
   if(actor!==staff||b.expected_updated_at!==lockTime)return send(403,{message:'denied'})
   reviewHidden=false;return send(200,null)
  }
- if(p.endsWith('/nova_profile_media_begin'))return actor===owner&&!hidden?(limited?send(429,{message:'RATE_LIMITED',code:'P0001'}):send(200,null)):send(403,{message:'PROFILE_MEDIA_NOT_ALLOWED',code:'42501'})
+ if(p.endsWith('/nova_profile_media_begin'))return actor===owner&&!hidden?(limited?send(429,{message:'RATE_LIMITED',code:'P0001'}):storageLimit?send(429,{message:'PROFILE_MEDIA_STORAGE_LIMIT',code:'P0001'}):send(200,null)):send(403,{message:'PROFILE_MEDIA_NOT_ALLOWED',code:'42501'})
+ if(p.endsWith('/nova_claim_retired_profile_media')){
+  const b=JSON.parse(body);claimCalls.push(b)
+  if(!isAdmin||b.target_owner!==owner)return send(403,{message:'denied'})
+  const leased=Array.from(history.values()).filter(item=>item.retired&&!item.completed&&item.lease_id).length
+  const selected=Array.from(history.values()).filter(item=>item.retired&&!item.completed&&!item.lease_id&&!assets.has(item.asset_id)&&!Array.from(assets.values()).some(a=>a.asset_id===item.asset_id)).slice(0,Math.max(0,2-leased))
+  const claims=selected.map(item=>{item.lease_id=randomUUID();return {asset_id:item.asset_id,kind:item.kind,poster_path:item.poster_path,animation_path:item.animation_path,lease_id:item.lease_id}})
+  if(malformedClaim&&claims.length)claims[0].poster_path=other+'/avatar/'+claims[0].asset_id+'/poster.webp'
+  if(oversizedClaim&&claims.length)return send(200,[...claims,claims[0],claims[0]])
+  return send(200,claims)
+ }
+ if(p.endsWith('/nova_ack_retired_profile_media')){
+  const b=JSON.parse(body);if(!isAdmin||b.target_owner!==owner)return send(403,{message:'denied'})
+  const item=history.get(b.target_asset)
+  const accepted=Boolean(item?.retired&&!item?.completed&&item?.lease_id===b.target_lease&&!liveKeys().includes(item.poster_path)&&!objects.has(item.poster_path)&&(!item.animation_path||!objects.has(item.animation_path)))
+  ackCalls.push({...b,accepted})
+  if(accepted){item.completed=true;item.lease_id=null}
+  return send(200,accepted)
+ }
  if(p.endsWith('/nova_bind_profile_media')){
   const b=JSON.parse(body);if(!isAdmin||b.actor!==owner||hidden)return send(403,{message:'denied'})
   if(failBind)return send(500,{message:'QA bind failure'})
   const base=owner+'/'+b.target_kind+'/'+b.target_asset,old=assets.get(b.target_kind)
+  if(history.has(b.target_asset))return send(403,{message:'PROFILE_MEDIA_ASSET_REUSE'})
+  retire(old)
   assets.set(b.target_kind,{owner_id:owner,kind:b.target_kind,asset_id:b.target_asset,poster_path:base+'/poster.webp',animation_path:b.target_frames>1?base+'/animation.webp':null,frames:b.target_frames,width:b.target_width,height:b.target_height,duration_ms:b.target_duration})
+  history.set(b.target_asset,{...assets.get(b.target_kind),retired:false,completed:false,lease_id:null})
   if(commitThenFail)return send(500,{message:'Lost committed response'})
   return send(200,{old_poster:old?.poster_path||null,old_animation:old?.animation_path||null})
  }
  if(p.endsWith('/nova_unbind_profile_media')){
   const b=JSON.parse(body);if(!isAdmin||b.actor!==owner)return send(403,{message:'denied'})
-  const old=assets.get(b.target_kind);assets.delete(b.target_kind);return send(200,{old_poster:old?.poster_path||null,old_animation:old?.animation_path||null})
+  const old=assets.get(b.target_kind);retire(old);assets.delete(b.target_kind);return send(200,{old_poster:old?.poster_path||null,old_animation:old?.animation_path||null})
  }
  if(p.endsWith('/profile_media_assets')){
   const filter=u.searchParams.get('kind')||'',kind=filter.replace('eq.','')
@@ -69,8 +96,24 @@ const stub=createServer(async(req,res)=>{
  const m=p.match(new RegExp('^/storage/v1/object/(?:authenticated/)?'+bucket+'(?:/(.*))?$'))
  if(m){
   const key=m[1]?decodeURIComponent(m[1]):null
-  if(req.method==='POST'){if(!isAdmin||!key)return send(403,{message:'denied'});objects.set(key,body);return send(200,{Key:bucket+'/'+key})}
-  if(req.method==='DELETE'){if(!isAdmin)return send(403,{message:'denied'});for(const k of JSON.parse(body).prefixes||[])objects.delete(k);return send(200,[])}
+  if(req.method==='POST'){
+   if(!isAdmin||!key)return send(403,{message:'denied'});objects.set(key,body)
+   if(failSecondUpload&&key.endsWith('/animation.webp'))return send(500,{message:'Lost upload response'})
+   return send(200,{Key:bucket+'/'+key})
+  }
+  if(req.method==='DELETE'){
+   if(!isAdmin)return send(403,{message:'denied'})
+   const keys=JSON.parse(body).prefixes||[];removeCalls.push(keys)
+   // The mock fails tests if application code attempts to delete active,
+   // never-bound, foreign or unleased keys, even if the API would succeed.
+   for(const k of keys){
+    if(liveKeys().includes(k)||!Array.from(history.values()).some(item=>item.retired&&!item.completed&&item.lease_id&&(item.poster_path===k||item.animation_path===k))){unsafeRemoveCalls++;return send(403,{message:'UNSAFE_TEST_REMOVE'})}
+   }
+   if(delayRemove){await new Promise(resolve=>setTimeout(resolve,delayRemove));return send(500,{message:'Mock Storage timeout'})}
+   if(removeFailure)return send(500,{message:'Mock Storage failure'})
+   for(const k of (partialRemove?keys.slice(0,1):keys))objects.delete(k)
+   return send(200,[])
+  }
   if(req.method==='GET'){if(!key||!objects.has(key)||hidden||reviewHidden&&key.includes('/banner/')||blocked&&actor===other||!Array.from(assets.values()).some(a=>a.poster_path===key||a.animation_path===key))return send(404,{message:'missing'});res.setHeader('Content-Type','image/webp');res.end(objects.get(key));return}
  }
  return send(200,[])
@@ -112,11 +155,60 @@ async function gif(){const width=64,h=48,frames=4,b=Buffer.alloc(width*h*frames*
   eq((await sharp(Buffer.from(await animation.arrayBuffer()),{animated:true}).metadata()).pages,4)
   eq((await fetch(endpoint+'?v='+info.asset_id)).status,200);eq((await fetch(endpoint+'?v=malformed')).status,404)
   blocked=true;eq((await fetch(endpoint,{headers:{cookie:cookie(other)}})).status,404);blocked=false;hidden=true;eq((await fetch(endpoint)).status,404);hidden=false
-  failBind=true;eq((await put(owner)).status,503);eq(assets.get('avatar').poster_path,old);eq(objects.size,2);failBind=false
-  commitThenFail=true;eq((await put(owner)).status,503);eq(objects.has(assets.get('avatar').poster_path),true);eq(objects.size,4);commitThenFail=false
+  const cleanupBefore=checks
+  // Never-bound uploads are not evidence of retirement. Do not attempt
+  // deletion after upload or bind errors (even if the response is lost).
+  const removesBefore=removeCalls.length
+  failBind=true;eq((await put(owner)).status,503);eq(assets.get('avatar').poster_path,old);eq(objects.size,4);failBind=false
+  eq(removeCalls.length,removesBefore);eq(unknownKeys().length,2)
+  failSecondUpload=true;eq((await put(owner)).status,503);failSecondUpload=false
+  eq(assets.get('avatar').poster_path,old);eq(removeCalls.length,removesBefore);eq(unknownKeys().length,4)
+  const unknownBefore=unknownKeys()
+  // Lost committed response: only the transactionally retired old UUID
+  // can be collected; keep the new currently bound UUID and every unknown.
+  commitThenFail=true;eq((await put(owner)).status,503);commitThenFail=false
+  eq(objects.has(assets.get('avatar').poster_path),true);eq(objects.has(old),false)
+  eq(ackCalls.at(-1).accepted,true);eq(history.get(info.asset_id).completed,true)
+  eq(unknownBefore.every(key=>objects.has(key)),true)
   eq((await fetch(endpoint+'?v='+info.asset_id)).status,404);eq((await fetch(endpoint+'?v='+assets.get('avatar').asset_id)).status,200)
-  // Fixture removes an unreachable old orphan; production sweep requires its own review.
-  for(const k of objects.keys())if(![assets.get('avatar').poster_path,assets.get('avatar').animation_path].includes(k))objects.delete(k)
+  // Storage failure leaves durable lease and never acknowledges; a later
+  // storage-quota rejection runs bounded retry before the next upload.
+  let retired=assets.get('avatar');let ackBefore=ackCalls.length
+  removeFailure=true;eq((await put(owner)).status,200);removeFailure=false
+  eq(history.get(retired.asset_id).completed,false);eq(objects.has(retired.poster_path),true);eq(ackCalls.length,ackBefore)
+  eq(liveKeys().every(key=>objects.has(key)),true)
+  expireLeases();storageLimit=true;eq((await put(owner)).status,429);storageLimit=false
+  eq(history.get(retired.asset_id).completed,true);eq(objects.has(retired.poster_path),false);eq(liveKeys().every(key=>objects.has(key)),true)
+  // A Storage success that leaves one exact key readable is not enough;
+  // DB ack rejects and a fresh lease completes the deletion.
+  retired=assets.get('avatar');partialRemove=true;eq((await put(owner)).status,200);partialRemove=false
+  eq(objects.has(retired.poster_path),false);eq(objects.has(retired.animation_path),true);eq(ackCalls.at(-1).accepted,false)
+  eq(history.get(retired.asset_id).completed,false)
+  expireLeases();storageLimit=true;eq((await put(owner)).status,429);storageLimit=false
+  eq(objects.has(retired.animation_path),false);eq(history.get(retired.asset_id).completed,true)
+  // Fail closed if a forged/buggy claim contains a foreign exact-key path
+  // or a batch larger than the server-defined two asset bound.
+  retired=assets.get('avatar');let removeBefore=removeCalls.length
+  malformedClaim=true;eq((await put(owner)).status,200);malformedClaim=false
+  eq(removeCalls.length,removeBefore);eq(objects.has(retired.poster_path),true)
+  expireLeases();storageLimit=true;oversizedClaim=true;eq((await put(owner)).status,429);oversizedClaim=false;storageLimit=false
+  eq(removeCalls.length,removeBefore);eq(objects.has(retired.poster_path),true)
+  expireLeases();storageLimit=true;eq((await put(owner)).status,429);storageLimit=false
+  eq(history.get(retired.asset_id).completed,true);eq(objects.has(retired.poster_path),false)
+  eq(unknownBefore.every(key=>objects.has(key)),true);eq(liveKeys().every(key=>objects.has(key)),true)
+  // A hung Storage API must not indefinitely block a successful profile
+  // update. The cleanup client's whole-operation deadline is four seconds.
+  retired=assets.get('avatar');ackBefore=ackCalls.length;delayRemove=5000
+  const began=Date.now();eq((await put(owner)).status,200);const elapsed=Date.now()-began;delayRemove=0
+  eq(elapsed>=3300&&elapsed<4900,true)
+  eq(history.get(retired.asset_id).completed,false);eq(ackCalls.length,ackBefore)
+  eq(liveKeys().every(key=>objects.has(key)),true)
+  await new Promise(resolve=>setTimeout(resolve,1200))
+  expireLeases();storageLimit=true;eq((await put(owner)).status,429);storageLimit=false
+  eq(history.get(retired.asset_id).completed,true)
+  eq(unsafeRemoveCalls,0)
+  retiredChecks=checks-cleanupBefore
+  console.log('Retired media HTTP failure/claim/retry assertions:',retiredChecks)
   eq((await put(owner,png,'image/png',origin,banner)).status,200);eq(assets.has('banner'),true)
   eq((await fetch(banner+'?variant=animation')).status,404)
   const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
@@ -205,7 +297,11 @@ async function gif(){const width=64,h=48,frames=4,b=Buffer.alloc(width*h*frames*
    await ctx.close()
   }finally{await browser.close()}
   const del=who=>fetch(endpoint,{method:'DELETE',headers:{origin,...(who?{cookie:cookie(who)}:{})}})
-  eq((await del(other)).status,403);eq((await del(owner)).status,200);eq(assets.has('avatar'),false);eq((await fetch(endpoint)).status,404)
+  const deleted=assets.get('avatar'),beforeDelete=removeCalls.length
+  eq((await del(other)).status,403);eq(removeCalls.length,beforeDelete)
+  eq((await del(owner)).status,200);eq(assets.has('avatar'),false);eq((await fetch(endpoint)).status,404)
+  eq(history.get(deleted.asset_id).completed,true);eq(objects.has(deleted.poster_path),false);eq(objects.has(deleted.animation_path),false)
+  eq(unknownBefore.every(key=>objects.has(key)),true);eq(liveKeys().every(key=>objects.has(key)),true);eq(unsafeRemoveCalls,0)
   console.log('Profile media API + public UI mock assertions:',checks)
  }finally{app.kill();stub.close()}
 })().catch(e=>{console.error(e.stack);process.exitCode=1})

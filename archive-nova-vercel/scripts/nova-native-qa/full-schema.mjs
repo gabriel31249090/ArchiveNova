@@ -204,6 +204,8 @@ try {
  console.log('Profile media RLS/ownership/blocks/moderation/rate fixture passed locally')
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-media-reports.sql',import.meta.url)),'utf8'))
  console.log('QA version-bound profile media reports: synthetic transaction rolled back')
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-media-retired.sql',import.meta.url)),'utf8'))
+ console.log('QA retired profile media lifecycle: 30 transactional assertions; synthetic transaction rolled back')
  console.log('Writer visible search fixture: text-only, entities, markup, image, snapshots, ownership and bounds passed')
  const publishActor=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-publish-race@example.invalid')",[publishActor])
@@ -455,6 +457,36 @@ try {
 
 
 
+
+ // Isolated native DB concurrency: the service owner budget limits
+ // four simultaneous cleanup requests to two distinct pending leases.
+ const mediaOwner=randomUUID(),mediaAssets=Array.from({length:5},()=>randomUUID())
+ await c.query("insert into auth.users(id,email) values($1,'qa-retired-race@example.invalid')",[mediaOwner])
+ for(const asset of mediaAssets){
+   await c.query("insert into storage.objects(bucket_id,name) values('nova-profile-media-private',$1)",[mediaOwner+'/avatar/'+asset+'/poster.webp'])
+   await c.query('set role service_role')
+   try{await c.query("select public.nova_bind_profile_media($1,'avatar',$2,200,200,1,0)",[mediaOwner,asset])}
+   finally{await c.query('reset role')}
+ }
+ const cleanupClients=Array.from({length:4},()=>pg.getPgClient())
+ try{
+   await Promise.all(cleanupClients.map(async client=>{await client.connect();await client.query('set role service_role')}))
+   const replies=await Promise.all(cleanupClients.map(client=>client.query('select * from public.nova_claim_retired_profile_media($1)',[mediaOwner])))
+   const leased=replies.flatMap(reply=>reply.rows)
+   assert.equal(leased.length,2)
+   assert.equal(new Set(leased.map(row=>row.asset_id)).size,2)
+   assert.equal(leased.every(row=>mediaAssets.slice(0,4).includes(row.asset_id)),true)
+   assert.equal(leased.every(row=>row.poster_path===mediaOwner+'/avatar/'+row.asset_id+'/poster.webp'&&row.animation_path===null),true)
+   assert.equal((await c.query('select count(*)::int n from nova_profile_media.asset_history where owner_id=$1 and lease_until>clock_timestamp()',[mediaOwner])).rows[0].n,2)
+   assert.equal((await cleanupClients[0].query('select * from public.nova_claim_retired_profile_media($1)',[mediaOwner])).rows.length,0)
+   await c.query("update nova_profile_media.asset_history set lease_until=clock_timestamp()-interval '1 second' where owner_id=$1 and lease_id is not null",[mediaOwner])
+   const retry=(await cleanupClients[0].query('select * from public.nova_claim_retired_profile_media($1)',[mediaOwner])).rows
+   assert.equal(retry.length,2)
+   assert.deepEqual(new Set(retry.map(row=>row.asset_id)),new Set(leased.map(row=>row.asset_id)))
+   assert.equal(retry.every(row=>!leased.some(old=>old.lease_id===row.lease_id)),true)
+   assert.equal((await cleanupClients[0].query('select public.nova_ack_retired_profile_media($1,$2,$3) ok',[mediaOwner,leased[0].asset_id,leased[0].lease_id])).rows[0].ok,false)
+   console.log('QA retired media concurrent claims: 10 assertions; four calls/2 leases and expiry recovery')
+ }finally{await Promise.all(cleanupClients.map(client=>client.end()))}
 
  if(process.argv.includes('--audit')){
    const result=await c.query(`select p.proname,pg_get_function_identity_arguments(p.oid) as args,

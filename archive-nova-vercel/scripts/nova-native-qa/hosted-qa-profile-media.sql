@@ -1,6 +1,6 @@
 begin;
 do $$
-declare a uuid:=gen_random_uuid();b uuid:=gen_random_uuid();m uuid:=gen_random_uuid();s uuid:=gen_random_uuid();t uuid:=gen_random_uuid();p text;an text;p2 text;orphan text;res jsonb;i int;
+declare a uuid:=gen_random_uuid();b uuid:=gen_random_uuid();m uuid:=gen_random_uuid();s uuid:=gen_random_uuid();t uuid:=gen_random_uuid();fresh uuid:=gen_random_uuid();p text;an text;p2 text;orphan text;res jsonb;i int;
 begin
  if exists(select 1 from auth.users) then raise exception 'EMPTY_QA_REQUIRED';end if;
  insert into auth.users(id,email,raw_user_meta_data) values(a,'qa-media-a@example.invalid','{"username":"qa_media_a"}'),(b,'qa-media-b@example.invalid','{"username":"qa_media_b"}'),(m,'qa-media-m@example.invalid','{"username":"qa_media_mod"}');
@@ -61,9 +61,14 @@ begin
  begin perform public.nova_bind_profile_media(a,'avatar',s,400,400,4,1000);raise exception 'moderation lock removed with media';exception when insufficient_privilege then null;end;
  reset role;perform set_config('request.jwt.claim.sub',m::text,true);set local role authenticated;
  perform public.nova_moderate_profile_media(a,'avatar',false);
- reset role;set local role service_role;perform public.nova_bind_profile_media(a,'avatar',s,400,400,4,1000);
+ reset role;insert into storage.objects(bucket_id,name) values('nova-profile-media-private',a||'/avatar/'||fresh||'/poster.webp');
+ set local role service_role;
+ -- Previously retired IDs cannot be rebound, even after the moderator
+ -- restores the kind. A new validated asset remains allowed.
+ begin perform public.nova_bind_profile_media(a,'avatar',s,400,400,4,1000);raise exception 'retired asset rebound after restore';exception when insufficient_privilege then if sqlerrm<>'PROFILE_MEDIA_ASSET_REUSE' then raise;end if;end;
+ perform public.nova_bind_profile_media(a,'avatar',fresh,240,240,1,0);
  reset role;set local role anon;
- if not exists(select 1 from storage.objects where name=p) then raise exception 'restore denied';end if;
+ if not exists(select 1 from storage.objects where name=a||'/avatar/'||fresh||'/poster.webp') then raise exception 'restore denied';end if;
  reset role;
  if (select count(*) from public.audit_log where actor_user_id=m and entity_id=a and action in('PROFILE_MEDIA_HIDE','PROFILE_MEDIA_RESTORE'))<>2 then raise exception 'staff decision unaudited';end if;
  if has_function_privilege('anon','public.nova_profile_media_begin(text)','EXECUTE') or has_function_privilege('authenticated','public.nova_bind_profile_media(uuid,text,uuid,integer,integer,integer,integer)','EXECUTE') then raise exception 'excess RPC permissions';end if;

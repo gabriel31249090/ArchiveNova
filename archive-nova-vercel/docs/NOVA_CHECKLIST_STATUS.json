@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-25T00:42:05Z",
+  "as_of": "2026-12-25T00:45:45Z",
   "tested_commit": "2201e84538fd3326992507264ea7acc8693a5cd7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
@@ -1678,6 +1678,27 @@
       "hosted_qa": false,
       "additional_cost_brl": 0,
       "notes": "Full ankle transform reset and continuous overlap from torso to each foot; real reader opt-in margin only; 21 screenshots; physical-device review pending."
+    },
+    "profile_media_retired_cleanup": {
+      "native_migrations": 67,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 26,
+      "public_tables": 69,
+      "public_policies": 162,
+      "unprotected_public_tables": 0,
+      "local_transaction_assertions": 30,
+      "concurrent_claim_assertions": 10,
+      "http_browser_assertions": 141,
+      "new_http_assertions_included": 53,
+      "flag_off_assertions": 4,
+      "reported_assertions": 185,
+      "max_leases_per_owner": 2,
+      "lease_seconds": 120,
+      "transport_deadline_ms": 4000,
+      "production": false,
+      "hosted_qa": false,
+      "additional_cost_brl": 0,
+      "remaining": "Never-bound upload lease phase and legacy unknown orphan audit; cleanup after account deletion needs bounded service-only maintenance discovery; hosted QA and work-cover cleanup pending."
     }
   },
   "groups": [
