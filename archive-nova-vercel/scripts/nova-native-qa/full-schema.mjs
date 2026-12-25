@@ -216,6 +216,8 @@ try {
  console.log('QA profile legacy visibility and settings: 65 assertions; isolated synthetic transaction rolled back')
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-media-stage.sql',import.meta.url)),'utf8'))
  console.log('QA staged profile media: 25 transactional assertions; isolated synthetic transaction rolled back')
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-media-discovery.sql',import.meta.url)),'utf8'))
+ console.log('QA media owner discovery: 15 privilege, freshness, cap, cascade and fairness checks passed')
  console.log('Writer visible search fixture: text-only, entities, markup, image, snapshots, ownership and bounds passed')
  const publishActor=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-publish-race@example.invalid')",[publishActor])
