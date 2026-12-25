@@ -20,7 +20,7 @@ const stub=createServer(async(req,res)=>{
  const send=(status,value)=>{res.statusCode=status;res.end(JSON.stringify(value))}
  if(req.method==='OPTIONS')return send(200,{})
  if(p.endsWith('/auth/v1/user'))return actor?send(200,user(actor)):send(401,{message:'No test account'})
- if(p.endsWith('/profiles'))return actor?send(200,{id:actor,username:'qa_'+who(actor).toLowerCase(),display_name:'Autor '+who(actor),role:actor===a&&admin&&(process.env.NOVA_QA_SUPPORT==='1'||process.env.NOVA_QA_LEGACY_SUPPORT==='1')?'ADMIN':'USER',status:'ACTIVE'}):send(200,null)
+ if(p.endsWith('/profiles'))return actor?send(200,{id:actor,username:'qa_'+who(actor).toLowerCase(),display_name:'Autor '+who(actor),role:actor===a&&admin&&(process.env.NOVA_QA_SUPPORT==='1'||process.env.NOVA_QA_LEGACY_SUPPORT==='1'||process.env.NOVA_QA_AUTH_VISUAL==='1')?'ADMIN':'USER',status:'ACTIVE'}):send(200,null)
  if(p.endsWith('/creator_support_profiles')||p.endsWith('/project_support_config')){
    const project=p.endsWith('/project_support_config')
    if(req.method==='POST'){writes.push({actor,p,body});return send(200,[])}
@@ -56,7 +56,7 @@ async function main(){
   app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
   for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
-  async function open(width=390,id=a,path="/write",seed=null){const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());if(seed)await ctx.addInitScript(({key,value})=>{if(!sessionStorage.getItem('qaSeed')){localStorage.setItem(key,JSON.stringify(value));sessionStorage.setItem('qaSeed','1')}},seed);const p=await ctx.newPage();await p.goto(origin+path);return {ctx,p}}
+  async function open(width=390,id=a,path="/write",seed=null,theme=null){const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme||'light'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());if(theme)await ctx.addInitScript(theme=>{localStorage.setItem('archiveNovaTheme',theme)},theme);if(seed)await ctx.addInitScript(({key,value})=>{if(!sessionStorage.getItem('qaSeed')){localStorage.setItem(key,JSON.stringify(value));sessionStorage.setItem('qaSeed','1')}},seed);const p=await ctx.newPage();await p.goto(origin+path);return {ctx,p}}
   async function change(t,id){await t.ctx.clearCookies();if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)}
   const creatorSupport=t=>t.p.locator('form').first()
   const projectSupport=t=>t.p.locator('.project-support-admin')
@@ -112,6 +112,30 @@ async function main(){
   }
   const paths=[['/write',writer],['/dashboard/works',works],['/dashboard',studio],['/works/'+widA+'/manage',manage],['/beta/'+invite,beta]]
   async function ready(t,path,marker,id=a){if(path==='/dashboard'){await t.p.getByRole('button',{name:/Rascunhos/}).first().click()}await marker(t,id).waitFor()}
+  if(process.env.NOVA_QA_AUTH_VISUAL==='1'){
+    const fs=require('node:fs'),path=require('node:path'),axe=require('axe-core'),out=process.env.NOVA_QA_SCREENSHOTS
+    if(!out)throw Error('Set local screenshot directory')
+    fs.mkdirSync(out,{recursive:true});const results=[]
+    const all=[...paths,...extras,['/settings/support',t=>creatorSupport(t).getByLabel('Chave PIX')]].map(x=>x)
+    // All routes use account A and fictional records; no mutation is permitted.
+    for(const theme of ['light','dark'])for(const width of [320,390,1366])for(const [route,marker] of all){
+      const t=await open(width,a,route,null,theme),page=t.p
+      if(route==='/settings/support'){await creatorSupport(t).getByLabel('Chave PIX').waitFor();await projectSupport(t).waitFor()}
+      else await ready(t,route,marker)
+      const inspect=async(state)=>{
+        await page.evaluate(axe.source)
+        const result=await page.evaluate(async()=>({layout:{width:innerWidth,scroll:document.documentElement.scrollWidth,theme:document.documentElement.dataset.theme,text:document.body.innerText.trim().length},audit:await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})}))
+        const file=theme+'-'+width+'-'+route.slice(1).replaceAll('/','--')+'-'+state+'.png'
+        await page.screenshot({path:path.join(out,file),animations:'disabled'})
+        results.push({route,state,theme,width,file,layout:result.layout,violations:result.audit.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:result.audit.incomplete.reduce((n,v)=>n+v.nodes.length,0)})
+      }
+      await inspect('opened')
+      if(route.endsWith('/comments')){await page.getByRole('button',{name:'Responder',exact:true}).first().click();await page.getByLabel('Sua resposta').fill('Exemplo fictício de resposta');await inspect('reply-draft')}
+      if(route.endsWith('/versions')){await page.getByRole('button',{name:'Restaurar',exact:true}).click();await page.getByRole('dialog').waitFor();await inspect('confirmation')}
+      await t.ctx.close()
+    }
+    eq(writes.length,0);fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({scope:'local fictional author/admin, no mutations',results},null,2));console.log(JSON.stringify({views:results.length,violationViews:results.filter(r=>r.violations.length).length,overflow:results.filter(r=>r.layout.scroll>r.width+1).length,rules:[...new Set(results.flatMap(r=>r.violations.map(v=>v.id)))]}));return
+  }
   if(process.env.NOVA_QA_LEGACY==='1'){
     for(const [path,marker] of paths){const t=await open(390,a,path);await ready(t,path,marker);await change(t,b);await sleep(650);eq(await marker(t,a).count(),1);await t.ctx.close()}return
   }

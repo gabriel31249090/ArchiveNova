@@ -1,0 +1,73 @@
+/* Author workspace: scoped fixes for real signed-in content, including 320px. */
+.writer-home-tools > a,
+.beta-reader-v49 > header > a,
+.creator-comments-list article header > a {
+  color: var(--text);
+  text-decoration: none;
+}
+.writer-home-tools > a:hover,
+.beta-reader-v49 > header > a:hover,
+.creator-comments-list article header > a { text-decoration: underline; text-underline-offset: 3px; }
+.creator-comments-list article header > a { overflow-wrap: anywhere; min-width: 0; }
+.creator-comments-search input { min-width: 0; }
+.creator-comment-reply button { min-height: 44px; }
+.creator-comment-reply textarea { min-width: 0; resize: vertical; }
+.creator-comment-reply button:not(.primary-button) {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 10px; padding: 8px 14px; font: inherit; cursor: pointer;
+}
+.support-settings-card {
+  display: grid; gap: 18px; min-width: 0; box-sizing: border-box;
+  text-align: start;
+}
+.support-settings-card .support-settings-title { align-items: flex-start; margin-bottom: 0; }
+.support-settings-card label { min-width: 0; line-height: 1.45; }
+.support-settings-card input:not([type=checkbox]),
+.support-settings-card textarea {
+  display: block; width: 100%; box-sizing: border-box; min-width: 0; min-height: 44px;
+  padding: 10px 12px; border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text); border-radius: 10px; font: inherit; font-size: 14px;
+}
+.support-settings-card textarea { min-height: 96px; resize: vertical; }
+.support-settings-card .support-settings-section { display: grid; gap: 14px; border-top: 1px solid var(--border); padding-top: 16px; }
+.support-settings-card .support-settings-section > header { display: grid; gap: 5px; }
+.support-settings-card .support-settings-section > header > span { font-weight: 750; color: var(--text); }
+.support-settings-card .support-settings-section > header > small { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.support-settings-card .two-columns { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.support-settings-card input[type=checkbox] { accent-color: var(--accent); width: 20px !important; height: 20px; }
+.support-settings-card > footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.support-settings-card > footer > span { color: var(--muted); font-size: 12px; }
+.support-settings-card > footer > button { min-height: 44px; }
+.manage-shell > *,
+.manage-content,
+.manage-section,
+.manage-card,
+.manage-form-grid > *,
+.manage-form-grid label,
+.analytics-chart > article > *,
+.schedule-list > article > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.manage-form-grid input, .manage-form-grid textarea, .manage-form-grid select { min-width: 0; max-width: 100%; }
+.schedule-list input { min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; min-height: 44px; }
+.schedule-list article > div:last-child { grid-template-columns: minmax(0,1fr) auto; }
+.schedule-list article > div:first-child { overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .manage-page .manage-shell { grid-template-columns: minmax(0,1fr); min-width: 0; }
+}
+@media (max-width: 680px) {
+  .creator-comments-v49 { padding-top: 24px; padding-bottom: 100px; }
+  .creator-comments-hero h1 { font-size: clamp(28px,8vw,38px); line-height: 1.1; }
+  .creator-comments-hero { margin-bottom: 18px; gap: 12px; }
+  .creator-comments-search { gap: 8px; padding-inline: 10px; }
+  .creator-comments-search span { font-size: 11px; }
+  .support-settings-card { padding: 16px; gap: 16px; }
+  .support-settings-card .two-columns { grid-template-columns: minmax(0,1fr); }
+  .support-settings-card > footer { align-items: stretch; flex-direction: column; }
+  .manage-page .manage-form-grid { grid-template-columns: minmax(0,1fr); }
+  .manage-page .manage-section-head > .primary-button { box-sizing: border-box; }
+  .analytics-chart { padding: 16px; }
+  .analytics-chart > article { grid-template-columns: minmax(0,1fr) auto; gap: 16px; overflow-wrap: anywhere; }
+  .analytics-chart > article > div:first-child { grid-column: 1/-1; }
+  .analytics-chart .analytics-bar { min-width: 0; }
+  .schedule-list article > div:last-child { grid-template-columns: minmax(0,1fr); }
+  .schedule-list article > div:last-child > button { width: 100%; min-height: 44px; }
+}
