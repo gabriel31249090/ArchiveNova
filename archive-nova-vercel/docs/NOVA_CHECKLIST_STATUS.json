@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T09:43:13Z",
-  "tested_commit": "00e396f5fcbdd2860363488b78ab4d7dca7a07da",
+  "as_of": "2026-12-25T10:06:36Z",
+  "tested_commit": "2516f7f32db163ab45c2bd31c814e700adf7b055",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2712,6 +2712,26 @@
       "default_off_build": true,
       "flag_on_build": true,
       "physical_devices": false,
+      "production": false
+    },
+    "writer_formatting_preview_followup": {
+      "baseline_chromium_assertions": 152,
+      "baseline_failures": 8,
+      "baseline_preview_overflow_states": 8,
+      "final_assertions_per_engine": 184,
+      "workspace_dialog_regression_per_engine": 128,
+      "chapter_board_regression_per_engine": 119,
+      "navigation_template_regression_per_engine": 72,
+      "total_final_passed": 1006,
+      "axe_regression_views": 16,
+      "axe_violations": 0,
+      "axe_incomplete": 18,
+      "final_screenshots": 48,
+      "baseline_screenshots": 24,
+      "regression_screenshots": 16,
+      "typecheck": true,
+      "default_off_build": true,
+      "scope": "Actual Writer toolbar, mock draft autosave/reopen and chapter preview; fictional local data in Chromium and Linux WPE WebKit. No physical device or hosted QA.",
       "production": false
     }
   },

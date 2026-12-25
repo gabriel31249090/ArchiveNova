@@ -123,6 +123,10 @@
 .writer-xp-preview>article{min-width:0;overflow-wrap:anywhere}
 .writer-xp-preview header button{flex:0 0 auto;min-width:44px;min-height:44px}
 .writer-xp-preview-text,.writer-xp-diff-grid section{min-width:0;overflow-wrap:anywhere}
+/* Keep original code whitespace/newlines while allowing long lines to wrap in the reader preview. */
+.writer-xp-preview-text pre,.writer-xp-preview-text pre code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
+.writer-xp-preview-text pre{max-width:100%;min-width:0;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);line-height:1.6}
+.writer-xp-preview-text a{color:var(--accent);text-decoration:underline;text-underline-offset:.14em}
 @media(max-width:600px){.writer-xp-preview{padding:8px}.writer-xp-preview>article{max-height:calc(100dvh - 16px)}.writer-xp-preview>article>header{padding:10px 12px;gap:8px}.writer-xp-preview header h2{font-size:22px}.writer-xp-preview-text{padding:24px 16px}.writer-xp-diff-grid section{padding:16px}}
 @media(forced-colors:active){.writer-toolbar-v5 .writer-tool-select{appearance:auto;background-image:none}.writer-toolbar-v5 .writer-tool-select:focus-visible{outline:2px solid Highlight;box-shadow:none}}
 

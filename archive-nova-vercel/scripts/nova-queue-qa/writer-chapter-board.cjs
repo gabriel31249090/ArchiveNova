@@ -34,6 +34,67 @@ const stub=createServer(async(req,res)=>{
  try{
   for(let i=0;i<40;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
   fixture=await engine.fixture(3109);browser=await engine.launch()
+  if(process.env.NOVA_QA_WRITER_REFLOW==='1'){
+   const baseline=process.env.NOVA_QA_EXPECT_LEGACY==='1', failures=[]
+   const frames=[[320,640],[390,844],[768,1024],[1366,768]]
+   const word='Constelacao'+ 'extraordinaria'.repeat(10),link='Referencia'+ 'bibliografica'.repeat(10),code='linha  '+ 'dados'.repeat(75)+'\n  fim'
+   const fit=(el)=>{const range=document.createRange();range.selectNodeContents(el);const r=el.closest('.story-editor-content,.writer-xp-preview-text').getBoundingClientRect();return [...range.getClientRects()].every(x=>x.left>=r.left-2&&x.right<=r.right+2)}
+   const check=(actual,expected,label)=>{checks++;if(actual!==expected)failures.push({label,actual,expected})}
+   for(const [width,height] of frames)for(const theme of ['light','dark']){
+    reset();chapters[0].content_html='<h1>Manuscrito QA</h1><p>'+word+'</p><p><a href="https://example.invalid/reference">'+link+'</a></p><pre><code>'+code+'</code></pre><p>Fim intacto.</p>'
+    const ctx=await browser.newContext({...fixture.context,viewport:{width,height},deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'reduce'})
+    await ctx.addInitScript(t=>localStorage.setItem('archiveNovaTheme',t),theme);await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
+    const p=await ctx.newPage(),tag=engine.name+'-'+width+'-'+theme
+    await p.goto(fixture.origin+'/write/'+did);const textbox=p.getByRole('textbox',{name:'Texto do capítulo'});await textbox.waitFor();await textbox.locator('p').filter({hasText:word}).waitFor()
+    const before=await textbox.innerText()
+    // Select the manuscript's first paragraph, then format using the actual toolbar.
+    const paragraph=textbox.locator('p').filter({hasText:word})
+    await paragraph.click();await paragraph.evaluate(el=>{el.closest('[contenteditable]').focus();const r=document.createRange();r.selectNodeContents(el);const s=window.getSelection();s.removeAllRanges();s.addRange(r)})
+    await p.waitForTimeout(300)
+    check(await p.evaluate(()=>window.getSelection().toString()),word,tag+' actual selection')
+    await p.getByLabel('Tamanho da fonte',{exact:true}).selectOption('48px')
+    await p.getByLabel('Fonte',{exact:true}).selectOption({label:'Monoespaçada'})
+    await p.waitForTimeout(350)
+
+    const formatted=paragraph.locator('span').first()
+    check(await formatted.count(),1,tag+' font mark')
+    check(await formatted.evaluate(el=>getComputedStyle(el).fontSize),'48px',tag+' size')
+    check(await formatted.evaluate(el=>getComputedStyle(el).fontFamily.includes('Courier New')),true,tag+' family')
+    check(await textbox.innerText(),before,tag+' original content')
+    check(await paragraph.evaluate(fit),true,tag+' editor word fit')
+    check(await textbox.locator('a').evaluate(fit),true,tag+' editor link fit')
+    check(await textbox.locator('pre').evaluate(el=>el.getBoundingClientRect().width<=el.parentElement.clientWidth+2),true,tag+' code container')
+    check(await textbox.locator('pre').textContent(),code,tag+' code content')
+    check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,tag+' editor document width')
+    if(process.env.NOVA_QA_SCREENSHOTS){await paragraph.evaluate(el=>el.scrollIntoView({block:'center'}));await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/writer-'+tag+'.png'})}
+    // Wait for the mock save through the Writer's regular autosave.
+    for(let i=0;i<30&&!chapters[0].content_html.includes('48px');i++)await p.waitForTimeout(150)
+    check(chapters[0].content_html.includes('48px'),true,tag+' saved mark')
+    // Reopen the draft to ensure the formatted manuscript survives persistence.
+    await p.reload();await textbox.waitFor();await paragraph.locator('span').first().waitFor()
+    check(await paragraph.locator('span').first().evaluate(el=>getComputedStyle(el).fontSize),'48px',tag+' reopened font size')
+    check(await textbox.innerText(),before,tag+' reopened text')
+    const launcher=p.getByRole('button',{name:'Workspace',exact:true}),dock=p.locator('#writer-workspace-dock')
+    await launcher.click();await dock.getByRole('button',{name:'Capítulos',exact:true}).click();await dock.getByRole('button',{name:'Lista',exact:true}).click()
+    const trigger=dock.getByRole('button',{name:'Prévia',exact:true}).first()
+    await trigger.click();const dialog=p.locator('.writer-xp-preview'),preview=dialog.locator('.writer-xp-preview-text')
+    await dialog.waitFor();await preview.locator('p').filter({hasText:word}).waitFor()
+    check(await preview.locator('p').filter({hasText:word}).evaluate(fit),true,tag+' preview word fit')
+    check(await preview.locator('a').evaluate(fit),true,tag+' preview link fit')
+    check(await preview.locator('pre').textContent(),code,tag+' preview code content')
+    check(await preview.locator('pre code').evaluate(fit),true,tag+' preview code text fit')
+    check(await preview.locator('pre').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,tag+' preview code width')
+    check(await preview.locator('a').evaluate(el=>{const c=getComputedStyle(el);const probe=document.createElement('span');probe.style.color='var(--accent)';el.parentElement.append(probe);const expected=getComputedStyle(probe).color;probe.remove();return c.textDecorationLine.includes('underline')&&c.color===expected}),true,tag+' preview link style')
+    check(await dialog.locator('article').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,tag+' preview fit')
+    check(await preview.locator('p span').first().evaluate(el=>getComputedStyle(el).fontSize),'48px',tag+' preview font size')
+    if(process.env.NOVA_QA_SCREENSHOTS){await preview.locator('p').filter({hasText:word}).evaluate(el=>el.scrollIntoView({block:'center'}));await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/preview-'+tag+'.png'});await preview.locator('pre').evaluate(el=>el.scrollIntoView({block:'center'}));await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/preview-code-'+tag+'.png'})}
+    const count=saveCalls.length;await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});check(await textbox.innerText(),before,tag+' after preview');check(saveCalls.length,count,tag+' preview no writes')
+    await ctx.close()
+   }
+   console.log(JSON.stringify({engine:engine.name,checks,failures},null,2))
+   if(!baseline)assert.equal(failures.length,0)
+   return
+  }
   if(process.env.NOVA_QA_WORKSPACE_DIALOGS==='1'){
    const baseline=process.env.NOVA_QA_EXPECT_LEGACY==='1'
    for(const [width,theme] of baseline?[[390,'dark']]:[[320,'light'],[390,'dark'],[1366,'light'],[1366,'dark']]){

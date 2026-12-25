@@ -99,3 +99,5 @@ Compact inventory follow-up: all 78 public/missing-fixture/admin-gate route stat
 - Accessibility follow-up (25 Dec): horizontal keyboard navigation in profile and Admin Center, contribution dates/counts alternative, compact heading. 572 isolated assertions, 60 axe views, no automatic violations; manual assistive-technology and physical device validation remain open. No expansion status/count change.
 
 - Text reflow follow-up (25 Dec): account dialogs passed simulated doubled text and spacing, including mandatory terms. Reader Pro 32px/2.4 spacing no longer loses long words or linked titles. Named 44px controls and independent reader themes validated. 2,192 isolated checks; physical zoom and screen-reader QA remain open. Status counts unchanged.
+
+- Writer formatting/preview follow-up (25 Dec): tested actual font size 48px/family selection, draft autosave and reopen, long prose/link/code, preview with no writes. Corrected preformatted text overflow at all eight baseline states. 1,006 local checks passed; 16 modal regression axe views, zero automatic violations. Hosted QA and physical devices remain pending, counts unchanged.
