@@ -36,4 +36,17 @@ async function fixture(port){
 async function isolateMockNetwork(context){
  await context.addInitScript(()=>{if('serviceWorker' in navigator){navigator.serviceWorker.register=()=>Promise.reject(new Error('Local mock-network fixture'))}})
 }
-module.exports={name,launch:()=>playwright[name].launch(browserOptions),fixture,isolateMockNetwork}
+// Route only the synthetic DB fixture through Node's loopback HTTP transport
+// when a TLS test page upgrades the browser request to HTTPS. No external host.
+async function routeLocalFixture(route,fixture,db){
+ const request=route.request(),url=new URL(request.url()),base=new URL(db)
+ if(url.origin===fixture.origin)return route.continue()
+ if(url.hostname!==base.hostname||url.port!==base.port)return route.abort()
+ if(name==='chromium'&&url.origin===db)return route.continue()
+ try{
+  const headers=request.headers(),body=request.postDataBuffer()
+  const response=await fetch(db+url.pathname+url.search,{method:request.method(),headers:{'content-type':headers['content-type']||'application/json','authorization':headers.authorization||'','accept':headers.accept||'*/*','origin':fixture.origin},...(body?{body}:{})})
+  return await route.fulfill({status:response.status,headers:{'content-type':response.headers.get('content-type')||'application/json','access-control-allow-origin':fixture.origin,'access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS,HEAD'},body:Buffer.from(await response.arrayBuffer())})
+ }catch{return route.abort()}
+}
+module.exports={name,launch:()=>playwright[name].launch(browserOptions),fixture,isolateMockNetwork,routeLocalFixture}

@@ -1,12 +1,14 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import {createPortal} from 'react-dom'
 import { useEditor } from '@tiptap/react'
 import { FONT_OPTIONS, FONT_SIZE_OPTIONS, LINE_HEIGHT_OPTIONS } from '@/components/editor/editor-extensions'
 import {WriterImageInsert} from './writer-image-insert'
 import {WriterTemplates} from './writer-templates'
 import type {ImportedImage} from '@/lib/writer-image-import'
 import { NovaIcon } from '@/components/ui/nova-icon'
+import {useModalFocus} from '@/lib/use-modal-focus'
 
 export type TiptapEditor = NonNullable<ReturnType<typeof useEditor>>
 
@@ -72,6 +74,20 @@ export function setLink(editor: TiptapEditor) {
   editor.chain().focus().extendMarkRange('link').setLink({ href: href.trim() }).run()
 }
 
+function WriterColorTool({label,symbol,value,highlight=false,onChange}:{label:string;symbol:string;value:string;highlight?:boolean;onChange:(value:string)=>void}){
+ const input=useRef<HTMLInputElement>(null)
+ function openPicker(){
+  const el=input.current;if(!el)return
+  // A real button remains keyboard reachable even when a browser omits native
+  // color inputs from its tab order. Open the native picker from user input.
+  try{if(typeof el.showPicker==='function')el.showPicker();else el.click()}catch{el.click()}
+ }
+ return <div className={`writer-color-tool ${highlight?'highlight':''}`} title={label}>
+  <button className="writer-color-trigger" type="button" aria-label={label} onClick={openPicker}><span aria-hidden="true">{symbol}</span><i aria-hidden="true" style={{background:value}}/></button>
+  <input ref={input} type="color" tabIndex={-1} aria-label={`Seletor nativo: ${label}`} value={value} onChange={event=>onChange(event.target.value)}/>
+ </div>
+}
+
 export function EditorToolbar({
   editor,
   compact = false,
@@ -82,6 +98,10 @@ export function EditorToolbar({
   onOpenFind: () => void
 }) {
   const [moreOpen, setMoreOpen] = useState(false)
+  const moreId=useId()
+  const moreRef=useRef<HTMLDivElement>(null),moreToggle=useRef<HTMLButtonElement>(null)
+  const advancedControls=()=>Array.from(moreRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled)')||[]).filter(el=>el.tabIndex>=0&&el.getClientRects().length>0)
+  function enterAdvanced(){const first=advancedControls()[0];if(!first)return false;first.focus();if(document.activeElement!==first)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(document.activeElement===moreToggle.current&&moreRef.current?.classList.contains('open')&&first.isConnected)first.focus()}));return true}
 
   if (!editor) return <div className="writer-toolbar-skeleton" aria-hidden="true" />
 
@@ -135,30 +155,34 @@ export function EditorToolbar({
         <ToolbarButton label="S" title="Tachado" active={editor.isActive('strike')} onClick={() => editor.chain().focus().toggleStrike().run()} />
       </div>
 
-      <div className={`writer-toolbar-more ${moreOpen ? 'open' : ''}`}>
+      <button
+        className={`writer-more-tools-button ${moreOpen ? 'active' : ''}`}
+        ref={moreToggle}
+        type="button"
+        onClick={() => setMoreOpen((current) => !current)}
+        aria-expanded={moreOpen}
+        aria-controls={moreId}
+        aria-label={moreOpen ? 'Menos ferramentas de formatação' : 'Mais ferramentas de formatação'}
+        onKeyDown={event=>{if(event.key==='Tab'&&!event.shiftKey&&moreOpen&&enterAdvanced())event.preventDefault()}}
+      >
+        <span aria-hidden="true">•••</span>
+        <small>{moreOpen ? 'Menos' : 'Mais'}</small>
+      </button>
+
+      <div id={moreId} ref={moreRef} className={`writer-toolbar-more ${moreOpen ? 'open' : ''}`} onKeyDown={event=>{
+        // WebKit can skip the newly expanded group on narrow layouts. Keep
+        // sequential Tab order explicitly while open, but never trap focus.
+        if(event.key!=='Tab'||!moreOpen||!moreToggle.current?.getClientRects().length)return
+        const controls=advancedControls(),index=controls.indexOf(document.activeElement as HTMLElement)
+        if(index<0)return
+        const next=event.shiftKey?(index===0?moreToggle.current:controls[index-1]):controls[index+1]
+        if(next){event.preventDefault();next.focus()}
+      }}>
         <span className="writer-tool-divider" />
 
         <div className="writer-tool-group">
-          <label className="writer-color-tool" title="Cor do texto">
-            <span>A</span>
-            <i style={{ background: textColor }} />
-            <input
-              type="color"
-              value={/^#[0-9a-fA-F]{6}$/.test(textColor) ? textColor : '#201b1c'}
-              onChange={(event) => editor.chain().focus().setColor(event.target.value).run()}
-              aria-label="Cor do texto"
-            />
-          </label>
-          <label className="writer-color-tool highlight" title="Marca-texto">
-            <span>▰</span>
-            <i style={{ background: highlightColor }} />
-            <input
-              type="color"
-              value={/^#[0-9a-fA-F]{6}$/.test(highlightColor) ? highlightColor : '#fff1a8'}
-              onChange={(event) => editor.chain().focus().setHighlight({ color: event.target.value }).run()}
-              aria-label="Cor do marca-texto"
-            />
-          </label>
+          <WriterColorTool label="Cor do texto" symbol="A" value={/^#[0-9a-fA-F]{6}$/.test(textColor)?textColor:'#201b1c'} onChange={value=>editor.chain().focus().setColor(value).run()}/>
+          <WriterColorTool label="Cor do marca-texto" symbol="▰" highlight value={/^#[0-9a-fA-F]{6}$/.test(highlightColor)?highlightColor:'#fff1a8'} onChange={value=>editor.chain().focus().setHighlight({color:value}).run()}/>
           <ToolbarButton label="x₂" title="Subscrito" active={editor.isActive('subscript')} onClick={() => editor.chain().focus().toggleSubscript().run()} />
           <ToolbarButton label="x²" title="Sobrescrito" active={editor.isActive('superscript')} onClick={() => editor.chain().focus().toggleSuperscript().run()} />
         </div>
@@ -237,15 +261,7 @@ export function EditorToolbar({
         </div>
       </div>
 
-      <button
-        className={`writer-more-tools-button ${moreOpen ? 'active' : ''}`}
-        type="button"
-        onClick={() => setMoreOpen((current) => !current)}
-        aria-expanded={moreOpen}
-      >
-        <span>•••</span>
-        <small>{moreOpen ? 'Menos' : 'Mais'}</small>
-      </button>
+
     </div>
   )
 }
@@ -267,18 +283,21 @@ export function ImportDialog({
   onApply: () => void
   onClose: () => void
 }) {
-  return (
+  const modalRef=useModalFocus<HTMLElement>(true,onClose,loading)
+  // Keep the top-level sheet out of the editor scroll/stacking context;
+  // mobile WebKit can paint fixed overlays inconsistently inside the cloud Writer.
+  return createPortal(
     <div className="writer-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target && !loading) onClose() }}>
-      <section className="writer-import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title">
+      <section ref={modalRef} className="writer-import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title" aria-busy={loading} tabIndex={-1}>
         <header>
-          <div><p className="eyebrow">Importar história</p><h2 id="import-title">{loading ? 'Lendo seu arquivo…' : result ? result.name : 'Não foi possível importar'}</h2></div>
+          <div><p className="eyebrow">Importar história</p><h2 id="import-title" tabIndex={-1} data-modal-initial>{loading ? 'Lendo seu arquivo…' : result ? result.name : 'Não foi possível importar'}</h2></div>
           <button type="button" onClick={onClose} disabled={loading} aria-label="Fechar"><NovaIcon name="close" size={17} /></button>
         </header>
 
         {loading ? (
-          <div className="writer-import-loading"><span /><strong>Convertendo o documento</strong><p>Arquivos grandes e PDFs podem levar alguns segundos.</p></div>
+          <div className="writer-import-loading" role="status"><span /><strong>Convertendo o documento</strong><p>Arquivos grandes e PDFs podem levar alguns segundos.</p></div>
         ) : error ? (
-          <div className="writer-import-error"><span>!</span><p>{error}</p></div>
+          <div className="writer-import-error" role="alert"><span aria-hidden="true">!</span><p>{error}</p></div>
         ) : result ? (
           <>
             <div className="writer-import-stats">
@@ -296,8 +315,8 @@ export function ImportDialog({
 
             <fieldset className="writer-import-mode">
               <legend>O que fazer com o texto que já está no editor?</legend>
-              <label className={mode === 'replace' ? 'selected' : ''}><input type="radio" checked={mode === 'replace'} onChange={() => onModeChange('replace')} /><span><strong>Substituir conteúdo</strong><small>O texto atual será trocado pelo arquivo importado.</small></span></label>
-              <label className={mode === 'append' ? 'selected' : ''}><input type="radio" checked={mode === 'append'} onChange={() => onModeChange('append')} /><span><strong>Inserir no final</strong><small>Mantém o conteúdo atual e adiciona o documento abaixo.</small></span></label>
+              <label className={mode === 'replace' ? 'selected' : ''}><input type="radio" name="writer-import-mode" checked={mode === 'replace'} onChange={() => onModeChange('replace')} /><span><strong>Substituir conteúdo</strong><small>O texto atual será trocado pelo arquivo importado.</small></span></label>
+              <label className={mode === 'append' ? 'selected' : ''}><input type="radio" name="writer-import-mode" checked={mode === 'append'} onChange={() => onModeChange('append')} /><span><strong>Inserir no final</strong><small>Mantém o conteúdo atual e adiciona o documento abaixo.</small></span></label>
             </fieldset>
           </>
         ) : null}
@@ -307,7 +326,7 @@ export function ImportDialog({
           <button className="primary-button" type="button" onClick={onApply} disabled={loading || !result}>Importar para o editor →</button>
         </footer>
       </section>
-    </div>
+    </div>,document.body
   )
 }
 

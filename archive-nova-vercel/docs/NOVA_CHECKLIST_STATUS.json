@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T06:21:17Z",
-  "tested_commit": "31009dc4945ee8643a1744cf6b6b6d5344554e2c",
+  "as_of": "2026-12-25T06:52:52Z",
+  "tested_commit": "d14740b4e45e866cb0bec3e47af85ed78be457ab",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2448,6 +2448,30 @@
       "post_close_heap_delta_note": "~7.9 MB compact, ~9.4 MB original; retained library/asset state, further lifecycle investigation needed",
       "report": "docs/NOVA_MASCOT_PERFORMANCE_LAB_RESULTS.json",
       "scope": "local fresh-browser two repetitions per variant/width, 390px 4x CPU 1.6Mbps/120ms, no external network, no physical device or hosted speed claim"
+    },
+    "modal_keyboard_accessibility": {
+      "tested_engines": [
+        "Chromium",
+        "WPE WebKit (local TLS fixture)"
+      ],
+      "assertions_per_engine": 592,
+      "assertions_total": 1184,
+      "axe_dialog_states_per_engine": 28,
+      "automated_violations": 0,
+      "scope": "local synthetic Writer import/templates/workspace, reader report, destructive confirmation and mobile formatting toolbar; no hosted/physical screen reader or OS color picker validation",
+      "physical_devices_pending": true,
+      "production_changes": false,
+      "doc": "docs/NOVA_MODAL_KEYBOARD_QA.md",
+      "color_fixture_assertions_chromium": 20,
+      "color_fixture_assertions_webkit": 12,
+      "targeted_assertions_total": 1216,
+      "axe_incomplete_observations": 66,
+      "regressions_total": 1425,
+      "feature_on_build": true,
+      "typecheck": true,
+      "feature_off_build": true,
+      "public_smoke_assertions": 330,
+      "public_smoke_defects": 0
     }
   },
   "groups": [

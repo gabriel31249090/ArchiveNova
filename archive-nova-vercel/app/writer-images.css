@@ -110,3 +110,35 @@
  .writer-xp-launcher:not(.active){bottom:calc(82px + env(safe-area-inset-bottom));right:12px;min-height:44px}
  .writer-xp-launcher.writer-xp-launcher-suppressed{display:none}
 }
+
+/* Keyboard focus remains visible on the real modal, including WebKit. */
+.writer-import-modal{--dialog-ring:#ffb8cf}.writer-template-dialog,.writer-xp-preview,.report-dialog{--dialog-ring:#ffb8cf}html[data-theme="light"] .writer-template-dialog,html[data-theme="light"] .writer-xp-preview,html[data-theme="light"] .report-dialog{--dialog-ring:#9d2850}
+.writer-import-modal :focus-visible,.writer-template-dialog :focus-visible,.writer-xp-preview :focus-visible,.report-dialog :focus-visible{outline:2px solid var(--dialog-ring);outline-offset:3px;box-shadow:0 0 0 2px var(--dialog-ring)}
+@media(forced-colors:active){.writer-import-modal :focus-visible,.writer-template-dialog :focus-visible,.writer-xp-preview :focus-visible,.report-dialog :focus-visible{outline:2px solid Highlight;box-shadow:none}}
+/* The toolbar is always dark. Avoid the platform-white WPE/Safari select
+   surface with light text, without changing the native select semantics. */
+.writer-toolbar-v5 .writer-tool-select{-webkit-appearance:none;appearance:none;color-scheme:dark;background-color:#201b20;color:#f2e9ed;background-image:linear-gradient(45deg,transparent 50%,#d7cbd1 50%),linear-gradient(135deg,#d7cbd1 50%,transparent 50%);background-size:5px 5px;background-position:calc(100% - 10px) 50%,calc(100% - 5px) 50%;background-repeat:no-repeat;padding-right:18px}
+.writer-toolbar-v5 .writer-tool-select option{background:#201b20;color:#f2e9ed}
+.writer-toolbar-v5 .writer-tool-select:focus-visible{outline:2px solid #da7b99;outline-offset:2px;box-shadow:0 0 0 2px #da7b99}
+.writer-xp-preview>article{min-width:0;overflow-wrap:anywhere}
+.writer-xp-preview header button{flex:0 0 auto;min-width:44px;min-height:44px}
+.writer-xp-preview-text,.writer-xp-diff-grid section{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){.writer-xp-preview{padding:8px}.writer-xp-preview>article{max-height:calc(100dvh - 16px)}.writer-xp-preview>article>header{padding:10px 12px;gap:8px}.writer-xp-preview header h2{font-size:22px}.writer-xp-preview-text{padding:24px 16px}.writer-xp-diff-grid section{padding:16px}}
+@media(forced-colors:active){.writer-toolbar-v5 .writer-tool-select{appearance:auto;background-image:none}.writer-toolbar-v5 .writer-tool-select:focus-visible{outline:2px solid Highlight;box-shadow:none}}
+
+.writer-topbar-actions .writer-import-trigger{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.writer-topbar-actions .writer-import-trigger::after{content:none}
+@media(max-width:900px){.writer-topbar-actions .writer-import-trigger{min-width:44px;width:44px;min-height:44px;padding:0;flex-shrink:0}.writer-topbar-actions .writer-import-trigger span{display:none}}
+/* Keep the mobile import sheet opaque and avoid a large filtered surface. */
+@media(max-width:900px){.writer-modal-backdrop{backdrop-filter:none;background:rgba(9,7,9,.76)}}
+
+/* A collapsed mobile toolbar must not leave invisible controls in Tab order. */
+@media(max-width:900px){.writer-toolbar-v5>.writer-toolbar-more{order:4;display:none;visibility:hidden;transition:none}.writer-toolbar-v5>.writer-toolbar-more.open{display:flex;visibility:visible;max-height:min(360px,48dvh);overflow:auto}}
+@media(prefers-reduced-motion:reduce){.writer-toolbar-v5>.writer-toolbar-more{transition:none}}
+.writer-toolbar-v5 .writer-color-tool:focus-within,.writer-toolbar-v5 .writer-more-tools-button:focus-visible{outline:2px solid #ffb8cf;outline-offset:2px;box-shadow:0 0 0 2px #ffb8cf}
+@media(forced-colors:active){.writer-toolbar-v5 .writer-color-tool:focus-within,.writer-toolbar-v5 .writer-more-tools-button:focus-visible{outline:2px solid Highlight;box-shadow:none}}
+/* Native color pickers are launched by normal buttons; WebKit can omit
+   raw color inputs from its keyboard tab order. */
+.writer-toolbar-v5 .writer-color-trigger{position:relative;display:grid;place-items:center;color:inherit;background:transparent;border:none;border-radius:7px;min-width:32px;height:30px;padding:0 5px;cursor:pointer;font:inherit}
+.writer-toolbar-v5 .writer-color-trigger:focus-visible{outline:2px solid #ffb8cf;outline-offset:2px;box-shadow:0 0 0 2px #ffb8cf}
+@media(forced-colors:active){.writer-toolbar-v5 .writer-color-trigger:focus-visible{outline:2px solid Highlight;box-shadow:none}}

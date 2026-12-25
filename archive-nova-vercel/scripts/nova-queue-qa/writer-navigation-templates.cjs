@@ -1,4 +1,5 @@
-const {chromium}=require('playwright'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),{mkdirSync}=require('node:fs'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
+const {auditModal}=require('./modal-accessibility.cjs')
+const engine=require('./browser-engine.cjs'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),{mkdirSync}=require('node:fs'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
 const origin='http://127.0.0.1:3109',db='http://127.0.0.1:3119',owner='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',did='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',c1='cccccccc-cccc-4ccc-accc-cccccccccccc',c2='dddddddd-dddd-4ddd-addd-dddddddddddd'
 const user={id:owner,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',app_metadata:{},user_metadata:{},created_at:new Date(0).toISOString()}
 const claims={sub:owner,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000),iss:db+'/auth/v1'}
@@ -25,17 +26,32 @@ const stub=createServer(async(req,res)=>{
 ;(async()=>{
  await new Promise(ok=>stub.listen(3119,'127.0.0.1',ok))
  const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
- let browser
+ let browser,fixture
  try{
   for(let i=0;i<40;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
-  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
+  fixture=await engine.fixture(3109);browser=await engine.launch()
+  if(process.env.NOVA_QA_TEMPLATE_FOCUS==='1'){
+   for(const [width,theme] of [[320,'light'],[390,'dark'],[1366,'light'],[1366,'dark']]){
+    reset();const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
+    await ctx.addInitScript(t=>localStorage.setItem('archiveNovaTheme',t),theme);await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
+    const p=await ctx.newPage();await p.goto(fixture.origin+'/write');const textbox=p.getByRole('textbox',{name:'Texto do capítulo'});await textbox.waitFor();await textbox.fill('Meu rascunho local fictício.')
+    const trigger=p.getByRole('button',{name:'Modelos de escrita',exact:true}),dialog=p.getByRole('dialog',{name:'Modelos de escrita'}),cancel=dialog.getByRole('button',{name:'Cancelar',exact:true}),close=dialog.getByRole('button',{name:'Fechar modelos'}),apply=dialog.getByRole('button',{name:'Inserir modelo'})
+    await trigger.focus();await trigger.press('Enter');await dialog.waitFor();eq(await dialog.evaluate(el=>el.contains(document.activeElement)),true);eq(await trigger.evaluate(el=>!!el.closest('[inert]')),true)
+    await close.focus();await p.keyboard.press('Shift+Tab');eq(await apply.evaluate(el=>el===document.activeElement),true);await p.keyboard.press('Tab');eq(await close.evaluate(el=>el===document.activeElement),true);await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});await p.waitForFunction(el=>el===document.activeElement,await trigger.elementHandle());eq(await trigger.evaluate(el=>!!el.closest('[inert]')),false);eq(await textbox.innerText(),'Meu rascunho local fictício.')
+    await trigger.press('Enter');await dialog.waitFor();await dialog.getByRole('button',{name:/Cena narrativa/}).click();await apply.focus();await p.waitForTimeout(180)
+    eq(await auditModal(p,dialog,'template-'+theme),0)
+    if(process.env.NOVA_QA_SCREENSHOTS)await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+`/template-modal-${engine.name}-${width}-${theme}.png`})
+    await apply.press('Enter');await dialog.waitFor({state:'hidden'});await textbox.getByText('Título da cena',{exact:true}).waitFor();await p.waitForFunction(el=>el.contains(document.activeElement),await textbox.elementHandle());eq((await textbox.innerText()).includes('Meu rascunho local fictício.'),true);eq(await trigger.evaluate(el=>!!el.closest('[inert]')),false);await ctx.close()
+   }
+   console.log('Writer template modal keyboard checks:',checks);return
+  }
   for(const [width,theme] of [[320,'light'],[390,'dark'],[1366,'light']]){
    reset()
-   const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
+   const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
    await ctx.addInitScript(t=>localStorage.setItem('archiveNovaTheme',t),theme)
-   await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:origin,sameSite:'Lax'}])
-   await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
-   const p=await ctx.newPage();await p.goto(origin+'/write/'+did);const textbox=p.getByRole('textbox',{name:'Texto do capítulo'});await textbox.waitFor()
+   await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}])
+   await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
+   const p=await ctx.newPage();await p.goto(fixture.origin+'/write/'+did);const textbox=p.getByRole('textbox',{name:'Texto do capítulo'});await textbox.waitFor()
    const dock=p.locator('#writer-workspace-dock'),launcher=p.getByRole('button',{name:'Workspace',exact:true})
    await launcher.click();await dock.getByRole('button',{name:'Capítulos',exact:true}).click();await dock.getByRole('button',{name:'Sumário',exact:true}).click()
    const outline=dock.getByLabel('Sumário por títulos');await outline.waitFor()
@@ -69,9 +85,9 @@ const stub=createServer(async(req,res)=>{
    await ctx.close()
   }
   // Local guest Writer shares the same editor; verify every preset and cancel.
-  const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'})
-  await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
-  const p=await ctx.newPage();await p.goto(origin+'/write');const text=p.getByRole('textbox',{name:'Texto do capítulo'});await text.waitFor()
+  const ctx=await browser.newContext({...fixture.context,viewport:{width:390,height:844},serviceWorkers:'block'})
+  await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
+  const p=await ctx.newPage();await p.goto(fixture.origin+'/write');const text=p.getByRole('textbox',{name:'Texto do capítulo'});await text.waitFor()
   await text.click();await p.keyboard.insertText('Meu rascunho local.')
   const trigger=p.getByRole('button',{name:'Modelos de escrita',exact:true}),dialog=p.getByRole('dialog',{name:'Modelos de escrita'})
   await trigger.click();await dialog.getByRole('button',{name:'Cancelar'}).click();eq(await text.innerText(),'Meu rascunho local.')
@@ -81,5 +97,5 @@ const stub=createServer(async(req,res)=>{
   }
   eq(await text.locator('hr').count(),1);await ctx.close()
   console.log('Writer heading navigation and templates assertions:',checks)
- }finally{await browser?.close();app.kill();stub.close()}
+ }finally{await browser?.close();await fixture?.close();app.kill();stub.close()}
 })().catch(e=>{console.error(e.stack);process.exitCode=1})

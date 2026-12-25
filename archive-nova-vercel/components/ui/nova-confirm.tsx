@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NovaIcon } from '@/components/ui/nova-icon'
 
 export type NovaConfirmOptions = {
@@ -22,17 +22,20 @@ function NovaConfirmDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const confirmButton = useRef<HTMLButtonElement>(null)
+  const cancelButton = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current
     if (!dialog) return
     if (open && !dialog.open) {
       dialog.showModal()
-      window.requestAnimationFrame(() => confirmButton.current?.focus())
+      // Destructive confirmations start on the safe action, not on deletion.
+      ;(options.tone==='danger'?cancelButton.current:confirmButton.current)?.focus({preventScroll:true})
+      return()=>{if(dialog.open)dialog.close()}
     } else if (!open && dialog.open) {
       dialog.close()
     }
-  }, [open])
+  }, [open,options.tone])
 
   return (
     <dialog
@@ -53,7 +56,7 @@ function NovaConfirmDialog({
         {options.description ? <p id="nova-confirm-description">{options.description}</p> : null}
       </div>
       <div className="nova-confirm-actions">
-        <button type="button" className="secondary-button" onClick={() => onResolve(false)}>
+        <button ref={cancelButton} type="button" className="secondary-button" onClick={() => onResolve(false)}>
           {options.cancelLabel || 'Cancelar'}
         </button>
         <button

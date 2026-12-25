@@ -1,5 +1,6 @@
+const {auditModal}=require('./modal-accessibility.cjs')
 /** Fictional local author accounts; no real author or manuscript data. */
-const {chromium}=require('playwright'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
+const engine=require('./browser-engine.cjs'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
 const origin='http://127.0.0.1:3109',db='http://127.0.0.1:3119',a='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',b='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb'
 const user=id=>({id,email:'qa@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date(0).toISOString()})
 const tok=id=>[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify({sub:id,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000),iss:db+'/auth/v1'})).toString('base64url'),'qa-only'].join('.')
@@ -52,14 +53,32 @@ const stub=createServer(async(req,res)=>{
  return send(200,[])
 })
 async function main(){
- let app,browser
+ let app,browser,fixture
  try{
   await new Promise(ok=>stub.listen(3119,'127.0.0.1',ok))
   app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
   for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
-  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
-  async function open(width=390,id=a,path="/write",seed=null,theme=null){const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme||'light'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());if(theme)await ctx.addInitScript(theme=>{localStorage.setItem('archiveNovaTheme',theme)},theme);if(seed)await ctx.addInitScript(({key,value})=>{if(!sessionStorage.getItem('qaSeed')){localStorage.setItem(key,JSON.stringify(value));sessionStorage.setItem('qaSeed','1')}},seed);const p=await ctx.newPage();await p.goto(origin+path);return {ctx,p}}
-  async function change(t,id){await t.ctx.clearCookies();if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)}
+  fixture=await engine.fixture(3109);browser=await engine.launch()
+  async function open(width=390,id=a,path="/write",seed=null,theme=null){const ctx=await browser.newContext({...fixture.context,viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme||'light'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:fixture.origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx);if(theme)await ctx.addInitScript(theme=>{localStorage.setItem('archiveNovaTheme',theme)},theme);if(seed)await ctx.addInitScript(({key,value})=>{if(!sessionStorage.getItem('qaSeed')){localStorage.setItem(key,JSON.stringify(value));sessionStorage.setItem('qaSeed','1')}},seed);const p=await ctx.newPage();await p.goto(fixture.origin+path);return {ctx,p}}
+  async function change(t,id){await t.ctx.clearCookies();if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:fixture.origin,sameSite:'Lax'}]);await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)}
+  if(process.env.NOVA_QA_CONFIRM_FOCUS==='1'){
+    const baseline=process.env.NOVA_QA_EXPECT_LEGACY==='1'
+    for(const [width,theme] of baseline?[[390,'dark']]:[[320,'light'],[390,'dark'],[1366,'light'],[1366,'dark']]){
+      const t=await open(width,a,'/works/'+widA+'/manage',null,theme),p=t.p;await p.getByLabel('Título',{exact:true}).waitFor();await p.locator('.manage-sidebar nav button').nth(1).click()
+      const trigger=p.locator('.chapter-manager-card').first().getByRole('button',{name:'Excluir capítulo',exact:true}),dialog=p.getByRole('dialog'),cancel=dialog.getByRole('button',{name:'Cancelar',exact:true}),confirm=dialog.getByRole('button',{name:'Excluir capítulo',exact:true})
+      await trigger.focus();await trigger.press('Enter');await dialog.waitFor();await p.waitForTimeout(160)
+      if(baseline){console.log({width,focusOnDelete:await confirm.evaluate(el=>el===document.activeElement)});await cancel.click();await t.ctx.close();continue}
+      eq(await cancel.evaluate(el=>el===document.activeElement),true);const before=writes.length
+      eq(await auditModal(p,dialog,'confirmation-'+theme),0)
+      if(process.env.NOVA_QA_SCREENSHOTS)await p.screenshot({path:require('node:path').join(process.env.NOVA_QA_SCREENSHOTS,`confirm-safe-${engine.name}-${width}-${theme}.png`)})
+      await p.keyboard.press('Enter');await dialog.waitFor({state:'hidden'});eq(writes.length,before);eq(await p.locator('.chapter-manager-card').count(),1);await p.waitForFunction(el=>el===document.activeElement,await trigger.elementHandle())
+      await trigger.press('Enter');await dialog.waitFor();eq(await cancel.evaluate(el=>el===document.activeElement),true);await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});eq(writes.length,before)
+      // An explicit click still performs the requested action in the fictional stub.
+      mutationError='QA_DECLINED';await trigger.focus();await trigger.press('Enter');await dialog.waitFor();await confirm.click();await p.locator('.manage-alert.error').waitFor();eq(writes.length,before+1);eq(writes.at(-1).p.endsWith('/delete_chapter'),true);eq(await p.locator('.chapter-manager-card').count(),1);mutationError=null
+      await t.ctx.close()
+    }
+    console.log('Destructive-confirmation keyboard checks:',checks,'baseline',baseline);return
+  }
   if(publicErrorMode){
     const baseline=process.env.NOVA_QA_EXPECT_LEGACY==='1'
     for(const theme of baseline?['light']:['light','dark'])for(const width of baseline?[390]:[320,1366]){
@@ -189,6 +208,6 @@ async function main(){
   const g=await open(390,a,'/write',{key,value:local});await writer(g,a).waitFor()
   await g.p.getByRole('button',{name:'+ Novo rascunho',exact:true}).click();await g.p.waitForURL('**/write/'+did);eq(writes.at(-1).body.initial_content_html,'<p></p>');eq(await g.p.evaluate(k=>JSON.parse(localStorage.getItem(k)).content,key),local.content);await g.ctx.close()
   const h=await open(390,a,'/write',{key,value:local});await writer(h,a).waitFor();await h.p.getByRole('button',{name:'Importar cópia local'}).click();await h.p.getByRole('dialog').waitFor();await h.p.getByRole('button',{name:'Importar para minha conta'}).click();await h.p.waitForURL('**/write/'+did);eq(writes.at(-1).body.initial_content_html,local.content);eq(await h.p.evaluate(k=>localStorage.getItem(k),key),null);await h.ctx.close()
- }finally{await browser?.close();app?.kill();stub.close();console.log('Author private surface assertions:',checks)}
+ }finally{await browser?.close();await fixture?.close();app?.kill();stub.close();console.log('Author private surface assertions:',checks)}
 }
 main().catch(e=>{console.error(e.stack);process.exitCode=1})

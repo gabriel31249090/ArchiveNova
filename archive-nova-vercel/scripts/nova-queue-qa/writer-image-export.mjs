@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 import JSZip from 'jszip'
 import {PDFDocument,PDFName,PDFDict} from 'pdf-lib'
 import {manuscriptBlocks,loadExportImages} from '../../lib/writer-image-export.ts'
-const root=fileURLToPath(new URL('../../',import.meta.url)),origin='http://127.0.0.1:3100',db='http://127.0.0.1:3101'
+const root=fileURLToPath(new URL('../../',import.meta.url)),origin='http://127.0.0.1:3100',db='http://127.0.0.1:3119'
 const owner='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',foreign='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',asset='cccccccc-cccc-4ccc-accc-cccccccccccc',wid='dddddddd-dddd-4ddd-addd-dddddddddddd'
 const user={id:owner,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',app_metadata:{},user_metadata:{},created_at:new Date(0).toISOString()}
 const claims={sub:owner,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000),iss:db+'/auth/v1'}
@@ -39,7 +39,7 @@ const stub=createServer(async(req,res)=>{
  }
  res.statusCode=404;res.end('{}')
 })
-await new Promise(ok=>stub.listen(3101,'127.0.0.1',ok))
+await new Promise(ok=>stub.listen(3119,'127.0.0.1',ok))
 const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3100'],{cwd:root,env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:db,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_localtest',NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
 try{
  for(let i=0;i<40;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}

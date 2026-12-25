@@ -1,5 +1,6 @@
 'use client'
-import {useEffect,useRef,useState} from 'react'
+import {useState} from 'react'
+import {useModalFocus} from '@/lib/use-modal-focus'
 import {createPortal} from 'react-dom'
 import type {Editor} from '@tiptap/core'
 
@@ -21,31 +22,18 @@ export function insertWriterBlocks(editor:Editor|null,html:string){
 }
 export function WriterTemplates({editor}:{editor:Editor}){
  const [open,setOpen]=useState(false),[selected,setSelected]=useState<string>('scene')
- const trigger=useRef<HTMLButtonElement>(null),dialog=useRef<HTMLElement>(null)
  const model=MODELS.find(item=>item.id===selected)||MODELS[1]
- function close(){setOpen(false);queueMicrotask(()=>trigger.current?.focus())}
- useEffect(()=>{
-  if(!open)return
-  const frame=requestAnimationFrame(()=>dialog.current?.querySelector<HTMLButtonElement>('button')?.focus())
-  return()=>cancelAnimationFrame(frame)
- },[open])
+ function close(){setOpen(false)}
+ const dialog=useModalFocus<HTMLElement>(open,close)
  return <>
-  <button ref={trigger} type="button" className="writer-tool-button writer-template-trigger" aria-label="Modelos de escrita" aria-haspopup="dialog" aria-expanded={open} disabled={!editor.isEditable} onClick={()=>setOpen(true)}>▤ <span>Modelos</span></button>
+  <button type="button" className="writer-tool-button writer-template-trigger" aria-label="Modelos de escrita" aria-haspopup="dialog" aria-expanded={open} disabled={!editor.isEditable} onClick={event=>{event.currentTarget.focus({preventScroll:true});setOpen(true)}}>▤ <span>Modelos</span></button>
   {open&&typeof document!=='undefined'?createPortal(<div className="writer-template-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}>
-   <section className="writer-template-dialog" role="dialog" aria-modal="true" aria-labelledby="writer-template-title" ref={dialog} onKeyDown={e=>{
-    if(e.key==='Escape'){e.preventDefault();close()}
-    if(e.key==='Tab'){
-     const items=Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not([disabled])')||[])
-     const first=items[0],last=items.at(-1)
-     if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}
-     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}
-    }
-   }}>
-    <header><div><p>WRITER PRO</p><h2 id="writer-template-title">Modelos de escrita</h2></div><button aria-label="Fechar modelos" type="button" onClick={close}>×</button></header>
+   <section className="writer-template-dialog" role="dialog" aria-modal="true" aria-labelledby="writer-template-title" ref={dialog} tabIndex={-1}>
+    <header><div><p>WRITER PRO</p><h2 id="writer-template-title" tabIndex={-1} data-modal-initial>Modelos de escrita</h2></div><button aria-label="Fechar modelos" type="button" onClick={close}>×</button></header>
     <p className="writer-template-help">Escolha uma estrutura pronta. Ela será inserida depois do bloco atual, sem apagar o que você escreveu.</p>
     <div className="writer-template-layout"><div className="writer-template-options" role="group" aria-label="Tipos de modelo">{MODELS.map(item=><button key={item.id} type="button" aria-pressed={selected===item.id} onClick={()=>setSelected(item.id)}><strong>{item.title}</strong><small>{item.description}</small></button>)}</div>
       <article className="writer-template-paper" aria-label="Prévia do modelo"><span>PRÉVIA</span>{model.preview.map((line,i)=><p key={i}>{line}</p>)}</article></div>
-    <footer><button type="button" onClick={close}>Cancelar</button><button className="writer-template-apply" type="button" onClick={()=>{if(insertWriterBlocks(editor,model.html))setOpen(false)}}>Inserir modelo</button></footer>
+    <footer><button type="button" onClick={close}>Cancelar</button><button className="writer-template-apply" type="button" onClick={()=>{if(insertWriterBlocks(editor,model.html)){setOpen(false);requestAnimationFrame(()=>{if(!editor.isDestroyed)editor.commands.focus()})}}}>Inserir modelo</button></footer>
    </section></div>,document.body):null}
  </>
 }

@@ -1,4 +1,5 @@
 'use client'
+import {NovaIcon} from '@/components/ui/nova-icon'
 
 import { reportClientIssue } from '@/lib/client-diagnostic'
 import { publicImportMessage } from '@/lib/public-import-error'
@@ -296,7 +297,7 @@ export function StoryEditor() {
         <div className="writer-topbar-actions">
           <Link className="writer-nav-link" href="/explore">Explorar</Link>
           <button className="writer-action-button subtle writer-desktop-action" type="button" onClick={() => void createNewDraft()}>Novo</button>
-          <button className="writer-action-button subtle" type="button" onClick={() => fileInput.current?.click()}>Importar</button>
+          <button className="writer-action-button subtle writer-import-trigger" type="button" title="Importar documento" aria-label="Importar documento" aria-haspopup="dialog" onClick={event => {event.currentTarget.focus({preventScroll:true});fileInput.current?.click()}}><NovaIcon name="importDocument" size={18}/><span>Importar</span></button>
           <input ref={fileInput} type="file" className="writer-hidden-input" accept={SUPPORTED_IMPORTS} onChange={importFile} />
           <button className="writer-action-button subtle writer-desktop-action" type="button" onClick={toggleFullscreen}>{fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}</button>
           <button className="writer-action-button writer-desktop-action" type="button" onClick={saveNow}>Salvar</button>
@@ -338,7 +339,7 @@ export function StoryEditor() {
 
       <nav className="writer-mobile-dock" aria-label="Ações do editor">
         <button type="button" onClick={() => setWriterMode(writerMode === 'focus' ? 'write' : 'focus')}><span>◎</span><small>Foco</small></button>
-        <button type="button" onClick={() => fileInput.current?.click()}><span>⇧</span><small>Importar</small></button>
+        <button type="button" aria-label="Importar documento" aria-haspopup="dialog" onClick={event => {event.currentTarget.focus({preventScroll:true});fileInput.current?.click()}}><NovaIcon name="importDocument" size={17}/><small>Importar</small></button>
         <button type="button" onClick={saveNow}><span>✓</span><small>Salvar</small></button>
         <button type="button" onClick={() => setFindOpen(true)}><span>⌕</span><small>Buscar</small></button>
       </nav>
