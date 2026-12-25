@@ -63,13 +63,13 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 
 ## D. Sustentabilidade sem cobrança de escrita/leitura básica
 - [~] D01 Apoio direto ao projeto e aos autores: rotas existem; revisar funcionamento e titular/responsável antes de ativar.
-- [ ] D02 Nova Patron (apoio voluntário tipo Buy Me a Coffee, valor livre e reconhecimento opcional).
-- [~] D03 Nova Partners: rota de publicidade existe; preparar proposta de patrocínio contextual, revisão e rotulagem identificada.
-- [ ] D04 Vitrine de obras originais/licenciadas: autor escolhe gratuito ou venda voluntária.
-- [ ] D05 Sinopse e pelo menos primeiro capítulo de graça; preço e regras de acesso transparentes.
+- [~] D02 Nova Patron: laboratório opt-in sem dinheiro real, escolha de apoio voluntário ao projeto ou ao autor fictício, valor ilustrativo e reconhecimento opcional sem vantagem. Interface e validação local testadas; titular, integração real, comissão e QA hospedado pendentes.
+- [~] D03 Nova Partners: rota de publicidade existe; prévia isolada de patrocínio contextual identificado, sem campanha, anúncios no texto/editor ou rastreadores. Revisão comercial, parceiro real, especificação de banners e QA hospedado pendentes.
+- [~] D04 Vitrine de obras originais/licenciadas: exemplos fictícios com capas 3D, gratuito por padrão e simulador da escolha do autor; preço ilustrativo exige confirmação de direitos no simulador. Sem publicação, cobrança, listagem real ou comissões; validação jurídica e backend pendentes.
+- [~] D05 Sinopse, preço ilustrativo e leitura de primeiro capítulo fictício na prévia, inclusive obra futura paga; compra explicitamente indisponível. Autorização do conteúdo real pelo servidor e QA hospedado pendentes.
 - [ ] D06 Compra/entrega/autorização por servidor e biblioteca de compras; não usar apenas ocultação visual.
 - [ ] D07 Revisar titularidade, responsabilidade, direitos autorais, reembolso, proteção de menores e meios de pagamento antes de ativar.
-- [ ] D08 Não cobrar criação, publicação, leitura das obras gratuitas ou personalização básica; não ativar anúncios invasivos nem cobrar sem validação.
+- [~] D08 Princípio gratuito por padrão preservado no laboratório: nenhuma cobrança, paywall, anúncio ativo, dados financeiros ou rastreamento, e nenhum efeito em publicação, ferramentas ou leitura existentes. Política comercial final e QA hospedado pendentes.
 
 ## E. Garantia de qualidade e otimização
 - [ ] E01 Auditoria de cada aba e função, manual e automatizada; prints diferentes, temas, desktop/tablet/celular.
