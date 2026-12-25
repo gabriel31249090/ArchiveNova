@@ -1,5 +1,7 @@
 'use client'
 
+import { useUiLocale } from '@/components/shared/ui-locale'
+
 import Link from 'next/link'
 import { PARTNER_NOTICE_ROUTES, type PartnerNotice } from '@/lib/partner-notice'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -11,14 +13,15 @@ const mascotGallery = process.env.NEXT_PUBLIC_NOVA_MASCOT_PREVIEW === 'true'
 const DISMISS_KEY = 'archive-nova:qa-plush-dismissed:v1'
 // Public notice reads only the administrator-published snapshot.
 export function NovaPartnerNotice({notice}: {notice:PartnerNotice}) {
+  const {t}=useUiLocale()
   return (
-    <Link href={PARTNER_NOTICE_ROUTES[notice.destination]} prefetch={false} className="nova-partner-placement-preview nova-partner-notice-link" aria-label="Learn about the community partnership" lang="en">
+    <Link href={PARTNER_NOTICE_ROUTES[notice.destination]} prefetch={false} className="nova-partner-placement-preview nova-partner-notice-link" aria-label={t("Saiba mais sobre a parceria comunitária")}>
       <span className="nova-partner-placement-label">✦ NOVA PARTNERS</span>
       <div>
-        <h2>{notice.title}</h2>
-        <p>{notice.body}</p>
+        <h2 lang="en">{notice.title}</h2>
+        <p lang="en">{notice.body}</p>
       </div>
-      <span className="nova-partner-placement-status"><strong className="nova-partner-cta">Learn more →</strong></span>
+      <span className="nova-partner-placement-status"><strong className="nova-partner-cta">{t("Saiba mais →")}</strong></span>
     </Link>
   )
 }

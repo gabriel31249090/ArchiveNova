@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useUiLocale } from '@/components/shared/ui-locale'
 import { useNovaConfirm } from '@/components/ui/nova-confirm'
 import { MANAGED_PARTNER_DESTINATIONS, managedNoticeError, parseManagedPartnerState, sameNotice,
   type ManagedPartnerNotice, type ManagedPartnerNoticeState } from '@/lib/nova-managed-partner-notice'
@@ -8,15 +9,17 @@ import { MANAGED_PARTNER_DESTINATIONS, managedNoticeError, parseManagedPartnerSt
 type NoticeRpc=(name:string,args?:Record<string,unknown>)=>Promise<{data:unknown;error:{message:string}|null}>
 
 function NoticePreview({notice,title}:{notice:ManagedPartnerNotice;title:string}){
+  const {t,translateKnownMessage}=useUiLocale()
   return <article className="managed-partner-preview">
     <p className="eyebrow">{title}</p>
-    <p className="managed-partner-status">{notice.enabled?'Visível após publicação':'Desativado'}</p>
+    <p className="managed-partner-status">{notice.enabled?t("Visível após publicação"):t("Desativado")}</p>
     <h3>{notice.title}</h3><p>{notice.body}</p>
-    <a href={MANAGED_PARTNER_DESTINATIONS[notice.destination].path} target="_blank" rel="noopener noreferrer" aria-label={'Testar destino: '+MANAGED_PARTNER_DESTINATIONS[notice.destination].label+' (abre em nova aba)'}>{MANAGED_PARTNER_DESTINATIONS[notice.destination].label} ↗</a>
+    <a href={MANAGED_PARTNER_DESTINATIONS[notice.destination].path} target="_blank" rel="noopener noreferrer" aria-label={t('Testar destino:')+' '+translateKnownMessage(MANAGED_PARTNER_DESTINATIONS[notice.destination].label)+' '+t('(abre em nova aba)')}>{translateKnownMessage(MANAGED_PARTNER_DESTINATIONS[notice.destination].label)} ↗</a>
   </article>
 }
 
 export function NovaManagedPartnerNotice({rpc,verifyAdmin,isCurrent}:{rpc:NoticeRpc;verifyAdmin:()=>Promise<boolean>;isCurrent:()=>boolean}){
+  const {t,translateKnownMessage}=useUiLocale()
   const [snapshot,setSnapshot]=useState<ManagedPartnerNoticeState|null>(null)
   const [form,setForm]=useState<ManagedPartnerNotice|null>(null)
   const [loading,setLoading]=useState(true)
@@ -65,7 +68,7 @@ export function NovaManagedPartnerNotice({rpc,verifyAdmin,isCurrent}:{rpc:Notice
 
   async function reload(){
     if(inFlight.current)return
-    if(dirty&&!await ask({title:'Recarregar revisão atual?',description:'As alterações ainda não salvas serão descartadas. O banner publicado não será alterado.',confirmLabel:'Recarregar'}))return
+    if(dirty&&!await ask({title:t("Recarregar revisão atual?"),description:t("As alterações ainda não salvas serão descartadas. O banner publicado não será alterado."),confirmLabel:t("Recarregar")}))return
     if(active())await load()
   }
 
@@ -89,9 +92,9 @@ export function NovaManagedPartnerNotice({rpc,verifyAdmin,isCurrent}:{rpc:Notice
     if(inFlight.current||!snapshot||!form||dirty||!pending||validation||conflict||!active())return
     inFlight.current=true;setBusy(true);setError('');setMessage('')
     try{
-      const confirmed=await ask({title:snapshot.draft.enabled?'Publicar banner na página inicial?':'Desativar banner público?',description:snapshot.draft.enabled
-        ?'O rascunho salvo será exibido aos visitantes do Archive Nova. Confirme que o texto é neutro, sem convite, publicidade adulta ou endereço externo.'
-        :'O rascunho salvo desativará o banner para todos os visitantes.',confirmLabel:snapshot.draft.enabled?'Publicar banner':'Desativar banner'})
+      const confirmed=await ask({title:snapshot.draft.enabled?t("Publicar banner na página inicial?"):t("Desativar banner público?"),description:snapshot.draft.enabled
+        ?t("O rascunho salvo será exibido aos visitantes do Archive Nova. Confirme que o texto é neutro, sem convite, publicidade adulta ou endereço externo.")
+        :t("O rascunho salvo desativará o banner para todos os visitantes."),confirmLabel:snapshot.draft.enabled?t("Publicar banner"):t("Desativar banner")})
       if(!confirmed||!active())return
       if(!await verifyAdmin()||!active())return
       const result=await rpc('admin_publish_partner_notice',{expected_revision:snapshot.revision})
@@ -105,30 +108,30 @@ export function NovaManagedPartnerNotice({rpc,verifyAdmin,isCurrent}:{rpc:Notice
   }
 
   return <section className="admin-section managed-partner-admin" aria-labelledby="managed-partner-title">
-    <header className="partners-admin-header"><div><p className="eyebrow">Nova Partners · Gerenciamento real</p><h2 id="managed-partner-title">Banner público da página inicial</h2><p>Edite o único aviso da landing page. Salvar rascunho não altera o site.</p></div><span className="partners-badge">{snapshot?'Revisão '+snapshot.revision:'Banner gerenciado'}</span></header>
-    <p className="partners-warning">O aviso é público após confirmação. Use somente informação neutra sobre parcerias, sem promoção adulta, convites ou URLs no texto. Apenas destinos internos são permitidos. Pop-ups e outros banners continuam no estúdio local separado.</p>
-    {loading?<p role="status">Carregando estado do banner…</p>:null}
-    {error?<p className="partners-validation" role="alert">{error}</p>:null}
-    {message?<p className="partners-feedback" role="status">{message}</p>:null}
+    <header className="partners-admin-header"><div><p className="eyebrow">{t("Nova Partners · Gerenciamento real")}</p><h2 id="managed-partner-title">{t("Banner público da página inicial")}</h2><p>{t("Edite o único aviso da landing page. Salvar rascunho não altera o site.")}</p></div><span className="partners-badge">{snapshot?t("Revisão")+" "+snapshot.revision:t("Banner gerenciado")}</span></header>
+    <p className="partners-warning">{t("O aviso é público após confirmação. Use somente informação neutra sobre parcerias, sem promoção adulta, convites ou URLs no texto. Apenas destinos internos são permitidos. Pop-ups e outros banners continuam no estúdio local separado.")}</p>
+    {loading?<p role="status">{t("Carregando estado do banner…")}</p>:null}
+    {error?<p className="partners-validation" role="alert">{translateKnownMessage(error)}</p>:null}
+    {message?<p className="partners-feedback" role="status">{translateKnownMessage(message)}</p>:null}
     <div className="managed-partner-toolbar">
-      <button type="button" className="secondary-button" disabled={loading||busy} onClick={()=>void reload()}>Recarregar revisão atual</button>
-      {snapshot?<span>{snapshot.published.enabled?'No ar':'Oculto'} · {pending?'Rascunho diferente da versão publicada':'Rascunho igual à versão publicada'}</span>:null}
+      <button type="button" className="secondary-button" disabled={loading||busy} onClick={()=>void reload()}>{t("Recarregar revisão atual")}</button>
+      {snapshot?<span>{snapshot.published.enabled?t("No ar"):t("Oculto")} · {pending?t("Rascunho diferente da versão publicada"):t("Rascunho igual à versão publicada")}</span>:null}
     </div>
     {snapshot&&form?<div className="managed-partner-workspace">
       <form className="managed-partner-form" onSubmit={e=>{e.preventDefault();void save()}}>
-        <h3>Editar rascunho do banner público</h3>
-        <label>Título do banner<input maxLength={100} required value={form.title} onChange={e=>change('title',e.target.value)} disabled={loading||busy}/></label>
-        <label>Texto do banner<textarea maxLength={320} rows={4} required value={form.body} onChange={e=>change('body',e.target.value)} disabled={loading||busy}/></label>
-        <label>Destino do banner<select value={form.destination} onChange={e=>change('destination',e.target.value as ManagedPartnerNotice['destination'])} disabled={loading||busy}>{Object.entries(MANAGED_PARTNER_DESTINATIONS).map(([key,value])=><option key={key} value={key}>{value.label}</option>)}</select></label>
-        <label className="managed-partner-toggle"><input type="checkbox" checked={form.enabled} onChange={e=>change('enabled',e.target.checked)} disabled={loading||busy}/> Mostrar banner após publicação</label>
-        {validation?<p className="partners-validation">{validation}</p>:null}
-        <div className="partners-actions"><button type="submit" className="secondary-button" disabled={loading||busy||!dirty||!!validation||conflict}>Salvar rascunho do banner público</button>
-          <button type="button" className="primary-button" disabled={loading||busy||dirty||!pending||!!validation||conflict} onClick={()=>void publish()}>{snapshot.draft.enabled?'Publicar alterações do banner':'Publicar desativação do banner'}</button></div>
-        {dirty?<p className="partners-schedule">Alterações não salvas. Salve antes de publicar.</p>:null}
+        <h3>{t("Editar rascunho do banner público")}</h3>
+        <label>{t("Título do banner")}<input maxLength={100} required value={form.title} onChange={e=>change('title',e.target.value)} disabled={loading||busy}/></label>
+        <label>{t("Texto do banner")}<textarea maxLength={320} rows={4} required value={form.body} onChange={e=>change('body',e.target.value)} disabled={loading||busy}/></label>
+        <label>{t("Destino do banner")}<select value={form.destination} onChange={e=>change('destination',e.target.value as ManagedPartnerNotice['destination'])} disabled={loading||busy}>{Object.entries(MANAGED_PARTNER_DESTINATIONS).map(([key,value])=><option key={key} value={key}>{translateKnownMessage(value.label)}</option>)}</select></label>
+        <label className="managed-partner-toggle"><input type="checkbox" checked={form.enabled} onChange={e=>change('enabled',e.target.checked)} disabled={loading||busy}/> {t("Mostrar banner após publicação")}</label>
+        {validation?<p className="partners-validation">{translateKnownMessage(validation)}</p>:null}
+        <div className="partners-actions"><button type="submit" className="secondary-button" disabled={loading||busy||!dirty||!!validation||conflict}>{t("Salvar rascunho do banner público")}</button>
+          <button type="button" className="primary-button" disabled={loading||busy||dirty||!pending||!!validation||conflict} onClick={()=>void publish()}>{snapshot.draft.enabled?t("Publicar alterações do banner"):t("Publicar desativação do banner")}</button></div>
+        {dirty?<p className="partners-schedule">{t("Alterações não salvas. Salve antes de publicar.")}</p>:null}
       </form>
       <div className="managed-partner-previews">
-        <NoticePreview notice={snapshot.published} title="Versão publicada"/>
-        <NoticePreview notice={form} title="Prévia do rascunho"/>
+        <NoticePreview notice={snapshot.published} title={t("Versão publicada")}/>
+        <NoticePreview notice={form} title={t("Prévia do rascunho")}/>
       </div>
     </div>:null}
     {dialog}

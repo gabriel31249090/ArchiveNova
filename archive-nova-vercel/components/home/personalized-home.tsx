@@ -1,4 +1,6 @@
 'use client'
+
+import { useUiLocale } from '@/components/shared/ui-locale'
 import { NovaQuietSurprise } from '@/components/shared/nova-quiet-surprise'
 import { NovaMascotTeaser } from '@/components/mascot/nova-mascot-teaser'
 
@@ -41,6 +43,8 @@ function normalizeRecommendations(rows:Array<Record<string,unknown>>|undefined):
 }
 
 export function PersonalizedHome(){
+  const { t } = useUiLocale()
+
   const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase=useMemo(()=>configured?createClient():null,[configured])
   const [payload,setPayload]=useState<HomePayload>({})
@@ -126,26 +130,26 @@ export function PersonalizedHome(){
     <section className="view active home-v47">
       <section className="home-v47-hero">
         <div>
-          <p className="eyebrow">Archive Nova · Início</p>
-          <h1>{payload.viewer?.authenticated?'Sua próxima história começa aqui.':'Encontre sua próxima história.'}</h1>
+          <p className="eyebrow">{t("Archive Nova · Início")}</p>
+          <h1>{payload.viewer?.authenticated?t("Sua próxima história começa aqui."):t("Encontre sua próxima história.")}</h1>
           <p>{payload.viewer?.authenticated?'Retome sua leitura, acompanhe seus autores e explore novas histórias no seu ritmo.':'Descubra obras originais, fanfics e clássicos. Explore o arquivo e encontre novas histórias sem ranking secreto.'}</p>
           <div className="home-v47-actions">
-            <Link className="primary-button large" href="/explore">Explorar histórias</Link>
-            <Link className="secondary-button large" href="/feed">Abrir meu feed</Link>
-            <Link className="ghost-button large" href="/write">Escrever agora</Link>
+            <Link className="primary-button large" href="/explore">{t("Explorar histórias")}</Link>
+            <Link className="secondary-button large" href="/feed">{t("Abrir meu feed")}</Link>
+            <Link className="ghost-button large" href="/write">{t("Escrever agora")}</Link>
             <RootCommunityLink className="secondary-button large root-community-button" />
           </div>
           <NovaQuietSurprise location="home"/>
         </div>
         <aside className="home-v47-pulse" aria-label="Estatísticas do arquivo" aria-busy={loading}>
-          <div><span>ARQUIVO</span><strong>{displayMetric(stats?.works)}</strong><small>obras públicas</small></div>
-          <div><span>COMUNIDADE</span><strong>{displayMetric(stats?.users)}</strong><small>contas ativas</small></div>
-          <div><span>PALAVRAS</span><strong>{displayMetric(stats?.words,compactNumber)}</strong><small>publicadas</small></div>
-          {payload.viewer?.authenticated?<div><span>SUA BIBLIOTECA</span><strong>{displayMetric(payload.viewer.library_count)}</strong><small>{displayMetric(payload.viewer.unread_notifications)} notificações não lidas</small></div>:<div><span>FANDOMS</span><strong>{displayMetric(stats?.fandoms)}</strong><small>com obras públicas</small></div>}
+          <div><span>{t("ARQUIVO")}</span><strong>{displayMetric(stats?.works)}</strong><small>{t("obras públicas")}</small></div>
+          <div><span>{t("COMUNIDADE")}</span><strong>{displayMetric(stats?.users)}</strong><small>{t("contas ativas")}</small></div>
+          <div><span>{t("PALAVRAS")}</span><strong>{displayMetric(stats?.words,compactNumber)}</strong><small>{t("publicadas")}</small></div>
+          {payload.viewer?.authenticated?<div><span>{t("SUA BIBLIOTECA")}</span><strong>{displayMetric(payload.viewer.library_count)}</strong><small>{displayMetric(payload.viewer.unread_notifications)} notificações não lidas</small></div>:<div><span>FANDOMS</span><strong>{displayMetric(stats?.fandoms)}</strong><small>{t("com obras públicas")}</small></div>}
         </aside>
       </section>
 
-      {error?<div className="community-message error">{error}<button type="button" onClick={()=>void load()}>Tentar novamente</button></div>:null}
+      {error?<div className="community-message error">{error}<button type="button" onClick={()=>void load()}>{t("Tentar novamente")}</button></div>:null}
       <NovaAdPreviewHome />
       <NovaMascotTeaser compact/>
       {loading?<div className="feed-skeleton home-v47-skeleton">{Array.from({length:6}).map((_,i)=><div key={i}/>)}</div>:null}
@@ -153,10 +157,10 @@ export function PersonalizedHome(){
       {!loading&&recent.length?<NovaBookShelf works={recent.map(item=>item.work)} title="Estante de novidades"/>:null}
 
       {!loading&&enabled('personalized_home')&&continueReading.length?<section className="home-v47-section">
-        <header><div><p className="eyebrow">Continue lendo</p><h2>Volte exatamente de onde parou.</h2></div><Link href="/library">Abrir biblioteca →</Link></header>
+        <header><div><p className="eyebrow">{t("Continue lendo")}</p><h2>{t("Volte exatamente de onde parou.")}</h2></div><Link href="/library">{t("Abrir biblioteca →")}</Link></header>
         <div className="continue-reading-grid">
           {continueReading.map(work=><Link className="continue-reading-card" href={`/works/${work.id}${work.last_chapter_id?`?chapter=${work.last_chapter_id}`:''}`} key={work.id}>
-            <div><span>{Math.round(work.progress||0)}%</span><strong>{work.title}</strong><small>por @{work.author_username}</small></div>
+            <div><span>{Math.round(work.progress||0)}%</span><strong>{work.title}</strong><small>{t("por @")}{work.author_username}</small></div>
             <div className="continue-progress"><i style={{width:`${Math.max(2,Math.min(100,work.progress||0))}%`}}/></div>
             <b><NovaIcon name="arrowRight" size={18}/></b>
           </Link>)}
@@ -164,7 +168,7 @@ export function PersonalizedHome(){
       </section>:null}
 
       {!loading&&enabled('personalized_home')&&enabled('discovery_v2')&&recommended.length?<section className="home-v47-section">
-        <header><div><p className="eyebrow">Para você</p><h2>Recomendações que explicam o porquê.</h2><p>Interesses vêm das suas leituras, fandoms, tags e autores seguidos — com espaço reservado para obras menores.</p></div><Link href="/feed">Ver feed completo →</Link></header>
+        <header><div><p className="eyebrow">{t("Para você")}</p><h2>{t("Recomendações que explicam o porquê.")}</h2><p>{t("Interesses vêm das suas leituras, fandoms, tags e autores seguidos — com espaço reservado para obras menores.")}</p></div><Link href="/feed">{t("Ver feed completo →")}</Link></header>
         <div className="discovery-grid home-v47-work-grid">
           {recommended.slice(0,6).map(item=><div className="discovery-item" key={item.work.id}>
             <div className={`recommendation-reason reason-${(item.reason_code||'community').toLowerCase()}`}><span>✦</span>{item.reason}</div>
@@ -174,14 +178,14 @@ export function PersonalizedHome(){
       </section>:null}
 
       {!loading&&enabled('personalized_home')&&following.length?<section className="home-v47-section">
-        <header><div><p className="eyebrow">Autores que você segue</p><h2>Atualizações do seu círculo.</h2></div><Link href="/feed">Mais atualizações →</Link></header>
+        <header><div><p className="eyebrow">{t("Autores que você segue")}</p><h2>{t("Atualizações do seu círculo.")}</h2></div><Link href="/feed">{t("Mais atualizações →")}</Link></header>
         <div className="work-grid">
           {following.slice(0,3).map(item=><WorkCard key={item.work.id} work={item.work} onOpen={openWork} onBookmark={work=>void toggleBookmark(work)}/>)}
         </div>
       </section>:null}
 
       {!loading&&enabled('fandom_hubs')&&fandoms.length?<section className="home-v47-section">
-        <header><div><p className="eyebrow">Fandom Hubs</p><h2>Entre pelos universos que estão em movimento.</h2></div><Link href="/explore">Explorar tudo →</Link></header>
+        <header><div><p className="eyebrow">Fandom Hubs</p><h2>{t("Entre pelos universos que estão em movimento.")}</h2></div><Link href="/explore">{t("Explorar tudo →")}</Link></header>
         <div className="category-grid home-v47-fandoms">
           {fandoms.slice(0,8).map((fandom,index)=><Link className="category-card" href={`/fandoms/${encodeURIComponent(fandom.slug)}`} key={fandom.id}>
             <span className="home-v4-fandom-index">{String(index+1).padStart(2,'0')}</span>
@@ -193,7 +197,7 @@ export function PersonalizedHome(){
       </section>:null}
 
       {!loading&&recent.length?<section className="home-v47-section">
-        <header><div><p className="eyebrow">Acabaram de chegar</p><h2>Novidades do arquivo.</h2></div><Link href="/explore?sort=recent">Ver recentes →</Link></header>
+        <header><div><p className="eyebrow">{t("Acabaram de chegar")}</p><h2>{t("Novidades do arquivo.")}</h2></div><Link href="/explore?sort=recent">{t("Ver recentes →")}</Link></header>
         <div className="work-grid">
           {recent.slice(0,3).map(item=><WorkCard key={item.work.id} work={item.work} onOpen={openWork} onBookmark={work=>void toggleBookmark(work)}/>)}
         </div>

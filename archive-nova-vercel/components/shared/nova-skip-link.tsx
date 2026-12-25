@@ -1,5 +1,7 @@
 'use client'
 
+import { useUiLocale } from '@/components/shared/ui-locale'
+
 function visible(element:HTMLElement){
  return !element.closest('[hidden],[inert],[aria-hidden="true"]')&&element.getClientRects().length>0&&getComputedStyle(element).visibility==='visible'
 }
@@ -28,7 +30,8 @@ function focusContent(target:HTMLElement){
  * transitions and legacy views with hidden sections. A short-lived observer
  * follows a replaced loading landmark, never overrides subsequent user input. */
 export function NovaSkipLink(){
- return <a className="skip-link nova-skip-link" href="#main" onClick={event=>{
+ const { t } = useUiLocale()
+  return <a className="skip-link nova-skip-link" href="#main" onClick={event=>{
   let target=currentContent()
   if(!target)return
   event.preventDefault()
@@ -49,5 +52,5 @@ export function NovaSkipLink(){
   }
   document.addEventListener('pointerdown',stop,true)
   document.addEventListener('keydown',stop,true)
- }}>Pular para o conteúdo</a>
+ }}>{t("Pular para o conteúdo")}</a>
 }

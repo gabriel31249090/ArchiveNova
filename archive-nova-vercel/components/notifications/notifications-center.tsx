@@ -1,5 +1,7 @@
 'use client'
 
+import { useUiLocale } from '@/components/shared/ui-locale'
+
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import {createClient,getVerifiedBrowserUser} from '@/lib/supabase/client'
@@ -55,6 +57,7 @@ const CATEGORIES:Array<{key:Category;label:string}>=[
 ]
 
 export function NotificationsCenter(){
+ const { t, locale, translateKnownMessage } = useUiLocale()
   const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase=useMemo(()=>configured?createClient():null,[configured])
   const [onlyUnread,setOnlyUnread]=useState(false)
@@ -110,14 +113,14 @@ export function NotificationsCenter(){
   },{})
   const groupOrder=['Hoje','Ontem','Esta semana','Anteriores']
 
-  if(configured&&!viewerReady)return <><NovaHeader title="Notificações"/><main className="notifications-page"><div className="studio-loading"><span/><h1>Carregando atividade…</h1></div></main></>
-  if(!viewerId)return <><NovaHeader title="Notificações"/><main className="notifications-page"><div className="studio-gate"><span><NovaIcon name="bell" size={34}/></span><h1>Entre para ver sua atividade.</h1><p>Kudos, comentários, seguidores e novos capítulos aparecem aqui.</p><Link className="primary-button" href="/explore?auth=login&return=/notifications">Entrar</Link></div></main></>
+  if(configured&&!viewerReady)return <><NovaHeader title={t("Notificações")}/><main className="notifications-page"><div className="studio-loading"><span/><h1>{t("Carregando atividade…")}</h1></div></main></>
+  if(!viewerId)return <><NovaHeader title={t("Notificações")}/><main className="notifications-page"><div className="studio-gate"><span><NovaIcon name="bell" size={34}/></span><h1>{t("Entre para ver sua atividade.")}</h1><p>{t("Kudos, comentários, seguidores e novos capítulos aparecem aqui.")}</p><Link className="primary-button" href="/explore?auth=login&return=/notifications">{t("Entrar")}</Link></div></main></>
 
   return <>
-    <NovaHeader title="Notificações"/>
+    <NovaHeader title={t("Notificações")}/>
     <main className="notifications-page notifications-v47">
       <section className="notifications-head">
-        <div><p className="eyebrow">Notificações 2.0</p><h1>Sua atividade, sem ruído.</h1><p>Filtre conversas, atualizações e atividade social sem perder o que realmente importa.</p></div>
+        <div><p className="eyebrow">{t("Notificações 2.0")}</p><h1>{t("Sua atividade, sem ruído.")}</h1><p>{t("Filtre conversas, atualizações e atividade social sem perder o que realmente importa.")}</p></div>
         <div className="notifications-head-actions">
           <button className={'secondary-button '+(onlyUnread?'active':'')} onClick={()=>setOnlyUnread(value=>!value)}>{onlyUnread?'Mostrando não lidas':'Somente não lidas'}</button>
           <button className="primary-button" disabled={!unread||busy||loading} onClick={()=>void markAll()}>Marcar todas como lidas</button>
@@ -131,7 +134,7 @@ export function NotificationsCenter(){
           <span className="notification-orb"><NovaIcon name="bell" size={24}/>{unread>0?<i/>:null}</span>
           <div><strong>{unread}</strong><span>não lida{unread===1?'':'s'}</span></div>
         </div>
-        <div className="notifications-category-tabs" role="group" aria-label="Categorias de notificações">
+        <div className="notifications-category-tabs" role="group" aria-label={t("Categorias de notificações")}>
           {CATEGORIES.map(item=>{
             const count=item.key==='ALL'?items.length:items.filter(notification=>labelFor(notification).category===item.key).length
             return <button key={item.key} className={category===item.key?'active':''} aria-pressed={category===item.key} onClick={()=>setCategory(item.key)}><span>{item.label}</span><b>{count}</b></button>
@@ -139,7 +142,7 @@ export function NotificationsCenter(){
         </div>
       </section>
 
-      {loading?<div className="studio-loading compact"><span/><h2>Atualizando…</h2></div>:null}
+      {loading?<div className="studio-loading compact"><span/><h2>{t("Atualizando…")}</h2></div>:null}
 
       {!loading?<section className="notifications-grouped-v47">
         {groupOrder.map(group=>{

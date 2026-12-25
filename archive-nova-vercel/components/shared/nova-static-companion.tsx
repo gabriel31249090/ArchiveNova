@@ -1,3 +1,7 @@
+'use client'
+
+import { useUiLocale } from '@/components/shared/ui-locale'
+
 import Link from 'next/link'
 
 // A static, optional companion; this module never imports a model or animation player.
@@ -13,9 +17,10 @@ export function NovaCompanionPoster({ pose, className }: { pose: string; classNa
 }
 
 export function NovaCompanionNavLink({ path, sidebar = false, onClick }: { path?: string | null; sidebar?: boolean; onClick?: () => void }) {
+  const { t } = useUiLocale()
   const pose = path && poses[path]
   if (!NOVA_COMPANION_ENABLED || !pose) return null
-  return <Link prefetch={false} href="/mascot" className={sidebar ? 'nav-item nova-companion-link' : 'nova-companion-link'} aria-label="Conhecer Nova, o mascote" onClick={onClick}>
+  return <Link prefetch={false} href="/mascot" className={sidebar ? 'nav-item nova-companion-link' : 'nova-companion-link'} aria-label={t("Conhecer Nova, o mascote")} onClick={onClick}>
     <span aria-hidden="true"><NovaCompanionPoster pose={pose} /></span> Nova
   </Link>
 }

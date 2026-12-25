@@ -1,5 +1,7 @@
 'use client'
 
+import { useUiLocale } from '@/components/shared/ui-locale'
+
 import { reportClientIssue } from '@/lib/client-diagnostic'
 
 import { FormEvent, useEffect, useMemo, useState } from 'react'
@@ -16,6 +18,8 @@ type FAQ = { id: string; category: string; question: string; answer: string; pos
 const normalizeFaqSearch = (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR').trim()
 
 export function FAQPage() {
+  const { t } = useUiLocale()
+
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
   const { ask: confirmAction, dialog: confirmDialog } = useNovaConfirm()
@@ -105,14 +109,14 @@ export function FAQPage() {
     <>
       <NovaHeader title="FAQ" />
       <main className="faq-page">
-        <section className="faq-hero"><div><p className="eyebrow">Central de ajuda</p><h1>Perguntas frequentes</h1><p>Respostas rápidas sobre conta, escrita, publicação, comunidade, apoio e publicidade.</p></div><label className="faq-search"><span><NovaIcon name="search" size={18} /></span><input type="search" aria-label="Buscar perguntas frequentes" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar uma dúvida…" /></label></section>
+        <section className="faq-hero"><div><p className="eyebrow">{t("Central de ajuda")}</p><h1>{t("Perguntas frequentes")}</h1><p>{t("Respostas rápidas sobre conta, escrita, publicação, comunidade, apoio e publicidade.")}</p></div><label className="faq-search"><span><NovaIcon name="search" size={18} /></span><input type="search" aria-label={t("Buscar perguntas frequentes")} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Buscar uma dúvida…")} /></label></section>
         {NOVA_COMPANION_ENABLED && !words.length ? <FAQContact /> : null}
-        {loading ? <div className="community-loading"><span /><p>Carregando ajuda…</p></div> : null}
-        {!loading && !loadError ? <div className="faq-layout"><aside>{categories.map((category) => <a key={category} href={`#faq-${category.replace(/\s+/g,'-').toLowerCase()}`}>{category}</a>)}<Link href="/support">Apoiar o projeto</Link><Link href="/advertise">Publicidade</Link></aside><section className="faq-list">{categories.map((category) => <div className="faq-category" id={`faq-${category.replace(/\s+/g,'-').toLowerCase()}`} key={category}><p className="eyebrow">{category}</p>{filtered.filter((item) => item.category === category).map((item) => <article className={open === item.id ? 'open' : ''} key={item.id}><button onClick={() => setOpen((current) => current === item.id ? null : item.id)} aria-expanded={open === item.id}><span>{item.question}{item.published === false ? <small className="faq-draft-badge">rascunho</small> : null}</span><b>{open === item.id ? '−' : '＋'}</b></button>{open === item.id ? <div className="faq-answer"><p>{item.answer}</p>{isStaff ? <div className="faq-admin-actions"><button onClick={() => setEditing(item)}>Editar</button><button onClick={() => void togglePublished(item)}>{item.published === false ? 'Publicar' : 'Ocultar'}</button><button className="danger" onClick={() => void removeFAQ(item)}>Excluir</button></div> : null}</div> : null}</article>)}</div>)}</section></div> : null}
-        {!loading && loadError ? <section className="studio-empty large faq-load-error"><span aria-hidden="true">!</span><h2>Não foi possível carregar as perguntas</h2><p role="alert">Confira a conexão e tente novamente.</p><button type="button" className="secondary-button" onClick={() => void load()}>Tentar novamente</button></section> : null}
-        {!loading && !loadError && !filtered.length ? <div className="studio-empty large" role="status"><span aria-hidden="true">?</span><h2>Nada encontrado</h2><p>Tente pesquisar com outras palavras.</p></div> : null}
+        {loading ? <div className="community-loading"><span /><p>{t("Carregando ajuda…")}</p></div> : null}
+        {!loading && !loadError ? <div className="faq-layout"><aside>{categories.map((category) => <a key={category} href={`#faq-${category.replace(/\s+/g,'-').toLowerCase()}`}>{category}</a>)}<Link href="/support">{t("Apoiar o projeto")}</Link><Link href="/advertise">{t("Publicidade")}</Link></aside><section className="faq-list">{categories.map((category) => <div className="faq-category" id={`faq-${category.replace(/\s+/g,'-').toLowerCase()}`} key={category}><p className="eyebrow">{category}</p>{filtered.filter((item) => item.category === category).map((item) => <article className={open === item.id ? 'open' : ''} key={item.id}><button onClick={() => setOpen((current) => current === item.id ? null : item.id)} aria-expanded={open === item.id}><span>{item.question}{item.published === false ? <small className="faq-draft-badge">{t("rascunho")}</small> : null}</span><b>{open === item.id ? '−' : '＋'}</b></button>{open === item.id ? <div className="faq-answer"><p>{item.answer}</p>{isStaff ? <div className="faq-admin-actions"><button onClick={() => setEditing(item)}>{t("Editar")}</button><button onClick={() => void togglePublished(item)}>{item.published === false ? t("Publicar") : t("Ocultar")}</button><button className="danger" onClick={() => void removeFAQ(item)}>{t("Excluir")}</button></div> : null}</div> : null}</article>)}</div>)}</section></div> : null}
+        {!loading && loadError ? <section className="studio-empty large faq-load-error"><span aria-hidden="true">!</span><h2>{t("Não foi possível carregar as perguntas")}</h2><p role="alert">{t("Confira a conexão e tente novamente.")}</p><button type="button" className="secondary-button" onClick={() => void load()}>{t("Tentar novamente")}</button></section> : null}
+        {!loading && !loadError && !filtered.length ? <div className="studio-empty large" role="status"><span aria-hidden="true">?</span><h2>{t("Nada encontrado")}</h2><p>{t("Tente pesquisar com outras palavras.")}</p></div> : null}
 
-        {isStaff ? <section className="faq-admin-panel"><header><div><p className="eyebrow">Administração</p><h2>{editing ? 'Editar pergunta' : 'Nova pergunta'}</h2></div>{editing ? <button className="secondary-button" onClick={() => setEditing(null)}>Cancelar edição</button> : null}</header><form key={editing?.id || 'new'} onSubmit={saveFAQ}><div className="two-columns"><label>Categoria<input name="category" defaultValue={editing?.category || 'Geral'} maxLength={80} required /></label><label>Posição<input name="position" type="number" defaultValue={editing?.position ?? items.length * 10 + 10} /></label></div><label>Pergunta<input name="question" defaultValue={editing?.question || ''} maxLength={300} required /></label><label>Resposta<textarea name="answer" defaultValue={editing?.answer || ''} rows={5} required /></label><label className="support-enable"><input name="published" type="checkbox" defaultChecked={editing?.published !== false} /><span><strong>Publicada</strong><small>Se desmarcado, somente administradores poderão visualizar.</small></span></label><footer><span>{adminMessage}</span><button className="primary-button">{editing ? 'Salvar alterações' : 'Adicionar ao FAQ'}</button></footer></form></section> : null}
+        {isStaff ? <section className="faq-admin-panel"><header><div><p className="eyebrow">{t("Administração")}</p><h2>{editing ? t("Editar pergunta") : t("Nova pergunta")}</h2></div>{editing ? <button className="secondary-button" onClick={() => setEditing(null)}>{t("Cancelar edição")}</button> : null}</header><form key={editing?.id || 'new'} onSubmit={saveFAQ}><div className="two-columns"><label>{t("Categoria")}<input name="category" defaultValue={editing?.category || 'Geral'} maxLength={80} required /></label><label>{t("Posição")}<input name="position" type="number" defaultValue={editing?.position ?? items.length * 10 + 10} /></label></div><label>{t("Pergunta")}<input name="question" defaultValue={editing?.question || ''} maxLength={300} required /></label><label>{t("Resposta")}<textarea name="answer" defaultValue={editing?.answer || ''} rows={5} required /></label><label className="support-enable"><input name="published" type="checkbox" defaultChecked={editing?.published !== false} /><span><strong>{t("Publicada")}</strong><small>{t("Se desmarcado, somente administradores poderão visualizar.")}</small></span></label><footer><span>{adminMessage}</span><button className="primary-button">{editing ? t("Salvar alterações") : t("Adicionar ao FAQ")}</button></footer></form></section> : null}
 
         {!NOVA_COMPANION_ENABLED || words.length ? <FAQContact /> : null}
         {confirmDialog}
@@ -122,21 +126,23 @@ export function FAQPage() {
 }
 
 function FAQContact() {
+  const { t } = useUiLocale()
+
   return (
     <section className={NOVA_COMPANION_ENABLED ? 'faq-contact nova-faq-companion' : 'faq-contact'} aria-labelledby="faq-contact-title">
       {NOVA_COMPANION_ENABLED
         ? <div className="nova-faq-portrait"><NovaCompanionPoster pose="paper-note" /></div>
         : <span aria-hidden="true">✦</span>}
       <div>
-        {NOVA_COMPANION_ENABLED ? <p className="eyebrow nova-faq-eyebrow">Nova · Guia do arquivo</p> : null}
-        <h2 id="faq-contact-title">Ainda ficou com dúvida?</h2>
-        <p>{NOVA_COMPANION_ENABLED ? 'Dúvidas de conta, erros ou privacidade? Use o NovaCare. Evite dados pessoais em canais públicos.' : 'Use o NovaCare para questões de conta, problemas técnicos ou privacidade. Converse com leitores e escritores nos posts ou no Root; não compartilhe informações pessoais em canais públicos.'}</p>
+        {NOVA_COMPANION_ENABLED ? <p className="eyebrow nova-faq-eyebrow">{t("Nova · Guia do arquivo")}</p> : null}
+        <h2 id="faq-contact-title">{t("Ainda ficou com dúvida?")}</h2>
+        <p>{NOVA_COMPANION_ENABLED ? t("Dúvidas de conta, erros ou privacidade? Use o NovaCare. Evite dados pessoais em canais públicos.") : t("Use o NovaCare para questões de conta, problemas técnicos ou privacidade. Converse com leitores e escritores nos posts ou no Root; não compartilhe informações pessoais em canais públicos.")}</p>
       </div>
       <div className="faq-contact-actions">
-        <Link className="primary-button" href="/sac">Abrir NovaCare</Link>
-        <Link className="secondary-button" href="/posts">Perguntar à comunidade</Link>
+        <Link className="primary-button" href="/sac">{t("Abrir NovaCare")}</Link>
+        <Link className="secondary-button" href="/posts">{t("Perguntar à comunidade")}</Link>
         <RootCommunityLink compact className="secondary-button" />
-        {NOVA_COMPANION_ENABLED ? <Link prefetch={false} className="secondary-button" href="/mascot">Conhecer Nova</Link> : null}
+        {NOVA_COMPANION_ENABLED ? <Link prefetch={false} className="secondary-button" href="/mascot">{t("Conhecer Nova")}</Link> : null}
       </div>
     </section>
   )

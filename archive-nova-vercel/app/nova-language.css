@@ -1,0 +1,18 @@
+.nova-language-switch { display:inline-flex; align-items:center; flex:none; border:1px solid currentColor; border-radius:9px; overflow: hidden; gap:1px; color:inherit; background:transparent }
+.nova-language-switch button { font:inherit; font-size:11px; font-weight:750; color:inherit; background:transparent; border:0; border-radius:5px; min-height:30px; min-width:30px; padding:2px 5px; cursor:pointer; }
+.nova-language-switch button[aria-pressed=true] { background:var(--accent, #aa446b); color:#fff; }
+.nova-language-switch button:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
+.auth-shell>.nova-language-switch { align-self:flex-start; margin-bottom:12px }
+@media(max-width:720px) {
+  .nova-language-switch button { min-height:44px; min-width:34px; }
+  .landing-nav-actions { gap:5px }
+  .landing-nav .landing-brand { min-width:0 }
+  .nova-header-actions { gap:5px }
+  .nova-header-brand { min-width:0 }
+  .sidebar-bottom .nova-language-switch { align-self:flex-start; }
+}
+.nova-mascot-copy>.nova-language-switch { margin-block-end:12px; }
+@media(max-width:720px) {
+ .nova-appearance-header:has(.nova-language-switch), .writer-home-topbar:has(.nova-language-switch) { flex-wrap:wrap; height:auto; gap:6px; }
+ .writer-topbar-actions:has(.nova-language-switch) { flex-wrap:wrap; }
+}

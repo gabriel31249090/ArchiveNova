@@ -1,5 +1,9 @@
 'use client'
 
+import { contentLanguage } from '@/lib/ui-locale'
+
+import { useUiLocale, UiLanguageSwitch } from '@/components/shared/ui-locale'
+
 import { reportClientIssue } from '@/lib/client-diagnostic'
 
 import {useNavigationDisclosure} from '@/hooks/use-navigation-disclosure'
@@ -100,6 +104,7 @@ function readFormString(form: FormData, key: string) {
 }
 
 export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: ArchiveView }) {
+  const { t, translateKnownMessage } = useUiLocale()
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
 
@@ -853,44 +858,44 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       )}
 
       <div className="app-shell">
-        <aside ref={sidebar.panelRef} id="nova-sidebar-navigation" className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Navegação principal">
-          <button type="button" className="icon-button nova-sidebar-close" data-nova-menu-initial-focus aria-label="Fechar navegação" onClick={sidebar.close}>×</button>
+        <aside ref={sidebar.panelRef} id="nova-sidebar-navigation" className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label={t("Navegação principal")}>
+          <button type="button" className="icon-button nova-sidebar-close" data-nova-menu-initial-focus aria-label={t("Fechar navegação")} onClick={sidebar.close}>×</button>
           <Link prefetch={false} className="brand brand-link" href="/" aria-labelledby="legacy-brand-title legacy-brand-subtitle">
             <div className="brand-mark" aria-hidden="true">✦</div>
-            <div><strong id="legacy-brand-title">Archive Nova</strong>{' '}<span id="legacy-brand-subtitle">histórias, bem organizadas</span></div>
+            <div><strong id="legacy-brand-title">Archive Nova</strong>{' '}<span id="legacy-brand-subtitle">{t("histórias, bem organizadas")}</span></div>
           </Link>
 
           <nav className="nav-stack">
-            <Link prefetch={false} className={`nav-item ${view === 'home' ? 'active' : ''}`} href="/home"><span><NovaIcon name="archive" size={18} /></span> Início</Link>
-            <button className={`nav-item ${view === 'explore' ? 'active' : ''}`} onClick={() => changeView('explore')}><span><NovaIcon name="search" size={18} /></span> Explorar</button>
+            <Link prefetch={false} className={`nav-item ${view === 'home' ? 'active' : ''}`} href="/home"><span><NovaIcon name="archive" size={18} /></span>{' '}{t("Início")}</Link>
+            <button className={`nav-item ${view === 'explore' ? 'active' : ''}`} onClick={() => changeView('explore')}><span><NovaIcon name="search" size={18} /></span>{' '}{t("Explorar")}</button>
             <Link prefetch={false} className="nav-item" href="/feed"><span><NovaIcon name="feed" size={18} /></span> Feed</Link>
             <Link prefetch={false} className="nav-item" href="/posts"><span><NovaIcon name="posts" size={18} /></span> Posts</Link>
-            <button className={`nav-item ${view === 'library' ? 'active' : ''}`} onClick={() => changeView('library')}><span><NovaIcon name="book" size={18} /></span> Minha biblioteca</button>
-            <button className={`nav-item ${view === 'history' ? 'active' : ''}`} onClick={() => changeView('history')}><span><NovaIcon name="history" size={18} /></span> Histórico</button>
+            <button className={`nav-item ${view === 'library' ? 'active' : ''}`} onClick={() => changeView('library')}><span><NovaIcon name="book" size={18} /></span>{' '}{t("Minha biblioteca")}</button>
+            <button className={`nav-item ${view === 'history' ? 'active' : ''}`} onClick={() => changeView('history')}><span><NovaIcon name="history" size={18} /></span>{' '}{t("Histórico")}</button>
             <Link prefetch={false} className="nav-item" href="/dashboard"><span><NovaIcon name="studio" size={18} /></span> Creator Studio</Link>
-            <Link prefetch={false} className="nav-item" href="/notifications"><span><NovaIcon name="bell" size={18} /></span> Notificações</Link>
+            <Link prefetch={false} className="nav-item" href="/notifications"><span><NovaIcon name="bell" size={18} /></span>{' '}{t("Notificações")}</Link>
             <Link prefetch={false} className="nav-item" href="/faq"><span><NovaIcon name="help" size={18} /></span> FAQ</Link>
           </nav>
 
           <div className="sidebar-section">
-            <p className="eyebrow">Fandoms ativos</p>
+            <p className="eyebrow">{t("Fandoms ativos")}</p>
             <div className="dynamic-links">
               {fandoms.length ? fandoms.slice(0, 6).map((fandom) => (
                 <button className="mini-link" key={fandom.id} onClick={() => chooseFandom(fandom)}>{fandom.name}</button>
-              )) : <span className="muted-small">Nenhum fandom publicado ainda.</span>}
+              )) : <span className="muted-small">{t("Nenhum fandom publicado ainda.")}</span>}
             </div>
           </div>
 
-          <div className="sidebar-bottom">
+          <div className="sidebar-bottom"><UiLanguageSwitch/>
             <button className="theme-toggle" onClick={toggleTheme} aria-labelledby="legacy-theme-label">
-              <span aria-hidden="true">{theme === 'dark' ? <NovaIcon name="sun" size={18} /> : <NovaIcon name="moon" size={18} />}</span><span id="legacy-theme-label">{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</span>
+              <span aria-hidden="true">{theme === 'dark' ? <NovaIcon name="sun" size={18} /> : <NovaIcon name="moon" size={18} />}</span><span id="legacy-theme-label">{theme === 'dark' ? t("Tema claro") : t("Tema escuro")}</span>
             </button>
-            <Link prefetch={false} className="theme-toggle nova-appearance-link" href="/settings/appearance"><span aria-hidden="true">✦</span>Aparência</Link>
+            <Link prefetch={false} className="theme-toggle nova-appearance-link" href="/settings/appearance"><span aria-hidden="true">✦</span>{t("Aparência")}</Link>
             <button className="profile-mini profile-button" aria-label={profile?`${profile.display_name||profile.username} @${profile.username}`:"Entrar ou criar uma conta"} onClick={() => { if (profile) { window.location.href = `/users/${encodeURIComponent(profile.username)}`; return } setAuthError(''); authDialog.current?.showModal() }}>
               <div className="avatar" aria-hidden="true" data-profile-decoration={profile?.username?.slice(0, 1).toUpperCase() || '?'}/>
               <div>
-                <strong>{profile?.display_name || profile?.username || 'Entrar'}</strong>{' '}
-                <span>{profile ? `@${profile.username}` : 'ou criar uma conta'}</span>
+                <strong>{profile?.display_name || profile?.username || t("Entrar")}</strong>{' '}
+                <span>{profile ? `@${profile.username}` : t("ou criar uma conta")}</span>
               </div>
               <span aria-hidden="true" data-profile-decoration="•••"/>
             </button>
@@ -899,7 +904,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
         <main className="main" id="main">
           <header className="topbar">
-            <button ref={sidebar.triggerRef} className="icon-button menu-button" type="button" aria-controls="nova-sidebar-navigation" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((value) => !value)} aria-label={sidebarOpen ? 'Fechar menu' : 'Abrir menu'}><NovaIcon name="menu" size={20} /></button>
+            <button ref={sidebar.triggerRef} className="icon-button menu-button" type="button" aria-controls="nova-sidebar-navigation" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((value) => !value)} aria-label={sidebarOpen ? t("Fechar menu") : t("Abrir menu")}><NovaIcon name="menu" size={20} /></button>
             <div className="global-search">
               <span aria-hidden="true"><NovaIcon name="search" size={18} /></span>
               <input
@@ -907,13 +912,13 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                 type="search"
                 value={query}
                 onChange={(event) => { setQuery(event.target.value); setPage(0); setView('explore') }}
-                placeholder="Buscar obras, autores, fandoms ou tags…"
+                placeholder={t("Buscar obras, autores, fandoms ou tags…")}
                 autoComplete="off"
               />
               <kbd>Ctrl K</kbd>
             </div>
-            <button className="secondary-button" onClick={() => { setView('explore'); setFiltersOpen((value) => !value) }}>Filtros{activeFilterCount ? ` (${activeFilterCount})` : ''}</button>
-            <button className="primary-button nova-button-with-icon" onClick={() => { window.location.href = '/write' }}><NovaIcon name="write" size={17} /> Escrever</button>
+            <button className="secondary-button" onClick={() => { setView('explore'); setFiltersOpen((value) => !value) }}>{t("Filtros")}{activeFilterCount ? ` (${activeFilterCount})` : ''}</button>
+            <button className="primary-button nova-button-with-icon" onClick={() => { window.location.href = '/write' }}><NovaIcon name="write" size={17} />{' '}{t("Escrever")}</button>
           </header>
 
           <section className={`view home-v4 ${view === 'home' ? 'active' : ''}`}>
@@ -937,14 +942,14 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
               <div className="home-v4-spotlight" aria-label="Resumo da plataforma">
                 <div className="home-v4-spotlight-head"><span>AGORA NO ARQUIVO</span><b>✦</b></div>
                 <div className="home-v4-spotlight-stat"><strong>{fullNumber(stats.users)}</strong><span>contas na comunidade</span></div>
-                <div className="home-v4-spotlight-stat"><strong>{fullNumber(stats.works)}</strong><span>obras públicas</span></div>
+                <div className="home-v4-spotlight-stat"><strong>{fullNumber(stats.works)}</strong><span>{t("obras públicas")}</span></div>
                 <div className="home-v4-spotlight-line"><i /><span>Arquivo vivo, sem ranking secreto.</span></div>
               </div>
             </section>
 
             <section className="home-v4-shortcuts" aria-label="Atalhos do Archive Nova">
               <Link prefetch={false} href="/feed"><span><NovaIcon name="feed" size={19} /></span><div><strong>Para você</strong><small>Recomendações explicadas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
-              <Link prefetch={false} href="/posts"><span><NovaIcon name="posts" size={19} /></span><div><strong>Comunidade</strong><small>Posts, enquetes e conversas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
+              <Link prefetch={false} href="/posts"><span><NovaIcon name="posts" size={19} /></span><div><strong>{t("Comunidade")}</strong><small>Posts, enquetes e conversas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
               <Link prefetch={false} href="/write"><span><NovaIcon name="write" size={19} /></span><div><strong>Continuar escrevendo</strong><small>Writer Cloud e autosave</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
               <Link prefetch={false} href="/dashboard"><span><NovaIcon name="studio" size={19} /></span><div><strong>Creator Studio</strong><small>Obras, drafts e métricas</small></div><b><NovaIcon name="arrowRight" size={16} /></b></Link>
             </section>
@@ -976,7 +981,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                 <div className="segmented" role="group" aria-label="Ordenar obras">
                   {(['hot', 'recent', 'long'] as SortMode[]).map((mode) => (
                     <button key={mode} className={sortMode === mode ? 'active' : ''} onClick={() => setSortMode(mode)}>
-                      {mode === 'hot' ? 'Em alta' : mode === 'recent' ? 'Recentes' : 'Longas'}
+                      {mode === 'hot' ? t("Em alta") : mode === 'recent' ? t("Recentes") : t("Longas")}
                     </button>
                   ))}
                 </div>
@@ -990,7 +995,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
             <section className="home-v4-bottom-grid">
               <Link prefetch={false} href="/posts" className="home-v4-community-card">
-                <p className="eyebrow">Comunidade</p>
+                <p className="eyebrow">{t("Comunidade")}</p>
                 <h2>O arquivo também conversa.</h2>
                 <p>Acompanhe atualizações de escritores, vote em enquetes e participe das discussões.</p>
                 <span>Ir para Posts →</span>
@@ -1031,7 +1036,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
               </div>
 
               <div className="explore-quick-row" aria-label="Filtros rápidos">
-                <button className={!filters.status && !filters.minWords ? 'active' : ''} onClick={() => { updateFilter('status', ''); updateFilter('minWords', '') }}>Todas</button>
+                <button className={!filters.status && !filters.minWords ? 'active' : ''} onClick={() => { updateFilter('status', ''); updateFilter('minWords', '') }}>{t("Todas")}</button>
                 <button className={filters.status === 'COMPLETE' ? 'active' : ''} onClick={() => updateFilter('status', filters.status === 'COMPLETE' ? '' : 'COMPLETE')}>✓ Concluídas</button>
                 <button className={filters.status === 'ONGOING' ? 'active' : ''} onClick={() => updateFilter('status', filters.status === 'ONGOING' ? '' : 'ONGOING')}>↗ Em andamento</button>
                 <button className={filters.minWords === '50000' ? 'active' : ''} onClick={() => updateFilter('minWords', filters.minWords === '50000' ? '' : '50000')}>50 mil+ palavras</button>
@@ -1042,13 +1047,13 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
             <div className="explore-toolbar-v4">
               <div className="explore-toolbar-left">
                 <button className={`filter-trigger ${filtersOpen ? 'active' : ''}`} onClick={() => setFiltersOpen((value) => !value)}>
-                  <span><NovaIcon name="filter" size={17} /></span> Filtros {activeFilterCount > 0 && <b>{activeFilterCount}</b>}
+                  <span><NovaIcon name="filter" size={17} /></span>{' '}{t("Filtros")}{' '}{activeFilterCount > 0 && <b>{activeFilterCount}</b>}
                 </button>
                 <div className="sort-control">
                   <span>Ordenar</span>
-                  <select value={sortMode} onChange={(event) => updateSort(event.target.value as SortMode)} aria-label="Ordenar resultados">
+                  <select value={sortMode} onChange={(event) => updateSort(event.target.value as SortMode)} aria-label={t("Ordenar resultados")}>
                     <option value="recent">Mais recentes</option>
-                    <option value="hot">Em alta</option>
+                    <option value="hot">{t("Em alta")}</option>
                     <option value="long">Mais longas</option>
                   </select>
                 </div>
@@ -1078,20 +1083,20 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
               {filtersOpen && <button className="filters-backdrop" aria-label="Fechar filtros" onClick={() => setFiltersOpen(false)} />}
               <aside className={`filters-panel-v4 ${filtersOpen ? 'open' : ''}`} aria-label="Filtros de busca">
                 <div className="filters-v4-head">
-                  <div><p className="eyebrow">Refinar</p><h2>Filtros</h2></div>
-                  <div className="filters-v4-head-actions"><button className="text-button" onClick={clearFilters}>Limpar</button><button className="filter-close" onClick={() => setFiltersOpen(false)} aria-label="Fechar filtros">×</button></div>
+                  <div><p className="eyebrow">{t("Refinar")}</p><h2>{t("Filtros")}</h2></div>
+                  <div className="filters-v4-head-actions"><button className="text-button" onClick={clearFilters}>{t("Limpar")}</button><button className="filter-close" onClick={() => setFiltersOpen(false)} aria-label="Fechar filtros">×</button></div>
                 </div>
 
                 <div className="filter-group-v4">
                   <div className="filter-group-title"><strong>Fandom</strong><span>{fandomLabel || 'Todos'}</span></div>
                   <div className="filter-choice-list fandom-choice-list">
-                    <button className={!filters.fandom ? 'active' : ''} onClick={() => updateFilter('fandom', '')}>Todos</button>
+                    <button className={!filters.fandom ? 'active' : ''} onClick={() => updateFilter('fandom', '')}>{t("Todos")}</button>
                     {fandoms.slice(0, 10).map((fandom) => <button key={fandom.id} className={filters.fandom === fandom.slug ? 'active' : ''} onClick={() => updateFilter('fandom', filters.fandom === fandom.slug ? '' : fandom.slug)}>{fandom.name}<small>{fullNumber(fandom.work_count)}</small></button>)}
                   </div>
                 </div>
 
                 <div className="filter-group-v4">
-                  <div className="filter-group-title"><strong>Classificação</strong><span>{filters.rating ? ratingLabels[filters.rating] : 'Todas'}</span></div>
+                  <div className="filter-group-title"><strong>{t("Classificação")}</strong><span>{filters.rating ? ratingLabels[filters.rating] : 'Todas'}</span></div>
                   <div className="rating-filter-grid">
                     {[['GENERAL','G','Livre'],['TEEN','T','Teen'],['MATURE','M','Mature'],['EXPLICIT','E','Explicit'],['NOT_RATED','?','Não classificada']].map(([value, short, label]) => (
                       <button key={value} className={filters.rating === value ? 'active' : ''} onClick={() => updateFilter('rating', filters.rating === value ? '' : value)}><b>{short}</b><span>{label}</span></button>
@@ -1102,10 +1107,10 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                 <div className="filter-group-v4">
                   <div className="filter-group-title"><strong>Status</strong><span>{filters.status ? statusLabels[filters.status] : 'Todos'}</span></div>
                   <div className="filter-choice-list compact">
-                    <button className={!filters.status ? 'active' : ''} onClick={() => updateFilter('status', '')}>Todos</button>
-                    <button className={filters.status === 'ONGOING' ? 'active' : ''} onClick={() => updateFilter('status', filters.status === 'ONGOING' ? '' : 'ONGOING')}>Em andamento</button>
-                    <button className={filters.status === 'COMPLETE' ? 'active' : ''} onClick={() => updateFilter('status', filters.status === 'COMPLETE' ? '' : 'COMPLETE')}>Concluída</button>
-                    <button className={filters.status === 'HIATUS' ? 'active' : ''} onClick={() => updateFilter('status', filters.status === 'HIATUS' ? '' : 'HIATUS')}>Hiato</button>
+                    <button className={!filters.status ? 'active' : ''} onClick={() => updateFilter('status', '')}>{t("Todos")}</button>
+                    <button className={filters.status === 'ONGOING' ? 'active' : ''} onClick={() => updateFilter('status', filters.status === 'ONGOING' ? '' : 'ONGOING')}>{t("Em andamento")}</button>
+                    <button className={filters.status === 'COMPLETE' ? 'active' : ''} onClick={() => updateFilter('status', filters.status === 'COMPLETE' ? '' : 'COMPLETE')}>{t("Concluída")}</button>
+                    <button className={filters.status === 'HIATUS' ? 'active' : ''} onClick={() => updateFilter('status', filters.status === 'HIATUS' ? '' : 'HIATUS')}>{t("Hiato")}</button>
                   </div>
                 </div>
 
@@ -1121,11 +1126,9 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
                 <div className="filter-group-v4">
                   <div className="filter-group-title"><strong>Tags</strong><span>Inclua ou evite</span></div>
-                  <label className="filter-input-label">Incluir tag
-                    <input value={filters.includeTag} onChange={(event) => updateFilter('includeTag', event.target.value)} placeholder="Ex.: Slow Burn" />
+                  <label className="filter-input-label">{t("Incluir tag")}{' '}<input value={filters.includeTag} onChange={(event) => updateFilter('includeTag', event.target.value)} placeholder="Ex.: Slow Burn" />
                   </label>
-                  <label className="filter-input-label">Excluir tag
-                    <input value={filters.excludeTag} onChange={(event) => updateFilter('excludeTag', event.target.value)} placeholder="Ex.: Major Character Death" />
+                  <label className="filter-input-label">{t("Excluir tag")}{' '}<input value={filters.excludeTag} onChange={(event) => updateFilter('excludeTag', event.target.value)} placeholder="Ex.: Major Character Death" />
                   </label>
                 </div>
 
@@ -1152,9 +1155,9 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                 )}
                 {resultTotal > PAGE_SIZE && (
                   <div className="pager pager-v4">
-                    <button className="secondary-button" disabled={page <= 0} onClick={() => { setPage((value) => Math.max(0, value - 1)); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>← Anterior</button>
-                    <div><strong>{page + 1}</strong><span>de {totalPages}</span></div>
-                    <button className="secondary-button" disabled={page + 1 >= totalPages} onClick={() => { setPage((value) => value + 1); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Próxima →</button>
+                    <button className="secondary-button" disabled={page <= 0} onClick={() => { setPage((value) => Math.max(0, value - 1)); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{t("← Anterior")}</button>
+                    <div><strong>{page + 1}</strong><span>{t("de")}{' '}{totalPages}</span></div>
+                    <button className="secondary-button" disabled={page + 1 >= totalPages} onClick={() => { setPage((value) => value + 1); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{t("Próxima →")}</button>
                   </div>
                 )}
               </div>
@@ -1162,7 +1165,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
           </section>
 
           <section className={`view ${view === 'library' ? 'active' : ''}`}>
-            <div className="page-header"><div><p className="eyebrow">Sua conta</p><h1>Minha biblioteca</h1><p>Bookmarks salvos na sua conta.</p></div></div>
+            <div className="page-header"><div><p className="eyebrow">Sua conta</p><h1>{t("Minha biblioteca")}</h1><p>Bookmarks salvos na sua conta.</p></div></div>
             {library.length ? <div className="work-grid">{library.map((work) => <WorkCard key={work.id} work={work} onOpen={openWork} onBookmark={toggleBookmark} />)}</div> : <div className="empty-state centered compact-empty"><span>♡</span><h2>Nenhum bookmark</h2><p>Salve uma obra e ela aparecerá aqui.</p></div>}
           </section>
 
@@ -1175,7 +1178,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
 
       <dialog ref={readerDialog} className="reader-dialog" onClose={() => { readerRequest.current?.abort();commentRequest.current?.abort();setReader(null);setCurrentChapterId(null);setComments([]) }}>
         <div className="reader-toolbar">
-          <button className="icon-button" onClick={() => readerDialog.current?.close()} aria-label="Fechar">←</button>
+          <button className="icon-button" onClick={() => readerDialog.current?.close()} aria-label={t("Fechar")}>←</button>
           <div className="reader-title">
             <strong>{reader?.work.title || ''}</strong>
             <span>{reader ? `${reader.work.author_display_name} • ${(reader.work.fandoms || []).join(', ')} • ${fullNumber(reader.work.word_count)} palavras` : ''}</span>
@@ -1214,7 +1217,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                   {currentChapter.title && <h2>{currentChapter.title}</h2>}
                   {currentChapter.notes_before && <aside className="chapter-note">{currentChapter.notes_before}</aside>}
                   {/<\/?(?:p|h[1-3]|ul|ol|li|blockquote|strong|em|u|s|hr|br)\b/i.test(currentChapter.content) ? (
-                    <div className="reader-rich-text" dangerouslySetInnerHTML={{ __html: sanitizeStoryHtml(currentChapter.content) }} />
+                    <div className="reader-rich-text" lang={contentLanguage(reader.work.language)} dangerouslySetInnerHTML={{ __html: sanitizeStoryHtml(currentChapter.content) }} />
                   ) : (
                     chapterParagraphs.map((paragraph, index) => <p key={`${currentChapter.id}-${index}`}>{paragraph.split('\n').map((line, lineIndex) => <span key={lineIndex}>{line}{lineIndex < paragraph.split('\n').length - 1 && <br />}</span>)}</p>)
                   )}
@@ -1224,7 +1227,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
             </article>
 
             <section className="comments-panel">
-              <div className="comments-head"><h2>Comentários</h2><span>{fullNumber(comments.length)}</span></div>
+              <div className="comments-head"><h2>{t("Comentários")}</h2><span>{fullNumber(comments.length)}</span></div>
               {profile && reader.work.allow_comments ? (
                 <form className="comment-form" onSubmit={submitComment}>
                   <textarea name="comment" required maxLength={20000} rows={3} placeholder="Escreva um comentário…" />
@@ -1251,23 +1254,23 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
       </dialog>
 
       <dialog ref={authDialog} className="publish-dialog auth-dialog" aria-labelledby="nova-auth-title" onCancel={(event) => { if (signupProcessing.current) event.preventDefault(); else {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);setChallengeEditing(false);queueAbort.current?.abort()} }} onClose={() => {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);setChallengeEditing(false);queueAbort.current?.abort()}}>
-        <div className="auth-shell">
-          <div className="modal-head"><div><p className="eyebrow">Conta</p><h2 id="nova-auth-title">{profile ? (profile.display_name || profile.username) : authMode === 'login' ? 'Entrar' : 'Criar conta'}</h2></div><button type="button" className="icon-button" disabled={queueStatus?.phase==='creating'} onClick={() => { if (!signupProcessing.current) authDialog.current?.close() }} aria-label="Fechar">×</button></div>
+        <div className="auth-shell"><UiLanguageSwitch/>
+          <div className="modal-head"><div><p className="eyebrow">{t("Conta")}</p><h2 id="nova-auth-title">{profile ? (profile.display_name || profile.username) : authMode === 'login' ? t("Entrar") : t("Criar conta")}</h2></div><button type="button" className="icon-button" disabled={queueStatus?.phase==='creating'} onClick={() => { if (!signupProcessing.current) authDialog.current?.close() }} aria-label={t("Fechar")}>×</button></div>
           {profile ? (
             <>
-              <p className="account-summary">Conectado como <strong>@{profile.username}</strong>{authUser?.email ? ` · ${authUser.email}` : ''}</p>
-              <button className="ghost-button full-width" type="button" onClick={logout}>Sair da conta</button>
+              <p className="account-summary">{t("Conectado como")}{' '}<strong>@{profile.username}</strong>{authUser?.email ? ` · ${authUser.email}` : ''}</p>
+              <button className="ghost-button full-width" type="button" onClick={logout}>{t("Sair da conta")}</button>
             </>
           ) : (
             <>
-              <div className="auth-tabs" role="group" aria-label="Modo de acesso"><button type="button" aria-pressed={authMode === 'login'} disabled={busy} className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setAuthError(''); setChallengeRequired(false); setChallengeToken(null); setChallengeEditing(false) }}>Entrar</button><button type="button" aria-pressed={authMode === 'register'} disabled={busy} className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setAuthError('') }}>Criar conta</button></div>
+              <div className="auth-tabs" role="group" aria-label={t("Modo de acesso")}><button type="button" aria-pressed={authMode === 'login'} disabled={busy} className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setAuthError(''); setChallengeRequired(false); setChallengeToken(null); setChallengeEditing(false) }}>{t("Entrar")}</button><button type="button" aria-pressed={authMode === 'register'} disabled={busy} className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setAuthError('') }}>{t("Criar conta")}</button></div>
               {authMode === 'login' ? (
                 <form className="auth-form" onSubmit={submitLogin}>
-                  <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
-                  <label>Senha<input name="password" type="password" required autoComplete="current-password" /></label>
-                  <button className="primary-button" disabled={busy||!!loginRetryUntil} type="submit">{loginRetryUntil?'Aguarde…':'Entrar'}</button>
-                  {loginRetryUntil?<p className="account-summary" role="status">O acesso ficará disponível para nova tentativa em instantes. Não é necessário cadastrar outra conta.</p>:null}
-                  {process.env.NEXT_PUBLIC_NOVA_RECOVERY_ENABLED === 'true' ? <Link prefetch={false} href="/auth/recover" className="ghost-button">Esqueci minha senha</Link> : null}
+                  <label>{t("E-mail")}<input name="email" type="email" required autoComplete="email" /></label>
+                  <label>{t("Senha")}<input name="password" type="password" required autoComplete="current-password" /></label>
+                  <button className="primary-button" disabled={busy||!!loginRetryUntil} type="submit">{loginRetryUntil?t("Aguarde…"):t("Entrar")}</button>
+                  {loginRetryUntil?<p className="account-summary" role="status">{t("O acesso ficará disponível para nova tentativa em instantes. Não é necessário cadastrar outra conta.")}</p>:null}
+                  {process.env.NEXT_PUBLIC_NOVA_RECOVERY_ENABLED === 'true' ? <Link prefetch={false} href="/auth/recover" className="ghost-button">{t("Esqueci minha senha")}</Link> : null}
                 </form>
               ) : (
                 <form className="auth-form" onSubmit={submitRegister} onInvalidCapture={()=>{
@@ -1280,27 +1283,27 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                 }}>
                   {QUEUED_SIGNUP&&challengeRequired&&!queueStatus?<>
                     <NovaQueueChallenge key={challengeAttempt} onToken={setChallengeToken} theme={theme}/>
-                    <div className="nova-queue-edit-details"><p>Seus dados preenchidos continuam neste formulário.</p><button type="button" className="ghost-button" aria-expanded={challengeEditing} aria-controls="nova-registration-fields" onClick={event=>{
+                    <div className="nova-queue-edit-details"><p>{t("Seus dados preenchidos continuam neste formulário.")}</p><button type="button" className="ghost-button" aria-expanded={challengeEditing} aria-controls="nova-registration-fields" onClick={event=>{
                       const form=event.currentTarget.form
                       if(challengeEditing&&form&&!form.checkValidity()){form.reportValidity();return}
                       setChallengeEditing(value=>!value)
-                    }}>{challengeEditing?'Ocultar dados do cadastro':'Editar dados do cadastro'}</button></div>
+                    }}>{challengeEditing?t("Ocultar dados do cadastro"):t("Editar dados do cadastro")}</button></div>
                   </>:null}
                   <div id="nova-registration-fields" className="nova-queue-registration-fields" hidden={Boolean(queueStatus)||(challengeRequired&&!challengeEditing)}>
-                  {QUEUED_SIGNUP&&LEGAL_VERSION==='qa-registration-v1'?<p role="status">Ambiente de teste: use somente nome nova_qa_ e e-mail @example.invalid. Não use dados ou senhas reais.</p>:null}
-                  <label>Nome de usuário<input name="username" disabled={busy} required minLength={3} maxLength={40} pattern="[A-Za-z0-9_]+" autoComplete="username" /></label>
-                  <label>Nome exibido (opcional)<input name="displayName" disabled={busy} maxLength={80} /></label>
-                  <label>E-mail<input name="email" disabled={busy} type="email" required autoComplete="email" /></label>
-                  <label>Senha<input name="password" disabled={busy} type="password" minLength={10} maxLength={120} required autoComplete="new-password" /></label>
-                   {QUEUED_SIGNUP ? <div className="nova-legal-consent"><input id="nova-accepted-terms" name="acceptedTerms" disabled={busy} type="checkbox" required /><div><label htmlFor="nova-accepted-terms">{LEGAL_VERSION==='qa-registration-v1'?'Aceito o documento fictício de teste do QA (sem efeito jurídico).':'Li a política de privacidade e aceito os termos de uso.'}</label><Link prefetch={false} href="/legal" target="_blank" rel="noopener">Termos de uso e política de privacidade</Link></div></div> : null}
+                  {QUEUED_SIGNUP&&LEGAL_VERSION==='qa-registration-v1'?<p role="status">{t("Ambiente de teste: use somente nome nova_qa_ e e-mail @example.invalid. Não use dados ou senhas reais.")}</p>:null}
+                  <label>{t("Nome de usuário")}<input name="username" disabled={busy} required minLength={3} maxLength={40} pattern="[A-Za-z0-9_]+" autoComplete="username" /></label>
+                  <label>{t("Nome exibido (opcional)")}<input name="displayName" disabled={busy} maxLength={80} /></label>
+                  <label>{t("E-mail")}<input name="email" disabled={busy} type="email" required autoComplete="email" /></label>
+                  <label>{t("Senha")}<input name="password" disabled={busy} type="password" minLength={10} maxLength={120} required autoComplete="new-password" /></label>
+                   {QUEUED_SIGNUP ? <div className="nova-legal-consent"><input id="nova-accepted-terms" name="acceptedTerms" disabled={busy} type="checkbox" required /><div><label htmlFor="nova-accepted-terms">{LEGAL_VERSION==='qa-registration-v1'?t("Aceito o documento fictício de teste do QA (sem efeito jurídico)."):t("Li a política de privacidade e aceito os termos de uso.")}</label><Link prefetch={false} href="/legal" target="_blank" rel="noopener">{t("Termos de uso e política de privacidade")}</Link></div></div> : null}
                   </div>
                   {resumeStatus&&!queueStatus?<p role="status" aria-live="polite" className="nova-queue-resume">{resumeStatus}</p>:null}
                   {queueStatus ? <NovaQueueWaitCard notice={queueStatus} cardRef={queueCard}/> : null}
-                  <button className="primary-button" disabled={busy||(challengeRequired&&!challengeToken)} type="submit">{queueStatus ? 'Aguarde…' : 'Criar conta'}</button>
-                  {queueStatus && queueStatus.phase !== 'creating' ? <button ref={queueCancel} type="button" className="ghost-button full-width nova-queue-cancel" onClick={() => { if (!signupProcessing.current) {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);setChallengeEditing(false);queueAbort.current?.abort()}  }}>Cancelar espera</button> : null}
+                  <button className="primary-button" disabled={busy||(challengeRequired&&!challengeToken)} type="submit">{queueStatus ? t("Aguarde…") : t("Criar conta")}</button>
+                  {queueStatus && queueStatus.phase !== 'creating' ? <button ref={queueCancel} type="button" className="ghost-button full-width nova-queue-cancel" onClick={() => { if (!signupProcessing.current) {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);setChallengeEditing(false);queueAbort.current?.abort()}  }}>{t("Cancelar espera")}</button> : null}
                 </form>
               )}
-              <p className="form-error" role="alert">{authError}</p>
+              <p className="form-error" role="alert">{translateKnownMessage(authError)}</p>
             </>
           )}
         </div>

@@ -11,8 +11,8 @@ export async function generateMetadata({ params }: WorkRouteProps): Promise<Meta
   const work = await getPublicWorkSeo(id)
   if (!work) {
     return {
-      title: 'Obra indisponível',
-      description: 'Esta obra não está disponível publicamente no Archive Nova.',
+      title: 'Work unavailable',
+      description: 'This work is not publicly available on Archive Nova.',
       robots: { index: false, follow: false },
     }
   }

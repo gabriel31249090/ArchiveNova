@@ -1,4 +1,8 @@
 'use client'
+
+import { useUiLocale } from '@/components/shared/ui-locale'
+
+import { UiLanguageSwitch } from '@/components/shared/ui-locale'
 import {NovaIcon} from '@/components/ui/nova-icon'
 
 import { reportClientIssue } from '@/lib/client-diagnostic'
@@ -41,24 +45,28 @@ function countWords(text: string) {
   return cleaned ? cleaned.split(/\s+/u).length : 0
 }
 
-function formatSavedAt(date: Date | null) {
-  if (!date) return 'Ainda não salvo'
-  return `Salvo às ${date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+function formatSavedAt(date: Date | null, locale: 'en'|'pt-BR') {
+  if (!date) return locale==='en'?'Not saved yet':'Ainda não salvo'
+  return `${locale==='en'?'Saved at':'Salvo às'} ${date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`
 }
 
 type SaveSnapshot={draftId:string;chapterId:string;title:string;chapterTitle:string;html:string}
 const sameSnapshot=(a:SaveSnapshot|null,b:SaveSnapshot|null)=>!!a&&!!b&&a.draftId===b.draftId&&a.chapterId===b.chapterId&&a.title===b.title&&a.chapterTitle===b.chapterTitle&&a.html===b.html
 
 export function CloudStoryEditor({ draftId }: { draftId: string }) {
+  const { t, translateKnownMessage, locale } = useUiLocale()
+
   const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase=useMemo(()=>configured?createClient():null,[configured])
   const {ready,viewer}=usePrivateViewer(supabase,'writer:'+draftId)
-  if(!ready)return <main className="writer-cloud-loading"><span>✦</span><h1>Abrindo seu rascunho…</h1><p>Confirmando sua conta.</p></main>
-  if(!viewer||!supabase)return <main className="writer-cloud-loading error"><span>!</span><h1>Entre para abrir seu rascunho.</h1><p>As alterações locais da conta anterior permanecem preservadas neste dispositivo.</p><Link className="primary-button" href={`/explore?auth=login&return=${encodeURIComponent('/write/'+draftId)}`}>Entrar</Link></main>
+  if(!ready)return <main className="writer-cloud-loading"><span>✦</span><h1>{t("Abrindo seu rascunho…")}</h1><p>{t("Confirmando sua conta.")}</p></main>
+  if(!viewer||!supabase)return <main className="writer-cloud-loading error"><span>!</span><h1>{t("Entre para abrir seu rascunho.")}</h1><p>{t("As alterações locais da conta anterior permanecem preservadas neste dispositivo.")}</p><Link className="primary-button" href={`/explore?auth=login&return=${encodeURIComponent('/write/'+draftId)}`}>{t("Entrar")}</Link></main>
   return <CloudWriterSession key={draftId+':'+viewer.epoch} draftId={draftId} supabase={supabase} viewer={viewer}/>
 }
 
 function CloudWriterSession({draftId,supabase,viewer}:{draftId:string;supabase:ReturnType<typeof createClient>;viewer:PrivateViewer}){
+  const { t, translateKnownMessage, locale } = useUiLocale()
+
   const {id:ownerId,isCurrent,authorize}=viewer
   const fileInput=useRef<HTMLInputElement>(null)
   const headingJump=useRef(0)
@@ -121,7 +129,7 @@ function CloudWriterSession({draftId,supabase,viewer}:{draftId:string;supabase:R
     content: '<p></p>',
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
-    editorProps: { attributes: { class: 'story-editor-content story-editor-pro', spellcheck: 'true', 'aria-label': 'Texto do capítulo', role: 'textbox', 'aria-multiline': 'true' } },
+    editorProps: { attributes: { class: 'story-editor-content story-editor-pro', spellcheck: 'true', 'aria-label': t('Texto do capítulo'), role: 'textbox', 'aria-multiline': 'true' } },
     onUpdate: ({ editor: currentEditor }: { editor: TiptapEditor }) => {
       const text = currentEditor.getText({ blockSeparator: '\n' })
       setContentHtml(currentEditor.getHTML())
@@ -129,6 +137,10 @@ function CloudWriterSession({draftId,supabase,viewer}:{draftId:string;supabase:R
       setCharacterCount(text.length)
     },
   })
+
+  useEffect(() => {
+    if (editor) editor.setOptions({ editorProps: { ...editor.options.editorProps, attributes: { class: 'story-editor-content story-editor-pro', spellcheck: 'true', 'aria-label': locale==='en'?'Chapter text':'Texto do capítulo', role: 'textbox', 'aria-multiline': 'true' } } })
+  }, [editor, locale])
 
   const applyChapter = useCallback((chapter: CloudDraftChapter, nextTitle?: string) => {
     if (!editor) return
@@ -547,23 +559,23 @@ function CloudWriterSession({draftId,supabase,viewer}:{draftId:string;supabase:R
   async function saveNow() { const saved=await saveDraftImmediately(); setNotice(saved?'Rascunho sincronizado.':!navigator.onLine?'Salvo neste dispositivo. Sincronizaremos quando a conexão voltar.':'Alterações ainda pendentes de sincronização.') }
 
   const currentIndex = Math.max(0, chapters.findIndex((item) => item.id === activeChapterId))
-  const saveLabel = conflict ? 'Conflito de versão' : !online ? 'Sem conexão' : pendingSync ? 'Alterações pendentes' : saveState === 'saving' ? 'Salvando…' : saveState === 'error' ? 'Erro ao sincronizar' : formatSavedAt(lastSaved)
+  const saveLabel = conflict ? 'Conflito de versão' : !online ? 'Sem conexão' : pendingSync ? 'Alterações pendentes' : saveState === 'saving' ? 'Salvando…' : saveState === 'error' ? 'Erro ao sincronizar' : formatSavedAt(lastSaved, locale)
   const readingMinutes = Math.max(1, Math.ceil(wordCount / 220))
 
-  if (loadingDraft) return <main className="writer-cloud-loading"><span>✦</span><h1>Abrindo seu rascunho…</h1><p>Buscando a versão mais recente na nuvem.</p></main>
-  if (loadError) return <main className="writer-cloud-loading error"><span>!</span><h1>Não foi possível abrir</h1><p>{loadError}</p><Link className="primary-button" href="/dashboard">Voltar ao Studio</Link></main>
+  if (loadingDraft) return <main className="writer-cloud-loading"><span>✦</span><h1>{t("Abrindo seu rascunho…")}</h1><p>{t("Buscando a versão mais recente na nuvem.")}</p></main>
+  if (loadError) return <main className="writer-cloud-loading error"><span>!</span><h1>{t("Não foi possível abrir")}</h1><p>{loadError}</p><Link className="primary-button" href="/dashboard">{t("Voltar ao Studio")}</Link></main>
 
   return (
     <>
     <main className={`writer-page writer-v5 writer-cloud mode-${writerMode} ${fullscreen ? 'is-fullscreen' : ''} ${dragActive ? 'drag-active' : ''}`} onDragEnter={(event) => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); setDragActive(true) } }} onDragOver={(event) => { if (event.dataTransfer.types.includes('Files')) event.preventDefault() }} onDragLeave={(event) => { if (event.currentTarget === event.target) setDragActive(false) }} onDrop={handleDrop}>
       <header className="writer-topbar writer-topbar-v5">
-        <div className="writer-topbar-left"><Link className="writer-brand" href="/" aria-label="Archive Nova — voltar à página inicial"><span aria-hidden="true">✦</span><strong>Archive Nova</strong></Link><span className="writer-top-divider" /><div className="writer-document-meta"><input className="writer-document-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Obra sem título" aria-label="Título da obra" maxLength={180} /><div className={`writer-save-state ${saveState} ${!online ? 'offline' : ''} ${conflict ? 'conflict' : ''}`}><span className="writer-save-dot" />{saveLabel}<small>{online ? 'Supabase + cópia local' : 'cópia local protegida'}</small></div></div></div>
-        <div className="writer-mode-switch" aria-label="Modo do editor"><button className={writerMode === 'write' ? 'active' : ''} type="button" onClick={() => setWriterMode('write')}><span>✎</span> Escrever</button><button className={writerMode === 'focus' ? 'active' : ''} type="button" onClick={() => setWriterMode('focus')}><span>◎</span> Foco</button><button className={writerMode === 'read' ? 'active' : ''} type="button" onClick={() => setWriterMode('read')}><span>◉</span> Leitura</button></div>
-        <div className="writer-topbar-actions"><Link className="writer-nav-link" href="/dashboard">Studio</Link><button className="writer-action-button subtle writer-desktop-action" type="button" onClick={createNewDraft}>Novo</button><button className="writer-action-button subtle writer-import-trigger" type="button" title="Importar documento" aria-label="Importar documento" aria-haspopup="dialog" onClick={event => {event.currentTarget.focus({preventScroll:true});fileInput.current?.click()}}><NovaIcon name="importDocument" size={18}/><span>Importar</span></button><input ref={fileInput} type="file" className="writer-hidden-input" accept={SUPPORTED_IMPORTS} onChange={importFile} /><button className="writer-action-button subtle writer-desktop-action" type="button" onClick={toggleFullscreen}>{fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}</button><button className="writer-action-button writer-desktop-action" type="button" onClick={() => void saveNow()}>Salvar</button><button className="writer-action-button primary" type="button" onClick={async () => { if (!online) { setNotice('Conecte-se à internet para publicar.'); return } if(!await saveDraftImmediately()){setNotice('Sincronize seu rascunho antes de publicar.');return} if (!title.trim()) { setNotice('Dê um título à obra antes de publicar.'); return } if (!chapters.some((item) => item.word_count > 0) && !editor?.getText().trim()) { setNotice('Escreva pelo menos um capítulo antes de publicar.'); return } window.location.href = `/publish/${draftId}` }}>Publicar</button></div>
+        <div className="writer-topbar-left"><Link className="writer-brand" href="/" aria-label={t("Archive Nova — voltar à página inicial")}><span aria-hidden="true">✦</span><strong>Archive Nova</strong></Link><span className="writer-top-divider" /><div className="writer-document-meta"><input className="writer-document-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t("Obra sem título")} aria-label={t("Título da obra")} maxLength={180} /><div className={`writer-save-state ${saveState} ${!online ? 'offline' : ''} ${conflict ? 'conflict' : ''}`}><span className="writer-save-dot" />{translateKnownMessage(saveLabel)}<small>{online ? t('Supabase + cópia local') : t('cópia local protegida')}</small></div></div></div>
+        <div className="writer-mode-switch" aria-label={t("Modo do editor")}><button className={writerMode === 'write' ? 'active' : ''} type="button" onClick={() => setWriterMode('write')}><span>✎</span>{' '}{t("Escrever")}</button><button className={writerMode === 'focus' ? 'active' : ''} type="button" onClick={() => setWriterMode('focus')}><span>◎</span>{' '}{t("Foco")}</button><button className={writerMode === 'read' ? 'active' : ''} type="button" onClick={() => setWriterMode('read')}><span>◉</span>{' '}{t("Leitura")}</button></div>
+        <div className="writer-topbar-actions"><UiLanguageSwitch/><Link className="writer-nav-link" href="/dashboard">Studio</Link><button className="writer-action-button subtle writer-desktop-action" type="button" onClick={createNewDraft}>{t("Novo")}</button><button className="writer-action-button subtle writer-import-trigger" type="button" title={t("Importar documento")} aria-label={t("Importar documento")} aria-haspopup="dialog" onClick={event => {event.currentTarget.focus({preventScroll:true});fileInput.current?.click()}}><NovaIcon name="importDocument" size={18}/><span>{t("Importar")}</span></button><input ref={fileInput} type="file" className="writer-hidden-input" accept={SUPPORTED_IMPORTS} onChange={importFile} /><button className="writer-action-button subtle writer-desktop-action" type="button" onClick={toggleFullscreen}>{fullscreen ? t('Sair da tela cheia') : t('Tela cheia')}</button><button className="writer-action-button writer-desktop-action" type="button" onClick={() => void saveNow()}>{t("Salvar")}</button><button className="writer-action-button primary" type="button" onClick={async () => { if (!online) { setNotice('Conecte-se à internet para publicar.'); return } if(!await saveDraftImmediately()){setNotice('Sincronize seu rascunho antes de publicar.');return} if (!title.trim()) { setNotice('Dê um título à obra antes de publicar.'); return } if (!chapters.some((item) => item.word_count > 0) && !editor?.getText().trim()) { setNotice('Escreva pelo menos um capítulo antes de publicar.'); return } window.location.href = `/publish/${draftId}` }}>{t("Publicar")}</button></div>
       </header>
 
-      {conflict ? <div className="writer-conflict-banner"><div><strong>Este rascunho foi alterado em outro dispositivo.</strong><span>Escolha qual versão deve continuar antes de salvar novamente.</span></div><button type="button" onClick={useRemoteConflict}>Usar nuvem</button><button className="primary" type="button" onClick={() => void keepLocalConflict()}>Manter esta versão</button></div> : null}
-      {remoteUpdate && !conflict ? <div className="writer-collab-banner"><div><strong>Nova versão de um colaborador.</strong><span>Há uma atualização na nuvem. Recarregue antes de continuar se não tiver alterações locais pendentes.</span></div><button type="button" onClick={() => { if (pendingSync) { setNotice('Salve ou resolva suas alterações locais antes de recarregar.'); return } setRemoteUpdate(false); void loadCloudDraft(activeChapterId) }}>Recarregar versão</button></div> : null}
+      {conflict ? <div className="writer-conflict-banner"><div><strong>{t("Este rascunho foi alterado em outro dispositivo.")}</strong><span>{t("Escolha qual versão deve continuar antes de salvar novamente.")}</span></div><button type="button" onClick={useRemoteConflict}>{t("Usar nuvem")}</button><button className="primary" type="button" onClick={() => void keepLocalConflict()}>Manter esta versão</button></div> : null}
+      {remoteUpdate && !conflict ? <div className="writer-collab-banner"><div><strong>{t("Nova versão de um colaborador.")}</strong><span>{t("Há uma atualização na nuvem. Recarregue antes de continuar se não tiver alterações locais pendentes.")}</span></div><button type="button" onClick={() => { if (pendingSync) { setNotice('Salve ou resolva suas alterações locais antes de recarregar.'); return } setRemoteUpdate(false); void loadCloudDraft(activeChapterId) }}>{t("Recarregar versão")}</button></div> : null}
       {legacyMirrorPending?<div className="writer-offline-banner" role="status">Há uma cópia local antiga sem identificação de conta. Ela foi preservada neste dispositivo e não é mesclada automaticamente com seu rascunho.</div>:null}
       {!online ? <div className="writer-offline-banner">Você está sem conexão. Continue escrevendo: as alterações estão salvas neste dispositivo e serão sincronizadas automaticamente.</div> : null}
 
@@ -571,17 +583,17 @@ function CloudWriterSession({draftId,supabase,viewer}:{draftId:string;supabase:R
       {findOpen && editor ? <FindReplacePanel editor={editor} onClose={() => setFindOpen(false)} /> : null}
 
       <div className="writer-workspace writer-workspace-v5">
-        <aside className="writer-side-rail writer-side-rail-v5" aria-label="Informações do documento">
-          <div className="writer-rail-card"><span className="writer-rail-label">RASCUNHO NA NUVEM</span><strong>{title.trim() || 'Sem título'}</strong><p>{chapters.length} {chapters.length === 1 ? 'capítulo' : 'capítulos'} · sincronizado com sua conta.</p><small className="writer-live-presence"><i /> {liveEditors} {liveEditors === 1 ? 'editor online' : 'editores online'}</small></div>
-          <div className="writer-cloud-chapters"><div className="writer-cloud-chapters-head"><span>CAPÍTULOS</span><button type="button" onClick={() => void addChapter()}>＋</button></div>{chapters.map((chapter) => <button key={chapter.id} type="button" className={chapter.id === activeChapterId ? 'active' : ''} onClick={() => void switchChapter(chapter.id)}><b>{String(chapter.position).padStart(2,'0')}</b><span>{chapter.title || `Capítulo ${chapter.position}`}</span><small>{chapter.word_count.toLocaleString('pt-BR')} p.</small></button>)}<button className="writer-delete-chapter" type="button" disabled={chapters.length <= 1} onClick={() => void deleteChapter()}>Excluir capítulo atual</button></div>
-          <div className="writer-rail-stats"><div><strong>{wordCount.toLocaleString('pt-BR')}</strong><span>palavras</span></div><div><strong>{characterCount.toLocaleString('pt-BR')}</strong><span>caracteres</span></div><div><strong>~{readingMinutes} min</strong><span>de leitura</span></div></div>
-          <div className="writer-rail-note"><span>Sincronização</span><p>O Writer mantém uma cópia local de segurança. Se a internet cair, você pode continuar normalmente.</p></div>
+        <aside className="writer-side-rail writer-side-rail-v5" aria-label={t("Informações do documento")}>
+          <div className="writer-rail-card"><span className="writer-rail-label">{t("RASCUNHO NA NUVEM")}</span><strong>{title.trim() || 'Sem título'}</strong><p>{chapters.length} {chapters.length === 1 ? 'capítulo' : 'capítulos'} · sincronizado com sua conta.</p><small className="writer-live-presence"><i /> {liveEditors} {liveEditors === 1 ? 'editor online' : 'editores online'}</small></div>
+          <div className="writer-cloud-chapters"><div className="writer-cloud-chapters-head"><span>{t("CAPÍTULOS")}</span><button type="button" onClick={() => void addChapter()}>＋</button></div>{chapters.map((chapter) => <button key={chapter.id} type="button" className={chapter.id === activeChapterId ? 'active' : ''} onClick={() => void switchChapter(chapter.id)}><b>{String(chapter.position).padStart(2,'0')}</b><span>{chapter.title || `Capítulo ${chapter.position}`}</span><small>{chapter.word_count.toLocaleString('pt-BR')} p.</small></button>)}<button className="writer-delete-chapter" type="button" disabled={chapters.length <= 1} onClick={() => void deleteChapter()}>Excluir capítulo atual</button></div>
+          <div className="writer-rail-stats"><div><strong>{wordCount.toLocaleString('pt-BR')}</strong><span>{t("palavras")}</span></div><div><strong>{characterCount.toLocaleString('pt-BR')}</strong><span>{t("caracteres")}</span></div><div><strong>~{readingMinutes} min</strong><span>{t("de leitura")}</span></div></div>
+          <div className="writer-rail-note"><span>{t("Sincronização")}</span><p>{t("O Writer mantém uma cópia local de segurança. Se a internet cair, você pode continuar normalmente.")}</p></div>
         </aside>
-        <section className="writer-canvas writer-canvas-v5" aria-label="Editor da história"><article className="writer-paper writer-paper-v5"><div className="writer-paper-head"><span>CAPÍTULO {String(currentIndex + 1).padStart(2,'0')}</span><input value={chapterTitle} onChange={(event) => setChapterTitle(event.target.value)} placeholder="Título do capítulo (opcional)" aria-label="Título do capítulo" maxLength={180} /></div><EditorContent editor={editor} /><footer className="writer-paper-footer"><span>{wordCount.toLocaleString('pt-BR')} palavras · ~{readingMinutes} min</span><span>Archive Nova Writer Pro · Cloud</span></footer></article></section>
+        <section className="writer-canvas writer-canvas-v5" aria-label={t("Editor da história")}><article className="writer-paper writer-paper-v5"><div className="writer-paper-head"><span>{t("CAPÍTULO")}{' '}{String(currentIndex + 1).padStart(2,'0')}</span><input value={chapterTitle} onChange={(event) => setChapterTitle(event.target.value)} placeholder={t("Título do capítulo (opcional)")} aria-label={t("Título do capítulo")} maxLength={180} /></div><EditorContent editor={editor} /><footer className="writer-paper-footer"><span>{wordCount.toLocaleString('pt-BR')} palavras · ~{readingMinutes} min</span><span>Archive Nova Writer Pro · Cloud</span></footer></article></section>
       </div>
 
-      <nav className="writer-mobile-dock" aria-label="Ações do editor"><button type="button" onClick={() => setWriterMode(writerMode === 'focus' ? 'write' : 'focus')}><span>◎</span><small>Foco</small></button><button type="button" onClick={() => void addChapter()}><span>＋</span><small>Capítulo</small></button><button type="button" onClick={() => void saveNow()}><span>✓</span><small>Salvar</small></button><button type="button" onClick={() => setFindOpen(true)}><span>⌕</span><small>Buscar</small></button></nav>
-      {dragActive ? <div className="writer-drop-overlay"><div><span>⇧</span><strong>Solte para importar</strong><p>DOCX, PDF, TXT, Markdown, HTML ou RTF</p></div></div> : null}
+      <nav className="writer-mobile-dock" aria-label={t("Ações do editor")}><button type="button" onClick={() => setWriterMode(writerMode === 'focus' ? 'write' : 'focus')}><span>◎</span><small>{t("Foco")}</small></button><button type="button" onClick={() => void addChapter()}><span>＋</span><small>{t("Capítulo")}</small></button><button type="button" onClick={() => void saveNow()}><span>✓</span><small>{t("Salvar")}</small></button><button type="button" onClick={() => setFindOpen(true)}><span>⌕</span><small>{t("Buscar")}</small></button></nav>
+      {dragActive ? <div className="writer-drop-overlay"><div><span>⇧</span><strong>{t("Solte para importar")}</strong><p>{t("DOCX, PDF, TXT, Markdown, HTML ou RTF")}</p></div></div> : null}
       {importOpen ? <ImportDialog result={importResult} mode={importMode} loading={importLoading} error={importError} onModeChange={setImportMode} onApply={applyImport} onClose={() => { if (!importLoading){setImportOpen(false);setImportResult(null)} }} /> : null}
       {notice ? <div className="writer-toast writer-toast-v5" role="status">{notice}</div> : null}
       {confirmDialog}

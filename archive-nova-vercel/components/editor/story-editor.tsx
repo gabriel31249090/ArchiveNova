@@ -1,4 +1,8 @@
 'use client'
+
+import { useUiLocale } from '@/components/shared/ui-locale'
+
+import { UiLanguageSwitch } from '@/components/shared/ui-locale'
 import {NovaIcon} from '@/components/ui/nova-icon'
 
 import { reportClientIssue } from '@/lib/client-diagnostic'
@@ -32,12 +36,14 @@ function countWords(text: string) {
   return cleaned ? cleaned.split(/\s+/u).length : 0
 }
 
-function formatSavedAt(date: Date | null) {
-  if (!date) return 'Ainda não salvo'
-  return `Salvo às ${date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+function formatSavedAt(date: Date | null, locale: 'en'|'pt-BR') {
+  if (!date) return locale==='en'?'Not saved yet':'Ainda não salvo'
+  return `${locale==='en'?'Saved at':'Salvo às'} ${date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`
 }
 
 export function StoryEditor() {
+  const { t, translateKnownMessage, locale } = useUiLocale()
+
   const { ask: confirmAction, dialog: confirmDialog } = useNovaConfirm()
   const fileInput = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState('')
@@ -71,7 +77,7 @@ export function StoryEditor() {
       attributes: {
         class: 'story-editor-content story-editor-pro',
         spellcheck: 'true',
-        'aria-label': 'Texto do capítulo', role: 'textbox', 'aria-multiline': 'true',
+        'aria-label': t('Texto do capítulo'), role: 'textbox', 'aria-multiline': 'true',
       },
     },
     onUpdate: ({ editor: currentEditor }: { editor: TiptapEditor }) => {
@@ -81,6 +87,10 @@ export function StoryEditor() {
       setCharacterCount(text.length)
     },
   })
+
+  useEffect(() => {
+    if (editor) editor.setOptions({ editorProps: { ...editor.options.editorProps, attributes: { class: 'story-editor-content story-editor-pro', spellcheck: 'true', 'aria-label': locale==='en'?'Chapter text':'Texto do capítulo', role: 'textbox', 'aria-multiline': 'true' } } })
+  }, [editor, locale])
 
   const saveDraftImmediately = useCallback(() => {
     if (!hydratedDraft) return
@@ -267,7 +277,7 @@ export function StoryEditor() {
     setNotice('Rascunho salvo neste navegador.')
   }
 
-  const saveLabel = saveState === 'saving' ? 'Salvando…' : saveState === 'error' ? 'Erro ao salvar' : formatSavedAt(lastSaved)
+  const saveLabel = saveState === 'saving' ? 'Salvando…' : saveState === 'error' ? 'Erro ao salvar' : formatSavedAt(lastSaved, locale)
   const readingMinutes = Math.max(1, Math.ceil(wordCount / 220))
 
   return (
@@ -280,27 +290,27 @@ export function StoryEditor() {
     >
       <header className="writer-topbar writer-topbar-v5">
         <div className="writer-topbar-left">
-          <Link className="writer-brand" href="/" aria-label="Archive Nova — voltar à página inicial"><span aria-hidden="true">✦</span><strong>Archive Nova</strong></Link>
+          <Link className="writer-brand" href="/" aria-label={t("Archive Nova — voltar à página inicial")}><span aria-hidden="true">✦</span><strong>Archive Nova</strong></Link>
           <span className="writer-top-divider" />
           <div className="writer-document-meta">
-            <input className="writer-document-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Obra sem título" aria-label="Título da obra" maxLength={180} />
-            <div className={`writer-save-state ${saveState}`}><span className="writer-save-dot" />{saveLabel}<small>neste navegador</small></div>
+            <input className="writer-document-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t("Obra sem título")} aria-label={t("Título da obra")} maxLength={180} />
+            <div className={`writer-save-state ${saveState}`}><span className="writer-save-dot" />{translateKnownMessage(saveLabel)}<small>{t("neste navegador")}</small></div>
           </div>
         </div>
 
-        <div className="writer-mode-switch" aria-label="Modo do editor">
-          <button className={writerMode === 'write' ? 'active' : ''} type="button" onClick={() => setWriterMode('write')}><span>✎</span> Escrever</button>
-          <button className={writerMode === 'focus' ? 'active' : ''} type="button" onClick={() => setWriterMode('focus')}><span>◎</span> Foco</button>
-          <button className={writerMode === 'read' ? 'active' : ''} type="button" onClick={() => setWriterMode('read')}><span>◉</span> Leitura</button>
+        <div className="writer-mode-switch" aria-label={t("Modo do editor")}>
+          <button className={writerMode === 'write' ? 'active' : ''} type="button" onClick={() => setWriterMode('write')}><span>✎</span>{' '}{t("Escrever")}</button>
+          <button className={writerMode === 'focus' ? 'active' : ''} type="button" onClick={() => setWriterMode('focus')}><span>◎</span>{' '}{t("Foco")}</button>
+          <button className={writerMode === 'read' ? 'active' : ''} type="button" onClick={() => setWriterMode('read')}><span>◉</span>{' '}{t("Leitura")}</button>
         </div>
 
-        <div className="writer-topbar-actions">
-          <Link className="writer-nav-link" href="/explore">Explorar</Link>
-          <button className="writer-action-button subtle writer-desktop-action" type="button" onClick={() => void createNewDraft()}>Novo</button>
-          <button className="writer-action-button subtle writer-import-trigger" type="button" title="Importar documento" aria-label="Importar documento" aria-haspopup="dialog" onClick={event => {event.currentTarget.focus({preventScroll:true});fileInput.current?.click()}}><NovaIcon name="importDocument" size={18}/><span>Importar</span></button>
+        <div className="writer-topbar-actions"><UiLanguageSwitch/>
+          <Link className="writer-nav-link" href="/explore">{t("Explorar")}</Link>
+          <button className="writer-action-button subtle writer-desktop-action" type="button" onClick={() => void createNewDraft()}>{t("Novo")}</button>
+          <button className="writer-action-button subtle writer-import-trigger" type="button" title={t("Importar documento")} aria-label={t("Importar documento")} aria-haspopup="dialog" onClick={event => {event.currentTarget.focus({preventScroll:true});fileInput.current?.click()}}><NovaIcon name="importDocument" size={18}/><span>{t("Importar")}</span></button>
           <input ref={fileInput} type="file" className="writer-hidden-input" accept={SUPPORTED_IMPORTS} onChange={importFile} />
-          <button className="writer-action-button subtle writer-desktop-action" type="button" onClick={toggleFullscreen}>{fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}</button>
-          <button className="writer-action-button writer-desktop-action" type="button" onClick={saveNow}>Salvar</button>
+          <button className="writer-action-button subtle writer-desktop-action" type="button" onClick={toggleFullscreen}>{fullscreen ? t('Sair da tela cheia') : t('Tela cheia')}</button>
+          <button className="writer-action-button writer-desktop-action" type="button" onClick={saveNow}>{t("Salvar")}</button>
           <button
             className="writer-action-button primary"
             type="button"
@@ -310,7 +320,7 @@ export function StoryEditor() {
               if (!editor?.getText().trim()) { setNotice('Escreva o primeiro capítulo antes de publicar.'); return }
               window.location.href = '/publish'
             }}
-          >Publicar</button>
+          >{t("Publicar")}</button>
         </div>
       </header>
 
@@ -321,30 +331,30 @@ export function StoryEditor() {
       {findOpen && editor ? <FindReplacePanel editor={editor} onClose={() => setFindOpen(false)} /> : null}
 
       <div className="writer-workspace writer-workspace-v5">
-        <aside className="writer-side-rail writer-side-rail-v5" aria-label="Informações do documento">
-          <div className="writer-rail-card"><span className="writer-rail-label">RASCUNHO</span><strong>{title.trim() || 'Sem título'}</strong><p>Escreva primeiro. Fandoms, tags, classificação e resumo entram na publicação.</p></div>
-          <div className="writer-rail-stats"><div><strong>{wordCount.toLocaleString('pt-BR')}</strong><span>palavras</span></div><div><strong>{characterCount.toLocaleString('pt-BR')}</strong><span>caracteres</span></div><div><strong>~{readingMinutes} min</strong><span>de leitura</span></div></div>
-          <div className="writer-rail-shortcuts"><span>ATALHOS</span><p><kbd>Ctrl</kbd> + <kbd>S</kbd> salvar</p><p><kbd>Ctrl</kbd> + <kbd>F</kbd> localizar</p><p><kbd>Ctrl</kbd> + <kbd>K</kbd> link</p></div>
-          <div className="writer-rail-note"><span>Importação</span><p>DOCX, PDF, TXT, Markdown, HTML e RTF. Você também pode arrastar um arquivo direto para esta tela.</p></div>
+        <aside className="writer-side-rail writer-side-rail-v5" aria-label={t("Informações do documento")}>
+          <div className="writer-rail-card"><span className="writer-rail-label">{t("RASCUNHO")}</span><strong>{title.trim() || 'Sem título'}</strong><p>{t("Escreva primeiro. Fandoms, tags, classificação e resumo entram na publicação.")}</p></div>
+          <div className="writer-rail-stats"><div><strong>{wordCount.toLocaleString('pt-BR')}</strong><span>{t("palavras")}</span></div><div><strong>{characterCount.toLocaleString('pt-BR')}</strong><span>{t("caracteres")}</span></div><div><strong>~{readingMinutes} min</strong><span>{t("de leitura")}</span></div></div>
+          <div className="writer-rail-shortcuts"><span>{t("ATALHOS")}</span><p><kbd>Ctrl</kbd> + <kbd>S</kbd>{' '}{t("salvar")}</p><p><kbd>Ctrl</kbd> + <kbd>F</kbd>{' '}{t("localizar")}</p><p><kbd>Ctrl</kbd> + <kbd>K</kbd> link</p></div>
+          <div className="writer-rail-note"><span>{t("Importação")}</span><p>{t("DOCX, PDF, TXT, Markdown, HTML e RTF. Você também pode arrastar um arquivo direto para esta tela.")}</p></div>
         </aside>
 
-        <section className="writer-canvas writer-canvas-v5" aria-label="Editor da história">
+        <section className="writer-canvas writer-canvas-v5" aria-label={t("Editor da história")}>
           <article className="writer-paper writer-paper-v5">
-            <div className="writer-paper-head"><span>CAPÍTULO 01</span><input value={chapterTitle} onChange={(event) => setChapterTitle(event.target.value)} placeholder="Título do capítulo (opcional)" aria-label="Título do capítulo" maxLength={180} /></div>
+            <div className="writer-paper-head"><span>{t("CAPÍTULO 01")}</span><input value={chapterTitle} onChange={(event) => setChapterTitle(event.target.value)} placeholder={t("Título do capítulo (opcional)")} aria-label={t("Título do capítulo")} maxLength={180} /></div>
             <EditorContent editor={editor} />
             <footer className="writer-paper-footer"><span>{wordCount.toLocaleString('pt-BR')} palavras · ~{readingMinutes} min</span><span>Archive Nova Writer Pro</span></footer>
           </article>
         </section>
       </div>
 
-      <nav className="writer-mobile-dock" aria-label="Ações do editor">
-        <button type="button" onClick={() => setWriterMode(writerMode === 'focus' ? 'write' : 'focus')}><span>◎</span><small>Foco</small></button>
-        <button type="button" aria-label="Importar documento" aria-haspopup="dialog" onClick={event => {event.currentTarget.focus({preventScroll:true});fileInput.current?.click()}}><NovaIcon name="importDocument" size={17}/><small>Importar</small></button>
-        <button type="button" onClick={saveNow}><span>✓</span><small>Salvar</small></button>
-        <button type="button" onClick={() => setFindOpen(true)}><span>⌕</span><small>Buscar</small></button>
+      <nav className="writer-mobile-dock" aria-label={t("Ações do editor")}>
+        <button type="button" onClick={() => setWriterMode(writerMode === 'focus' ? 'write' : 'focus')}><span>◎</span><small>{t("Foco")}</small></button>
+        <button type="button" aria-label={t("Importar documento")} aria-haspopup="dialog" onClick={event => {event.currentTarget.focus({preventScroll:true});fileInput.current?.click()}}><NovaIcon name="importDocument" size={17}/><small>{t("Importar")}</small></button>
+        <button type="button" onClick={saveNow}><span>✓</span><small>{t("Salvar")}</small></button>
+        <button type="button" onClick={() => setFindOpen(true)}><span>⌕</span><small>{t("Buscar")}</small></button>
       </nav>
 
-      {dragActive ? <div className="writer-drop-overlay"><div><span>⇧</span><strong>Solte para importar</strong><p>DOCX, PDF, TXT, Markdown, HTML ou RTF</p></div></div> : null}
+      {dragActive ? <div className="writer-drop-overlay"><div><span>⇧</span><strong>{t("Solte para importar")}</strong><p>{t("DOCX, PDF, TXT, Markdown, HTML ou RTF")}</p></div></div> : null}
       {importOpen ? <ImportDialog result={importResult} mode={importMode} loading={importLoading} error={importError} onModeChange={setImportMode} onApply={applyImport} onClose={() => { if (!importLoading){setImportOpen(false);setImportResult(null)} }} /> : null}
       {notice ? <div className="writer-toast writer-toast-v5" role="status">{notice}</div> : null}
       {confirmDialog}

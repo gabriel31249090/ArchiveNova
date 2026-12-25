@@ -1,5 +1,7 @@
 'use client'
 
+import { useUiLocale } from '@/components/shared/ui-locale'
+
 import { safeExternalUrl } from '@/lib/safe-external-url'
 import { filterPostMediaUrls } from '@/lib/post-media'
 
@@ -42,6 +44,8 @@ type ProfilePost={id:string;body:string;image_urls:string[];likes_count:number;c
 type CalendarDay={date:string;count:number}
 
 export function PublicProfilePage({username}:{username:string}){
+  const { t } = useUiLocale()
+
   const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase=useMemo(()=>configured?createClient():null,[configured])
   const {ask:confirmAction,dialog:confirmDialog}=useNovaConfirm()
@@ -173,8 +177,8 @@ export function PublicProfilePage({username}:{username:string}){
     setReload(v=>v+1)
   }
 
-  if(loading||loadedRoute!==username)return <><NovaHeader/><main className="profile-page"><div className="studio-loading"><span/><h1>Carregando perfil…</h1></div></main></>
-  if(error||!payload)return <><NovaHeader/><main className="profile-page"><div className="profile-not-found"><span>✦</span><h1>{error||'Perfil não encontrado.'}</h1><p>O usuário pode ter alterado o nome, desativado a conta ou estar indisponível para você.</p>{blockedTarget&&blockedTarget.actorId===user?.id?<button type="button" className="secondary-button" disabled={busy} onClick={()=>void unblockJustBlocked()}>Desbloquear autor</button>:null}{message?<p role="status">{message}</p>:null}{BLOCK_MANAGEMENT_ENABLED&&user?<Link className="secondary-button" href="/settings/blocks" prefetch={false}>Gerenciar bloqueios</Link>:null}<Link className="primary-button" href="/explore">Voltar para explorar</Link></div></main></>
+  if(loading||loadedRoute!==username)return <><NovaHeader/><main className="profile-page"><div className="studio-loading"><span/><h1>{t("Carregando perfil…")}</h1></div></main></>
+  if(error||!payload)return <><NovaHeader/><main className="profile-page"><div className="profile-not-found"><span>✦</span><h1>{error||'Perfil não encontrado.'}</h1><p>{t("O usuário pode ter alterado o nome, desativado a conta ou estar indisponível para você.")}</p>{blockedTarget&&blockedTarget.actorId===user?.id?<button type="button" className="secondary-button" disabled={busy} onClick={()=>void unblockJustBlocked()}>{t("Desbloquear autor")}</button>:null}{message?<p role="status">{message}</p>:null}{BLOCK_MANAGEMENT_ENABLED&&user?<Link className="secondary-button" href="/settings/blocks" prefetch={false}>{t("Gerenciar bloqueios")}</Link>:null}<Link className="primary-button" href="/explore">{t("Voltar para explorar")}</Link></div></main></>
 
   const {profile,stats,viewer}=payload
   const joined=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'}).format(new Date(profile.created_at))
@@ -197,16 +201,16 @@ export function PublicProfilePage({username}:{username:string}){
           <i>✦</i>
         </div>
         <div className="profile-identity">
-          <p className="eyebrow">Perfil público</p>
+          <p className="eyebrow">{t("Perfil público")}</p>
           <h1>{profile.display_name||profile.username}</h1>
           <div className="profile-handle-row">
             <span>@{profile.username}</span>
-            {profile.role==='ADMIN'?<b className="profile-role-badge admin">✦ Administrador</b>:profile.role==='MODERATOR'?<b className="profile-role-badge moderator">◆ Moderador</b>:null}
+            {profile.role==='ADMIN'?<b className="profile-role-badge admin">{t("✦ Administrador")}</b>:profile.role==='MODERATOR'?<b className="profile-role-badge moderator">{t("◆ Moderador")}</b>:null}
           </div>
           <p className="profile-bio">{profile.bio||'Este autor ainda não escreveu uma bio.'}</p>
           {profileV2?<div className="profile-meta-v47">
             {profile.location?<span><NovaIcon name="user" size={14}/>{profile.location}</span>:null}
-            {safeWebsite?<a href={safeWebsite} target="_blank" rel="noreferrer noopener"><NovaIcon name="external" size={14}/>Site</a>:null}
+            {safeWebsite?<a href={safeWebsite} target="_blank" rel="noreferrer noopener"><NovaIcon name="external" size={14}/>{t("Site")}</a>:null}
             <span>No Archive Nova desde {joined}.</span>
           </div>:null}
           {profileV2&&favoriteFandoms.length?<div className="profile-fandoms-v47">{favoriteFandoms.map(item=><span key={item}>✦ {item}</span>)}</div>:null}
@@ -215,15 +219,15 @@ export function PublicProfilePage({username}:{username:string}){
         <div className="profile-actions">
           {viewer.is_self?
             <div className="profile-self-actions">
-              {profile.role==='ADMIN'?<Link className="primary-button large" href="/admin">Abrir Admin Center</Link>:null}
-              <Link className="primary-button large" href="/dashboard">Abrir Creator Studio</Link>
-              <Link className="secondary-button large" href="/settings/profile">Editar perfil</Link>
-              <Link className="secondary-button large" href="/settings/support">Configurar apoio</Link>
+              {profile.role==='ADMIN'?<Link className="primary-button large" href="/admin">{t("Abrir Admin Center")}</Link>:null}
+              <Link className="primary-button large" href="/dashboard">{t("Abrir Creator Studio")}</Link>
+              <Link className="secondary-button large" href="/settings/profile">{t("Editar perfil")}</Link>
+              <Link className="secondary-button large" href="/settings/support">{t("Configurar apoio")}</Link>
             </div>
           :
             <div className="profile-self-actions">
-              <button className={'primary-button large '+(viewer.following?'following':'')} disabled={busy||viewer.blocked} onClick={()=>void toggleFollow()}>{viewer.following?<><NovaIcon name="check" size={17}/> Seguindo</>:<><NovaIcon name="plus" size={17}/> Seguir autor</>}</button>
-              {support?.enabled?<Link className="secondary-button large support-profile-button" href={'/support/'+encodeURIComponent(profile.username)}><NovaIcon name="heart" size={17}/> Apoiar</Link>:null}
+              <button className={'primary-button large '+(viewer.following?'following':'')} disabled={busy||viewer.blocked} onClick={()=>void toggleFollow()}>{viewer.following?<><NovaIcon name="check" size={17}/>{' '}{t("Seguindo")}</>:<><NovaIcon name="plus" size={17}/>{' '}{t("Seguir autor")}</>}</button>
+              {support?.enabled?<Link className="secondary-button large support-profile-button" href={'/support/'+encodeURIComponent(profile.username)}><NovaIcon name="heart" size={17}/>{' '}{t("Apoiar")}</Link>:null}
             </div>
           }
           {profileV2&&hasAnimation&&animation.allowed?<button type="button" className="secondary-button" aria-pressed={animation.playing} onClick={()=>animation.setRequested(!animation.requested)}>{animation.playing?'Pausar animações':'Reproduzir animações deste perfil'}</button>:null}
@@ -236,32 +240,32 @@ export function PublicProfilePage({username}:{username:string}){
       {message?<div className="profile-message" role="status">{message}</div>:null}
 
       <section className="profile-stats profile-stats-v47">
-        <div><strong>{formatNumber(stats.works)}</strong><span>obras</span></div>
-        <div><strong>{formatNumber(stats.words)}</strong><span>palavras</span></div>
-        <div><strong>{formatNumber(stats.hits)}</strong><span>leituras</span></div>
+        <div><strong>{formatNumber(stats.works)}</strong><span>{t("obras")}</span></div>
+        <div><strong>{formatNumber(stats.words)}</strong><span>{t("palavras")}</span></div>
+        <div><strong>{formatNumber(stats.hits)}</strong><span>{t("leituras")}</span></div>
         <div><strong>{formatNumber(stats.kudos)}</strong><span>kudos</span></div>
-        <div><strong>{formatNumber(stats.followers)}</strong><span>seguidores</span></div>
-        <div><strong>{formatNumber(stats.following||0)}</strong><span>seguindo</span></div>
+        <div><strong>{formatNumber(stats.followers)}</strong><span>{t("seguidores")}</span></div>
+        <div><strong>{formatNumber(stats.following||0)}</strong><span>{t("seguindo")}</span></div>
       </section>
 
       {profileV2&&featured?<section className="profile-featured-v47">
-        <div><p className="eyebrow">Destaque do autor</p><h2>{featured.title}</h2><p>{featured.summary||'Sem resumo.'}</p><div><span>{formatNumber(featured.word_count)} palavras</span><span>{featured.chapter_count} cap.</span><span><NovaIcon name="heart" size={15}/> {formatNumber(featured.kudos_count)}</span></div></div>
-        <Link className="primary-button" href={'/works/'+featured.id}>Ler obra <NovaIcon name="arrowRight" size={16}/></Link>
+        <div><p className="eyebrow">{t("Destaque do autor")}</p><h2>{featured.title}</h2><p>{featured.summary||'Sem resumo.'}</p><div><span>{formatNumber(featured.word_count)} palavras</span><span>{featured.chapter_count} cap.</span><span><NovaIcon name="heart" size={15}/> {formatNumber(featured.kudos_count)}</span></div></div>
+        <Link className="primary-button" href={'/works/'+featured.id}>{t("Ler obra")}{' '}<NovaIcon name="arrowRight" size={16}/></Link>
       </section>:null}
 
       <ContributionHeatmap days={calendar}/>
 
       {profileV2&&((payload.series||[]).length||(payload.collections||[]).length)?<section className="profile-groups-v47">
-        {(payload.series||[]).length?<div><header><p className="eyebrow">Séries</p><h2>Séries públicas</h2></header>{payload.series?.map(item=><Link key={item.id} href={'/series/'+item.id}><div><strong>{item.title}</strong><p>{item.summary||'Sem descrição.'}</p></div><span>{item.work_count} obras <NovaIcon name="arrowRight" size={15}/></span></Link>)}</div>:null}
-        {(payload.collections||[]).length?<div><header><p className="eyebrow">Coleções</p><h2>Coleções públicas</h2></header>{payload.collections?.map(item=><Link key={item.id} href={'/collections/'+item.id}><div><strong>{item.name}</strong><p>{item.description||'Sem descrição.'}</p></div><span>{item.work_count} obras <NovaIcon name="arrowRight" size={15}/></span></Link>)}</div>:null}
+        {(payload.series||[]).length?<div><header><p className="eyebrow">{t("Séries")}</p><h2>{t("Séries públicas")}</h2></header>{payload.series?.map(item=><Link key={item.id} href={'/series/'+item.id}><div><strong>{item.title}</strong><p>{item.summary||'Sem descrição.'}</p></div><span>{item.work_count} obras <NovaIcon name="arrowRight" size={15}/></span></Link>)}</div>:null}
+        {(payload.collections||[]).length?<div><header><p className="eyebrow">{t("Coleções")}</p><h2>{t("Coleções públicas")}</h2></header>{payload.collections?.map(item=><Link key={item.id} href={'/collections/'+item.id}><div><strong>{item.name}</strong><p>{item.description||'Sem descrição.'}</p></div><span>{item.work_count} obras <NovaIcon name="arrowRight" size={15}/></span></Link>)}</div>:null}
       </section>:null}
 
-      {posts.length?<section className="profile-posts"><header><div><p className="eyebrow">Comunidade</p><h2>Posts recentes</h2></div><Link href="/posts">Ver todos os posts →</Link></header><div>{posts.map(post=><article key={post.id}><p>{post.body||'Post com imagem'}</p>{filterPostMediaUrls(post.image_urls).length?<img src={filterPostMediaUrls(post.image_urls)[0]} alt="Imagem do post" loading="lazy" decoding="async" referrerPolicy="no-referrer"/>:null}<footer><span><NovaIcon name="heart" size={14}/> {post.likes_count} {post.likes_count===1?'curtida':'curtidas'}</span><span><NovaIcon name="comment" size={14}/> {post.comments_count} {post.comments_count===1?'comentário':'comentários'}</span><time dateTime={post.created_at}>{new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}).format(new Date(post.created_at))}</time></footer></article>)}</div></section>:null}
+      {posts.length?<section className="profile-posts"><header><div><p className="eyebrow">{t("Comunidade")}</p><h2>{t("Posts recentes")}</h2></div><Link href="/posts">{t("Ver todos os posts →")}</Link></header><div>{posts.map(post=><article key={post.id}><p>{post.body||'Post com imagem'}</p>{filterPostMediaUrls(post.image_urls).length?<img src={filterPostMediaUrls(post.image_urls)[0]} alt="Imagem do post" loading="lazy" decoding="async" referrerPolicy="no-referrer"/>:null}<footer><span><NovaIcon name="heart" size={14}/> {post.likes_count} {post.likes_count===1?'curtida':'curtidas'}</span><span><NovaIcon name="comment" size={14}/> {post.comments_count} {post.comments_count===1?'comentário':'comentários'}</span><time dateTime={post.created_at}>{new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}).format(new Date(post.created_at))}</time></footer></article>)}</div></section>:null}
 
       <section className="profile-library">
-        <header><div><p className="eyebrow">Arquivo de @{profile.username}</p><h2>Histórias publicadas</h2></div><span>{works.length} obra{works.length===1?'':'s'}</span></header>
+        <header><div><p className="eyebrow">Arquivo de @{profile.username}</p><h2>{t("Histórias publicadas")}</h2></div><span>{works.length} obra{works.length===1?'':'s'}</span></header>
         {works.length?<NovaBookShelf mascotVisitor mascotContext="author-shelf" works={works} title={"Estante de @"+profile.username} profileOwner={profile.id} orderKey={viewer.is_self?"profile:"+profile.id:undefined}/>:null}
-        {works.length?<div className="profile-work-grid">{works.map(work=><article className="profile-work-card" key={work.id}><div className="profile-work-card-top"><span className="rating-badge">{work.rating==='GENERAL'?'G':work.rating==='TEEN'?'T':work.rating==='MATURE'?'M':work.rating==='EXPLICIT'?'E':'?'}</span><span>{work.status==='COMPLETE'?'Concluída':work.status==='HIATUS'?'Hiato':'Em andamento'}</span></div><div><Link className="nova-list-work-heading" href={'/works/'+work.id}><WorkCoverThumb key={work.id} id={work.id}/><h3>{work.title}</h3></Link><p>{work.summary||'Sem resumo.'}</p></div><div className="profile-work-tags">{work.fandoms.slice(0,2).map(tag=><span key={tag}>{tag}</span>)}{work.tags.slice(0,2).map(tag=><span key={tag}>{tag}</span>)}</div><footer><span>{formatNumber(work.word_count)} palavras</span><span><NovaIcon name="heart" size={14}/> {formatNumber(work.kudos_count)}</span><span><NovaIcon name="eye" size={14}/> {formatNumber(work.hits_count)}</span>{work.allow_contributions?<Link href={'/works/'+work.id+'/contribute'}><NovaIcon name="branch" size={15}/> Contribuir</Link>:null}</footer></article>)}</div>:<div className="studio-empty large"><span>✎</span><h2>Nenhuma obra pública ainda</h2><p>Quando @{profile.username} publicar uma história, ela aparecerá aqui.</p></div>}
+        {works.length?<div className="profile-work-grid">{works.map(work=><article className="profile-work-card" key={work.id}><div className="profile-work-card-top"><span className="rating-badge">{work.rating==='GENERAL'?'G':work.rating==='TEEN'?'T':work.rating==='MATURE'?'M':work.rating==='EXPLICIT'?'E':'?'}</span><span>{work.status==='COMPLETE'?'Concluída':work.status==='HIATUS'?'Hiato':'Em andamento'}</span></div><div><Link className="nova-list-work-heading" href={'/works/'+work.id}><WorkCoverThumb key={work.id} id={work.id}/><h3>{work.title}</h3></Link><p>{work.summary||'Sem resumo.'}</p></div><div className="profile-work-tags">{work.fandoms.slice(0,2).map(tag=><span key={tag}>{tag}</span>)}{work.tags.slice(0,2).map(tag=><span key={tag}>{tag}</span>)}</div><footer><span>{formatNumber(work.word_count)} palavras</span><span><NovaIcon name="heart" size={14}/> {formatNumber(work.kudos_count)}</span><span><NovaIcon name="eye" size={14}/> {formatNumber(work.hits_count)}</span>{work.allow_contributions?<Link href={'/works/'+work.id+'/contribute'}><NovaIcon name="branch" size={15}/>{' '}{t("Contribuir")}</Link>:null}</footer></article>)}</div>:<div className="studio-empty large"><span>✎</span><h2>{t("Nenhuma obra pública ainda")}</h2><p>Quando @{profile.username} publicar uma história, ela aparecerá aqui.</p></div>}
       </section>
 
       {confirmDialog}

@@ -1,5 +1,7 @@
 'use client'
 
+import { useUiLocale, UiText, UiLanguageSwitch } from '@/components/shared/ui-locale'
+
 import { reportClientIssue } from '@/lib/client-diagnostic'
 
 import Link from 'next/link'
@@ -32,7 +34,7 @@ const StoryEditor = dynamic(
   () => import('@/components/editor/story-editor').then((module) => module.StoryEditor),
   {
     ssr: false,
-    loading: () => <main className="writer-cloud-loading"><span>✦</span><h1>Abrindo o Writer…</h1><p>Carregando as ferramentas de edição.</p></main>,
+    loading: () => <main className="writer-cloud-loading"><UiLanguageSwitch/><span>✦</span><h1><UiText message="Abrindo o Writer…"/></h1><p><UiText message="Carregando as ferramentas de edição."/></p></main>,
   },
 )
 
@@ -48,14 +50,17 @@ function formatAgo(value: string) {
 }
 
 export function WriterStart() {
+  const { t } = useUiLocale()
+
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
   const {ready,viewer}=usePrivateViewer(supabase,'writer-home')
-  if(!ready)return <main className="writer-cloud-loading"><span>✦</span><h1>Preparando o Writer…</h1><p>Buscando seu espaço de escrita.</p></main>
+  if(!ready)return <main className="writer-cloud-loading"><UiLanguageSwitch/><span>✦</span><h1>{t("Preparando o Writer…")}</h1><p>{t("Buscando seu espaço de escrita.")}</p></main>
   if(!supabase||!viewer)return <StoryEditor/>
   return <WriterHomeSession key={viewer.epoch} supabase={supabase} viewer={viewer}/>
 }
 function WriterHomeSession({supabase,viewer}:{supabase:ReturnType<typeof createClient>;viewer:PrivateViewer}){
+  const { t } = useUiLocale()
   const {isCurrent}=viewer,rpc=usePrivateRpc(supabase,viewer)
   const {ask,dialog}=useNovaConfirm()
   const creatingRef=useRef(false),loadVersion=useRef(0)
@@ -117,42 +122,42 @@ function WriterHomeSession({supabase,viewer}:{supabase:ReturnType<typeof createC
 
   return (
     <main className="writer-home-v49">
-      <header className="writer-home-topbar">
+      <header className="writer-home-topbar"><UiLanguageSwitch/>
         <Link className="writer-brand" href="/"><span>✦</span><strong>Archive Nova</strong></Link>
-        <nav><Link href="/dashboard">Creator Studio</Link><Link href="/dashboard/analytics">Analytics</Link><Link href="/dashboard/comments">Comentários</Link><Link href="/cover-studio">Capas</Link></nav>
+        <nav><Link href="/dashboard">Creator Studio</Link><Link href="/dashboard/analytics">Analytics</Link><Link href="/dashboard/comments">{t("Comentários")}</Link><Link href="/cover-studio">{t("Capas")}</Link></nav>
         <button className="primary-button" type="button" disabled={creating} onClick={() => void createDraft()}>{creating ? 'Criando…' : '+ Novo rascunho'}</button>
       </header>
 
       <section className="writer-home-hero nova-aurora-surface">
         <div className="writer-home-intro">
           <p className="eyebrow">Writer Home · NovaDrop 03</p>
-          <h1>Volte para a história, não para um painel.</h1>
-          <p>Rascunhos, metas, planejamento, versões e publicação ficam no mesmo fluxo. O Archive Nova guarda o contexto; você continua escrevendo.</p>
-          {latest ? <div className="writer-home-resume"><div><span>CONTINUAR ESCREVENDO</span><strong>{latest.title || 'Obra sem título'}</strong><small>{latest.first_chapter_title || 'Capítulo atual'} · {Number(latest.word_count || 0).toLocaleString('pt-BR')} palavras · {formatAgo(latest.updated_at)}</small></div><Link className="primary-button large" href={`/write/${latest.id}`}>Continuar →</Link></div> : <button className="primary-button large" type="button" onClick={() => void createDraft()}>Começar a primeira história →</button>}
+          <h1>{t("Volte para a história, não para um painel.")}</h1>
+          <p>{t("Rascunhos, metas, planejamento, versões e publicação ficam no mesmo fluxo. O Archive Nova guarda o contexto; você continua escrevendo.")}</p>
+          {latest ? <div className="writer-home-resume"><div><span>{t("CONTINUAR ESCREVENDO")}</span><strong>{latest.title || 'Obra sem título'}</strong><small>{latest.first_chapter_title || 'Capítulo atual'} · {Number(latest.word_count || 0).toLocaleString('pt-BR')} palavras · {formatAgo(latest.updated_at)}</small></div><Link className="primary-button large" href={`/write/${latest.id}`}>{t("Continuar →")}</Link></div> : <button className="primary-button large" type="button" onClick={() => void createDraft()}>{t("Começar a primeira história →")}</button>}
         </div>
         <div className="writer-home-pulse">
-          <article><span>Hoje</span><strong>{todayWords.toLocaleString('pt-BR')}</strong><small>de {dailyGoal.toLocaleString('pt-BR')} palavras</small><i><b style={{ width: `${Math.min(100, dailyGoal ? (todayWords / dailyGoal) * 100 : 0)}%` }} /></i></article>
-          <article><span>Últimos 7 dias</span><strong>{weekWords.toLocaleString('pt-BR')}</strong><small>de {weeklyGoal.toLocaleString('pt-BR')} palavras</small><i><b style={{ width: `${Math.min(100, weeklyGoal ? (weekWords / weeklyGoal) * 100 : 0)}%` }} /></i></article>
-          <div className="writer-home-mini-stats"><span><b>{drafts.length}</b> rascunhos</span><span><b>{totalChapters}</b> capítulos</span><span><b>{totalWords.toLocaleString('pt-BR')}</b> palavras</span></div>
+          <article><span>{t("Hoje")}</span><strong>{todayWords.toLocaleString('pt-BR')}</strong><small>{t("de")}{' '}{dailyGoal.toLocaleString('pt-BR')} palavras</small><i><b style={{ width: `${Math.min(100, dailyGoal ? (todayWords / dailyGoal) * 100 : 0)}%` }} /></i></article>
+          <article><span>{t("Últimos 7 dias")}</span><strong>{weekWords.toLocaleString('pt-BR')}</strong><small>{t("de")}{' '}{weeklyGoal.toLocaleString('pt-BR')} palavras</small><i><b style={{ width: `${Math.min(100, weeklyGoal ? (weekWords / weeklyGoal) * 100 : 0)}%` }} /></i></article>
+          <div className="writer-home-mini-stats"><span><b>{drafts.length}</b>{' '}{t("rascunhos")}</span><span><b>{totalChapters}</b>{' '}{t("capítulos")}</span><span><b>{totalWords.toLocaleString('pt-BR')}</b>{' '}{t("palavras")}</span></div>
         </div>
       </section>
 
-      {localAvailable?<section className="writer-home-resume" aria-label="Cópia local"><div><span>CÓPIA LOCAL</span><strong>Texto neste navegador</strong><small>Sem vínculo de conta. Importe apenas se ele for seu.</small></div><button className="secondary-button" type="button" disabled={creating} onClick={()=>void createDraft(true)}>Importar cópia local</button></section>:null}
+      {localAvailable?<section className="writer-home-resume" aria-label={t("Cópia local")}><div><span>{t("CÓPIA LOCAL")}</span><strong>{t("Texto neste navegador")}</strong><small>{t("Sem vínculo de conta. Importe apenas se ele for seu.")}</small></div><button className="secondary-button" type="button" disabled={creating} onClick={()=>void createDraft(true)}>{t("Importar cópia local")}</button></section>:null}
       {error ? <div className="writer-home-error" role="alert">{error}</div> : null}
 
       <section className="writer-home-tools">
-        <Link href="/dashboard/analytics"><span>↗</span><div><strong>Analytics do escritor</strong><small>Retenção, leituras e origem do tráfego.</small></div></Link>
-        <Link href="/dashboard/comments"><span>☵</span><div><strong>Central de comentários</strong><small>Responda leitores sem caçar capítulo por capítulo.</small></div></Link>
-        <Link href="/dashboard"><span>⌘</span><div><strong>Creator Studio</strong><small>Obras publicadas, biblioteca e gerenciamento.</small></div></Link>
+        <Link href="/dashboard/analytics"><span>↗</span><div><strong>{t("Analytics do escritor")}</strong><small>{t("Retenção, leituras e origem do tráfego.")}</small></div></Link>
+        <Link href="/dashboard/comments"><span>☵</span><div><strong>{t("Central de comentários")}</strong><small>{t("Responda leitores sem caçar capítulo por capítulo.")}</small></div></Link>
+        <Link href="/dashboard"><span>⌘</span><div><strong>Creator Studio</strong><small>{t("Obras publicadas, biblioteca e gerenciamento.")}</small></div></Link>
       </section>
 
       <section className="writer-home-drafts">
-        <header><div><p className="eyebrow">Seus projetos</p><h2>Rascunhos</h2></div><button className="secondary-button" type="button" onClick={() => void loadDrafts()}>Atualizar</button></header>
-        {loading ? <div className="studio-loading"><span /><h2>Carregando seus projetos…</h2></div> : drafts.length ? <div className="writer-home-draft-grid">{drafts.map((draft) => {
+        <header><div><p className="eyebrow">{t("Seus projetos")}</p><h2>{t("Rascunhos")}</h2></div><button className="secondary-button" type="button" onClick={() => void loadDrafts()}>{t("Atualizar")}</button></header>
+        {loading ? <div className="studio-loading"><span /><h2>{t("Carregando seus projetos…")}</h2></div> : drafts.length ? <div className="writer-home-draft-grid">{drafts.map((draft) => {
           const goal = Number(draft.project_word_goal || 0)
           const progress = goal ? Math.min(100, Number(draft.word_count || 0) / goal * 100) : 0
-          return <article key={draft.id} className="nova-spotlight-card"><div className="writer-home-draft-head"><span>{Number(draft.chapter_count || 0)} CAP.</span><small>{formatAgo(draft.updated_at)}</small></div><h3>{draft.title || 'Obra sem título'}</h3><p>{draft.first_chapter_title || 'Primeiro capítulo ainda sem título'}</p><dl><div><dt>Palavras</dt><dd>{Number(draft.word_count || 0).toLocaleString('pt-BR')}</dd></div><div><dt>Hoje</dt><dd>+{Number(draft.today_words || 0).toLocaleString('pt-BR')}</dd></div></dl>{goal ? <div className="writer-home-project-progress"><span><b>Meta do projeto</b><small>{Math.round(progress)}%</small></span><i><b style={{ width: `${progress}%` }} /></i></div> : null}<div className="writer-home-draft-actions"><Link className="primary-button" href={`/write/${draft.id}`}>Escrever</Link><Link className="ghost-button" href={`/publish/${draft.id}`}>Publicar</Link></div></article>
-        })}</div> : <div className="writer-home-empty"><span>✎</span><h2>Seu próximo projeto começa aqui.</h2><p>Nenhum rascunho na nuvem ainda.</p><button className="primary-button" type="button" onClick={() => void createDraft()}>Criar rascunho</button></div>}
+          return <article key={draft.id} className="nova-spotlight-card"><div className="writer-home-draft-head"><span>{Number(draft.chapter_count || 0)} CAP.</span><small>{formatAgo(draft.updated_at)}</small></div><h3>{draft.title || 'Obra sem título'}</h3><p>{draft.first_chapter_title || 'Primeiro capítulo ainda sem título'}</p><dl><div><dt>{t("Palavras")}</dt><dd>{Number(draft.word_count || 0).toLocaleString('pt-BR')}</dd></div><div><dt>{t("Hoje")}</dt><dd>+{Number(draft.today_words || 0).toLocaleString('pt-BR')}</dd></div></dl>{goal ? <div className="writer-home-project-progress"><span><b>{t("Meta do projeto")}</b><small>{Math.round(progress)}%</small></span><i><b style={{ width: `${progress}%` }} /></i></div> : null}<div className="writer-home-draft-actions"><Link className="primary-button" href={`/write/${draft.id}`}>{t("Escrever")}</Link><Link className="ghost-button" href={`/publish/${draft.id}`}>{t("Publicar")}</Link></div></article>
+        })}</div> : <div className="writer-home-empty"><span>✎</span><h2>{t("Seu próximo projeto começa aqui.")}</h2><p>{t("Nenhum rascunho na nuvem ainda.")}</p><button className="primary-button" type="button" onClick={() => void createDraft()}>{t("Criar rascunho")}</button></div>}
       </section>
       {dialog}
     </main>

@@ -8,9 +8,9 @@ import { absoluteUrl } from '@/lib/site'
 
 export const metadata:Metadata={
   title:'ArchiveNova Classics',
-  description:'Clássicos em domínio público, com autoria e fonte preservadas, para leitura gratuita no Archive Nova.',
+  description:'Public-domain classics, with authorship and source preserved, free to read on Archive Nova.',
   alternates:{canonical:'/classics'},
-  openGraph:{title:'ArchiveNova Classics',description:'Clássicos em domínio público para leitura gratuita.',url:'/classics'},
+  openGraph:{title:'ArchiveNova Classics',description:'Public-domain classics to read for free.',url:'/classics'},
   robots:{index:true,follow:true},
 }
 

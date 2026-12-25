@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { LibraryPage } from '@/components/library/library-page'
 
 export const metadata: Metadata = {
-  title: 'Minha biblioteca',
+  title: 'My library',
   robots: { index:false, follow:false },
 }
 

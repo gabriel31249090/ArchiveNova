@@ -1,0 +1,49 @@
+/* Archive Nova reference-led Studio: actual data, one clear next action, no runtime animation dependency. */
+.studio-reference-polish {
+  --nova-motion-fast: 120ms;
+  --nova-motion-standard: 180ms;
+  --nova-motion-ease: cubic-bezier(.2,.65,.3,1);
+}
+.studio-reference-polish .studio-resume {
+  display:grid; grid-template-columns:56px minmax(0,1fr) auto; align-items:center; gap:18px;
+  min-width:0; padding:clamp(16px,3vw,26px); border:1px solid var(--border); border-radius:20px;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 8%,var(--surface)),var(--surface) 70%);
+  box-shadow:0 10px 28px color-mix(in srgb,var(--text) 6%,transparent);
+}
+.studio-resume-icon {width:56px;height:56px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border));border-radius:16px;color:var(--accent);background:var(--surface);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 4px 10px rgba(0,0,0,.07)}
+.studio-resume-copy {min-width:0}
+.studio-resume-copy .eyebrow {margin:0 0 6px}
+.studio-resume-copy h2 {font:700 clamp(24px,3vw,32px)/1.15 Georgia,serif;margin:0 0 6px;overflow-wrap:anywhere;letter-spacing:-.025em}
+.studio-resume-copy p:not(.eyebrow) {font-size:13px;color:var(--muted);margin:0;line-height:1.55}
+.studio-resume-action {display:inline-flex;gap:12px;align-items:center;justify-content:center;min-height:44px;white-space:normal;text-align:center}
+.studio-reference-polish .studio-metric {min-width:0;gap:10px;transition:none;transform:none}
+.studio-reference-polish .studio-metric:hover {transform:none}
+.studio-reference-polish .studio-metric>span {display:flex;align-items:center;gap:6px;letter-spacing:.03em;overflow-wrap:anywhere;line-height:1.3}
+.studio-reference-polish .studio-metric>span svg {flex:none}
+.studio-reference-polish .studio-metric small {font-size:12px}
+.studio-reference-polish .studio-tabs button,.studio-reference-polish .studio-filter-row button {min-height:44px}
+.studio-reference-polish .studio-quick-actions>* {min-height:70px}
+@media(max-width:650px) {
+  .studio-reference-polish .studio-resume {grid-template-columns:44px minmax(0,1fr);gap:12px}
+  .studio-resume-icon {width:44px;height:44px;border-radius:13px}
+  .studio-resume-icon svg {width:26px;height:26px}
+  .studio-resume-action {grid-column:1/-1;width:100%}
+  .studio-reference-polish .studio-hero {gap:16px;margin-bottom:18px}
+  .studio-reference-polish .studio-hero-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+  .studio-reference-polish .studio-hero-actions>a {min-height:44px;display:flex;justify-content:center;align-items:center;text-align:center;font-size:12px;white-space:normal;overflow-wrap:anywhere;padding:8px}
+  .studio-reference-polish .studio-hero-actions>.primary-button {grid-column:1/-1}
+  .studio-reference-polish .studio-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0 auto 20px;padding:0;overflow:visible}
+  .studio-reference-polish .studio-tabs button {min-width:0;white-space:normal;overflow-wrap:anywhere;padding:9px 5px;font-size:12px;border-radius:8px}
+  .studio-reference-polish .studio-tabs button.active::after {bottom:0}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  :root[data-nova-effects=full]:not([data-nova-palette=contrast]) .studio-resume-action svg {transition:transform var(--nova-motion-standard,180ms) var(--nova-motion-ease,ease)}
+  :root[data-nova-effects=full]:not([data-nova-palette=contrast]) .studio-resume-action:hover svg {transform:translateX(3px)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .studio-reference-polish .studio-quick-actions>* {transition:none;transform:none}
+}
+:root:is([data-nova-effects=off],[data-nova-effects=reduced]) .studio-reference-polish .studio-quick-actions>* {transition:none;transform:none}
+@media(forced-colors:active) {
+  .studio-reference-polish .studio-resume,.studio-resume-icon {background:Canvas;box-shadow:none;border:1px solid CanvasText}
+}

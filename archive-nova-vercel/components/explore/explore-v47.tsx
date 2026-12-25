@@ -1,5 +1,7 @@
 'use client'
 
+import { useUiLocale } from '@/components/shared/ui-locale'
+
 import { reportClientIssue } from '@/lib/client-diagnostic'
 
 import {useVisibleFandoms} from '@/hooks/use-visible-fandoms'
@@ -31,6 +33,7 @@ type SavedSearch={id:string;name:string;query:string;filters:Record<string,unkno
 function urlSort(value:string|null):SortMode{return value==='hot'||value==='long'?value:'recent'}
 
 export function ExploreV47(){
+  const { t } = useUiLocale()
   const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase=useMemo(()=>configured?createClient():null,[configured])
   const searchRef=useRef<HTMLInputElement>(null)
@@ -273,23 +276,23 @@ export function ExploreV47(){
         onChange={e=>{suggestionsWanted.current=true;setSuggestionsOpen(false);setQuery(e.target.value);setPage(0)}}
         onFocus={()=>{suggestionsWanted.current=true;if(debouncedQuery.length>=2)setSuggestionsOpen(true)}}
         onClick={()=>{suggestionsWanted.current=true;if(debouncedQuery.length>=2)setSuggestionsOpen(true)}}
-        placeholder="Buscar obras, autores, fandoms ou tags…"
-        aria-label="Buscar obras, autores, fandoms ou tags"
+        placeholder={t("Buscar obras, autores, fandoms ou tags…")}
+        aria-label={t("Buscar obras, autores, fandoms ou tags")}
         autoComplete="off"
       />
       <kbd>Ctrl K</kbd>
       {discoveryV2&&suggestionsOpen&&debouncedQuery.length>=2?<div className="search-suggestions-v47" onMouseDown={e=>e.preventDefault()}>
-        {(suggestions.works||[]).length?<section><span>OBRAS</span>{suggestions.works?.map(item=><Link key={item.id} href={'/works/'+item.id} onClick={()=>setSuggestionsOpen(false)}><NovaIcon name="book" size={16}/><div><strong>{item.title}</strong><small>por @{item.author_username}</small></div></Link>)}</section>:null}
-        {(suggestions.authors||[]).length?<section><span>AUTORES</span>{suggestions.authors?.map(item=><Link key={item.id} href={'/users/'+encodeURIComponent(item.username)} onClick={()=>setSuggestionsOpen(false)}><NovaIcon name="user" size={16}/><div><strong>{item.display_name}</strong><small>@{item.username} · {item.followers} seguidores</small></div></Link>)}</section>:null}
+        {(suggestions.works||[]).length?<section><span>{t("OBRAS")}</span>{suggestions.works?.map(item=><Link key={item.id} href={'/works/'+item.id} onClick={()=>setSuggestionsOpen(false)}><NovaIcon name="book" size={16}/><div><strong>{item.title}</strong><small>{t("por @")}{item.author_username}</small></div></Link>)}</section>:null}
+        {(suggestions.authors||[]).length?<section><span>{t("AUTORES")}</span>{suggestions.authors?.map(item=><Link key={item.id} href={'/users/'+encodeURIComponent(item.username)} onClick={()=>setSuggestionsOpen(false)}><NovaIcon name="user" size={16}/><div><strong>{item.display_name}</strong><small>@{item.username} · {item.followers} seguidores</small></div></Link>)}</section>:null}
         {(suggestions.fandoms||[]).length?<section><span>FANDOMS</span>{suggestions.fandoms?.map(item=><Link key={item.id} href={'/fandoms/'+encodeURIComponent(item.slug)} onClick={()=>setSuggestionsOpen(false)}><span>✦</span><div><strong>{item.name}</strong><small>{item.work_count} obras</small></div></Link>)}</section>:null}
         {(suggestions.tags||[]).length?<section><span>TAGS</span>{suggestions.tags?.map(item=>{
           const prefix=item.type==='CHARACTER'?'/characters/':item.type==='RELATIONSHIP'?'/relationships/':'/tags/'
           return <Link key={item.id} href={prefix+encodeURIComponent(item.slug)} onClick={()=>setSuggestionsOpen(false)}><NovaIcon name="filter" size={16}/><div><strong>{item.name}</strong><small>{item.work_count} obras</small></div></Link>
         })}</section>:null}
-        {!((suggestions.works||[]).length||(suggestions.authors||[]).length||(suggestions.fandoms||[]).length||(suggestions.tags||[]).length)?<p>Nenhuma sugestão direta. Continue digitando para buscar no arquivo.</p>:null}
+        {!((suggestions.works||[]).length||(suggestions.authors||[]).length||(suggestions.fandoms||[]).length||(suggestions.tags||[]).length)?<p>{t("Nenhuma sugestão direta. Continue digitando para buscar no arquivo.")}</p>:null}
       </div>:null}
     </div>
-    <button className="secondary-button explore-v47-filter-toggle" type="button" aria-label={'Filtros'+filterLabel} aria-expanded={filtersOpen} aria-controls="explore-v47-filter-panel" onClick={()=>setFiltersOpen(v=>!v)}><NovaIcon name="filter" size={17}/><span>Filtros{filterLabel}</span></button>
+    <button className="secondary-button explore-v47-filter-toggle" type="button" aria-label={'Filtros'+filterLabel} aria-expanded={filtersOpen} aria-controls="explore-v47-filter-panel" onClick={()=>setFiltersOpen(v=>!v)}><NovaIcon name="filter" size={17}/><span>{t("Filtros")}{filterLabel}</span></button>
   </>
 
   return <WorkspaceShell active="explore" fandoms={fandoms} topbar={topbar}>
@@ -297,43 +300,43 @@ export function ExploreV47(){
       <header className="explore-v47-hero">
         <div>
           <p className="eyebrow">Discovery 2.0</p>
-          <h1>Encontre exatamente o que quer — ou algo que não esperava.</h1>
-          <p>Busca por obra, autor, fandom e tags com sugestões instantâneas, filtros salvos e descoberta transparente.</p>
+          <h1>{t("Encontre exatamente o que quer — ou algo que não esperava.")}</h1>
+          <p>{t("Busca por obra, autor, fandom e tags com sugestões instantâneas, filtros salvos e descoberta transparente.")}</p>
         </div>
         <div className="explore-v47-tools">
-          {savedSearchesEnabled?<button className="secondary-button" type="button" onClick={()=>void saveCurrentSearch()}><NovaIcon name="bookmark" size={18}/> Salvar busca</button>:null}
+          {savedSearchesEnabled?<button className="secondary-button" type="button" onClick={()=>void saveCurrentSearch()}><NovaIcon name="bookmark" size={18}/>{' '}{t("Salvar busca")}</button>:null}
           <NovaWorkViewPicker value={layout} onChange={setLayout}/>
         </div>
       </header>
 
-      {savedSearchesEnabled&&saved.length?<div className="saved-searches-v47"><span>BUSCAS SALVAS</span>{saved.slice(0,6).map(item=><div key={item.id}><button type="button" onClick={()=>applySaved(item)}>{item.name}</button><button type="button" aria-label={'Excluir '+item.name} onClick={()=>void deleteSaved(item.id)}><NovaIcon name="close" size={13}/></button></div>)}</div>:null}
+      {savedSearchesEnabled&&saved.length?<div className="saved-searches-v47"><span>{t("BUSCAS SALVAS")}</span>{saved.slice(0,6).map(item=><div key={item.id}><button type="button" onClick={()=>applySaved(item)}>{item.name}</button><button type="button" aria-label={'Excluir '+item.name} onClick={()=>void deleteSaved(item.id)}><NovaIcon name="close" size={13}/></button></div>)}</div>:null}
 
       <div className={'explore-v47-layout '+(filtersOpen?'with-filters':'without-filters')}>
         {filtersOpen?<aside id="explore-v47-filter-panel" className="filters-panel explore-v47-filters">
-          <div className="filter-head"><div><p className="eyebrow">Refinar</p><strong>{fullNumber(total)} resultados</strong></div><button className="text-button" type="button" onClick={clearFilters}>Limpar</button></div>
-          <label>Fandom<select value={filters.fandom} onChange={e=>{setFilters(v=>({...v,fandom:e.target.value}));setPage(0)}}><option value="">Todos</option>{fandoms.map(f=><option key={f.id} value={f.slug}>{f.name}</option>)}</select></label>
-          <label>Classificação<select value={filters.rating} onChange={e=>{setFilters(v=>({...v,rating:e.target.value}));setPage(0)}}><option value="">Todas</option><option value="GENERAL">Livre</option><option value="TEEN">Teen</option><option value="MATURE">Mature</option><option value="EXPLICIT">Explicit</option><option value="NOT_RATED">Não classificada</option></select></label>
-          <label>Status<select value={filters.status} onChange={e=>{setFilters(v=>({...v,status:e.target.value}));setPage(0)}}><option value="">Todos</option><option value="ONGOING">Em andamento</option><option value="COMPLETE">Concluída</option><option value="HIATUS">Hiato</option></select></label>
-          <label>Mínimo de palavras<input type="number" min="0" step="1000" value={filters.minWords} onChange={e=>{setFilters(v=>({...v,minWords:e.target.value}));setPage(0)}} placeholder="Ex.: 10000"/></label>
-          <label>Incluir tag<input value={filters.includeTag} onChange={e=>{setFilters(v=>({...v,includeTag:e.target.value}));setPage(0)}} placeholder="Ex.: slow burn"/></label>
-          <label>Excluir tag<input value={filters.excludeTag} onChange={e=>{setFilters(v=>({...v,excludeTag:e.target.value}));setPage(0)}} placeholder="Ex.: major death"/></label>
-          <label className="check-row"><input type="checkbox" checked={filters.hideExplicit} onChange={e=>{setFilters(v=>({...v,hideExplicit:e.target.checked}));setPage(0)}}/><span>Ocultar conteúdo Explicit</span></label>
+          <div className="filter-head"><div><p className="eyebrow">{t("Refinar")}</p><strong>{fullNumber(total)} resultados</strong></div><button className="text-button" type="button" onClick={clearFilters}>{t("Limpar")}</button></div>
+          <label>Fandom<select value={filters.fandom} onChange={e=>{setFilters(v=>({...v,fandom:e.target.value}));setPage(0)}}><option value="">{t("Todos")}</option>{fandoms.map(f=><option key={f.id} value={f.slug}>{f.name}</option>)}</select></label>
+          <label>{t("Classificação")}<select value={filters.rating} onChange={e=>{setFilters(v=>({...v,rating:e.target.value}));setPage(0)}}><option value="">{t("Todas")}</option><option value="GENERAL">{t("Livre")}</option><option value="TEEN">Teen</option><option value="MATURE">Mature</option><option value="EXPLICIT">Explicit</option><option value="NOT_RATED">Não classificada</option></select></label>
+          <label>Status<select value={filters.status} onChange={e=>{setFilters(v=>({...v,status:e.target.value}));setPage(0)}}><option value="">{t("Todos")}</option><option value="ONGOING">{t("Em andamento")}</option><option value="COMPLETE">{t("Concluída")}</option><option value="HIATUS">{t("Hiato")}</option></select></label>
+          <label>{t("Mínimo de palavras")}<input type="number" min="0" step="1000" value={filters.minWords} onChange={e=>{setFilters(v=>({...v,minWords:e.target.value}));setPage(0)}} placeholder={t("Ex.: 10000")}/></label>
+          <label>{t("Incluir tag")}<input value={filters.includeTag} onChange={e=>{setFilters(v=>({...v,includeTag:e.target.value}));setPage(0)}} placeholder={t("Ex.: slow burn")}/></label>
+          <label>{t("Excluir tag")}<input value={filters.excludeTag} onChange={e=>{setFilters(v=>({...v,excludeTag:e.target.value}));setPage(0)}} placeholder={t("Ex.: major death")}/></label>
+          <label className="check-row"><input type="checkbox" checked={filters.hideExplicit} onChange={e=>{setFilters(v=>({...v,hideExplicit:e.target.checked}));setPage(0)}}/><span>{t("Ocultar conteúdo Explicit")}</span></label>
         </aside>:null}
 
         <main className="explore-v47-results">
           <div className="explore-v47-resultbar">
-            <div><span>{debouncedQuery?'Resultados para “'+debouncedQuery+'”':'Todo o arquivo'}</span><strong>{fullNumber(total)} {total===1?'obra':'obras'}</strong></div>
-            <div className="segmented" role="group" aria-label="Ordenar resultados">
-              {(['recent','hot','long'] as SortMode[]).map(mode=><button key={mode} className={sortMode===mode?'active':''} onClick={()=>{setSortMode(mode);setPage(0)}}>{mode==='recent'?'Recentes':mode==='hot'?'Em alta':'Longas'}</button>)}
+            <div><span>{debouncedQuery?'Resultados para “'+debouncedQuery+'”':t("Todo o arquivo")}</span><strong>{fullNumber(total)} {total===1?t("obra"):t("obras")}</strong></div>
+            <div className="segmented" role="group" aria-label={t("Ordenar resultados")}>
+              {(['recent','hot','long'] as SortMode[]).map(mode=><button key={mode} className={sortMode===mode?'active':''} onClick={()=>{setSortMode(mode);setPage(0)}}>{mode==='recent'?t("Recentes"):mode==='hot'?t("Em alta"):t("Longas")}</button>)}
             </div>
           </div>
 
-          {error?<div className="community-message error">{error}<button type="button" onClick={()=>void load()}>Tentar novamente</button></div>:null}
+          {error?<div className="community-message error">{error}<button type="button" onClick={()=>void load()}>{t("Tentar novamente")}</button></div>:null}
           {loading?<div className="feed-skeleton">{Array.from({length:9}).map((_,i)=><div key={i}/>)}</div>:null}
-          {!loading&&!error&&results.length?(DISCOVERY_SHELVES_ENABLED&&layout==='shelf'?<NovaBookShelf works={results} title="Estante de resultados" alwaysOpen initialLimit={PAGE_SIZE} discoveryDetails onBookmark={id=>{const item=results.find(w=>w.id===id);if(item)void toggleBookmark(item)}}/>:<div className={'work-grid '+(layout==='list'?'list':'')}>{results.map(work=><WorkCard key={work.id} work={work} onOpen={id=>{window.location.href='/works/'+id}} onBookmark={item=>void toggleBookmark(item)}/>)}</div>):null}
-          {!loading&&!error&&!results.length?<section className="studio-empty large"><span><NovaIcon name="search" size={32}/></span><h2>Nada encontrado</h2><p>Tente remover um filtro, usar outra tag ou buscar por um termo mais amplo.</p><button className="secondary-button" onClick={clearFilters}>Limpar filtros</button></section>:null}
+          {!loading&&!error&&results.length?(DISCOVERY_SHELVES_ENABLED&&layout==='shelf'?<NovaBookShelf works={results} title={t("Estante de resultados")} alwaysOpen initialLimit={PAGE_SIZE} discoveryDetails onBookmark={id=>{const item=results.find(w=>w.id===id);if(item)void toggleBookmark(item)}}/>:<div className={'work-grid '+(layout==='list'?'list':'')}>{results.map(work=><WorkCard key={work.id} work={work} onOpen={id=>{window.location.href='/works/'+id}} onBookmark={item=>void toggleBookmark(item)}/>)}</div>):null}
+          {!loading&&!error&&!results.length?<section className="studio-empty large"><span><NovaIcon name="search" size={32}/></span><h2>{t("Nada encontrado")}</h2><p>{t("Tente remover um filtro, usar outra tag ou buscar por um termo mais amplo.")}</p><button className="secondary-button" onClick={clearFilters}>{t("Limpar filtros")}</button></section>:null}
 
-          {!loading&&totalPages>1?<nav className="pagination explore-v47-pagination" aria-label="Páginas"><button disabled={page<=0} onClick={()=>setPage(v=>Math.max(0,v-1))}>← Anterior</button><span>Página {page+1} de {totalPages}</span><button disabled={page>=totalPages-1} onClick={()=>setPage(v=>Math.min(totalPages-1,v+1))}>Próxima →</button></nav>:null}
+          {!loading&&totalPages>1?<nav className="pagination explore-v47-pagination" aria-label={t("Páginas")}><button disabled={page<=0} onClick={()=>setPage(v=>Math.max(0,v-1))}>{t("← Anterior")}</button><span>{t("Página")}{' '}{page+1} de {totalPages}</span><button disabled={page>=totalPages-1} onClick={()=>setPage(v=>Math.min(totalPages-1,v+1))}>{t("Próxima →")}</button></nav>:null}
         </main>
       </div>
     </section>

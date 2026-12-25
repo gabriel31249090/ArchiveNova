@@ -21,6 +21,9 @@ import './nova-context-visits.css'
 import './nova-reader-related.css'
 import './nova-author-polish.css'
 import './nova-ad-preview.css'
+import './nova-language.css'
+import './nova-reference-polish.css'
+import { UiLocaleDocument } from '@/components/shared/ui-locale'
 
 const siteUrl = getSiteUrl()
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim()
@@ -29,18 +32,18 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   applicationName: 'Archive Nova',
   appleWebApp: { capable: true, title: 'Archive Nova', statusBarStyle: 'black-translucent' },
-  title: { default: 'Archive Nova — Histórias sem algoritmo', template: '%s | Archive Nova' },
-  description: 'Leia, escreva, publique e colabore em um arquivo comunitário com busca detalhada, Writer Cloud, posts, feed transparente e ferramentas para autores.',
+  title: { default: 'Archive Nova — Stories without algorithms', template: '%s | Archive Nova' },
+  description: 'Read, write, publish and collaborate in a community archive with advanced search, Writer Cloud, posts, a transparent feed and tools for authors.',
   keywords: ['fanfic', 'fanfics', 'histórias', 'arquivo', 'escrita', 'fandom', 'leitura', 'Archive Nova'],
   alternates: { canonical: '/' },
-  openGraph: { title: 'Archive Nova — Histórias sem algoritmo', description: 'Um arquivo comunitário para ler, escrever, publicar e colaborar em histórias.', type: 'website', locale: 'pt_BR', siteName: 'Archive Nova', url: '/' },
-  twitter: { card: 'summary', title: 'Archive Nova — Histórias sem algoritmo', description: 'Um arquivo comunitário para ler, escrever, publicar e colaborar em histórias.' },
+  openGraph: { title: 'Archive Nova — Stories without algorithms', description: 'A community archive for reading, writing, publishing and collaborating on stories.', type: 'website', locale: 'en_US', siteName: 'Archive Nova', url: '/' },
+  twitter: { card: 'summary', title: 'Archive Nova — Stories without algorithms', description: 'A community archive for reading, writing, publishing and collaborating on stories.' },
   icons: { icon: '/icon.svg' },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } },
   verification: googleVerification ? { google: googleVerification } : undefined,
 }
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const websiteJsonLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Archive Nova', alternateName: 'ArchiveNova', url: absoluteUrl('/'), description: 'Arquivo comunitário para ler, escrever, publicar e colaborar em histórias.', inLanguage: 'pt-BR' }
-  return <html lang="pt-BR" suppressHydrationWarning><head><script src="/nova-theme-boot.js"></script></head><body><NovaSkipLink/><SiteTheme/><SiteWallpaper/><JsonLd value={websiteJsonLd}/><PwaRegistrar/>{children}</body></html>
+  const websiteJsonLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Archive Nova', alternateName: 'ArchiveNova', url: absoluteUrl('/'), description: 'A community archive for reading, writing, publishing and collaborating on stories.', inLanguage: 'en' }
+  return <html lang="en" suppressHydrationWarning><head><script src="/nova-theme-boot.js"></script></head><body><UiLocaleDocument/><NovaSkipLink/><SiteTheme/><SiteWallpaper/><JsonLd value={websiteJsonLd}/><PwaRegistrar/>{children}</body></html>
 }
