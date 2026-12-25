@@ -95,3 +95,16 @@ works. Private readable work/history gates correct these without deleting
 saved records. Existing three feed modes use one public/catalog eligibility rule;
 browser state is viewer-aware. Local 78-migration schema and synthetic before/after
 checks passed. Hosted migration rollout and real device validation pending.
+
+### Notification viewer lifecycle (25 Dec UTC, local)
+The prior notifications page kept the first viewer's private notification text
+when another account signed in. The new page uses the same abortable
+account/route-scoped payload hook as the feed. Guests do not invoke the protected
+RPC; mark-one/all operations check the verified current account and route, then
+discard results or navigation from the previous account. Filter changes also
+invalidate old requests. Native browser: one before assertion, 20 after at
+320/390/1366, including mark-all, unread filter, logout, delayed response and
+delayed navigation; 27 feed and 90 taxonomy/list browser regressions passed.
+The existing notification SQL authorization is unchanged in this iteration;
+additional server-side policy review remains planned. No real notification data,
+hosted QA or production changes.
