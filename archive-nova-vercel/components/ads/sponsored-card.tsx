@@ -5,6 +5,7 @@ import { safeExternalUrl } from '@/lib/safe-external-url'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { AdCampaign } from '@/lib/types'
+import { NovaContextVisitor } from '@/components/shared/nova-context-visitor'
 
 export function SponsoredCard({ placement = 'FEED', compact = false }: { placement?: AdCampaign['placement']; compact?: boolean }) {
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
@@ -62,7 +63,7 @@ export function SponsoredCard({ placement = 'FEED', compact = false }: { placeme
 
   return (
     <aside ref={cardRef} className={`sponsored-card ${compact ? 'compact' : ''}`} aria-label="Publicidade">
-      <div className="sponsored-label"><span>Patrocinado</span><small>Publicidade</small></div>
+      <div className="sponsored-label"><span>Patrocinado</span><small>Publicidade</small><NovaContextVisitor kind="sponsor" key={ad.id}/></div>
       <a href={safeTarget} target="_blank" rel="sponsored noopener noreferrer" onClick={click}>
         {safeImage ? <img src={safeImage} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <div className="sponsored-art">✦</div>}
         <div className="sponsored-copy"><span>{ad.advertiser_name}</span><h3>{ad.title}</h3>{ad.body ? <p>{ad.body}</p> : null}<b>Saiba mais →</b></div>

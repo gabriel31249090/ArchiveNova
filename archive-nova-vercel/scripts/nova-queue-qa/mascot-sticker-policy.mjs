@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  MASCOT_STICKERS, encodeMascotSticker, parseMascotSticker, mascotStickerImage,
+  MASCOT_STICKERS, MASCOT_BODY_STICKERS, MASCOT_COMMENT_STICKERS, mascotStickerDuration, encodeMascotSticker, parseMascotSticker, mascotStickerImage,
 } from '../../lib/nova-mascot-stickers.ts'
 
 let checks=0
@@ -33,4 +33,21 @@ for(const bad of ['gif','true','still:surprised','http','constructor','__proto__
 eq(parseMascotSticker('Amei sua história! ✦'),null)
 eq(parseMascotSticker('[[nova-sticker:v1:happy:still]] [[nova-sticker:v1:sad:still]]'),null)
 eq(parseMascotSticker('[[nova-sticker:v1:happy:still]]'.repeat(1000)),null)
+eq(MASCOT_BODY_STICKERS.length,9)
+eq(MASCOT_COMMENT_STICKERS.length,15)
+eq(new Set(MASCOT_COMMENT_STICKERS.map(item=>item.id)).size,15)
+for(const {id,label,asset} of MASCOT_BODY_STICKERS){
+ for(const mode of ['still','animated']){
+  const token=encodeMascotSticker(id,mode)
+  eq(token,`[[nova-sticker:v1:${id}:${mode}]]`)
+  deep(parseMascotSticker(token),{id,label,mode})
+  eq(mascotStickerImage(id,mode==='animated'),`/nova-mascot/${asset}${mode==='still'?'-poster':''}.webp`)
+  eq(parseMascotSticker('text '+token),null)
+  eq(parseMascotSticker(token+'!'),null)
+ }
+ eq(mascotStickerDuration(id),1600)
+}
+eq(mascotStickerDuration('happy'),1000)
+eq(encodeMascotSticker('body-../../escape','animated'),null)
+eq(mascotStickerImage('body-wave-poster',true),null)
 console.log('Sticker allowlist / plain-text fallback assertions:',checks)

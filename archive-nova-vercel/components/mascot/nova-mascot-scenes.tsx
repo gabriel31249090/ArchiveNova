@@ -10,6 +10,8 @@ const SCENES=[
  {id:'writing-note',label:'Escrevendo',description:'Papel, prancheta e caneta para anotar uma ideia.'},
  {id:'paper-note',label:'Consulta',description:'Conferindo as anotações antes de ajudar.'},
  {id:'run-circle',label:'Corridinha',description:'Dá uma volta animada sem carregar nenhum livro.'},
+ {id:'sit-perch',label:'Sentadinho',description:'Descansa no topo de uma letra ou na borda de um cartão.'},
+ {id:'walk',label:'Passeio',description:'Caminha na margem livre quando o leitor permitir.'},
  {id:'wave',label:'Aceno livre',description:'Cumprimenta sem carregar o livro.'},
  {id:'jump',label:'Pulo livre',description:'Comemora com a cauda acompanhando o movimento.'},
  {id:'bow',label:'Boas-vindas',description:'Uma reverência para quem chega à landing.'},

@@ -96,7 +96,7 @@ async function makePage(browser,route,random,width=390,motion='no-preference',op
    const {ctx,p,net,errors}=await makePage(browser,'/mascot',.9,width)
    const collection=p.locator('.nova-mascot-scenes');await collection.waitFor()
    await collection.scrollIntoViewIfNeeded()
-   eq(await collection.locator('.nova-mascot-scene-choices>button').count(),19)
+   eq(await collection.locator('.nova-mascot-scene-choices>button').count(),21)
    eq(net.some(u=>u.includes('.glb')),false)
    eq(net.some(u=>/\/(?:visit|sticker)-[^/]+(?<!-poster)\.webp$/.test(u)),false)
    const preview=collection.locator('.nova-mascot-scene-preview')
@@ -116,7 +116,7 @@ async function makePage(browser,route,random,width=390,motion='no-preference',op
    eq(errors.length,0)
    if(screenshots){await collection.scrollIntoViewIfNeeded();await p.screenshot({path:screenshots+'/gallery-'+width+'.png'})}
    await p.emulateMedia({reducedMotion:'no-preference'})
-   for(const [label,url] of [['Escrevendo','writing-note'],['Consulta','paper-note'],['Corridinha','run-circle']]){
+   for(const [label,url] of [['Escrevendo','writing-note'],['Consulta','paper-note'],['Corridinha','run-circle'],['Sentadinho','sit-perch'],['Passeio','walk']]){
     await collection.getByRole('button',{name:label,exact:true}).click()
     await preview.scrollIntoViewIfNeeded()
     await p.waitForFunction(path=>document.querySelector('.nova-mascot-scene-preview img')?.getAttribute('src')===path&&document.querySelector('.nova-mascot-scene-preview img')?.naturalWidth===224,'/nova-mascot/visit-'+url+'-poster.webp')

@@ -572,3 +572,26 @@
  .nova-sticker-picker{padding:8px}
  .nova-sticker-send{justify-self:stretch}
 }
+
+/* A compact inline emoji palette beside the stand-alone sticker picker. */
+.nova-sticker-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.nova-sticker-toolbar .nova-sticker-toggle>span:first-child{margin-inline-start:0;color:inherit}
+.nova-emoji-picker input{min-height:44px;min-width:0}
+.nova-emoji-categories{gap:6px}
+.nova-emoji-categories button{font-size:12px;padding:5px 10px;min-height:44px}
+.nova-emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;max-height:230px;overflow-y:auto;padding:3px;scrollbar-width:thin}
+.nova-emoji-grid button{display:grid;place-items:center;min-width:0;min-height:44px;aspect-ratio:1;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;cursor:pointer;padding:4px}
+.nova-emoji-grid button>span{font-size:23px;line-height:1}
+.nova-emoji-grid button>img{width:28px;height:28px;object-fit:contain}
+.nova-emoji-grid button:hover{background:var(--accent-soft);border-color:var(--accent)}
+.nova-emoji-grid button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.nova-emoji-preview{margin-top:8px;min-width:0;padding:8px 10px;border:1px dashed var(--border);border-radius:10px;background:var(--bg);overflow-wrap:anywhere}
+.nova-emoji-preview>small,.nova-emoji-notice{color:var(--muted);font-size:12px}
+.nova-emoji-preview p{margin:3px 0 0;line-height:1.6}
+.nova-comment-text{line-height:1.6}
+.nova-inline-emoji{display:inline-block!important;vertical-align:-.32em;inline-size:1.5em;block-size:1.5em;max-inline-size:24px;max-block-size:24px;object-fit:contain;aspect-ratio:1;user-select:none}
+@media(max-width:600px){
+ .nova-sticker-toolbar{gap:6px}
+ .nova-sticker-toolbar .nova-sticker-toggle{padding-inline:8px;font-size:13px}
+ .nova-emoji-grid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+}

@@ -5,6 +5,7 @@ import {readThemeMode,resolvedTheme,saveThemeMode,subscribeAppearance} from '@/l
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { NovaIcon } from '@/components/ui/nova-icon'
+import { NovaWordmark } from '@/components/shared/nova-context-visitor'
 
 type FandomLink = { id:string; name:string; slug:string }
 
@@ -52,7 +53,7 @@ export function WorkspaceShell({
       <aside className={`sidebar ${sidebarOpen?'open':''}`} aria-label="Navegação principal">
         <Link className="brand brand-link" href="/" aria-label="Archive Nova histórias, bem organizadas — início">
           <div className="brand-mark" aria-hidden="true">✦</div>
-          <div><strong>Archive Nova</strong>{' '}<span>histórias, bem organizadas</span></div>
+          <div><strong><NovaWordmark/></strong>{' '}<span>histórias, bem organizadas</span></div>
         </Link>
 
         <nav className="nav-stack">

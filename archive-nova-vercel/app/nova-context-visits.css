@@ -1,0 +1,32 @@
+/* Empty decorative regions only; neither text nor hit targets move. */
+.nova-context-visitor{position:absolute!important;display:block!important;overflow:hidden;contain:strict;pointer-events:none!important;user-select:none;z-index:2;color:inherit;font:inherit;margin:0!important;background:none;border:0;padding:0;box-shadow:none;line-height:0}
+.nova-context-visitor>img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border:0;border-radius:0;pointer-events:none;opacity:0}
+.nova-context-visitor[data-ready=true]>img{opacity:1}
+
+/* The sprite rests above the N glyph in the existing wordmark, not on text. */
+.nova-brand-letter,.brand .nova-brand-letter{position:relative;display:inline!important;font:inherit!important;color:inherit!important;letter-spacing:inherit;margin:0!important}
+.nova-context-logo{width:24px;height:24px;left:50%;bottom:calc(100% - 1px);transform:translateX(-50%)}
+.landing-brand .nova-context-logo{width:20px;height:20px}
+.brand .nova-context-logo{width:21px;height:21px}
+
+/* Label row already has a gap between its two real ad disclosures. The
+   geometry gate rejects any card where the centered actor touches either
+   disclosure, linked ad content, border or clipped viewport. */
+.sponsored-label{position:relative}
+.sponsored-label .nova-context-sponsor{left:50%;transform:translateX(-50%);top:-10px;width:32px;height:30px}
+.sponsored-card .nova-context-sponsor>img,.sponsored-card.compact .nova-context-sponsor>img{width:100%;height:100%;object-fit:contain;border-radius:0}
+
+/* This path is wholly inside the top padding of the chapter paper. It
+   never crosses the header, notes, words, links or reading controls. */
+.public-chapter-paper{position:relative}
+.public-chapter-paper>.nova-context-reader{top:2px;left:50%;transform:translateX(-50%);width:min(280px,calc(100% - 32px));height:28px}
+.nova-context-reader>img{inset:0 auto auto 0;width:28px;height:28px}
+.nova-context-reader[data-ready=true]>img{animation:nova-reader-visit-walk 1.6s linear both}
+@keyframes nova-reader-visit-walk{0%{left:0;opacity:0}10%{opacity:1}90%{opacity:1}100%{left:calc(100% - 28px);opacity:0}}
+.reader-pro-panel .nova-reader-visit-toggle{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:44px;font-size:12px;letter-spacing:normal;text-transform:none}
+.nova-reader-visit-toggle input{flex:none;width:20px;height:20px;accent-color:var(--accent)}
+.nova-reader-visit-toggle span{display:grid;gap:3px}
+.nova-reader-visit-toggle small{font-size:11px;line-height:1.4;font-weight:400}
+:root:is([data-nova-effects=off],[data-nova-effects=reduced],[data-nova-palette=contrast]) .nova-context-visitor{visibility:hidden!important}
+.reader-focus-mode .nova-context-reader{visibility:hidden!important}
+@media(prefers-reduced-motion:reduce){.nova-context-visitor{visibility:hidden!important}.nova-context-reader>img{animation:none!important}}

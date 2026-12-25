@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { NovaIcon } from '@/components/ui/nova-icon'
+import { NovaWordmark } from '@/components/shared/nova-context-visitor'
 
 type MiniProfile = { username: string; display_name: string | null; role?: string }
 
@@ -67,7 +68,7 @@ export function NovaHeader({ title }: { title?: string }) {
       <header className="nova-header" data-signed-in={Boolean(user)}>
         <Link className="nova-header-brand" href="/" aria-label="Archive Nova — página inicial">
           <span className="nova-brand-spark" aria-hidden="true">✦</span>
-          <strong>Archive Nova</strong>
+          <strong><NovaWordmark paused={menuOpen||Boolean(pathname?.startsWith('/works/')||pathname?.startsWith('/write')||pathname?.startsWith('/cover-studio'))}/></strong>
         </Link>
         {title ? <div className="nova-header-context">{title}</div> : null}
         <nav id="nova-header-navigation" className={`nova-header-nav ${menuOpen ? 'open' : ''}`} aria-label="Navegação">

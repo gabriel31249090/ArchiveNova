@@ -9,6 +9,7 @@ from mathutils import Vector,Quaternion,Matrix
 from math import sin, cos, pi
 out=Path(sys.argv[sys.argv.index('--')+1]); preview='preview' in sys.argv
 out.mkdir(parents=True,exist_ok=True)
+requested={arg.removeprefix('only=') for arg in sys.argv if arg.startswith('only=')}
 scene=bpy.context.scene
 objects=bpy.data.objects
 def area(name,pos,energy,color,size):
@@ -198,11 +199,47 @@ def articulate_tail(name,t):
   spread=amp*(.55+i*.15)
   b.matrix_basis=b.matrix_basis@Matrix.Rotation(spread*sin(phase),4,'X')@Matrix.Rotation(spread*.7*cos(phase+.5),4,'Z')
  tail.rotation_euler.z+=amp*.55*sin(2*pi*speed*t)
+def move_boot(name,delta,angle=0):
+ # Feet are rigged meshes in the original plush model. Rotate about each
+ # boot's own geometric center so it never orbits the body's root.
+ o=objects[name];center_local=sum((Vector(c) for c in o.bound_box),Vector())/8
+ m=o.matrix_basis.copy();center=m@center_local
+ o.matrix_basis=Matrix.Translation(Vector(delta)+center)@Matrix.Rotation(angle,4,'X')@Matrix.Translation(-center)@m
+
+def perch_pose(t):
+ # Seated plush pose, feet arranged in front of the hem, arms hanging
+ # naturally beside the body. A gentle alternating dangling-foot swing.
+ pose('Em pe',1);book_visible(False);stationary(False)
+ p=pulse(t);q=sin(2*pi*t)
+ torso.location.z-=.39;torso.rotation_euler.x+=.05
+ head.rotation_euler.y+=.055*q;head.rotation_euler.x-=.06
+ right.rotation_euler.y+=.24;left.rotation_euler.y-=.10
+ for name,side in [('Bota esquerda',1),('Bota direita',-1)]:
+  move_boot(name,(side*-.045,-.30,.13+.025*q*side),-.23+.08*q*side)
+ objects['NOVA_Manto'].rotation_euler.x-=.10
+ alter_star(1+.045*p,1+.03*p,.035*q)
+
+def walk_pose(t):
+ # In-place gait in the side/front three-quarter view. Translation is
+ # performed by the bounded reader surface, not by the mesh.
+ pose('Em pe',1);book_visible(False);stationary(False)
+ theta=4*pi*t;q=sin(theta);root=objects['NOVA_Root']
+ root.rotation_euler.z=.85
+ root.location.z+=.045*abs(q)
+ torso.rotation_euler.x+=.08;torso.rotation_euler.z+=.045*q
+ left.rotation_euler.x+=.21*q;right.rotation_euler.x-=.21*q
+ right.rotation_euler.y+=.24;head.rotation_euler.z+=.055*q
+ for name,side in [('Bota esquerda',1),('Bota direita',-1)]:
+  move_boot(name,(0,-.16*q*side,.09*max(0,q*side)),.12*q*side)
+ alter_star(1.02,1.02,.025*q)
+
 def body(name,t):
  # Choose poses by narrative, not a common repeated idle.
  p=pulse(t);q=sin(2*pi*t);book_visible(True);stationary(False)
  for n,loc in boot_rest.items():objects[n].location=loc
- if name=='writing-note':note_pose(t,True)
+ if name=='sit-perch':perch_pose(t)
+ elif name=='walk':walk_pose(t)
+ elif name=='writing-note':note_pose(t,True)
  elif name=='paper-note':note_pose(t,False)
  elif name=='run-circle':run_pose(t)
  elif name=='idle-free':
@@ -313,13 +350,14 @@ def render(name,t,folder,is_head=False):
  if is_head:
   sticker(name,t);camera.location=(0,-8.2,2.7);target=Vector((0,0,2.18));d.ortho_scale=2.34;size=320 if preview else 224
  else:
-  body(name,t);camera.location=((-4.1,-6.5,6.2) if name=='writing-note' else (-3.6,-6.6,6.0) if name=='paper-note' else (-3.6,-8.5,3.6) if name=='sleepy' else (2.3,-8.5,3.6) if name=='lost' else (-.6,-8.5,3.7) if name=='recommend' else (-2.2,-8.5,3.7));target=Vector((.09,0,1.78 if name in ('delight','jump') else 1.56));d.ortho_scale=4.8 if name=='run-circle' else 4.18 if name in ('delight','jump') else 3.70;size=320 if preview else 224
+  body(name,t);camera.location=((-4.1,-6.5,6.2) if name=='writing-note' else (-3.6,-6.6,6.0) if name=='paper-note' else (-3.6,-8.5,3.6) if name=='sleepy' else (2.3,-8.5,3.6) if name=='lost' else (-.6,-8.5,3.7) if name=='recommend' else (-.9,-8.5,3.1) if name=='sit-perch' else (1.2,-8.5,3.1) if name=='walk' else (-2.2,-8.5,3.7));target=Vector((.09,0,1.78 if name in ('delight','jump') else 1.36 if name in ('sit-perch','walk') else 1.56));d.ortho_scale=4.25 if name=='walk' else 4.02 if name=='sit-perch' else 4.8 if name=='run-circle' else 4.18 if name in ('delight','jump') else 3.70;size=320 if preview else 224
  camera.rotation_euler=(target-camera.location).to_track_quat('-Z','Y').to_euler();scene.render.resolution_x=scene.render.resolution_y=size
  bpy.context.view_layer.update()
  scene.render.filepath=str(folder);bpy.ops.render.render(write_still=True)
-for name,is_head in [(n,False) for n in ('bow','sleepy','recommend','lost','delight','idle-free','retrieve','read-context','writing-note','paper-note','run-circle','wave','jump')]+[(n,True) for n in glyphs]:
+for name,is_head in [(n,False) for n in ('bow','sleepy','recommend','lost','delight','idle-free','retrieve','read-context','writing-note','paper-note','run-circle','wave','jump','sit-perch','walk')]+[(n,True) for n in glyphs]:
+ if requested and name not in requested:continue
  folder=out/('sticker-'+name if is_head else 'visit-'+name);folder.mkdir(exist_ok=True)
- if preview and name not in ('happy','angry','surprised','sad','thinking','heart','idle-free','delight','read-context'):continue
+ if preview and not requested and name not in ('happy','angry','surprised','sad','thinking','heart','idle-free','delight','read-context'):continue
  count=30 if is_head else 48
  if preview:
   render(name,.52,folder/'preview.png',is_head)

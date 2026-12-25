@@ -6,6 +6,8 @@ import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
+import { NovaContextVisitor } from '@/components/shared/nova-context-visitor'
+import { useReaderVisitor } from '@/components/reader/nova-reader-visitor'
 import { sanitizeStoryHtml } from '@/lib/writer-draft'
 import { offlineStorage, makePublicOfflineCopy, readOfflineCopy, removeOfflineCopy, saveOfflineCopy as storeOfflineCopy, canUseOfflineFallback } from '@/lib/offline-work'
 import type { Chapter, CommentItem, WorkCardData, WorkDetail } from '@/lib/types'
@@ -50,6 +52,7 @@ export function PublicWorkPage({ workId }: { workId: string }) {
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
   const [user, setUser] = useState<User | null>(null)
+  const readerVisitor=useReaderVisitor(user?.id||null)
   const [detail, setDetail] = useState<WorkDetail | null>(null)
   const [chapterId, setChapterId] = useState('')
   const [comments, setComments] = useState<CommentItem[]>([])
@@ -434,8 +437,10 @@ export function PublicWorkPage({ workId }: { workId: string }) {
               <label>Espaçamento<input type="range" min="1.3" max="2.4" step="0.1" value={lineHeight} onChange={(event) => { const next=Number(event.target.value);setLineHeight(next);void saveReaderPreferences({line_height:next}) }} /><span>{lineHeight.toFixed(1)}</span></label>
               <label>Largura<input type="range" min="560" max="1050" step="20" value={readerWidth} onChange={(event) => { const next=Number(event.target.value);setReaderWidth(next);void saveReaderPreferences({width:next}) }} /><span>{readerWidth}px</span></label>
               <label className="reader-focus-toggle"><input type="checkbox" checked={focusMode} onChange={(event) => { const next=event.target.checked;setFocusMode(next);void saveReaderPreferences({focus:next}) }} /><span>Modo foco</span></label>
+              {readerVisitor.available?<label className="nova-reader-visit-toggle"><input type="checkbox" checked={readerVisitor.enabled} onChange={event=>{if(!readerVisitor.toggle(event.target.checked))notify('Não foi possível salvar a preferência neste navegador.')}}/><span>Visitas do mascote na margem<small>Opcional, neste navegador. Raras e sempre pausadas no modo foco.</small></span></label>:null}
             </div> : null}
             {currentChapter ? <article key={currentChapter.id} data-reader-chapter={currentChapter.id} className="public-chapter-paper">
+              {readerVisitor.enabled&&!offlineReading?<NovaContextVisitor kind="reader" paused={focusMode||readerPanelOpen||Boolean(reportTarget)}/>:null}
               <header><p className="eyebrow">Capítulo {String(currentChapter.chapter_number).padStart(2, '0')}</p><h2>{currentChapter.title || `Capítulo ${currentChapter.chapter_number}`}</h2>{currentChapter.notes_before ? <div className="chapter-note before"><strong>Nota do autor</strong><p>{currentChapter.notes_before}</p></div> : null}</header>
               <div className="reader-rich-text public-reader-rich" dangerouslySetInnerHTML={{ __html: sanitizeStoryHtml(currentChapter.content) }} />
               {currentChapter.notes_after ? <div className="chapter-note after"><strong>Nota final</strong><p>{currentChapter.notes_after}</p></div> : null}

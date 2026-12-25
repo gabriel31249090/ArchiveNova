@@ -7,6 +7,7 @@ import { compactNumber, fullNumber } from '@/lib/format'
 import { NovaIcon, type NovaIconName } from '@/components/ui/nova-icon'
 import { AstralIllustration } from './astral-illustration'
 import { NovaMascotTeaser } from '@/components/mascot/nova-mascot-teaser'
+import { NovaWordmark } from '@/components/shared/nova-context-visitor'
 
 type LandingStats = {
   works: number
@@ -136,7 +137,7 @@ export function LandingPage() {
           <Link className="landing-brand" href="/">
             <span className="landing-brand-mark" aria-hidden="true">✦</span>
             <span>
-              <strong>Archive Nova</strong>
+              <strong><NovaWordmark/></strong>
               <small>histórias sem algoritmo</small>
             </span>
           </Link>

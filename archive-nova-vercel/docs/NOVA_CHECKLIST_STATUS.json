@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-25T00:17:00Z",
+  "as_of": "2026-12-25T00:36:26Z",
   "tested_commit": "2201e84538fd3326992507264ea7acc8693a5cd7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
@@ -1617,6 +1617,37 @@
       "build": true,
       "typecheck": true,
       "scope": "Isolated local synthetic browser QA. Face morph and 5-bone articulated tail; original GLB unchanged. No production or extra costs."
+    },
+    "mascot_social_context": {
+      "unicode_picker": 79,
+      "inline_nova_emojis": 6,
+      "standalone_stickers": 15,
+      "body_stickers": 9,
+      "new_body_clips": 2,
+      "new_unique_frames": 96,
+      "new_assets_bytes": 406174,
+      "new_asset_frames_per_second": 30,
+      "min_alpha_margin_px": 9,
+      "comment_emoji_policy": 91,
+      "sticker_policy": 266,
+      "context_policy": 66,
+      "legacy_surprise_policy": 44,
+      "comment_emoji_browser": 194,
+      "legacy_sticker_browser": 157,
+      "community_browser": 62,
+      "context_browser": 163,
+      "legacy_visitor_browser": 229,
+      "flag_off_assertions": 29,
+      "reported_assertions": 1301,
+      "axe_runs": 22,
+      "axe_violations": 0,
+      "feature_on_build": true,
+      "feature_off_build": true,
+      "typecheck": true,
+      "hosted_qa": false,
+      "production_changes": false,
+      "additional_cost_brl": 0,
+      "notes": "Local synthetic QA, no new dependencies or SQL changes. Reader opt-in default off. Ads only in existing eligible sponsored cards. Human accessibility and physical-device review pending."
     }
   },
   "groups": [
