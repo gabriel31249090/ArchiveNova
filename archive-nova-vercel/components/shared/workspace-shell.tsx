@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
 import { useNavigationDisclosure } from '@/hooks/use-navigation-disclosure'
 import { NovaIcon } from '@/components/ui/nova-icon'
+import { NovaCompanionNavLink } from '@/components/shared/nova-static-companion'
 import { NovaWordmark } from '@/components/shared/nova-context-visitor'
 
 type FandomLink = { id:string; name:string; slug:string }
@@ -81,6 +82,7 @@ export function WorkspaceShell({
           <Link prefetch={false} className="nav-item" href="/dashboard"><span><NovaIcon name="studio" size={18}/></span> Creator Studio</Link>
           <Link prefetch={false} className="nav-item" href="/notifications"><span><NovaIcon name="bell" size={18}/></span> Notificações</Link>
           <Link prefetch={false} className="nav-item" href="/faq"><span><NovaIcon name="help" size={18}/></span> FAQ</Link>
+          <NovaCompanionNavLink path={active==='home'?'/home':'/explore'} sidebar />
         </nav>
 
         <div className="sidebar-section">

@@ -37,3 +37,32 @@
 .nova-mascot-clip-picker button{min-height:44px}
 @media(max-width:600px){.nova-mascot-clip-picker label{flex-basis:100%}.nova-mascot-clip-picker button{flex:1}}
 .nova-mascot-fallback{align-items:flex-start;flex-direction:column;gap:8px}.nova-mascot-fallback p{margin:0;overflow-wrap:anywhere;color:var(--text)}
+
+/* Contextual companions, deliberately static even for reduced-motion/data-saver users. */
+.faq-contact.nova-faq-companion {
+  margin:16px 0 24px;
+  padding:clamp(12px,2.4vw,22px);
+  grid-template-columns:minmax(80px,120px) minmax(0,1fr) minmax(0,240px);
+  gap:clamp(10px,2vw,18px);
+  background:var(--surface);
+}
+.nova-faq-portrait {
+  display:grid; place-items:center; width:100%; aspect-ratio:1;
+  border:1px solid var(--border); border-radius:18px;
+  background:radial-gradient(ellipse at 50% 60%,var(--accent-soft),transparent 72%),var(--surface-2);
+  overflow:hidden;
+}
+.nova-faq-portrait img { width:100%; height:auto; object-fit:contain; }
+.nova-faq-companion .nova-faq-eyebrow { color:var(--accent); margin:0 0 5px; }
+.nova-faq-companion .faq-contact-actions { display:grid; grid-template-columns:minmax(0,1fr); }
+.nova-companion-link { display:inline-flex;align-items:center;gap:6px; }
+.nova-companion-link img { width:26px;height:26px;object-fit:contain;display:block; }
+.nova-header-nav .nova-companion-link { white-space:nowrap; }
+@media(max-width:900px) {
+  .faq-contact.nova-faq-companion { grid-template-columns:minmax(80px,100px) minmax(0,1fr);align-items:start; }
+  .nova-faq-companion .faq-contact-actions { grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:360px) {
+  .faq-contact.nova-faq-companion { grid-template-columns:76px minmax(0,1fr); }
+  .nova-faq-companion .faq-contact-actions a { padding:6px; font-size:12px; }
+}

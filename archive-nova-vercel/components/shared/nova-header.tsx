@@ -8,6 +8,7 @@ import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
 import { BLOCK_MANAGEMENT_ENABLED } from '@/lib/nova-block-management'
 import { useNavigationDisclosure } from '@/hooks/use-navigation-disclosure'
 import { NovaIcon } from '@/components/ui/nova-icon'
+import { NovaCompanionNavLink } from '@/components/shared/nova-static-companion'
 import { NovaWordmark } from '@/components/shared/nova-context-visitor'
 
 type MiniProfile = { username: string; display_name: string | null; role?: string }
@@ -98,6 +99,7 @@ export function NovaHeader({ title, onIdentity }: { title?: string; onIdentity?:
           {profile?.role === 'ADMIN' ? <Link prefetch={false} href="/admin" onClick={() => {if(menuOpen)navigation.close()}}>Admin Center</Link> : null}
           {profile?.role === 'MODERATOR' || profile?.role === 'ADMIN' ? <Link prefetch={false} href="/moderation" onClick={() => {if(menuOpen)navigation.close()}}>Moderação</Link> : null}
           <Link prefetch={false} href="/faq" onClick={() => {if(menuOpen)navigation.close()}}>FAQ</Link>
+          <NovaCompanionNavLink path={pathname} onClick={() => {if(menuOpen)navigation.close()}} />
           <Link prefetch={false} href="/settings/appearance" onClick={() => {if(menuOpen)navigation.close()}}>Aparência</Link>
           {user&&BLOCK_MANAGEMENT_ENABLED?<Link prefetch={false} href="/settings/blocks" onClick={()=>setMenuOpen(false)}>Bloqueios</Link>:null}
           {user ? <Link prefetch={false} href="/sac" onClick={() => {if(menuOpen)navigation.close()}}>SAC</Link> : null}
