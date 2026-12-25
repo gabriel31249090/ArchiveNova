@@ -165,3 +165,6 @@ Cada rota dinâmica requer fixtures válidas, ausentes e, quando aplicável, pri
 - Correções de CSS escopadas: grid sem largura mínima indevida; métricas legíveis; horário e botão empilhados em telas estreitas; inputs e controles de apoio com altura mínima, espaçamento e aparência coerente; links legíveis e cabeçalho de comentários compacto.
 - Repetição: 72/72 tema correto, zero overflow e zero violações automatizadas WCAG. 656 observações incompletas para análise manual. 107 verificações de sessão/funcionalidade de autor passaram e 6 telas de apoio anônimo também passaram sem violação ou overflow. Build e TypeScript passaram. Comparativos e ZIP de capturas entregues ao proprietário; inventário em `NOVA_PREAUDIT_20261225_AUTHOR.csv`.
 - Ainda não valida dados hospedados, acessibilidade manual, dispositivos físicos ou todos os perfis autenticados.
+
+### Complemento autenticado — Feed e preferências de notificação
+- 12 telas de dados fictícios com sessão verificada (2 superfícies, 320/390/1366 px e dois temas) no commit `0ba4a09125204d594ede8c11bdd574becd411ad4`. Sem mutações; zero overflow ou violações automatizadas, tema correto em 12/12. Inventário: `NOVA_PREAUDIT_20261225_SOCIAL.csv`. Não substitui a auditoria de todas as abas sociais.

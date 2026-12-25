@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T04:56:24Z",
-  "tested_commit": "7f7caae7b64b6b8c22bda8c626334200590a8f70",
+  "as_of": "2026-12-25T04:57:31Z",
+  "tested_commit": "0ba4a09125204d594ede8c11bdd574becd411ad4",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2086,6 +2086,25 @@
       "guest_support_violations": 0,
       "report": "docs/NOVA_PREAUDIT_20261225_AUTHOR.csv",
       "scope": "local fictional verified author/admin mock, no mutations performed during screenshots; no real devices"
+    },
+    "authenticated_social_preaudit_20261225": {
+      "surfaces": [
+        "notification preferences",
+        "feed"
+      ],
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "screenshots": 12,
+      "automated_violations": 0,
+      "overflow_views": 0,
+      "themes_confirmed": 12,
+      "incomplete_nodes": 80,
+      "writes": 0,
+      "report": "docs/NOVA_PREAUDIT_20261225_SOCIAL.csv",
+      "scope": "local fictional signed-in mock, no mutations"
     }
   },
   "groups": [
