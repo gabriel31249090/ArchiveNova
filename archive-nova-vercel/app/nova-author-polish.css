@@ -122,3 +122,29 @@
   .novacare-staff-controls { grid-template-columns: minmax(0,1fr); }
   .novacare-staff-controls select { min-width: 0; max-width: 100%; }
 }
+
+/* Cross-engine readability: don't rely on inherited animated text color or
+   the default light OS menulist on dark browser surfaces. */
+html[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="light"] { color-scheme: light; }
+.nova-appearance-page :is(h1,h2,strong),
+.nova-cover-workspace h2,
+.sidebar .brand strong,.sidebar .profile-mini strong,
+.filter-head strong,.explore-v47-resultbar strong { color: var(--text); }
+[data-theme="dark"] :is(.nova-cover-workspace,.filters-panel-v4,.nova-appearance-page) select:not([multiple]) {
+  -webkit-appearance: none; appearance: none;
+  color: var(--text); background-color: var(--surface-2);
+  padding-right: 36px;
+  background-image: linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position: calc(100% - 16px) 50%,calc(100% - 11px) 50%;
+  background-size: 5px 5px,5px 5px; background-repeat: no-repeat;
+}
+.nova-cover-model { -webkit-transform-style: preserve-3d; transform-style: preserve-3d; }
+.nova-cover-model :is(.nova-cover-face,.nova-cover-pages,.nova-cover-top) { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+
+/* The page canvas and inherited text must switch atomically. WebKit can
+   otherwise retain the old interpolated body color across route hydration. */
+html[data-theme] body {
+  color: var(--text); background-color: var(--bg); transition: none;
+}
+.nova-cover-main h1,.nova-cover-measures,.nova-cover-measures b { color: var(--text); }

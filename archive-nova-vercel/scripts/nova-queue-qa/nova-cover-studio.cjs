@@ -38,11 +38,12 @@ const pngSize=file=>{const b=readFileSync(file);assert.equal(b.slice(0,8).toStri
    await p.getByLabel('Imagem da capa').setInputFiles({name:'animado.webp',mimeType:'image/webp',buffer:webp});await p.getByRole('status').filter({hasText:'WebP'}).waitFor();checks++
    for(const [name,mime] of [['a.gif','image/gif'],['a.mp4','video/mp4']]){await p.getByLabel('Imagem da capa').setInputFiles({name,mimeType:mime,buffer:Buffer.alloc(20)});await p.getByRole('status').filter({hasText:'vídeos e GIFs não são aceitos'}).waitFor();checks++}
 
+   const oversizedHeader=readFileSync(path.join(fixtureDir,'front.png'));oversizedHeader.writeUInt32BE(7000,16);await p.getByLabel('Imagem da capa').setInputFiles({name:'oversize-header.png',mimeType:'image/png',buffer:oversizedHeader});await p.getByRole('status').filter({hasText:'Dimensão da imagem acima do limite'}).waitFor();checks++
    await p.getByLabel('Imagem da capa').setInputFiles(path.join(fixtureDir,'front.png'));await p.getByRole('status').filter({hasText:'Resolução adequada'}).waitFor()
    assert.notEqual(await p.locator('canvas.front').evaluate(c=>c.toDataURL()),original);checks++
    await p.getByLabel('Imagem da contracapa').setInputFiles(path.join(fixtureDir,'back.png'));await p.getByRole('status').filter({hasText:'Resolução adequada'}).waitFor()
-   await p.getByRole('button',{name:'Contracapa',exact:true}).click();eq(await p.locator('.nova-cover-model').evaluate(e=>e.style.getPropertyValue('--cover-angle')),'180deg')
-   await p.getByRole('slider',{name:/Girar livro/}).press('End');eq(await p.locator('.nova-cover-model').evaluate(e=>e.style.getPropertyValue('--cover-angle')),'360deg')
+   await p.getByRole('button',{name:'Contracapa',exact:true}).click();eq(await p.locator('.nova-cover-model').evaluate(e=>e.style.getPropertyValue('--cover-angle')),'180deg');eq(await p.locator('.nova-cover-face.front').evaluate(e=>getComputedStyle(e).visibility),'hidden');eq(await p.locator('.nova-cover-face.back').evaluate(e=>getComputedStyle(e).visibility),'visible')
+   await p.getByRole('slider',{name:/Girar livro/}).press('End');eq(await p.locator('.nova-cover-model').evaluate(e=>e.style.getPropertyValue('--cover-angle')),'360deg');eq(await p.locator('.nova-cover-face.front').evaluate(e=>getComputedStyle(e).visibility),'visible');eq(await p.locator('.nova-cover-face.back').evaluate(e=>getComputedStyle(e).visibility),'hidden')
    await p.getByRole('button',{name:'Capa',exact:true}).click();eq(await p.locator('.nova-cover-model').evaluate(e=>e.style.getPropertyValue('--cover-angle')),'0deg')
    await p.getByRole('combobox',{name:'Enquadramento da arte'}).selectOption('contain');eq(await p.getByRole('combobox',{name:'Enquadramento da arte'}).inputValue(),'contain');await p.getByRole('combobox',{name:'Enquadramento da arte'}).selectOption('cover')
    await p.getByText('Modo CSS seguro · medidas e estilo',{exact:true}).click()

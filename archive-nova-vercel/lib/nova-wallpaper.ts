@@ -1,6 +1,6 @@
 'use client'
 import {getAppearanceAccount,isAppearanceAccount,isAppearanceAccountReady,type AppearanceAccount} from './nova-appearance'
-import {validateStaticCoverImage} from './nova-cover-image'
+import {validateStaticCoverImage,assertStaticImageDimensions} from './nova-cover-image'
 export const WALLPAPER_EVENT='archive-nova:wallpaper-change'
 export const WALLPAPER_SIGNAL='archiveNovaWallpaperSignal:v1'
 const DB='archive-nova-wallpaper-v1',STORE='private-media',LEGACY_KEY='current',LIMIT=8*1024*1024
@@ -92,7 +92,7 @@ export async function prepareWallpaper(file:File):Promise<Wallpaper>{
  // Video validation only needs the container signature. Avoid allocating the
  // complete (up to 8 MiB) file in JS before the browser's metadata decoder.
  const bytes=new Uint8Array(await (isVideo?file.slice(0,12):file).arrayBuffer())
- if(isImage)validateStaticCoverImage(bytes,file.type)
+ if(isImage){validateStaticCoverImage(bytes,file.type);assertStaticImageDimensions(bytes,file.type)}
  else if(file.type==='video/mp4'?String.fromCharCode(...bytes.slice(4,8))!=='ftyp':bytes[0]!==0x1a||bytes[1]!==0x45||bytes[2]!==0xdf||bytes[3]!==0xa3)throw Error('O conteúdo não corresponde ao formato de vídeo.')
  const url=URL.createObjectURL(file)
  try{

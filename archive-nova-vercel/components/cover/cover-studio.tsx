@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
 import { COVER_FORMATS,parseCoverCss,serializeCoverCss,type CoverStyle } from '@/lib/nova-cover-css'
-import { MAX_COVER_BYTES,validateStaticCoverImage } from '@/lib/nova-cover-image'
+import { MAX_COVER_BYTES,validateStaticCoverImage,assertStaticImageDimensions } from '@/lib/nova-cover-image'
 
 type Face='front'|'back'|'spine'
 type Art={image:HTMLCanvasElement;width:number;height:number}
@@ -59,7 +59,7 @@ function drawCover(ctx:CanvasRenderingContext2D,w:number,h:number,face:Face,desi
 }
 async function fileArt(file:File):Promise<Art>{
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>MAX_COVER_BYTES||!file.size)throw Error('Use JPG, PNG ou WebP estáticos de até 12 MB; vídeos e GIFs não são aceitos.')
- validateStaticCoverImage(new Uint8Array(await file.arrayBuffer()),file.type)
+ const bytes=new Uint8Array(await file.arrayBuffer());validateStaticCoverImage(bytes,file.type);assertStaticImageDimensions(bytes,file.type)
  const url=URL.createObjectURL(file),image=new Image()
  try{
   image.src=url;await image.decode()
@@ -147,7 +147,7 @@ export function CoverStudio({workId}:{workId?:string}){
      </details>
     </section>
     <section className="nova-cover-preview-panel"><h2>Prévia 3D</h2><div className="nova-cover-stage" onPointerDown={e=>{if(e.button!==0||!e.isPrimary)return;drag.current={x:e.clientX,angle};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={e=>{if(drag.current)setAngle(((Math.round(drag.current.angle+(e.clientX-drag.current.x)*2)%360)+360)%360)}} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null} onLostPointerCapture={()=>drag.current=null}>
-     <div className="nova-cover-model" style={{'--cover-angle':angle+'deg','--cover-shell':design.color,'--cover-depth':(spine/7)+'px'} as CSSProperties} aria-hidden="true"><canvas ref={frontCanvas} width={640} height={960} className="nova-cover-face front"/><canvas ref={backCanvas} width={640} height={960} className="nova-cover-face back"/><canvas ref={spineCanvas} width={Math.round(spineW/dims.width*640)} height={960} className="nova-cover-face spine"/><div className="nova-cover-pages"/><div className="nova-cover-top"/></div></div>
+     <div className="nova-cover-model" style={{'--cover-angle':angle+'deg','--cover-shell':design.color,'--cover-depth':(spine/7)+'px'} as CSSProperties} aria-hidden="true"><canvas ref={frontCanvas} width={640} height={960} className="nova-cover-face front" style={{visibility:Math.cos((angle-17)*Math.PI/180)>=0?'visible':'hidden'}}/><canvas ref={backCanvas} width={640} height={960} className="nova-cover-face back" style={{visibility:Math.cos((angle-17)*Math.PI/180)<0?'visible':'hidden'}}/><canvas ref={spineCanvas} width={Math.round(spineW/dims.width*640)} height={960} className="nova-cover-face spine"/><div className="nova-cover-pages"/><div className="nova-cover-top"/></div></div>
      <label className="nova-cover-rotation">Girar livro: {angle}°<input type="range" min={0} max={360} value={angle} onChange={e=>setAngle(Number(e.target.value))}/></label>
      <div className="nova-cover-actions"><button className="secondary-button" type="button" onClick={()=>setAngle(0)}>Capa</button><button className="secondary-button" type="button" onClick={()=>setAngle(90)}>Lombada</button><button className="secondary-button" type="button" onClick={()=>setAngle(180)}>Contracapa</button></div>
      <h2>Medidas e exportação</h2><label>Resolução da capa<select value={format} onChange={e=>setFormat(Number(e.target.value))}>{COVER_FORMATS.map((f,i)=><option key={i} value={i}>{f.width} × {f.height} px{i===1?' — recomendado':''}</option>)}</select></label><label>Largura da lombada: {spineW} px<input type="range" min={80} max={320} step={10} value={spine} onChange={e=>setSpine(Number(e.target.value))}/></label>

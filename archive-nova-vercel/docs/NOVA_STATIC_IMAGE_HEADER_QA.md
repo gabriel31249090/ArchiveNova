@@ -1,0 +1,6 @@
+# Image dimensions before pixel decode
+- Local Cover Studio and wallpaper upload previously checked dimensions only *after* decoding into a browser image. Compressed metadata can describe a much larger raster than its file size.
+- After the existing static-container validation, the new bounded metadata reader checks PNG IHDR, JPEG SOF (including progressive), WebP VP8/VP8L/VP8X header dimensions before constructing an Image or allocating pixels. Enforces existing 6,000 px per side / 24 MP local limits. Rejects absent/truncated/invalid header; still checks decoded dimensions, orientation and valid container. Server Sharp limits remain unchanged.
+- 21 pure header checks with small generated fixtures and metadata-only oversized declarations; no huge pixel buffer decoded. Cover Studio 92 checks incl forged header and front/back visibility; wallpaper 128 incl forged header and idle/URL lifecycle. TypeScript/build passed.
+- Cross-engine Cover Studio: explicitly hide the camera-opposite canvas face while rotating; WebKit had shown reversed back text at angle zero. Native selects and scoped theme text improved. Actual WebKit screenshots show correct front and dark select styling.
+- 776 Chromium appearance regressions passed in the final build; WebKit residuals remain recorded separately.

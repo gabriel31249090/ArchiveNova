@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T05:21:15Z",
-  "tested_commit": "4c4e3ed4ed75731a0d2e2dac63cc2cada5a54725",
+  "as_of": "2026-12-25T05:27:57Z",
+  "tested_commit": "bf20168a2a54a41ddb8673db1eadc41f160b4f72",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2230,6 +2230,27 @@
       "pseudonym_isolated_assertions": 10,
       "report": "docs/NOVA_RLS_INVENTORY_20261225.json",
       "scope": "local policy/grant census, not complete semantic or hosted audit"
+    },
+    "static_image_predecode": {
+      "unit_header_checks": 21,
+      "cover_browser_assertions": 92,
+      "wallpaper_browser_assertions": 128,
+      "limits": "6000 px per side and 24 MP local browser",
+      "scope": "synthetic headers without decoding large image; browser/TypeScript/build",
+      "appearance_regression_assertions": 776
+    },
+    "webkit_current_preaudit": {
+      "baseline_views": 156,
+      "baseline_node_violations": 21,
+      "baseline_error_views": 1,
+      "targeted_retest_views": 18,
+      "targeted_retest_node_violations": 13,
+      "targeted_retest_views_with_violations": 3,
+      "targeted_error_views": 1,
+      "overflow": 0,
+      "theme_confirmed": 174,
+      "scope": "local WPE WebKit; contrast and select/front-face improvements visual; residual intermittent contrast and TLS fixture RSC access errors remain pending, not Safari hardware",
+      "report": "docs/NOVA_PREAUDIT_20261225_WEBKIT.csv"
     }
   },
   "groups": [
