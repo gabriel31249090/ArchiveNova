@@ -1,0 +1,37 @@
+/* Reader recommendations are deliberately below the chapter and comments.
+   No animation, media or network activity until the visitor opens the panel. */
+.nova-reader-related{margin:20px 0 0;border:1px solid var(--border);border-radius:16px;background:var(--surface);overflow:hidden;min-width:0}
+.nova-reader-related-toggle{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) 32px;align-items:center;gap:12px;padding:14px;border:0;background:linear-gradient(135deg,var(--surface),var(--surface-2));color:var(--text);font:inherit;text-align:left;cursor:pointer;min-height:64px}
+.nova-reader-related-toggle:focus-visible{outline:3px solid var(--accent);outline-offset:-4px}
+.nova-reader-related-icon{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--border);border-radius:10px;color:var(--accent);background:var(--surface);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 10%,transparent)}
+.nova-reader-related-toggle strong,.nova-reader-related-toggle small{display:block;overflow-wrap:anywhere}
+.nova-reader-related-toggle strong{font-size:15px;font-weight:750;line-height:1.35}
+.nova-reader-related-toggle small{font-size:12px;line-height:1.45;color:var(--muted);margin-top:4px}
+.nova-reader-related-chevron{text-align:center;font-size:24px;color:var(--text)}
+.nova-reader-related-panel{padding:14px;min-width:0;border-top:1px solid var(--border);color:var(--text)}
+.nova-reader-related-panel p{overflow-wrap:anywhere}
+.nova-reader-related-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--muted)}
+.nova-reader-related-panel .nova-bookshelf{margin:12px 0 14px}
+.nova-reader-related-list{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.nova-reader-related-list li a{display:grid;grid-template-columns:24px minmax(0,1fr) 15px;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;color:var(--text);padding:12px;text-decoration:none;min-height:48px}
+.nova-reader-related-list li a:is(:hover,:focus-visible){border-color:var(--accent)}
+.nova-reader-related-list strong,.nova-reader-related-list small{display:block;overflow-wrap:anywhere}
+.nova-reader-related-list small{font-size:12px;color:var(--muted);margin-top:3px}
+.nova-reader-related-footer{display:flex;justify-content:flex-end;margin-top:12px}
+@media(max-width:420px){.nova-reader-related-toggle{padding:10px;gap:8px;grid-template-columns:36px minmax(0,1fr) 24px}.nova-reader-related-icon{width:36px;height:36px}.nova-reader-related-panel{padding:9px}.nova-reader-related-footer .secondary-button{width:100%;text-align:center}.nova-reader-related-tools{justify-content:flex-start}}
+
+/* Shared shelf: the visible title/badge supplies the link name, full rating is also announced. */
+.nova-shelf-screen-reader{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* A compact shelf is enough for eight recommendations; do not stretch empty shelves
+   to the height of the selected book. The reader toolbar ends with the chapter. */
+.nova-reader-chapter-area{min-width:0}
+.nova-reader-related{scroll-margin-top:90px}
+.nova-reader-related .nova-physical-shelf-layout{align-items:start}
+.nova-reader-related .nova-bookshelf-grid{align-self:center;justify-self:center;width:100%;min-height:184px}
+.nova-reader-related .nova-shelf-preview-stand{height:240px}
+.nova-reader-related .nova-shelf-preview-stand .nova-shelf-preview-model,.nova-reader-related .nova-shelf-preview-stand .nova-shelf-preview-model.showing-back{width:122px;height:183px;left:calc(50% - 61px);top:18px;transform:perspective(800px) rotateX(3deg) rotateY(calc(var(--inspect-angle) - 8deg))}
+.nova-reader-related .nova-shelf-preview{min-height:0}
+.nova-reader-related .nova-shelf-preview{scroll-margin-top:84px}
+@media(min-width:721px){.nova-reader-related .nova-physical-shelf-layout{grid-template-columns:minmax(0,1fr) minmax(190px,1fr)}}
+@media(max-width:720px){.nova-reader-related .nova-shelf-preview-stand{height:231px}.nova-reader-related .nova-shelf-preview-stand .nova-shelf-preview-model,.nova-reader-related .nova-shelf-preview-stand .nova-shelf-preview-model.showing-back{width:118px;height:177px;left:calc(50% - 59px);top:16px;transform:perspective(800px) rotateX(3deg) rotateY(calc(var(--inspect-angle) - 8deg))}}

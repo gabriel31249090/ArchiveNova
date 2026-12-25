@@ -13,6 +13,7 @@ const COVER_ENABLED=process.env.NEXT_PUBLIC_NOVA_WORK_COVERS==='true'
 const KEY='archiveNovaShelfView:v1'
 const PAGE_SIZE=12
 const ratingLabels:Record<string,string>={GENERAL:'Livre',TEEN:'Teen',MATURE:'Mature',EXPLICIT:'Explicit',NOT_RATED:'Não classificada'}
+const ratingBadges:Record<string,string>={GENERAL:'G',TEEN:'T',MATURE:'M',EXPLICIT:'E',NOT_RATED:'?'}
 const format=new Intl.NumberFormat('pt-BR')
 const validCount=(value:unknown)=>typeof value==='number'&&Number.isFinite(value)&&value>0?Math.floor(value):0
 export function bookThickness(words:unknown,chapters:unknown){
@@ -112,12 +113,12 @@ export function NovaBookShelf({works,title='Estante 3D',continueReading=false,or
         onDragEnd={()=>{dragId.current=null}}
         onDragOver={event=>{if(editing&&dragId.current){event.preventDefault();event.dataTransfer.dropEffect='move'}}}
         onDrop={event=>{if(editing&&dragId.current){event.preventDefault();saveOrder(dragId.current,work.id);dragId.current=null}}}>
-       <Link href={href} className="nova-shelf-link" data-book-depth={depth} aria-label={discoveryDetails?work.title+' · '+(ratingLabels[work.rating||'']||'Não classificada'):undefined}
+       <Link href={href} className="nova-shelf-link" data-book-depth={depth}
          onPointerEnter={event=>{if(event.pointerType==='mouse')choose(work)}} onFocus={()=>choose(work)}
          onPointerDown={event=>{touch.current=event.pointerType==='touch'}}
          onClick={event=>{if(editing||touch.current&&event.detail>0){event.preventDefault();choose(work);if(touch.current&&!editing)window.requestAnimationFrame(()=>previewRef.current?.scrollIntoView({block:'nearest',behavior:'instant'}))}touch.current=false}}>
         <BookModel work={work} cover={manifest[work.id]} revealed={selected===work.id}/>
-        <span className="nova-shelf-label"><small>{discoveryDetails?<span title={ratingLabels[work.rating||'']||'Não classificada'}>{({GENERAL:'G',TEEN:'T',MATURE:'M',EXPLICIT:'E',NOT_RATED:'?'} as Record<string,string>)[work.rating||'']||'?'} · </span>:null}{metadata(work)}</small></span>
+        <span className="nova-shelf-label"><small>{discoveryDetails?<span title={ratingLabels[work.rating||'']||'Não classificada'}>{ratingBadges[work.rating||'']||'?'} · <span className="nova-shelf-screen-reader">{ratingLabels[work.rating||'']||'Não classificada'} · </span></span>:null}{metadata(work)}</small></span>
        </Link>
        {editing?<div className="nova-shelf-reorder"><button type="button" aria-label={'Mover '+work.title+' para trás'} disabled={index===0} onClick={()=>saveOrder(work.id,titles[index-1].id)}>←</button><button type="button" aria-label={'Mover '+work.title+' para frente'} disabled={index===titles.length-1} onClick={()=>saveOrder(work.id,titles[index+1].id)}>→</button></div>:null}
       </li>

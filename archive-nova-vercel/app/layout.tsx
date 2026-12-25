@@ -17,6 +17,7 @@ import './nova-appearance.css'
 import './nova-mascot.css'
 import './nova-surprises.css'
 import './nova-context-visits.css'
+import './nova-reader-related.css'
 
 const siteUrl = getSiteUrl()
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim()

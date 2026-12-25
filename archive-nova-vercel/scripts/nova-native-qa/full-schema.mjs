@@ -250,6 +250,8 @@ try {
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-block-management.sql',import.meta.url)),'utf8'))
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-taxonomy-privacy.sql',import.meta.url)),'utf8'))
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-recommendation-privacy.sql',import.meta.url)),'utf8'))
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-reader-related.sql',import.meta.url)),'utf8'))
+ console.log('Reader related public works: bounded query and exclusions for guest, reader, owner and block passed (7 assertions)')
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-social-notifications-privacy.sql',import.meta.url)),'utf8'))
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-collaboration-invite-privacy.sql',import.meta.url)),'utf8'))
  console.log('Collaboration invitations: blocks, idempotence, consent, direct grants, declined metadata, alert visibility and quotas passed')
