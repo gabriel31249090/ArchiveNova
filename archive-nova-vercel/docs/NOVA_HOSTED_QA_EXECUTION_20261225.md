@@ -14,4 +14,8 @@ Scope: isolated free ArchiveNova QA only, owner approval explicit. The public si
 | 42–45 | qa_42_45_poll_draft_list_contribution_integrity | 20261225115116 | applied, 7/7 fingerprints matched, 0 user content |
 | 46–53 | qa_46_53_statistics_search_reports_social_library_integrity | 20261225115517 | applied, 7/7 fingerprints matched, 0 user content |
 
-Current verified hosted checkpoint: **53/82 source migrations**, 29 remaining. The 12 new source migrations are mapped to the two exact hosted batch records above. Do not replay completed batches. Actual hosted functional testing, supported Auth behavior and capacity remain pending.
+| 54–62 | qa_54_62_sponsored_support_posts_writer_integrity | 20261225151548 | applied, 7/7 fingerprints matched, 0 user content |
+| 63–71 | qa_63_71_cover_profile_media_lifecycle | 20261225151756 | applied, 7/7 fingerprints matched, 0 user content |
+| 72–82 | qa_72_82_shelves_appearance_social_discovery_integrity | 20261225152017 | applied, 7/7 fingerprints matched, 0 user content |
+
+Current verified hosted checkpoint: **82/82 source migrations**, none remaining. All 41 staged source files were matched to their SHA-256 manifest; the five new batches are verified in the hosted migration ledger (21 total batch records). The final expected local #82 structural census matches hosted QA in all seven categories: 69 public tables, 568 columns, 162 public policies, 16 Storage policies, 31 public anonymous-executable security-definer functions, 238 effective public security-definer grants, two custom Auth triggers. All five checked user-content counts remain zero. This structural evidence is not a hosted functional or security certification. Do not replay any batch. Next: functional smoke tests with isolated synthetic data, Auth/queue/legal flows, actual hosted UI and capacity/rollback gates. Production and monetization unchanged, R$0 additional.
