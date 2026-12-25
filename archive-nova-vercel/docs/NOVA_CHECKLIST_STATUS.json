@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T08:44:00Z",
-  "tested_commit": "be4b9f36eb056faf01cb926e1ea0deb8d58ff2d7",
+  "as_of": "2026-12-25T09:07:05Z",
+  "tested_commit": "d65ffed0a86afa78209ca69a764e40979aee4b7d",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2667,6 +2667,26 @@
       "default_off_build": true,
       "typecheck": true,
       "production": false
+    },
+    "horizontal_scroll_followup": {
+      "baseline_profile_chromium_checks": 50,
+      "baseline_profile_chromium_semantic_failures": 20,
+      "baseline_webkit_profile_arrow_failure_observed": true,
+      "baseline_admin_webkit_checks": 40,
+      "baseline_admin_webkit_failures": 8,
+      "profile_checks_per_engine": 154,
+      "admin_checks_per_engine": 82,
+      "additional_profile_empty_single_assertions_per_engine": 8,
+      "no_admin_write_assertions_per_engine": 1,
+      "normal_profile_staff_regression_assertions": 82,
+      "total_passed": 572,
+      "axe_views": 60,
+      "axe_violations": 0,
+      "axe_incomplete": 46,
+      "final_screenshots": 60,
+      "production": false,
+      "typecheck": true,
+      "default_off_build": true
     }
   },
   "groups": [
