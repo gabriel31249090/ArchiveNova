@@ -34,13 +34,14 @@ export function LibraryPage() {
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null,[configured])
   const {ready,viewer}=usePrivateViewer(supabase,'library')
-  if(!ready)return <LibraryLoading/>
-  if(!viewer||!supabase)return <LibraryGate/>
-  return <LibrarySession key={viewer.epoch} supabase={supabase} viewer={viewer}/>
+  return <div className="nova-library-world">
+    <NovaHeader title="Biblioteca" />
+    {!ready?<LibraryLoading/>:!viewer||!supabase?<LibraryGate/>:<LibrarySession key={viewer.epoch} supabase={supabase} viewer={viewer}/>}
+  </div>
 }
 
-function LibraryLoading(){return <div className="nova-library-world"><NovaHeader title="Biblioteca" /><main className="nova-library-page library-immersive"><div className="studio-loading"><span /><h1>Abrindo sua biblioteca…</h1></div></main></div>}
-function LibraryGate(){return <div className="nova-library-world"><NovaHeader title="Biblioteca" /><main className="nova-library-page library-immersive"><section className="library-gate"><span>✦</span><h1>Sua biblioteca mora na sua conta.</h1><p>Entre para sincronizar leituras, estantes e progresso entre dispositivos.</p><Link className="primary-button" href="/explore?auth=login&return=%2Flibrary">Entrar</Link></section></main></div>}
+function LibraryLoading(){return <main className="nova-library-page library-immersive"><div className="studio-loading"><span /><h1>Abrindo sua biblioteca…</h1></div></main>}
+function LibraryGate(){return <main className="nova-library-page library-immersive"><section className="library-gate"><span>✦</span><h1>Sua biblioteca mora na sua conta.</h1><p>Entre para sincronizar leituras, estantes e progresso entre dispositivos.</p><Link prefetch={false} className="primary-button" href="/explore?auth=login&return=%2Flibrary">Entrar</Link></section></main>}
 
 function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClient>;viewer:PrivateViewer}){
   const {id:viewerId,isCurrent,authorize}=viewer
@@ -92,12 +93,10 @@ function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClie
   const favoriteAuthors=Array.from(authorIndex.values())
 
   return (
-    <div className="nova-library-world">
-      <NovaHeader title="Biblioteca" />
       <main className="nova-library-page library-immersive">
         <header className="library-hero"><div className="library-room-decoration" aria-hidden="true"><span>✦</span><i/><i/><i/><i/><i/><i/><span>✦</span></div>
           <div><p className="eyebrow">BIBLIOTECA PESSOAL · ARCHIVE NOVA</p><h1>Suas histórias, do seu jeito.</h1><p>Continue de onde parou, organize por estado e monte estantes públicas, privadas ou não listadas.</p></div>
-          <Link className="primary-button" href="/dashboard/library">Gerenciar estantes e séries</Link>
+          <Link prefetch={false} className="primary-button" href="/dashboard/library">Gerenciar estantes e séries</Link>
         </header>
 
         <section className="library-summary">
@@ -114,8 +113,8 @@ function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClie
         </nav>
 
         {visible.length?<NovaBookShelf mascotVisitor works={visible} title={tab==='HISTORY'?'Histórico de leitura':tab==='ALL'?'Sua estante':LABELS[tab]} continueReading orderKey={tab==='ALL'?'library:'+viewerId:undefined}/>:null}
-        {favoriteAuthors.length?<section className="library-author-index"><header><p className="eyebrow">ÍNDICE DE AUTORES</p><h2>Autores das suas favoritas</h2><p>Autores das obras que você marcou como favoritas.</p></header><div>{favoriteAuthors.map(author=><Link href={'/users/'+encodeURIComponent(author.username)} key={author.username}><span aria-hidden="true">✦</span><strong>{author.name}</strong><small>{author.count} obra{author.count===1?'':'s'} favorita{author.count===1?'':'s'}</small></Link>)}</div></section>:null}
-        {shelves.length ? <section className="library-shelves"><header><div><p className="eyebrow">Estantes</p><h2>Coleções com personalidade</h2></div><Link href="/dashboard/library">Gerenciar</Link></header><div>{shelves.map(shelf=><Link key={shelf.id} href={'/shelves/' + shelf.id}><strong>{shelf.name}</strong><span>{shelf.count} obras · {shelf.visibility==='PRIVATE'?'privada':shelf.visibility==='UNLISTED'?'não listada':'pública'}</span></Link>)}</div></section> : null}
+        {favoriteAuthors.length?<section className="library-author-index"><header><p className="eyebrow">ÍNDICE DE AUTORES</p><h2>Autores das suas favoritas</h2><p>Autores das obras que você marcou como favoritas.</p></header><div>{favoriteAuthors.map(author=><Link prefetch={false} href={'/users/'+encodeURIComponent(author.username)} key={author.username}><span aria-hidden="true">✦</span><strong>{author.name}</strong><small>{author.count} obra{author.count===1?'':'s'} favorita{author.count===1?'':'s'}</small></Link>)}</div></section>:null}
+        {shelves.length ? <section className="library-shelves"><header><div><p className="eyebrow">Estantes</p><h2>Coleções com personalidade</h2></div><Link prefetch={false} href="/dashboard/library">Gerenciar</Link></header><div>{shelves.map(shelf=><Link prefetch={false} key={shelf.id} href={'/shelves/' + shelf.id}><strong>{shelf.name}</strong><span>{shelf.count} obras · {shelf.visibility==='PRIVATE'?'privada':shelf.visibility==='UNLISTED'?'não listada':'pública'}</span></Link>)}</div></section> : null}
         {visible.length?<details className="library-catalog-drawer" open={catalogOpen} onToggle={event=>setCatalogOpen(event.currentTarget.open)}><summary><span><b>Fichas e progresso</b><small>{visible.length} obra{visible.length===1?'':'s'} · Gerenciar leitura e organização</small></span><span aria-hidden="true">⌄</span></summary><section className="library-grid">
           {visible.map(item => {
             const state = 'library_state' in item ? item.library_state : null
@@ -126,12 +125,12 @@ function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClie
                 <span className="rating-badge">{item.rating==='GENERAL'?'G':item.rating==='TEEN'?'T':item.rating==='MATURE'?'M':item.rating==='EXPLICIT'?'E':'?'}</span>
                 <small>{item.fandoms?.[0] || 'História'}</small>
               </div>
-              <h2><Link className="nova-list-work-heading" href={'/works/' + item.id}><WorkCoverThumb key={item.id} id={item.id}/><span>{item.title}</span></Link></h2>
-              <p>por <Link href={'/users/' + encodeURIComponent(item.author_username)}>@{item.author_username}</Link></p>
+              <h2><Link prefetch={false} className="nova-list-work-heading" href={'/works/' + item.id}><WorkCoverThumb key={item.id} id={item.id}/><span>{item.title}</span></Link></h2>
+              <p>por <Link prefetch={false} href={'/users/' + encodeURIComponent(item.author_username)}>@{item.author_username}</Link></p>
               <div className="library-progress" role="progressbar" aria-label="Progresso do capítulo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(progress,100))}><span style={{width: Math.max(2,Math.min(progress,100)) + '%'}} /><b>{Math.round(progress)}% do capítulo</b></div>
               <div className="library-card-meta"><span>{item.chapter_count} cap.</span><span>{item.word_count.toLocaleString('pt-BR')} palavras</span></div>
               <footer>
-                <Link className="primary-button" href={workHref}>{progress>0?'Continuar':'Ler'}</Link>
+                <Link prefetch={false} className="primary-button" href={workHref}>{progress>0?'Continuar':'Ler'}</Link>
                 {state ? <select aria-label="Estado na biblioteca" value={state} onChange={e=>void setState(item.id,e.target.value as LibraryState)}>
                   {(Object.keys(LABELS) as LibraryState[]).map(value=><option key={value} value={value}>{LABELS[value]}</option>)}
                 </select> : null}
@@ -139,10 +138,9 @@ function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClie
               </footer>
             </article>
           })}
-        </section></details> : <section className="library-empty"><span>☾</span><h2>Nada aqui ainda.</h2><p>Explore o arquivo e adicione histórias à sua biblioteca.</p><Link className="primary-button" href="/explore">Explorar histórias</Link></section>}
+        </section></details> : <section className="library-empty"><span>☾</span><h2>Nada aqui ainda.</h2><p>Explore o arquivo e adicione histórias à sua biblioteca.</p><Link prefetch={false} className="primary-button" href="/explore">Explorar histórias</Link></section>}
 
         {message ? <div className="reader-page-toast" role="status">{message}</div> : null}
       </main>
-    </div>
   )
 }

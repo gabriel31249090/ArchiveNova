@@ -41,3 +41,15 @@ Final flag-off compiled regression: 10 visitor and 5 appearance-copy checks pass
 
 ## Lossless mascot GLB actual HTTP A/B
 Two cold, fresh Chromium runs per variant on 1366 desktop and 390 throttled emulation, 8 observations/72 checks. Prior asset 4,998,764 bytes, compact 4,241,288 bytes; actual compressed response body on the same local HTTP server 2,869,385→2,665,639 bytes (7.1% smaller). Throttled click-to-loaded median 16.892→15.763 seconds; after forced GC JS heap increase median 11.77→9.55 MB; no physical device or field speed guarantees. The 3D model remains voluntary, exactly one asset load after click, 15 original animations. Closing keeps some library/asset heap (~7.9 MB above preactivation on compact cases); profile repeated lifecycle separately rather than claiming leak-free. `NOVA_MASCOT_PERFORMANCE_LAB_RESULTS.json`; exact original/compact hashes, script and checks documented in `NOVA_MASCOT_GLB_QA.md`. No external traffic.
+
+## Final ordinary local comparison and stable library header (25 Dec, 07h43 MT)
+The same cold/warm sample was rerun after the night changes. The first final run found a regression in anonymous Library: 4 mock calls on cold load vs 2 in previous samples. A targeted normal library fixture confirmed the shared header mounted twice for guests, three times for signed-in viewers and twice more after a legitimate library-state save. Keeping the public navigation shell mounted across loading/content transitions and disabling automatic link prefetch inside LibraryPage preserved the keyed private content and server authorization. Results across 8 baseline/final Chromium views: public-settings reads 20→8 initially; signed-in subset after a state save 20→4. Header identity stable in all four signed-in cases after save in each final engine. 104 directed Chromium/WPE checks, 45 lifecycle +39 settings regressions passed. No change to the state-save or account authorization routines.
+
+| Single lab samples, median | Initial disabled | Before library correction | Latest disabled |
+|---|---:|---:|---:|
+| Cold transfer KiB | 441.77 | 351.65 | 335.51 |
+| Warm transfer KiB | 19.58 | 8.01 | 5.30 |
+| Cold LCP ms | 90 | 104 | 90 |
+| Warm LCP ms | 88 | 116 | 100 |
+
+All 40 new local navigations returned 200, no external requests, no observed CLS. Guest Library cold mock calls returned from 4 to 2 and transfer 351.6→318.4 KiB at both widths. Latest observed post-GC JS heap 2.77–4.18 MiB; not whole-browser or system RAM. These are bounded diagnostic samples against anonymous mock data, no proof of production latency, capacity, field INP, physical mobile performance or stability. Raw rows `qa/nova-perf-final-before-library.json`, `qa/nova-perf-final-after-library.json` and `NOVA_LIBRARY_HEADER_PERFORMANCE_RESULTS.csv`. Build default-off and TS passed. No hosted calls or cost.
