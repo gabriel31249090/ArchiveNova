@@ -11,6 +11,7 @@ import { compactNumber, fullNumber } from '@/lib/format'
 import { NovaIcon, type NovaIconName } from '@/components/ui/nova-icon'
 import { AstralIllustration } from './astral-illustration'
 import { NovaMascotTeaser } from '@/components/mascot/nova-mascot-teaser'
+import { NovaAdPreviewLanding } from '@/components/ads/nova-ad-preview'
 import { RootCommunityLink } from '@/components/shared/root-community-link'
 import { version as archiveVersion } from '@/package.json'
 import { NovaWordmark } from '@/components/shared/nova-context-visitor'
@@ -177,6 +178,8 @@ export function LandingPage() {
       <nav className="landing-quick-nav" aria-label="Conheça as áreas do Archive Nova">
         <a href="#recursos">Recursos</a><a href="#escritores">Para escritores</a><a href="#comunidade">Comunidade</a><a href="#contato">Contato e ajuda</a><Link href="/settings/appearance">Personalização</Link>
       </nav>
+
+      <NovaAdPreviewLanding />
 
       <section className="landing-v4-metrics" aria-label="Estatísticas atuais do Archive Nova" data-landing-reveal>
         <div><strong>{statValue(stats.works)}</strong><span>obras públicas</span></div>

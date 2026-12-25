@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next'
-import { validateQaPreviewConfig } from './lib/qa-preview-config'
+import { qaAdPreviewEnabled, validateQaPreviewConfig } from './lib/qa-preview-config'
 
 validateQaPreviewConfig(process.env)
 
@@ -21,6 +21,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_NOVA_AD_PREVIEW_ENABLED: String(qaAdPreviewEnabled(process.env)) },
   poweredByHeader: false,
   // All runtime art already uses bounded, pre-encoded local or authorized
   // media routes. No next/image consumers: close the generic optimizer to

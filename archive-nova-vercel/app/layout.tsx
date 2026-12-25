@@ -20,6 +20,7 @@ import './nova-surprises.css'
 import './nova-context-visits.css'
 import './nova-reader-related.css'
 import './nova-author-polish.css'
+import './nova-ad-preview.css'
 
 const siteUrl = getSiteUrl()
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim()

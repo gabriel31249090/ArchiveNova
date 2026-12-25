@@ -5,6 +5,14 @@ type Env=Record<string,string|undefined>
 function isDedicatedQa(env:Env){
  return env.VERCEL_ENV==='preview'&&env.VERCEL_GIT_COMMIT_REF==='nova-edges-security'&&env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,'')===QA_ORIGIN&&env.SUPABASE_URL?.replace(/\/$/,'')===QA_ORIGIN
 }
+// Decorative ad mockups are never production advertising. Local synthetic
+// builds and the isolated QA preview may opt in explicitly.
+export function qaAdPreviewEnabled(env:Env){
+ if(env.NOVA_QA_AD_PREVIEW!=='true')return false
+ if(isDedicatedQa(env))return true
+ if(env.VERCEL_ENV||env.VERCEL_GIT_COMMIT_REF)return false
+ try{return ['127.0.0.1','localhost','[::1]'].includes(new URL(env.NEXT_PUBLIC_SUPABASE_URL||'').hostname)}catch{return false}
+}
 // The QA owner's write-only credential is injected under its own name. Never
 // use it outside the exact protected QA preview, or fall back to a production
 // credential if the dedicated QA configuration is missing or invalid.

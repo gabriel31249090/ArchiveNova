@@ -5,6 +5,7 @@ import { NovaMascotTeaser } from '@/components/mascot/nova-mascot-teaser'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
+import { NovaAdPreviewHome } from '@/components/ads/nova-ad-preview'
 import { WorkspaceShell } from '@/components/shared/workspace-shell'
 import { WorkCard } from '@/components/work-card'
 import { NovaBookShelf } from '@/components/shared/nova-bookshelf'
@@ -145,6 +146,7 @@ export function PersonalizedHome(){
       </section>
 
       {error?<div className="community-message error">{error}<button type="button" onClick={()=>void load()}>Tentar novamente</button></div>:null}
+      <NovaAdPreviewHome />
       <NovaMascotTeaser compact/>
       {loading?<div className="feed-skeleton home-v47-skeleton">{Array.from({length:6}).map((_,i)=><div key={i}/>)}</div>:null}
 
