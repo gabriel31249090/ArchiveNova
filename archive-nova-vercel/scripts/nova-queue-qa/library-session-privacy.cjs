@@ -35,11 +35,16 @@ async function main(){
   app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
   for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
-  async function open(width=390,id=a,path="/library"){const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());const p=await ctx.newPage();await p.goto(origin+path);return {ctx,p}}
+  async function open(width=390,id=a,path="/library",theme=null){const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme||'light'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());if(theme)await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme);const p=await ctx.newPage();await p.goto(origin+path);return {ctx,p}}
   async function change(t,id){await t.ctx.clearCookies();if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)}
   const lib=(t,id)=>t.p.locator('.library-shelves').getByText('Estante privada '+who(id)+' QA',{exact:true})
   const studio=(t,id)=>t.p.getByText('Série privada '+who(id)+' QA',{exact:true}).first()
   const groupPath='/dashboard/library/series/'+group
+  if(process.env.NOVA_QA_AUTH_VISUAL==='1'){await require('./authenticated-visual.cjs').runAuthenticatedVisual('library-session-privacy',[
+{name:'library',open:(w,t)=>open(w,a,'/library',t),ready:t=>lib(t,a).waitFor(),extra:[['catalog',async t=>{await t.p.locator('.library-catalog-drawer summary').click()}]]},
+{name:'library-studio',open:(w,t)=>open(w,a,'/dashboard/library',t),ready:t=>studio(t,a).waitFor()},
+...['series','collections','shelves'].map((kind,i)=>({name:'library-'+kind,open:(w,t)=>open(w,a,'/dashboard/library/'+kind+'/'+group,t),ready:t=>t.p.getByRole('heading',{name:['Série','Coleção','Estante'][i]+' privada Alfa QA'}).waitFor()}))
+],{check:()=>{eq(writes.length,0)}});return}
   if(process.env.NOVA_QA_LEGACY==='1'){
    const t=await open();await lib(t,a).waitFor();await change(t,b);await t.p.waitForTimeout(700);eq(await lib(t,a).count(),1);await t.ctx.close()
    const s=await open(390,a,'/dashboard/library');await studio(s,a).waitFor();await s.p.locator('input[name=name]').first().fill('Rascunho Alfa');await change(s,b);await s.p.waitForTimeout(700);eq(await studio(s,a).count(),1);eq(await s.p.locator('input[name=name]').first().inputValue(),'Rascunho Alfa');await s.ctx.close()

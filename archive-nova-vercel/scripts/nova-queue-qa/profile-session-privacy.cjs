@@ -49,17 +49,18 @@ async function main(){
   app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
   for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
-  async function open(route,width=390,id=owner){
-   const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce'})
+  async function open(route,width=390,id=owner,theme=null){
+   const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme||'light'})
    if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}])
    await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
-   const p=await ctx.newPage();await p.goto(origin+route);return {ctx,p}
+   if(theme)await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme);const p=await ctx.newPage();await p.goto(origin+route);return {ctx,p}
   }
   async function change(t,id){
    await t.ctx.clearCookies()
    if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}])
    await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)
   }
+  if(process.env.NOVA_QA_AUTH_VISUAL==='1'){await require('./authenticated-visual.cjs').runAuthenticatedVisual('profile-session-privacy',[{name:'profile',open:(w,t)=>open('/users/qa_autor',w,owner,t),ready:t=>t.p.getByText(followerPost.body,{exact:true}).waitFor()},{name:'creator-support-public',open:(w,t)=>open('/support/qa_autor',w,owner,t),ready:t=>t.p.getByText('Método fictício QA',{exact:false}).waitFor()}]);return}
   if(process.env.NOVA_QA_LEGACY==='1'){
    const t=await open('/users/qa_autor');await t.p.getByText(followerPost.body,{exact:true}).waitFor()
    await change(t,null);await t.p.waitForTimeout(400);eq(await t.p.getByText(followerPost.body,{exact:true}).count(),1);await t.ctx.close()

@@ -40,17 +40,18 @@ async function run(){
   for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
   const surfaces=[{route:'/explore',selector:'a.mini-link',width:390},{route:'/',selector:'.landing-fandom-list a',width:390},{route:'/explore?auth=login',selector:'.dynamic-links .mini-link',width:1366}]
-  async function open(surface,id=a){
-   const ctx=await browser.newContext({viewport:{width:surface.width,height:900},serviceWorkers:'block',reducedMotion:'reduce'})
+  async function open(surface,id=a,theme=null){
+   const ctx=await browser.newContext({viewport:{width:surface.width,height:900},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme||'light'})
    if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}])
    await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
-   const p=await ctx.newPage();await p.goto(origin+surface.route)
+   if(theme)await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme);const p=await ctx.newPage();await p.goto(origin+surface.route)
    if(surface.route.includes('auth=login'))await p.getByRole('button',{name:'Fechar',exact:true}).click()
    return {ctx,p,sel:surface.selector}
   }
   async function change(t,id){await t.ctx.clearCookies();if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)}
   async function shown(t,name){await t.p.locator(t.sel).filter({hasText:name}).first().waitFor({state:'attached'})}
   const count=(t,name)=>t.p.locator(t.sel).filter({hasText:name}).count()
+  if(process.env.NOVA_QA_AUTH_VISUAL==='1'){await require('./authenticated-visual.cjs').runAuthenticatedVisual('fandom-session-privacy',surfaces.map((s,i)=>({name:'fandom-'+i,open:(w,t)=>open({...s,width:w},a,t),ready:t=>shown(t,old.name)})));return}
   if(process.env.NOVA_QA_LEGACY==='1'){
    for(const s of surfaces){const t=await open(s);await shown(t,old.name);await change(t,b);await t.p.waitForTimeout(1500);eq(await count(t,old.name)>0,true);await t.ctx.close()}
    return

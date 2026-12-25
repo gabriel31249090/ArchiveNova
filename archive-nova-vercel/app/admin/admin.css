@@ -26,3 +26,42 @@
 .admin-settings-form{display:grid;gap:16px;max-width:780px}.admin-settings-form>label:not(.admin-toggle){display:grid;gap:7px;font-weight:700}.admin-toggle{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--nova-border,#ddd6d2);border-radius:14px}.admin-toggle input{margin-top:3px}.admin-toggle span{display:flex;flex-direction:column}.admin-toggle small{color:var(--nova-muted,#746a6c);font-weight:400}.admin-settings-form footer{display:flex;justify-content:flex-end}
 @media(max-width:1050px){.admin-shell{grid-template-columns:220px minmax(0,1fr)}.admin-metrics-grid,.admin-analytics-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.admin-shell{display:block}.admin-sidebar{position:relative;top:auto;height:auto;border-right:0;border-bottom:1px solid var(--nova-border,#ddd6d2)}.admin-sidebar nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.admin-sidebar nav p{grid-column:1/-1}.admin-content{padding:20px 14px 80px}.admin-topbar,.admin-section-head,.admin-hero-card,.admin-list article,.admin-portal{display:flex;flex-direction:column}.admin-section-head form{width:100%;min-width:0}.admin-metrics-grid,.admin-analytics-summary,.admin-quick-grid,.admin-taxonomy-grid{grid-template-columns:1fr}.admin-portal-stats{width:100%}.admin-audit-list article{grid-template-columns:1fr}.admin-identity{align-self:flex-start}}
+
+/* Authenticated compact admin: menus remain reachable, content starts immediately. */
+.admin-mobile-sections { display: none; }
+.admin-shell .eyebrow { color: var(--nova-primary,#8d1d35); }
+.admin-shell .admin-portal-stats span,
+.admin-shell .admin-table th { color: color-mix(in srgb,var(--nova-muted,#746a6c) 74%,var(--nova-text,#201b1c)); }
+.admin-shell .admin-table-wrap { min-width: 0; max-width: 100%; }
+.admin-shell .admin-table-wrap:focus-visible { outline: 2px solid var(--nova-primary,#8d1d35); outline-offset: 2px; }
+.admin-shell .admin-content,
+.admin-shell .admin-section,
+.admin-shell .admin-section-head,
+.admin-shell .admin-section-head > *,
+.admin-shell .admin-portal > *,
+.admin-shell .admin-list article > *,
+.admin-shell .admin-merge-box > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.admin-shell .admin-section-head input { min-width: 0; }
+.admin-shell .admin-portal-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.admin-shell .admin-portal-stats > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width:760px) {
+  .admin-shell .admin-sidebar { padding: 12px 14px; gap: 8px; }
+  .admin-shell .admin-sidebar-brand { padding: 2px 4px 10px; }
+  .admin-shell .admin-sidebar > nav, .admin-shell .admin-sidebar > footer { display: none; }
+  .admin-shell .admin-mobile-sections { display: block; width: 100%; border: 1px solid var(--nova-border,#ddd6d2); border-radius: 12px; background: var(--nova-surface-secondary,#eeeae4); }
+  .admin-shell .admin-mobile-sections > summary { min-height: 44px; padding: 12px; cursor: pointer; color: var(--nova-text,#201b1c); }
+  .admin-shell .admin-mobile-sections > summary > span { color: var(--nova-text,#201b1c); font-size: 12px; margin-right: 8px; }
+  .admin-shell .admin-mobile-sections > summary > strong { font-size: 14px; }
+  .admin-shell .admin-mobile-sections nav { padding: 6px; gap: 4px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .admin-shell .admin-mobile-sections nav a, .admin-shell .admin-mobile-sections footer a { min-height: 44px; overflow-wrap: anywhere; }
+  .admin-shell .admin-mobile-sections footer { margin: 6px; padding-top: 6px; }
+  .admin-shell .admin-content { padding-bottom: 105px; }
+  .admin-shell .admin-section-head form { min-width: 0; max-width: 100%; }
+  .admin-shell .admin-inline-form input { min-width: 0; max-width: 100%; }
+}
+@media (max-width:420px) {
+  .admin-shell .admin-section, .admin-shell .admin-hero-card { padding: 16px; }
+  .admin-shell .admin-section-head form { display: grid; grid-template-columns: minmax(0,1fr); }
+  .admin-shell .admin-section-head h2 { font-size: 24px; overflow-wrap: anywhere; }
+  .admin-shell .admin-portal-stats { grid-template-columns: minmax(0,1fr); }
+}

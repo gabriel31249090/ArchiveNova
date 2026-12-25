@@ -71,3 +71,54 @@
   .schedule-list article > div:last-child { grid-template-columns: minmax(0,1fr); }
   .schedule-list article > div:last-child > button { width: 100%; min-height: 44px; }
 }
+
+/* Library, public creator support, collaboration and the legacy signed-in shell. */
+.library-studio-page .library-manage-list,
+.library-studio-page .library-manage-list > article,
+.library-studio-page .library-manage-list > article > *,
+.library-studio-page .library-manage-actions,
+.library-studio-page .library-attach { min-width: 0; max-width: 100%; }
+.library-studio-page .library-manage-actions { flex-wrap: wrap; }
+.library-studio-page .library-manage-actions a,
+.group-manager-page .group-manager-works strong > a,
+.support-page .support-hero a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.library-studio-page .library-manage-actions a { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 8px; }
+.library-studio-page .library-attach select { min-width: 0; max-width: 100%; }
+.group-manager-page .danger-button,
+.group-manager-page .group-work-actions .danger-text { color: #a72a44; }
+[data-theme="dark"] .group-manager-page .danger-button,
+[data-theme="dark"] .group-manager-page .group-work-actions .danger-text { color: #ff93a7; }
+.group-manager-page .group-manager-form-actions button { min-height: 44px; }
+.collab-layout > *,
+.collab-main, .collab-sidebar, .contribution-form, .collaborator-invite-form,
+.review-thread form, .review-thread form > div { min-width: 0; max-width: 100%; }
+.collab-layout .review-thread form > div { flex-wrap: wrap; }
+.collab-layout .review-thread select { max-width: 100%; min-width: 0; }
+.collab-badges span.open { color: #185b31; }
+[data-theme="dark"] .collab-badges span.open { color: #87e6a5; }
+.profile-mini.profile-button { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 12px; }
+.profile-mini.profile-button > div:nth-child(2) > span { color: var(--muted); }
+@media (max-width: 800px) {
+  .library-studio-page .library-manage-list > article { grid-template-columns: minmax(0,1fr); }
+  .library-studio-page .library-manage-actions { justify-content: flex-start; }
+  .library-studio-page .library-attach { flex: 1 1 100%; }
+  .collab-layout { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 420px) {
+  .collab-sidebar :is(input,select,textarea), .contribution-form :is(input,select,textarea) { min-width: 0; max-width: 100%; }
+  .collab-layout .review-thread form > div > * { flex: 1 1 100%; }
+}
+
+.moderation-page .danger-button { color: #a72a44; }
+[data-theme="dark"] .moderation-page .danger-button { color: #ff93a7; }
+.novacare-staff-toolbar { min-width: 0; max-width: 100%; }
+.novacare-staff-toolbar > .segmented { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.novacare-staff-toolbar > .segmented > button { min-height: 44px; flex: 1 1 auto; white-space: normal; }
+.novacare-layout.staff > *, .novacare-layout.staff { min-width: 0; max-width: 100%; }
+@media (max-width:760px) {
+  .novacare-staff-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .novacare-staff-toolbar > strong { align-self: flex-end; }
+  .novacare-layout.staff { grid-template-columns: minmax(0,1fr); }
+  .novacare-staff-controls { grid-template-columns: minmax(0,1fr); }
+  .novacare-staff-controls select { min-width: 0; max-width: 100%; }
+}

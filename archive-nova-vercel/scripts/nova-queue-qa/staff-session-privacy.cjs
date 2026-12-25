@@ -39,11 +39,27 @@ async function main(){
   app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
   for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
-  async function open(width=390,id=a,path="/admin/users"){const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());const p=await ctx.newPage();await p.goto(origin+path);return {ctx,p}}
+  async function open(width=390,id=a,path="/admin/users",theme=null){const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme||'light'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());if(theme)await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme);const p=await ctx.newPage();await p.goto(origin+path);return {ctx,p}}
   async function change(t,id){await t.ctx.clearCookies();if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)}
   const admin=t=>t.p.getByText(privateUser.email,{exact:false})
   const mod=t=>t.p.getByText(privateReport.details,{exact:true})
+  if(process.env.NOVA_QA_ADMIN_NAV==='1'){
+   for(const width of [320,390]){
+    const t=await open(width,a,'/admin/users');await admin(t).waitFor();const details=t.p.locator('.admin-mobile-sections'),summary=details.locator('summary')
+    eq(await details.evaluate(el=>el.open),false);eq(await summary.isVisible(),true)
+    await summary.focus();await t.p.keyboard.press('Enter');eq(await details.evaluate(el=>el.open),true)
+    const link=details.getByRole('link',{name:'Analytics',exact:true});await link.focus();await t.p.keyboard.press('Enter')
+    await t.p.waitForURL('**/admin/analytics');await t.p.locator('.admin-content h1').filter({hasText:'Analytics'}).waitFor();eq(await details.evaluate(el=>el.open),false)
+    const table=t.p.getByRole('region',{name:'Tabela administrativa com rolagem horizontal'}).first();await table.focus();eq(await table.evaluate(el=>document.activeElement===el),true);await t.ctx.close()
+   }
+   const t=await open(1366,a,'/admin/users');await admin(t).waitFor();eq(await t.p.locator('.admin-mobile-sections').isVisible(),false);eq(await t.p.locator('.admin-sidebar > nav').isVisible(),true);await t.ctx.close();eq(writes.length,0);return
+  }
   if(process.env.NOVA_QA_SAC_LEGACY==='1'){const t=await open(390,a,'/sac/staff');await t.p.getByText('Chamado Alfa 1 QA',{exact:true}).waitFor();await t.p.getByText('Chamado Alfa 1 QA',{exact:true}).click();await t.p.getByText('Mensagem privada staff 1 QA',{exact:true}).waitFor();await change(t,b);await sleep(700);eq(await t.p.getByText('Mensagem privada staff 1 QA',{exact:true}).count(),1);await t.ctx.close();return}
+  if(process.env.NOVA_QA_AUTH_VISUAL==='1'){await require('./authenticated-visual.cjs').runAuthenticatedVisual('staff-session-privacy',[
+...['overview','users','moderation','content','taxonomy','analytics','ads','faq','support','sac','audit','health','queue','settings'].map(name=>({name:'admin-'+name,open:(w,t)=>open(w,a,'/admin/'+name,t),ready:async t=>{await t.p.locator('.admin-content').waitFor();if(name==='users')await admin(t).waitFor();await t.p.waitForTimeout(100)},extra:name==='users'?[['confirmation',async t=>{await t.p.locator('.admin-table select').first().selectOption('MODERATOR');await t.p.getByRole('dialog').waitFor()}]]:undefined})),
+{name:'staff-moderation',open:(w,t)=>open(w,a,'/moderation',t),ready:t=>mod(t).waitFor(),extra:[['confirmation',async t=>{await t.p.getByRole('button',{name:'Ocultar obra',exact:true}).click();await t.p.getByRole('dialog').waitFor()}]]},
+{name:'staff-sac',open:(w,t)=>open(w,a,'/sac/staff',t),ready:async t=>{await t.p.getByText('Chamado Alfa 1 QA',{exact:true}).waitFor();await t.p.getByText('Chamado Alfa 1 QA',{exact:true}).click();await t.p.getByText('Mensagem privada staff 1 QA',{exact:true}).waitFor()}}
+],{check:()=>{eq(writes.length,0)}});return}
   if(process.env.NOVA_QA_LEGACY==='1'){
    const t=await open();await admin(t).waitFor();await change(t,b);await t.p.waitForTimeout(700);eq(await admin(t).count(),1);await t.ctx.close()
    const m=await open(390,a,'/moderation');await mod(m).waitFor();await change(m,b);await m.p.waitForTimeout(700);eq(await mod(m).count(),1);await m.ctx.close();return
