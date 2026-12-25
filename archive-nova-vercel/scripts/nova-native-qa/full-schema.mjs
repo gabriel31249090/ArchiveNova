@@ -43,6 +43,10 @@ try {
  const grouped=process.argv.includes('--batch')
  for (const f of grouped ? files.slice(0,4) : files) {
    active=f
+   if(f==='20261225051900_nova_pseud_visibility.sql'){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-pseud-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy pseudonym exposures reproduced locally: 2; rolled back')
+   }
    if(f==='20261224060100_nova_poll_integrity.sql'){
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-poll-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy poll defects reproduced locally: 2; rolled back')
@@ -245,6 +249,8 @@ try {
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-shelf-order.sql',import.meta.url)),'utf8'))
  console.log('QA shelf order: privacy/ownership/visibility/limits/conflict fixture passed')
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-list-owner-privacy.sql',import.meta.url)),'utf8'))
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-pseud-visibility.sql',import.meta.url)),'utf8'))
+ console.log('QA pseudonym visibility: 10 local assertions, no real identities')
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-appearance-copy.sql',import.meta.url)),'utf8'))
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-calendar-privacy.sql',import.meta.url)),'utf8'))
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-block-management.sql',import.meta.url)),'utf8'))

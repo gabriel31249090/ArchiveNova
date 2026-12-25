@@ -1,5 +1,5 @@
 import EmbeddedPostgres from 'embedded-postgres'
-import { readFileSync, readdirSync, mkdtempSync, rmSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -102,6 +102,41 @@ try {
  }
  const beforeSecurity=await securitySnapshot(c)
  const beforePolicies=(await c.query("select schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check from pg_policies order by 1,2,3")).rows
+ if(process.env.NOVA_QA_POLICY_INVENTORY){
+  // Inventory only local synthetic PostgreSQL metadata; no stored values.
+  const relations=new Map(beforeSecurity.relations.map(r=>[r.schema+'.'+r.relname,r]))
+  const columnGrants=(await c.query(`select n.nspname schema,c.relname,a.attname,
+   has_column_privilege('anon',c.oid,a.attnum,'SELECT') anon_select,
+   has_column_privilege('authenticated',c.oid,a.attnum,'SELECT') auth_select,
+   has_column_privilege('anon',c.oid,a.attnum,'INSERT') anon_insert,
+   has_column_privilege('authenticated',c.oid,a.attnum,'INSERT') auth_insert,
+   has_column_privilege('anon',c.oid,a.attnum,'UPDATE') anon_update,
+   has_column_privilege('authenticated',c.oid,a.attnum,'UPDATE') auth_update
+   from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace
+   where a.attnum>0 and not a.attisdropped and c.relkind in ('r','p','v','m','f') and n.nspname not like 'pg_%' and n.nspname not in ('pg_catalog','information_schema') order by 1,2,3`)).rows.filter(col=>{
+    const rel=relations.get(col.schema+'.'+col.relname)
+    return ['anon_select','auth_select','anon_insert','auth_insert','anon_update','auth_update'].some(p=>col[p]&&!rel?.[p])
+   })
+  const broad=v=>v===null||/^\(?\s*true\s*\)?$/i.test(v)
+  const policies=beforePolicies.map(p=>{
+   const rel=relations.get(p.schemaname+'.'+p.tablename),ops=p.cmd==='ALL'?['select','insert','update','delete']:[p.cmd.toLowerCase()]
+   const effective=[]
+   for(const [role,prefix] of [['anon','anon'],['authenticated','auth']]){
+    if(!(p.roles.includes('public')||p.roles.includes(role)))continue
+    for(const op of ops){const name=prefix+'_'+op
+     if(rel?.[name]||columnGrants.some(c=>c.schema===p.schemaname&&c.relname===p.tablename&&c[name]))effective.push(role+':'+op)
+    }
+   }
+   const broadWrite=effective.some(e=>{const op=e.split(':')[1];return op==='insert'?broad(p.with_check):op==='update'?broad(p.qual)||broad(p.with_check??p.qual):op==='delete'?broad(p.qual):false})
+   return {...p,effective,broadWrite}
+  })
+  const callableDefiners=beforeSecurity.functions.filter(f=>f.prosecdef&&(f.anon_exec||f.auth_exec))
+  const missingSearchPath=callableDefiners.filter(f=>!(f.proconfig||[]).some(v=>v.startsWith('search_path=')))
+  const exposedRelations=beforeSecurity.relations.filter(r=>r.relkind==='r'&&!r.relrowsecurity&&(r.anon_select||r.auth_select||r.anon_insert||r.auth_insert||r.anon_update||r.auth_update||r.anon_delete||r.auth_delete))
+  const report={scope:'local synthetic PostgreSQL; effective table/column grants and policy metadata only; not formal semantic review or hosted',policies,columnGrants,callableDefiners,missingSearchPath,exposedRelations}
+  writeFileSync(process.env.NOVA_QA_POLICY_INVENTORY,JSON.stringify(report,null,2)+'\n')
+  console.log('POLICY_INVENTORY '+JSON.stringify({policies:policies.length,columnGrants:columnGrants.length,broadWrite:policies.filter(p=>p.broadWrite).length,callableDefiners:callableDefiners.length,missingSearchPath:missingSearchPath.length,exposedRelations:exposedRelations.length}))
+ }
  // Physical platform roles are pre-provisioned in this fresh DB's local cluster.
  // Do not use --clean, --create, network destinations, or any production data.
  await c.query('create database nova_restore_fixture template template0')

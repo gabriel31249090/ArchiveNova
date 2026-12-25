@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T05:20:08Z",
-  "tested_commit": "13484efbf37ca5d2e1045da7a5f458b6cf12f634",
+  "as_of": "2026-12-25T05:21:15Z",
+  "tested_commit": "4c4e3ed4ed75731a0d2e2dac63cc2cada5a54725",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -72,10 +72,10 @@
       "total_source_migrations_applied": 41,
       "age_guard_enabled": false,
       "queue_claim_v3": true,
-      "migration_count_note": "41 previously validated/applied hosted QA; not rerun/promoted during recent local work. 40 newer source migrations staged only."
+      "migration_count_note": "41 previously validated/applied hosted QA; not rerun/promoted during recent local work. 41 newer source migrations staged only."
     },
     "full_schema": {
-      "local_migrations": 81,
+      "local_migrations": 82,
       "public_tables": 69,
       "public_policies": 162,
       "public_tables_missing_rls": 0,
@@ -2187,21 +2187,21 @@
       "after": "docs/NOVA_WALLPAPER_PERF_AFTER.json"
     },
     "backup_restore_latest": {
-      "migrations": 81,
+      "migrations": 82,
       "tables": 93,
       "policies": 178,
       "functions_with_grants": 356,
       "relations_with_grants": 98,
       "schemas_with_grants": 10,
-      "dump_bytes": 1044356,
-      "dump_ms": 170,
-      "restore_ms": 275,
+      "dump_bytes": 1045074,
+      "dump_ms": 116,
+      "restore_ms": 276,
       "assertions": 128,
       "source_preserved": true,
       "synthetic_only": true,
       "hosted": false,
       "production": false,
-      "scope": "local PostgreSQL 17, platform fixtures, no storage object bytes, no production backup"
+      "scope": "local PostgreSQL 17 platform fixtures only"
     },
     "wallpaper_account_privacy": {
       "baseline_reproductions": 2,
@@ -2215,6 +2215,21 @@
       "scope": "local synthetic browser account switching; no actual remote storage, not encryption",
       "typecheck": true,
       "build": true
+    },
+    "rls_inventory_20261225": {
+      "public_policies": 162,
+      "storage_policies": 16,
+      "total_policies": 178,
+      "effective_column_grants": 19,
+      "callable_definers": 190,
+      "anon_callable_definers": 34,
+      "missing_search_path": 0,
+      "broad_write_policy_heuristic": 0,
+      "exposed_unprotected_relations": 0,
+      "baseline_pseudonym_exposures": 2,
+      "pseudonym_isolated_assertions": 10,
+      "report": "docs/NOVA_RLS_INVENTORY_20261225.json",
+      "scope": "local policy/grant census, not complete semantic or hosted audit"
     }
   },
   "groups": [
