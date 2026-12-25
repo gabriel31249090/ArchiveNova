@@ -3,8 +3,8 @@ import { NovaQuietSurprise } from '@/components/shared/nova-quiet-surprise'
 import { NovaMascotTeaser } from '@/components/mascot/nova-mascot-teaser'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
 import { WorkspaceShell } from '@/components/shared/workspace-shell'
 import { WorkCard } from '@/components/work-card'
 import { NovaBookShelf } from '@/components/shared/nova-bookshelf'
@@ -46,16 +46,42 @@ export function PersonalizedHome(){
   const [error,setError]=useState('')
   const { enabled }=useFeatureFlags()
 
-  const load=useCallback(async()=>{
+  const viewer=useRef<string|null|undefined>(undefined),viewerEpoch=useRef(0),request=useRef<AbortController|null>(null)
+  const [viewerVersion,setViewerVersion]=useState(0)
+
+  useEffect(()=>{
     if(!supabase){setError('Supabase não configurado.');setLoading(false);return}
-    setLoading(true);setError('')
-    const {data,error:homeError}=await supabase.rpc('personalized_home',{limit_count:8})
-    if(homeError){console.error(homeError);setError('Não foi possível montar sua página inicial.');setLoading(false);return}
-    setPayload((data||{}) as HomePayload)
-    setLoading(false)
+    let active=true,authEpoch=0
+    function receive(id:string|null){
+      if(!active||viewer.current===id)return
+      viewer.current=id;viewerEpoch.current++;request.current?.abort();request.current=null
+      setPayload({});setError('');setLoading(true);setViewerVersion(v=>v+1)
+    }
+    const first=++authEpoch
+    void getVerifiedBrowserUser(supabase).then(({data})=>{if(first===authEpoch)receive(data.user?.id||null)}).catch(()=>{if(first===authEpoch)receive(null)})
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+      if(event==='INITIAL_SESSION')return
+      ++authEpoch;receive(session?.user.id||null)
+    })
+    return()=>{active=false;++authEpoch;viewer.current=undefined;viewerEpoch.current++;request.current?.abort();subscription.unsubscribe()}
   },[supabase])
 
-  useEffect(()=>{void load()},[load])
+  const load=useCallback(async()=>{
+    if(!supabase||viewer.current===undefined)return
+    request.current?.abort()
+    const id=viewer.current,epoch=viewerEpoch.current,controller=new AbortController();request.current=controller
+    setLoading(true);setError('')
+    const {data,error:homeError}=await supabase.rpc('personalized_home',{limit_count:8}).abortSignal(controller.signal)
+    if(controller.signal.aborted||epoch!==viewerEpoch.current||id!==viewer.current)return
+    if(homeError){setError('Não foi possível montar sua página inicial.');setLoading(false);return}
+    const next=(data||{}) as HomePayload
+    if(!id&&next.viewer?.authenticated){setError('Não foi possível confirmar sua sessão.');setLoading(false);return}
+    // A public response must never carry previous-personal account fields.
+    if(!id){next.continue_reading=[];next.following=[];next.viewer={authenticated:false}}
+    setPayload(next);setLoading(false)
+  },[supabase])
+
+  useEffect(()=>{if(viewerVersion>0)void load();return()=>request.current?.abort()},[load,viewerVersion])
 
   const stats=payload.stats
   const fandoms=(payload.fandoms||[]).map(row=>({
@@ -73,9 +99,12 @@ export function PersonalizedHome(){
 
   async function toggleBookmark(work:WorkCardData){
     if(!supabase)return
+    const id=viewer.current,epoch=viewerEpoch.current
     const user=(await supabase.auth.getUser()).data.user
+    if(epoch!==viewerEpoch.current||id!==viewer.current||(user?.id??null)!==id)return
     if(!user){window.location.href='/explore?auth=login&return=%2Fhome';return}
     const {data,error:bookmarkError}=await supabase.rpc('toggle_bookmark',{target_work:work.id})
+    if(epoch!==viewerEpoch.current||id!==viewer.current)return
     if(bookmarkError){setError('Não foi possível atualizar o bookmark.');return}
     const bookmarked=Boolean(data)
     const patch=(items:Recommendation[])=>items.map(item=>item.work.id===work.id?{

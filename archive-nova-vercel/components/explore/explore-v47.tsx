@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
 import { WorkspaceShell } from '@/components/shared/workspace-shell'
 import { NovaBookShelf } from '@/components/shared/nova-bookshelf'
 import { NovaWorkViewPicker, DISCOVERY_SHELVES_ENABLED, type NovaWorkView } from '@/components/shared/nova-work-view-picker'
@@ -107,7 +107,7 @@ export function ExploreV47(){
       setViewerId(id);setAuthenticated(!!id);setAuthReady(true)
     }
     const epoch=++viewerEpoch.current
-    void supabase.auth.getUser().then(({data})=>{if(epoch===viewerEpoch.current)receive(data.user?.id||null)}).catch(()=>{if(epoch===viewerEpoch.current)receive(null)})
+    void getVerifiedBrowserUser(supabase).then(({data})=>{if(epoch===viewerEpoch.current)receive(data.user?.id||null)}).catch(()=>{if(epoch===viewerEpoch.current)receive(null)})
     const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
       if(event==='INITIAL_SESSION')return
       ++viewerEpoch.current;receive(session?.user.id||null)
