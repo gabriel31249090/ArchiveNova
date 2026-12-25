@@ -9,7 +9,7 @@ const PRIVATE_MEDIA = process.env.NEXT_PUBLIC_NOVA_PRIVATE_POST_MEDIA === 'true'
 import Link from 'next/link'
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import type { CommunityPost } from '@/lib/types'
@@ -88,7 +88,7 @@ export function PostsFeed() {
     if (!supabase) { setLoading(false); return }
     const version=++loadVersion.current,accountEpoch=identityVersion.current
     setLoading(true)
-    const { data: auth } = await supabase.auth.getUser()
+    const { data: auth } = await getVerifiedBrowserUser(supabase)
     if(version!==loadVersion.current||accountEpoch!==identityVersion.current)return
     viewer.current=auth.user?.id||null
     setUser(auth.user || null)
@@ -273,7 +273,7 @@ export function PostsFeed() {
       <main className="community-page">
         <section className="community-head">
           <div><p className="eyebrow">Comunidade</p><h1>Posts do Archive Nova</h1><p>Atualizações, bastidores, enquetes e conversas entre leitores e escritores.</p></div>
-          <Link className="secondary-button" href="/feed">Ver histórias recomendadas</Link>
+          <Link prefetch={false} className="secondary-button" href="/feed">Ver histórias recomendadas</Link>
         </section>
 
         {user ? <form className="post-composer" onSubmit={publish}>
@@ -287,7 +287,7 @@ export function PostsFeed() {
               <div><small>{body.length}/12000</small><button className="primary-button" disabled={busy}>{busy ? 'Publicando…' : 'Publicar'}</button></div>
             </div>
           </div>
-        </form> : <div className="post-login-card"><span>✦</span><div><strong>Participe da comunidade</strong><p>Entre para publicar atualizações, votar em enquetes e comentar.</p></div><Link className="primary-button" href={`/explore?auth=login&return=${encodeURIComponent('/posts')}`}>Entrar</Link></div>}
+        </form> : <div className="post-login-card"><span>✦</span><div><strong>Participe da comunidade</strong><p>Entre para publicar atualizações, votar em enquetes e comentar.</p></div><Link prefetch={false} className="primary-button" href={`/explore?auth=login&return=${encodeURIComponent('/posts')}`}>Entrar</Link></div>}
 
         <div className="community-tabs" role="group" aria-label="Ordenar publicações">
           {([['RECOMMENDED','Para você'],['FOLLOWING','Seguindo'],['RECENT','Recentes']] as const).map(([value,label]) => <button key={value} className={mode === value ? 'active' : ''} aria-pressed={mode===value} onClick={() => setMode(value)}>{label}</button>)}
@@ -299,12 +299,12 @@ export function PostsFeed() {
         {!loading && posts.length ? <section className="post-feed">{posts.map((post) => {
           const votes = totalVotes(post)
           return <article className="community-post" id={post.id} key={post.id}>
-            <header><Link className="post-avatar" href={`/users/${encodeURIComponent(post.author_username)}`}>{post.author_display_name.slice(0,1).toUpperCase()}</Link><div><Link href={`/users/${encodeURIComponent(post.author_username)}`}><strong>{post.author_display_name}</strong></Link><span>@{post.author_username} · {postDate(post.created_at)}</span></div>{post.visibility === 'FOLLOWERS' ? <small>Seguidores</small> : null}</header>
+            <header><Link prefetch={false} className="post-avatar" href={`/users/${encodeURIComponent(post.author_username)}`}>{post.author_display_name.slice(0,1).toUpperCase()}</Link><div><Link prefetch={false} href={`/users/${encodeURIComponent(post.author_username)}`}><strong>{post.author_display_name}</strong></Link><span>@{post.author_username} · {postDate(post.created_at)}</span></div>{post.visibility === 'FOLLOWERS' ? <small>Seguidores</small> : null}</header>
             {post.body ? <div className="post-body">{post.body}</div> : null}
             {filterPostMediaUrls(post.image_urls).length ? <div className={`post-image-grid count-${filterPostMediaUrls(post.image_urls).length}`}>{filterPostMediaUrls(post.image_urls).map((url, index) => <a href={url} target="_blank" rel="noopener noreferrer" key={url}><img src={url} alt={`Imagem ${index + 1} do post`} loading="lazy" decoding="async" referrerPolicy="no-referrer" /></a>)}</div> : null}
             {post.poll_question ? <div className="post-poll"><strong>{post.poll_question}</strong><div>{post.poll_options.map((option) => { const percent = votes ? Math.round(option.votes / votes * 100) : 0; const selected = post.viewer_poll_option === option.id; return <button key={option.id} className={selected ? 'selected' : ''} onClick={() => void vote(post.id, option.id)} disabled={!user||pendingKeys.includes('vote:'+post.id)} aria-pressed={selected}><span className="poll-fill" style={{ width: `${percent}%` }} /><span>{option.text}</span><b>{post.viewer_poll_option ? `${percent}%` : ''}</b></button> })}</div><small>{votes} voto{votes === 1 ? '' : 's'}{!user ? ' · entre para votar' : ''}</small></div> : null}
             <footer className="post-actions"><button className={post.liked ? 'active' : ''} aria-label={`Curtir publicação ${post.likes_count}`} aria-pressed={post.liked} disabled={pendingKeys.includes('like:'+post.id)} onClick={() => void toggleLike(post)}><NovaIcon name="heart" size={17} /> <span>{post.likes_count}</span></button><button aria-label={`Comentários da publicação ${post.comments_count}`} aria-expanded={openComments===post.id} onClick={() => void loadComments(post.id)}><NovaIcon name="comment" size={17} /> <span>{post.comments_count}</span></button><button onClick={async()=>{try{if(!navigator.clipboard)throw new Error('clipboard');await navigator.clipboard.writeText(`${window.location.origin}/posts#${post.id}`);setMessage('Link do post copiado.')}catch{setMessage('Não foi possível copiar o link.')}}}><NovaIcon name="share" size={16} /> Compartilhar</button></footer>
-            {openComments === post.id ? <section className="post-comments-panel">{post.comments_enabled ? <CommunityCommentComposer key={(user?.id||'guest')+':'+post.id} authenticated={Boolean(user)} disabled={pendingKeys.includes('comment:'+post.id)} sendText={(body,onSuccess)=>saveComment(body,post.id,onSuccess)} sendSticker={body=>sendMascotSticker(body,post.id)}/> : <p>Comentários desativados.</p>}<div>{(comments[post.id] || []).map((comment) => <article key={comment.id}><Link href={`/users/${encodeURIComponent(comment.username)}`}>{comment.display_name}</Link><MascotCommentBody body={comment.body}/><small>{postDate(comment.created_at)}</small></article>)}</div></section> : null}
+            {openComments === post.id ? <section className="post-comments-panel">{post.comments_enabled ? <CommunityCommentComposer key={(user?.id||'guest')+':'+post.id} authenticated={Boolean(user)} disabled={pendingKeys.includes('comment:'+post.id)} sendText={(body,onSuccess)=>saveComment(body,post.id,onSuccess)} sendSticker={body=>sendMascotSticker(body,post.id)}/> : <p>Comentários desativados.</p>}<div>{(comments[post.id] || []).map((comment) => <article key={comment.id}><Link prefetch={false} href={`/users/${encodeURIComponent(comment.username)}`}>{comment.display_name}</Link><MascotCommentBody body={comment.body}/><small>{postDate(comment.created_at)}</small></article>)}</div></section> : null}
           </article>
         })}</section> : null}
 

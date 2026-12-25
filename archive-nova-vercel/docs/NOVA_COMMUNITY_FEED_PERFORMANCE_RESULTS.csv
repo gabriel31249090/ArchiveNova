@@ -1,0 +1,25 @@
+variant,engine,width,theme,initial_auth,initial_feed,initial_images,prefetches_before_click,auth_after_sort,feed_on_sort,total_unique_images_after_scroll,last_post_loaded_images,document_width,post_count
+baseline,chromium,320,light,9,1,10,not measured,10,1,24,4,320,12
+baseline,chromium,320,dark,9,1,10,not measured,10,1,24,4,320,12
+baseline,chromium,390,light,9,1,9,not measured,10,1,21,4,390,12
+baseline,chromium,390,dark,9,1,9,not measured,10,1,21,4,390,12
+baseline,chromium,768,light,9,1,11,not measured,10,1,28,4,768,12
+baseline,chromium,768,dark,10,1,11,not measured,11,1,28,4,768,12
+baseline,chromium,1366,light,9,1,11,not measured,10,1,27,4,1366,12
+baseline,chromium,1366,dark,9,1,11,not measured,10,1,27,4,1366,12
+final-chromium,chromium,320,light,2,1,10,0,3,1,24,4,320,12
+final-chromium,chromium,320,dark,2,1,10,0,3,1,24,4,320,12
+final-chromium,chromium,390,light,2,1,9,0,3,1,21,4,390,12
+final-chromium,chromium,390,dark,2,1,9,0,3,1,21,4,390,12
+final-chromium,chromium,768,light,2,1,11,0,3,1,28,4,768,12
+final-chromium,chromium,768,dark,2,1,11,0,3,1,28,4,768,12
+final-chromium,chromium,1366,light,2,1,11,0,3,1,27,4,1366,12
+final-chromium,chromium,1366,dark,2,1,11,0,3,1,27,4,1366,12
+final-webkit,webkit,320,light,3,1,0,0,4,1,10,4,320,12
+final-webkit,webkit,320,dark,3,1,0,0,4,1,10,4,320,12
+final-webkit,webkit,390,light,3,1,0,0,4,1,9,4,390,12
+final-webkit,webkit,390,dark,3,1,0,0,4,1,9,4,390,12
+final-webkit,webkit,768,light,3,1,0,0,4,1,12,4,768,12
+final-webkit,webkit,768,dark,3,1,0,0,4,1,12,4,768,12
+final-webkit,webkit,1366,light,3,1,0,0,4,1,10,4,1366,12
+final-webkit,webkit,1366,dark,3,1,0,0,4,1,10,4,1366,12

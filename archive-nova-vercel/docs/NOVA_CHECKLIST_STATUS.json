@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T10:44:01Z",
-  "tested_commit": "48337bdcf08983fe565bfe0492be32bf6c85d1b3",
+  "as_of": "2026-12-25T11:04:49Z",
+  "tested_commit": "49d9f7320efbd2b1cc37e5995a1a40bcab95d383",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2757,6 +2757,25 @@
       "default_off_build": true,
       "production": false,
       "scope": "Local CSS-only doubling and spacing, not native zoom. Profile readable list mode excludes decorative 3D faces and visually hidden caption; deliberate table/calendar horizontal scrolling is tested separately. Synthetic users only."
+    },
+    "community_feed_navigation_performance": {
+      "baseline_chromium_views": 8,
+      "final_chromium_views": 8,
+      "final_wpe_webkit_views": 8,
+      "initial_auth_calls_before": 73,
+      "initial_auth_calls_after": 16,
+      "reduction_pct": 78.08,
+      "initial_feed_calls_per_view": 1,
+      "sort_feed_calls_per_view": 1,
+      "automatic_rsc_prefetch_final": 0,
+      "directed_browser_assertions": 240,
+      "community_functional_regressions": 62,
+      "sample_post_count": 12,
+      "sample_image_slots": 30,
+      "typecheck": true,
+      "build_default_off": true,
+      "production": false,
+      "scope": "Ordinary local navigation with fictional data; tiny transparent PNG fixtures, not image visual-quality or hosted capacity measurement."
     }
   },
   "groups": [
