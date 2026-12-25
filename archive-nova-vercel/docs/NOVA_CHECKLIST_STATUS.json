@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T05:13:07Z",
-  "tested_commit": "392510072b00a7af465c6cb4177d9667beaaaa9a",
+  "as_of": "2026-12-25T05:13:54Z",
+  "tested_commit": "35d8199afeca398edee617d3547e21e9b10c6048",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2185,6 +2185,23 @@
       "scope": "local synthetic; no physical phone/hosted capacity claim",
       "before": "docs/NOVA_WALLPAPER_PERF_BEFORE.json",
       "after": "docs/NOVA_WALLPAPER_PERF_AFTER.json"
+    },
+    "backup_restore_latest": {
+      "migrations": 81,
+      "tables": 93,
+      "policies": 178,
+      "functions_with_grants": 356,
+      "relations_with_grants": 98,
+      "schemas_with_grants": 10,
+      "dump_bytes": 1044356,
+      "dump_ms": 170,
+      "restore_ms": 275,
+      "assertions": 128,
+      "source_preserved": true,
+      "synthetic_only": true,
+      "hosted": false,
+      "production": false,
+      "scope": "local PostgreSQL 17, platform fixtures, no storage object bytes, no production backup"
     }
   },
   "groups": [

@@ -54,3 +54,9 @@ NOVA_PG_CLIENT_BIN=/caminho/para/bin node scripts/nova-native-qa/backup-restore.
 ```
 
 O ensaio reduz o risco operacional, mas não substitui a cópia real autorizada em destino privado, verificação de integridade, restauração isolada do backup real e reconciliação de novos dados após a cópia. A tarefa de backup passa de pendente para parcial. A produção não foi consultada nem alterada para este ensaio.
+
+### Ensaio atualizado — 25/12 01h12 MT
+- Aplicadas todas as 81 migrações em PostgreSQL 17 descartável com fixtures de Auth, Storage e cron. Backup lógico via pg_dump oficial para arquivo temporário, restore em banco novo, transação única e erro fatal; sem sobrescrever a origem.
+- 93 tabelas, 178 políticas, 356 funções com privilégios efetivos, 98 relações e 10 schemas com grants comparados entre origem e restaurado. Foram incluídos os novos schemas privados de perfil e capas, tombstones de mídia fictícios e denúncia fictícia. Linhas, checksums, RLS, metadados de funções e privilégios anon/authenticated/service_role conferidos; as políticas de mídia privada continuam inacessíveis.
+- 1.044.356 bytes, dump 170 ms, restore 275 ms, 128 verificações. Validação alterou somente a cópia restaurada; a origem permaneceu intacta. O arquivo sintético foi removido ao final do ensaio.
+- Não inclui bytes reais de Storage, contas/credenciais hospedadas ou backup de produção. Backup real e restauração protegida continuam como gate antes de qualquer migração de produção, sujeitos à autorização e custódia apropriadas; tempo de restauração real depende do tamanho e infraestrutura.

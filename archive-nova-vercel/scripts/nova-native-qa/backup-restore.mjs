@@ -71,7 +71,7 @@ try {
  // or hosted auth credentials are present in the disposable test.
  const snapshot=async(client)=>{
   const result={}
-  const tables=(await client.query("select schemaname,tablename,rowsecurity from pg_tables where schemaname in ('public','nova_queue','nova_security','nova_legal','auth','storage','cron') order by 1,2")).rows
+  const tables=(await client.query("select schemaname,tablename,rowsecurity from pg_tables where schemaname not in ('pg_catalog','information_schema') and schemaname not like 'pg_%' order by 1,2")).rows
   for(const row of tables){
    const identifier=x=>'"'+x.replace(/"/g,'""')+'"'
    const t=identifier(row.schemaname)+'.'+identifier(row.tablename)
@@ -80,7 +80,27 @@ try {
   }
   return result
  }
+ // Include newer private media ledgers and synthetic scrubbed tombstones in the
+ // dump. These are local disposable records; no object bytes or hosted media.
+ const profileAsset=randomUUID(),coverAsset=randomUUID()
+ await c.query("insert into nova_profile_media.asset_history(asset_id,retired_at,completed_at) values($1,now(),now())",[profileAsset])
+ await c.query("insert into nova_work_cover_private.asset_history(asset_id,retired_at,completed_at) values($1,now(),now())",[coverAsset])
+ await c.query("insert into nova_profile_media.reports(reporter_id,owner_id,kind,asset_id,reason,details) values($1,$2,'avatar',$3,'OTHER','Fictional QA media report')",[b,a,profileAsset])
  const before=await snapshot(c)
+ // Compare effective grants and security-definer metadata, not just schema counts.
+ const securitySnapshot=async(client)=>{
+  const functions=(await client.query(`select n.nspname as schema,p.proname,pg_get_function_identity_arguments(p.oid) as args,p.prosecdef,p.proconfig,
+    has_function_privilege('anon',p.oid,'EXECUTE') as anon_exec,has_function_privilege('authenticated',p.oid,'EXECUTE') as auth_exec,has_function_privilege('service_role',p.oid,'EXECUTE') as service_exec
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname not in ('pg_catalog','information_schema') and n.nspname not like 'pg_%' order by 1,2,3`)).rows
+  const relations=(await client.query(`select n.nspname as schema, c.relname,c.relkind,c.relrowsecurity,c.relforcerowsecurity,
+    has_table_privilege('anon',c.oid,'SELECT') as anon_select,has_table_privilege('anon',c.oid,'INSERT') as anon_insert,has_table_privilege('anon',c.oid,'UPDATE') as anon_update,has_table_privilege('anon',c.oid,'DELETE') as anon_delete,
+    has_table_privilege('authenticated',c.oid,'SELECT') as auth_select,has_table_privilege('authenticated',c.oid,'INSERT') as auth_insert,has_table_privilege('authenticated',c.oid,'UPDATE') as auth_update,has_table_privilege('authenticated',c.oid,'DELETE') as auth_delete,
+    has_table_privilege('service_role',c.oid,'SELECT') as service_select,has_table_privilege('service_role',c.oid,'INSERT') as service_insert,has_table_privilege('service_role',c.oid,'UPDATE') as service_update,has_table_privilege('service_role',c.oid,'DELETE') as service_delete
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p','v','m','f') and n.nspname not in ('pg_catalog','information_schema') and n.nspname not like 'pg_%' order by 1,2`)).rows
+  const schemas=(await client.query(`select nspname,has_schema_privilege('anon',oid,'USAGE') as anon_usage,has_schema_privilege('authenticated',oid,'USAGE') as auth_usage,has_schema_privilege('service_role',oid,'USAGE') as service_usage from pg_namespace where nspname not in ('pg_catalog','information_schema') and nspname not like 'pg_%' order by 1`)).rows
+  return {functions,relations,schemas}
+ }
+ const beforeSecurity=await securitySnapshot(c)
  const beforePolicies=(await c.query("select schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check from pg_policies order by 1,2,3")).rows
  // Physical platform roles are pre-provisioned in this fresh DB's local cluster.
  // Do not use --clean, --create, network destinations, or any production data.
@@ -91,12 +111,15 @@ try {
  const dumpMs=Math.round(performance.now()-started),digest=createHash('sha256').update(readFileSync(file)).digest('hex')
  eq(digest.length,64)
  const listing=run('pg_restore',['--list',file])
- for(const expected of ['TABLE DATA public works','TABLE DATA auth users','TABLE DATA nova_queue tickets','TABLE DATA nova_legal acceptances'])eq(listing.includes(expected),true)
+ for(const expected of ['TABLE DATA public works','TABLE DATA auth users','TABLE DATA nova_queue tickets','TABLE DATA nova_legal acceptances','TABLE DATA nova_profile_media asset_history','TABLE DATA nova_work_cover_private asset_history'])eq(listing.includes(expected),true)
  const restoreStart=performance.now()
  run('pg_restore',[...dbArgs,'-d','nova_restore_fixture','--exit-on-error','--single-transaction',file])
  const restoreMs=Math.round(performance.now()-restoreStart)
  restored=pg.getPgClient('nova_restore_fixture');await restored.connect()
  const after=await snapshot(restored)
+ const afterSecurity=await securitySnapshot(restored)
+ eq(afterSecurity,beforeSecurity)
+ for(const [schema,asset] of [['nova_profile_media',profileAsset],['nova_work_cover_private',coverAsset]]){eq((await restored.query("select count(*)::int n from "+schema+".asset_history where asset_id=$1 and completed_at is not null and owner_id is null",[asset])).rows[0].n,1);eq((await restored.query("select has_table_privilege('anon',$1,'SELECT') allowed",[schema+'.asset_history'])).rows[0].allowed,false)}
  eq(Object.keys(after),Object.keys(before))
  for(const k of Object.keys(before))eq(after[k],before[k])
  // PostgreSQL deparses three known visibility text[] casts differently after
@@ -127,6 +150,6 @@ try {
  eq((await restored.query("select count(*)::int n from public.audit_log where entity_id=$1",[report])).rows[0].n,1)
  // Source not mutated by validating the restore.
  eq((await c.query("select status from public.reports where id=$1",[report])).rows[0].status,'OPEN')
- console.log(JSON.stringify({fixture:'PostgreSQL 17 logical backup and restore',migrations:files.length,tables:Object.keys(before).length,policies:beforePolicies.length,bytes:statSync(file).size,dumpMs,restoreMs,assertions:checks,sourcePreserved:true,syntheticOnly:true,hosted:false,production:false}))
+ console.log(JSON.stringify({fixture:'PostgreSQL 17 logical backup and restore',migrations:files.length,tables:Object.keys(before).length,policies:beforePolicies.length,functionsWithGrants:beforeSecurity.functions.length,relationsWithGrants:beforeSecurity.relations.length,schemasWithGrants:beforeSecurity.schemas.length,bytes:statSync(file).size,dumpMs,restoreMs,assertions:checks,sourcePreserved:true,syntheticOnly:true,hosted:false,production:false}))
 }catch(e){console.error('BACKUP_RESTORE_QA_FAILED',e.message);process.exitCode=1}
 finally{await restored?.end();await c?.end();await pg.stop();rmSync(workdir,{recursive:true,force:true})}
