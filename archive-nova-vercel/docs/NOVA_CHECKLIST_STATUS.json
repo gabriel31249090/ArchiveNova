@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T09:07:05Z",
-  "tested_commit": "d65ffed0a86afa78209ca69a764e40979aee4b7d",
+  "as_of": "2026-12-25T09:43:13Z",
+  "tested_commit": "00e396f5fcbdd2860363488b78ab4d7dca7a07da",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2687,6 +2687,32 @@
       "production": false,
       "typecheck": true,
       "default_off_build": true
+    },
+    "text_reflow_reader_followup": {
+      "baseline_auth_chromium_assertions": 384,
+      "baseline_auth_chromium_failures": 0,
+      "baseline_reader_chromium_assertions": 80,
+      "baseline_reader_failures": 48,
+      "baseline_reader_overflow_at_all_8_states": true,
+      "reader_final_assertions_per_engine": 152,
+      "reader_no_bookmark_write_assertions": 2,
+      "auth_default_off_assertions_per_engine": 416,
+      "auth_terms_on_assertions_per_engine": 288,
+      "normal_reader_regressions": 137,
+      "reader_related_works_on": 102,
+      "context_visitor_on": 229,
+      "flag_off_regressions": 10,
+      "total_passed": 2192,
+      "axe_views": 112,
+      "axe_violations": 0,
+      "axe_incomplete": 228,
+      "final_screenshots": 224,
+      "reader_baseline_screenshots": 16,
+      "typecheck": true,
+      "default_off_build": true,
+      "flag_on_build": true,
+      "physical_devices": false,
+      "production": false
     }
   },
   "groups": [

@@ -26,16 +26,19 @@ const stub=createServer(async(req,res)=>{
  return send(200,[])
 })
 async function main(){
- let app,browser
+ let app,browser,tls
  try{
   await new Promise(ok=>stub.listen(3119,'127.0.0.1',ok))
   app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
   for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
-  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
-  async function open(width=390,id=a,theme=null){const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme||'light'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());if(theme)await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme);const p=await ctx.newPage();await p.goto(origin+'/works/'+work);return {ctx,p}}
+  const engine=process.env.NOVA_QA_READER_LARGE==='1'?require('./browser-engine.cjs'):null
+  if(engine)tls=await engine.fixture(3109)
+  browser=engine?await engine.launch():await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
+  async function open(width=390,id=a,theme=null){const ctx=await browser.newContext({...(tls?.context||{}),viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme||'light'});if(engine)await engine.isolateMockNetwork(ctx);if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:tls?.origin||origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>engine?engine.routeLocalFixture(r,tls,db):[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());if(theme)await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme);const p=await ctx.newPage();await p.goto((tls?.origin||origin)+'/works/'+work);return {ctx,p}}
   async function change(t,id){await t.ctx.clearCookies();if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)}
   const title=t=>t.p.getByRole('heading',{name:'Obra privada Alfa QA',exact:true})
   const denied=t=>t.p.getByRole('heading',{name:/Esta obra não existe|Esta obra não está disponível/})
+  if(process.env.NOVA_QA_READER_LARGE==='1'){detail.chapters[0].content='<p>Uma página fictícia com texto normal e a palavra inventada constelacaointergalacticabibliotecariaextradimensional.</p><p><a href="https://example.invalid/" title="Referência fictícia">ReferenciaLiterariaDaBibliotecaDasConstelacoesMaisDistantes</a></p><p>Fim do exemplo de leitura.</p>';await require('./reader-large-text.cjs').runReaderLargeText((w,t)=>open(w,a,t),t=>title(t).waitFor());eq(writes.length,0);return}
   if(process.env.NOVA_QA_AUTH_VISUAL==='1'){await require('./authenticated-visual.cjs').runAuthenticatedVisual('reader-session-privacy',[{name:'reader',open:(w,t)=>open(w,a,t),ready:t=>title(t).waitFor(),extra:[['comment-draft',async t=>{await t.p.locator('textarea[name=comment]').fill('Rascunho privado e fictício QA')}]]}],{check:()=>{eq(writes.length,0)}});return}
   if(process.env.NOVA_QA_LEGACY==='1'){const t=await open();await title(t).waitFor();await change(t,b);await t.p.waitForTimeout(800);eq(await title(t).count(),1);await t.ctx.close();return}
   for(const w of [320,390,1366]){
@@ -47,6 +50,6 @@ async function main(){
   oldDelay=true;const start=reads.length,d=await open();for(let i=0;i<60&&!reads.slice(start).includes(a);i++)await new Promise(r=>setTimeout(r,25));eq(reads.slice(start).includes(a),true);await change(d,b);await denied(d).waitFor();await d.p.waitForTimeout(1600);eq(await title(d).count(),0);await d.ctx.close();oldDelay=false
   commentDelay=true;const t=await open();await title(t).waitFor();await t.p.locator('.public-chapter-sidebar nav button').nth(1).evaluate(el=>el.click());await t.p.getByText('Comentário dois QA',{exact:true}).waitFor();await t.p.waitForTimeout(1400);eq(await t.p.getByText('Comentário um QA',{exact:true}).count(),0);eq(await t.p.getByText('Comentário dois QA',{exact:true}).count(),1);await t.ctx.close()
   shared=true;bookmarkDelay=true;const bm=await open();await title(bm).waitFor();await bm.p.locator('.reader-social-primary.bookmark').click();for(let i=0;i<60&&writes.length===0;i++)await new Promise(r=>setTimeout(r,25));eq(writes.join(','),a);await change(bm,b);await bm.p.getByRole('heading',{name:'Obra não listada QA'}).waitFor();await bm.p.waitForTimeout(1300);eq(await bm.p.locator('.reader-social-primary.bookmark').getAttribute('aria-pressed'),'false');eq(await bm.p.getByText('Obra salva na biblioteca.',{exact:true}).count(),0);await change(bm,null);await bm.p.getByRole('link',{name:'Entrar para comentar'}).waitFor();await bm.p.getByText('Trecho público QA',{exact:true}).waitFor();eq(await bm.p.getByText('Trecho público QA',{exact:true}).count(),1);eq(await bm.p.getByText('QA capítulo 2',{exact:true}).count(),0);eq(await bm.p.getByRole('button',{name:'Salvar offline'}).count(),0);await bm.ctx.close()
- }finally{await browser?.close();app?.kill();stub.close();console.log('Reader viewer lifecycle assertions:',checks)}
+ }finally{await browser?.close();await tls?.close();app?.kill();stub.close();console.log('Reader viewer lifecycle assertions:',checks)}
 }
 main().catch(e=>{console.error(e.stack);process.exitCode=1})

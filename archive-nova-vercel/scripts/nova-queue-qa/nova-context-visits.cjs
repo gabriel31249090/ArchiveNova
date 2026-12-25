@@ -106,7 +106,7 @@ async function verifyLogo(page,requests,screenshots,route,name){
   if(process.env.NOVA_QA_FLAG_OFF==='1'){
    for(const route of ['/','/home','/feed','/works/'+workId]){
     const {ctx,page,requests}=await open(browser,{route,readerOptIn:true})
-    if(route.startsWith('/works/')){await page.getByRole('heading',{name:'O jardim silencioso'}).waitFor();await page.getByRole('button',{name:'Aa',exact:true}).click()}
+    if(route.startsWith('/works/')){await page.getByRole('heading',{name:'O jardim silencioso'}).waitFor();await page.getByRole('button',{name:'Preferências de leitura',exact:true}).click()}
     eq(await page.locator('.nova-context-visitor,.nova-brand-letter,.nova-reader-visit-toggle').count(),0)
     eq(relevant(requests).length,0);await ctx.close()
    }
@@ -158,7 +158,7 @@ async function verifyLogo(page,requests,screenshots,route,name){
   }
   for(const width of [320,390,1366]){
    const {ctx,page,requests,errors}=await open(browser,{route:'/works/'+workId,width,random:.22,theme:width===390?'dark':'light'})
-   const paper=page.locator('.public-chapter-paper'),menu=page.getByRole('button',{name:'Aa',exact:true})
+   const paper=page.locator('.public-chapter-paper'),menu=page.getByRole('button',{name:'Preferências de leitura',exact:true})
    await paper.waitFor();eq(await slot(page,'reader').count(),0);eq(await slot(page,'logo').count(),0);eq(await paper.evaluate(el=>el.classList.contains('nova-reader-visit-reserved')),false)
    await menu.click()
    const consent=page.getByRole('checkbox',{name:/Visitas do mascote na margem/})

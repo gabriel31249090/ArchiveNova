@@ -59,7 +59,7 @@ async function main(){
    await t.p.addScriptTag({content:require('axe-core').source});const violations=await t.p.evaluate(async()=>await axe.run('.nova-reader-related',{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa']}));assert.equal(violations.violations.length,0,JSON.stringify(violations.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,html:n.html,failure:n.failureSummary,any:n.any}))}))));checks++
    await panel(t).getByRole('button',{name:'Lista',exact:true}).click();eq(await panel(t).locator('.nova-reader-related-list li').count(),4);eq(await panel(t).locator('.nova-bookshelf').count(),0);eq(related.length,start+1);if(w===390)await photo(t,'related-list-390')
    await toggle(t).click();eq(await panel(t).locator('.nova-reader-related-list').count(),0);eq(await toggle(t).getAttribute('aria-expanded'),'false')
-   await t.p.getByRole('button',{name:'Aa',exact:true}).click();await t.p.getByRole('checkbox',{name:'Modo foco',exact:true}).check();eq(await toggle(t).count(),0);eq(related.length,start+1)
+   await t.p.getByRole('button',{name:'Preferências de leitura',exact:true}).click();await t.p.getByRole('checkbox',{name:'Modo foco',exact:true}).check();eq(await toggle(t).count(),0);eq(related.length,start+1)
    await t.ctx.close()
   }
   const error=await open(390,null);await title(error).waitFor();mode='error';await toggle(error).click();await panel(error).getByText('Não foi possível carregar as obras agora.').waitFor();mode='empty';await panel(error).getByRole('button',{name:'Tentar novamente'}).click();await panel(error).getByText('Nenhuma outra obra pública disponível.').waitFor();eq(await panel(error).getByRole('link',{name:'Ver perfil do autor'}).count(),1);await error.ctx.close()
