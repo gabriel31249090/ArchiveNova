@@ -218,6 +218,8 @@ try {
  console.log('QA staged profile media: 25 transactional assertions; isolated synthetic transaction rolled back')
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-media-discovery.sql',import.meta.url)),'utf8'))
  console.log('QA media owner discovery: 15 privilege, freshness, cap, cascade and fairness checks passed')
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-shelf-order.sql',import.meta.url)),'utf8'))
+ console.log('QA shelf order: privacy/ownership/visibility/limits/conflict fixture passed')
  console.log('Writer visible search fixture: text-only, entities, markup, image, snapshots, ownership and bounds passed')
  const publishActor=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-publish-race@example.invalid')",[publishActor])
@@ -565,6 +567,21 @@ try {
   assert.equal((await c.query("select count(*)::int n from nova_work_cover_private.asset_history where asset_id=$1 and staged_until is null and retired_at is not null",[coverB])).rows[0].n,1)
   console.log('QA staged cover race: 8 assertions; bind-first and claim-first')
  }finally{await Promise.all(coverClients.map(client=>client.end()))}
+
+ const shelfActor=randomUUID(),shelfOne=randomUUID(),shelfTwo=randomUUID()
+ await c.query("insert into auth.users(id,email) values($1,'qa-shelf-race@example.invalid')",[shelfActor])
+ await c.query("insert into public.works(id,creator_id,title,rating,status,visibility) values($1,$3,'One','GENERAL','ONGOING','PUBLIC'),($2,$3,'Two','GENERAL','ONGOING','PUBLIC')",[shelfOne,shelfTwo,shelfActor])
+ const shelfClients=[pg.getPgClient(),pg.getPgClient()]
+ try{
+  await Promise.all(shelfClients.map(async client=>{await client.connect();await client.query("select set_config('request.jwt.claim.sub',$1,false)",[shelfActor]);await client.query('set role authenticated')}))
+  const revisions=await Promise.all(shelfClients.map((client,i)=>client.query("select public.nova_save_shelf_order($1,'profile',$2,0) data",[shelfActor,i===0?[shelfOne,shelfTwo]:[shelfTwo,shelfOne]])))
+  const values=revisions.map(x=>x.rows[0].data)
+  assert.equal(values.filter(x=>x.state==='saved').length,1);assert.equal(values.filter(x=>x.state==='conflict').length,1)
+  assert.equal(values.every(x=>x.revision===1),true)
+  const persisted=(await shelfClients[0].query("select public.nova_get_shelf_order($1,'profile') data",[shelfActor])).rows[0].data
+  assert.deepEqual(persisted.ids,values.find(x=>x.state==='saved').ids);assert.equal(persisted.revision,1)
+  console.log('QA shelf order concurrency: 5 assertions; first insert conflict preserved')
+ }finally{await Promise.all(shelfClients.map(client=>client.end()))}
  if(process.argv.includes('--audit')){
    const result=await c.query(`select p.proname,pg_get_function_identity_arguments(p.oid) as args,
      has_function_privilege('anon',p.oid,'EXECUTE') anon,

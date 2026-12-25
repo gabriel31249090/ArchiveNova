@@ -211,6 +211,9 @@
 .nova-bookshelf>header p:not(.eyebrow),.nova-shelf-organize p{margin:4px 0;color:var(--muted);font-size:13px;line-height:1.5}
 .nova-bookshelf .nova-shelf-toggle{flex:0 0 auto;min-height:44px}
 .nova-shelf-organize{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.nova-shelf-sync-status{font-size:12px;line-height:1.5;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.nova-shelf-sync-status[data-status="ready"]{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:4px 8px}
+.nova-shelf-sync-status[data-status="conflict"],.nova-shelf-sync-status[data-status="unavailable"]{flex-basis:100%;color:var(--text)}
 .nova-physical-shelf-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,240px);gap:14px;align-items:start;min-width:0}
 .nova-bookshelf-grid{list-style:none;margin:0;padding:0 10px;display:flex;flex-wrap:wrap;align-items:flex-start;align-content:start;gap:0 3px;min-height:184px;border:8px solid #755337;border-radius:8px;min-width:0;background:repeating-linear-gradient(0deg,transparent 0 2px,#31221920 2px 3px,transparent 3px 5px),repeating-linear-gradient(to bottom,#35251d 0,#2b1d17 138px,#523825 139px,#946d48 150px,#6d492e 155px,#37251a 162px,#34231b 168px);box-shadow:inset 7px 0 12px #1b100b88,inset -7px 0 12px #1b100b88,0 8px 18px #0003;overflow:visible}
 .nova-shelf-slot{position:relative;min-width:0;width:var(--spine-width);height:168px;flex:0 0 var(--spine-width);padding:8px 0 0;display:flex;align-items:flex-start;justify-content:center;isolation:isolate}

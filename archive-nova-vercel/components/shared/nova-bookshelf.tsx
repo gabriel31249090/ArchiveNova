@@ -5,6 +5,7 @@ import {NovaQuietSurprise} from '@/components/shared/nova-quiet-surprise'
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { WorkCardData } from '@/lib/types'
 import {createClient} from '@/lib/supabase/client'
+import {useNovaShelfOrder} from '@/hooks/use-nova-shelf-order'
 
 type ShelfBook = Pick<WorkCardData,'id'|'title'|'author_username'|'author_display_name'|'word_count'|'chapter_count'> & {last_chapter_id?:string|null;summary?:string}
 type CoverManifest={faces:Array<'front'|'back'|'spine'>;color?:string}
@@ -23,10 +24,6 @@ function colorIndex(id:string){
  return Math.abs(hash)%5
 }
 function readView(){try{return localStorage.getItem(KEY)!=='list'}catch{return true}}
-function readOrder(key:string|undefined):string[]{
- if(!key)return []
- try{const value=JSON.parse(localStorage.getItem('archiveNovaShelfOrder:v1:'+key)||'[]');return Array.isArray(value)?value.filter((value):value is string=>typeof value==='string').slice(0,1000):[]}catch{return []}
-}
 function bookHref(work:ShelfBook,continueReading:boolean){return '/works/'+encodeURIComponent(work.id)+(continueReading&&work.last_chapter_id?'?chapter='+encodeURIComponent(work.last_chapter_id):'')}
 function metadata(work:ShelfBook){const words=validCount(work.word_count),chapters=validCount(work.chapter_count);return chapters?format.format(chapters)+' cap.':words?format.format(words)+' palavras':'Tamanho não informado'}
 function BookModel({work,preview=false,back=false,angle=0,cover,revealed=false}:{work:ShelfBook;preview?:boolean;back?:boolean;angle?:number;cover?:CoverManifest;revealed?:boolean}){
@@ -42,8 +39,9 @@ function BookModel({work,preview=false,back=false,angle=0,cover,revealed=false}:
  </div>
 }
 
-export function NovaBookShelf({works,title='Estante 3D',continueReading=false,orderKey,mascotVisitor=false,mascotContext='shelf'}:{works:ShelfBook[];title?:string;continueReading?:boolean;orderKey?:string;mascotVisitor?:boolean;mascotContext?:'shelf'|'author-shelf'}){
- const id=useId(),[open,setOpen]=useState(true),[limit,setLimit]=useState(PAGE_SIZE),[selected,setSelected]=useState<string|null>(null),[angle,setAngle]=useState(0),[editing,setEditing]=useState(false),[order,setOrder]=useState<string[]>([]),[settling,setSettling]=useState<string|null>(null),[manifest,setManifest]=useState<Record<string,CoverManifest>>({}),[activated,setActivated]=useState(false),[authEpoch,setAuthEpoch]=useState(0)
+export function NovaBookShelf({works,title='Estante 3D',continueReading=false,orderKey,profileOwner,mascotVisitor=false,mascotContext='shelf'}:{works:ShelfBook[];title?:string;continueReading?:boolean;orderKey?:string;profileOwner?:string;mascotVisitor?:boolean;mascotContext?:'shelf'|'author-shelf'}){
+ const id=useId(),[open,setOpen]=useState(true),[limit,setLimit]=useState(PAGE_SIZE),[selected,setSelected]=useState<string|null>(null),[angle,setAngle]=useState(0),[editing,setEditing]=useState(false),[settling,setSettling]=useState<string|null>(null),[manifest,setManifest]=useState<Record<string,CoverManifest>>({}),[activated,setActivated]=useState(false),[authEpoch,setAuthEpoch]=useState(0)
+ const shelfOrder=useNovaShelfOrder(orderKey,profileOwner),order=shelfOrder.order
  const dragId=useRef<string|null>(null),touch=useRef(false),previewRef=useRef<HTMLElement>(null),shelfRef=useRef<HTMLElement>(null),inspectDrag=useRef<{x:number;angle:number}|null>(null),authVersion=useRef(0),authScope=useRef<string|null|undefined>(undefined)
  const titles=useMemo(()=>{
    const all=Array.from(new Map(works.filter(w=>Boolean(w.id&&w.title)).map(w=>[w.id,w])).values())
@@ -82,7 +80,8 @@ export function NovaBookShelf({works,title='Estante 3D',continueReading=false,or
   const sync=()=>setOpen(readView());sync();window.addEventListener('storage',sync);window.addEventListener('archive-nova:shelf-view',sync)
   return()=>{window.removeEventListener('storage',sync);window.removeEventListener('archive-nova:shelf-view',sync)}
  },[])
- useEffect(()=>{setOrder(readOrder(orderKey));setEditing(false)},[orderKey])
+ useEffect(()=>{setEditing(false)},[orderKey,profileOwner])
+ useEffect(()=>{if(!shelfOrder.editable||['loading','conflict'].includes(shelfOrder.status))setEditing(false)},[shelfOrder.status,shelfOrder.editable])
  useEffect(()=>{if(!settling)return;const timeout=window.setTimeout(()=>setSettling(null),480);return()=>window.clearTimeout(timeout)},[settling])
  function choose(work:ShelfBook){if(selected!==work.id){setSelected(work.id);setAngle(0)}}
  function toggle(){
@@ -90,17 +89,16 @@ export function NovaBookShelf({works,title='Estante 3D',continueReading=false,or
   try{localStorage.setItem(KEY,next?'shelf':'list');window.dispatchEvent(new Event('archive-nova:shelf-view'))}catch{}
  }
  function saveOrder(from:string,to:string){
-  if(!orderKey||from===to)return
+  if(!orderKey||!shelfOrder.editable||from===to)return
   const ids=titles.map(w=>w.id),a=ids.indexOf(from),b=ids.indexOf(to)
   if(a<0||b<0)return
-  ids.splice(a,1);ids.splice(b,0,from);setOrder(ids);setSettling(from)
-  try{localStorage.setItem('archiveNovaShelfOrder:v1:'+orderKey,JSON.stringify(ids.slice(0,1000)))}catch{}
+  ids.splice(a,1);ids.splice(b,0,from);shelfOrder.change(ids);setSettling(from)
  }
  if(!titles.length)return null
  return <section ref={shelfRef} className="nova-bookshelf" aria-labelledby={id+'-title'}>
   <header><div><p className="eyebrow">BIBLIOTECA ASTRAL</p><h3 id={id+'-title'}>{title}</h3><p>Selecione uma lombada para retirar o livro da estante. Clique para abrir a obra.</p></div><button type="button" className="secondary-button nova-shelf-toggle" aria-expanded={open} aria-controls={id+'-books'} onClick={toggle}>{open?'Ocultar estante':'Mostrar estante 3D'}</button></header>
   <div id={id+'-books'} hidden={!open}>
-    {open?<>{orderKey?<div className="nova-shelf-organize"><button className="secondary-button" type="button" aria-pressed={editing} onClick={()=>setEditing(v=>!v)}>{editing?'Concluir organização':'Organizar estante'}</button>{editing?<p>Arraste os livros ou use as setas. Ordem privada neste navegador; não muda a ordem pública.</p>:null}</div>:null}
+    {open?<>{orderKey&&shelfOrder.editable?<div className="nova-shelf-organize"><button className="secondary-button" type="button" aria-pressed={editing} disabled={['loading','saving','conflict'].includes(shelfOrder.status)} onClick={()=>{if(editing){setEditing(false);void shelfOrder.sync()}else setEditing(true)}}>{editing?'Concluir organização':'Organizar estante'}</button>{editing?<p>Arraste os livros ou use as setas. {shelfOrder.enabled?(orderKey.startsWith('profile:')?'Ao concluir, a ordem das obras públicas fica visível no seu perfil.':'Ao concluir, a ordem fica privada e sincronizada na sua conta.'):'Ordem privada neste navegador; não muda a ordem pública.'}</p>:null}{shelfOrder.enabled?<div className="nova-shelf-sync-status" data-status={shelfOrder.status} role="status" aria-live="polite">{shelfOrder.status==='loading'?'Carregando ordem…':shelfOrder.status==='saving'?'Sincronizando…':shelfOrder.status==='dirty'?'Ordem local ainda não sincronizada.':shelfOrder.status==='unavailable'?'Ordem local: sincronização indisponível.':shelfOrder.status==='conflict'?'Outra sessão alterou a estante. Sua ordem local foi preservada.':shelfOrder.status==='ready'?'Ordem sincronizada.':null}</div>:null}{shelfOrder.enabled&&['dirty','unavailable'].includes(shelfOrder.status)&&!editing?<button className="secondary-button" type="button" onClick={shelfOrder.retry}>Sincronizar ordem</button>:null}{shelfOrder.enabled&&shelfOrder.status==='conflict'?<><button className="secondary-button" type="button" onClick={shelfOrder.useRemote}>Recarregar ordem sincronizada</button><button className="secondary-button" type="button" onClick={shelfOrder.keepLocal}>Manter minha ordem local</button></>:null}</div>:null}
     <div className="nova-physical-shelf-layout">
     <ul className="nova-bookshelf-grid" data-organizing={editing}>
      {titles.slice(0,limit).map((work,index)=>{

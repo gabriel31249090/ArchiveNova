@@ -143,3 +143,6 @@ Cada rota dinâmica requer fixtures válidas, ausentes e, quando aplicável, pri
 - Esta é **pré-auditoria com mock**, não aprovação de lançamento. A interface
   autenticada completa, dispositivos reais, conteúdo válido, banners finais,
   backend hospedado, Firefox e verificação manual de acessibilidade permanecem.
+
+## Regressão pública local, 24/12 21h49 MT
+- Rastreamento de 11 superfícies públicas (landing, explorar, posts, feed, clássicos, confiança, FAQ, offline, anúncios, biblioteca e painel em modo visitante), claro/escuro, 320/768/1366 px, usando WebKit headless em TLS local e backend sintético. 330 verificações, nenhuma falha detectada no escopo. Não representa Safari físico, autenticação real nem auditoria final completa. Repetição em Firefox bloqueada antes de navegar: compositor SWGL da nuvem não conseguiu mapear framebuffer, mesmo depois de corrigir cache de fontes. Não contar Firefox como aprovado. Chrome/Edge/Safari e aparelhos físicos continuam sujeitos à matriz final.

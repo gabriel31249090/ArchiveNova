@@ -35,8 +35,8 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [~] B10 Testar com 0, 1, 10 e muitas obras, dados longos, teclado, toque, 320/390/1366 px, sem overflow ou vazamento de conteúdo privado. (0, 1 e 16 obras fictícias, 320/390/1366; validação de papéis reais e dispositivos físicos pendente.)
 
 - [x] B11 Prateleiras com volume e madeira, lombadas lado a lado; retirada e giro para revelar capa/contracapa, retorno e abertura da obra. Teste em bancada; aparência real a validar com Gabriel.
-- [~] B12 Organizar por arrastar e setas na biblioteca própria e no próprio perfil, com animação de assentamento. Ordem no navegador apenas; sincronização pública/autorizada por servidor ainda pendente.
-- [~] B13 Adicionar modelo seguro de capa enviada pelo autor e ordem de estante por conta, com RLS, quotas, validação, rollback e teste de concorrência. (Modelo de capa/limites testados localmente; ordem sincronizada por conta, concorrência real e limpeza de órfãos pendentes.)
+- [~] B12 Organizar por arrastar e setas na biblioteca própria e no próprio perfil, com animação de assentamento. Sincronização por conta em bancada: ordem pública das obras autorizadas no perfil e biblioteca privada, revisão para conflitos, rascunho local e escolha de reconciliação; QA hospedado e dispositivos físicos pendentes.
+- [~] B13 Adicionar modelo seguro de capa enviada pelo autor e ordem de estante por conta, com RLS, quotas, validação, rollback e teste de concorrência. (Capas e limites validados localmente; ordem por conta com RLS privada, duas sessões PostgreSQL concorrentes, visibilidade dinâmica/consentimento de curação e fallback testados; QA hospedado, órfãos históricos desconhecidos e retenção pendentes.)
 
 - [x] B14 Biblioteca visual coerente em toda a aba, tema de sala de leitura, madeira/papel, índice de autores das obras favoritas, controles tradicionais preservados.
 - [x] B15 Livro aproxima-se e permite rotação manual 360° (slider e arrastar), com capa/contracapa e movimento reduzido.
