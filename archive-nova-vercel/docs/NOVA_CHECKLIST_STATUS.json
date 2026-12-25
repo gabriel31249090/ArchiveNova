@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T08:20:10Z",
-  "tested_commit": "2dd7e4ad700d69fa1c505ceddaf379d662b7ac1f",
+  "as_of": "2026-12-25T08:38:00Z",
+  "tested_commit": "0fd487c2ab865823f5c23567cd4a5eebdaa03c7b",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2577,6 +2577,61 @@
       "provider_verifier_mock_assertions": 41,
       "no_network_or_real_secrets": true,
       "production": false
+    },
+    "tablet_public_inventory": {
+      "routes_states": 78,
+      "screens": 156,
+      "viewports": [
+        "768x1024 light",
+        "1024x768 dark"
+      ],
+      "http_200": 146,
+      "expected_404": 10,
+      "correct_theme": 156,
+      "automated_axe_violations": 0,
+      "axe_incomplete": 1204,
+      "overflow_js_or_http_5xx_findings": 0,
+      "local_synthetic_gates_only": true,
+      "production": false
+    },
+    "populated_workspace_navigation": {
+      "surfaces": [
+        "home",
+        "explore"
+      ],
+      "viewport_sizes": [
+        "390x844",
+        "768x1024",
+        "1024x768",
+        "1024x600",
+        "1366x768"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "baseline_checks": 96,
+      "baseline_failures": 44,
+      "baseline_horizontally_overflowing_states": 20,
+      "baseline_wheel_unreachable_states": 12,
+      "corrected_chromium_checks": 216,
+      "corrected_webkit_checks": 216,
+      "corrected_failures": 0,
+      "axe_views": 40,
+      "axe_violations": 0,
+      "axe_incomplete": 380,
+      "screenshots": 120,
+      "local_fictional_account_only": true,
+      "typecheck": true,
+      "default_off_build": true,
+      "production": false,
+      "navigation_regression_assertions": 690,
+      "identity_lifecycle_regression_assertions": 18,
+      "fandom_lifecycle_regression_assertions": 24,
+      "corrected_and_regression_assertions": 1164,
+      "regression_axe_views": 24,
+      "regression_axe_incomplete": 35,
+      "regression_axe_violations": 0
     }
   },
   "groups": [

@@ -63,3 +63,24 @@
 
 /* Decorative initials/arrows are not part of the visible text label. */
 .profile-mini [data-profile-decoration]::before{content:attr(data-profile-decoration)}
+
+/* Populated workspace navigation must remain usable even at short heights.
+   Preserve all links and account names, not just the empty-state layout. */
+.novadrop-shell .sidebar{
+ overflow-y:auto;
+ overscroll-behavior-y:contain;
+ scrollbar-width:thin;
+ scroll-padding-block:24px;
+}
+.novadrop-shell .sidebar > :is(.brand,.nav-stack,.sidebar-section,.sidebar-bottom){
+ flex-shrink:0;
+ min-width:0;
+}
+.novadrop-shell .sidebar :is(.dynamic-links,.mini-link,.profile-mini > div:nth-child(2)){
+ min-width:0;
+ max-width:100%;
+ overflow-wrap:anywhere;
+}
+.novadrop-shell .sidebar .profile-mini{
+ grid-template-columns:38px minmax(0,1fr) auto;
+}
