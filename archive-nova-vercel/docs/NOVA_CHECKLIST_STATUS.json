@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T10:06:36Z",
-  "tested_commit": "2516f7f32db163ab45c2bd31c814e700adf7b055",
+  "as_of": "2026-12-25T10:44:01Z",
+  "tested_commit": "48337bdcf08983fe565bfe0492be32bf6c85d1b3",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2733,6 +2733,30 @@
       "default_off_build": true,
       "scope": "Actual Writer toolbar, mock draft autosave/reopen and chapter preview; fictional local data in Chromium and Linux WPE WebKit. No physical device or hosted QA.",
       "production": false
+    },
+    "account_text_reflow_followup": {
+      "refined_baseline_profile_checks": 176,
+      "refined_baseline_profile_failures": 0,
+      "refined_baseline_admin_checks": 304,
+      "refined_baseline_admin_failures": 6,
+      "webkit_intermediate_profile_overflow_320": 371,
+      "webkit_intermediate_profile_failures": 4,
+      "final_profile_checks_per_engine": 288,
+      "final_admin_checks_per_engine": 320,
+      "admin_no_write_assertions": 2,
+      "horizontal_scroll_and_lifecycle_regressions": 572,
+      "total_passed": 1790,
+      "axe_views": 124,
+      "axe_violations": 0,
+      "axe_incomplete": 964,
+      "screenshots_before": 80,
+      "screenshots_final": 160,
+      "screenshots_regression": 60,
+      "physical_devices": false,
+      "typecheck": true,
+      "default_off_build": true,
+      "production": false,
+      "scope": "Local CSS-only doubling and spacing, not native zoom. Profile readable list mode excludes decorative 3D faces and visually hidden caption; deliberate table/calendar horizontal scrolling is tested separately. Synthetic users only."
     }
   },
   "groups": [

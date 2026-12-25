@@ -103,3 +103,18 @@
 .nova-queue-admin-sample{color:var(--muted);font-size:12px}
 @media(max-width:1050px){.nova-queue-admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.nova-queue-admin-controls .primary-button{justify-self:stretch}}
+
+/* Reflow at enlarged text sizes: wrap disclosures and preserve usable search. */
+.admin-shell .admin-mobile-sections>summary{overflow-wrap:anywhere}
+.admin-shell .admin-mobile-sections>summary>strong{display:block;margin:4px 0 0;line-height:1.3}
+.admin-shell .admin-section-head{flex-wrap:wrap}
+.admin-shell .admin-section-head>div{flex:1 1 16rem;overflow-wrap:anywhere}
+.admin-shell .admin-section-head form{flex:1 1 min(100%,20rem);min-width:0;max-width:100%;flex-wrap:wrap}
+.admin-shell .admin-section-head form input{flex:1 1 12rem;min-width:min(100%,120px)}
+.admin-shell .admin-section-head form button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.admin-shell .admin-sidebar-brand>div,.admin-shell .admin-sidebar nav a,.admin-shell .admin-sidebar footer a{min-width:0;overflow-wrap:anywhere}
+.admin-shell .admin-topbar{flex-wrap:wrap}
+.admin-shell .admin-topbar>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .admin-shell .admin-section-head>div,.admin-shell .admin-section-head form{flex:0 1 auto}
+}

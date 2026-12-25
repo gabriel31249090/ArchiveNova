@@ -49,7 +49,7 @@ async function main(){
   await new Promise(ok=>stub.listen(3119,'127.0.0.1',ok))
   app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
   for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
-  const engine=process.env.NOVA_QA_HORIZONTAL_SCROLL==='1'?require('./browser-engine.cjs'):null
+  const engine=(process.env.NOVA_QA_HORIZONTAL_SCROLL==='1'||process.env.NOVA_QA_ACCOUNT_REFLOW==='1')?require('./browser-engine.cjs'):null
   if(engine)tls=await engine.fixture(3109)
   browser=engine?await engine.launch():await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
   async function open(route,width=390,id=owner,theme=null){
@@ -63,6 +63,7 @@ async function main(){
    if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}])
    await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)
   }
+  if(process.env.NOVA_QA_ACCOUNT_REFLOW==='1'){await require('./account-text-reflow.cjs').runAccountReflow('profile',(w,t)=>open('/users/qa_autor',w,owner,t),t=>t.p.getByText(followerPost.body,{exact:true}).waitFor(),'.profile-page');return}
   if(process.env.NOVA_QA_HORIZONTAL_SCROLL==='1'){
    await require('./horizontal-scroll.cjs').runHorizontalScroll('profile',(w,t)=>open('/users/qa_autor',w,owner,t),t=>t.p.getByText(followerPost.body,{exact:true}).waitFor(),'.contribution-scroll',calendarKey.split('-').reverse().join('/'))
    if(process.env.NOVA_QA_BASELINE==='1')return
