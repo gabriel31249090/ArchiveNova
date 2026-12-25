@@ -24,6 +24,7 @@ for marker in sorted(sc.timeline_markers,key=lambda m:m.frame):
  mode=marker.name.removesuffix(' 30 FPS')
  if mode not in data['sampled']:continue
  prop=mode in ('read-context','recommend')
+ visible=prop or mode=='retrieve'
  for i,expected in enumerate(data['sampled'][mode]):
   sc.frame_set(marker.frame+i);bpy.context.view_layer.update()
   for name,point in expected.items():
@@ -31,10 +32,10 @@ for marker in sorted(sc.timeline_markers,key=lambda m:m.frame):
    max_pose=max(max_pose,err);pose_checks+=1
    assert err<=.002,(mode,i,name,err)
   for o in book_parts:
-   assert o.hide_render!=prop,(mode,i,o.name)
+   assert o.hide_render!=visible,(mode,i,o.name)
    visibility_checks+=1
   if not prop:
-   assert book.scale.length<1e-5,(mode,i,'hidden viewport scale')
+   if not visible:assert book.scale.length<1e-5,(mode,i,'hidden viewport scale')
    continue
   dg=bpy.context.evaluated_depsgraph_get();skin_geom=world_bvh(skin,dg)
   for side,tag in [(-1,'L'),(1,'R')]:

@@ -13,7 +13,9 @@ preview='preview' in sys.argv
 body_modes=['walk','sit','idle-free','wave','bow','jump','delight','run-circle']
 prop_modes=['read-context','recommend']
 emotion_modes=['sleepy','lost']
-all_modes=body_modes+prop_modes+emotion_modes
+retrieve_modes=['retrieve']
+book_modes=prop_modes+retrieve_modes
+all_modes=body_modes+prop_modes+emotion_modes+retrieve_modes
 render_only=next((x.split('=',1)[1].split(',') for x in sys.argv if x.startswith('render-only=')),all_modes)
 requested=[x.split('=',1)[1] for x in sys.argv if x.startswith('only=')]
 modes=requested or (all_modes if 'all' in sys.argv else ['walk','sit'])
@@ -506,13 +508,52 @@ def stage_emotion(mode,t):
   if abs((b.tail-b.head).length-b.bone.length)>.004:raise RuntimeError('Emotion bone length changed '+name)
  return {n:tuple(round(v,4) for v in rig.pose.bones[n].head) for n in ['foot.L','foot.R','hand.L','hand.R','tail.4']}
 
+def stage_retrieve(t):
+ # The book is physically present and closed beside the rear hip from the
+ # first frame, already grasped inside the cape. Draw around the right side, then
+ # bring it forward. No visibility switch or teleport at the grasp.
+ stage_gesture('idle-free',t)
+ reach=smoothstep(.04,.30,t)
+ draw=smoothstep(.30,.57,t)
+ present=smoothstep(.53,.90,t)
+ start=Vector((.66,.18,.98));outside=Vector((.76,-.02,1.04));front=Vector((.16,-.56,1.18))
+ position=start.lerp(outside,draw).lerp(front,present)
+ yaw=math.radians(-90+20*draw+70*present)
+ book.location=position;book.rotation_euler=(.02*(1-present),-.03*(1-present),yaw);book.scale=(.60,)*3
+ hinge.rotation_euler=(0,0,0)
+ set_book_visibility(True)
+ look=reach*(1-present)
+ rot('head',.07+.18*look,.32*look,-.07*look)
+ star_emotion.value=.13+.50*present
+ # The right lower cape panel shifts outward during the draw, catching up
+ # and settling after the book has cleared it. Upper shoulder stays pinned.
+ tug=1-smoothstep(.55,.93,t)
+ for pt,rest in zip(ld.points,lattice_rest):
+  x,y,z=rest
+  w=smoothstep(.02,.43,x)*(1-smoothstep(-.12,.25,z))
+  pt.co_deform+=Vector((.22*w*tug,.18*w*tug,.025*w*tug))
+ bpy.context.view_layer.update()
+ hand=rig.pose.bones['hand.R'];shoulder=rig.pose.bones['upper_arm.R'].head.copy()
+ palm_target=book_grip_target(1)+(book.matrix_world.to_3x3()@Vector((0,1,0))).normalized()*(.043-.035*present)
+ target_dir=(palm_target-shoulder).normalized()
+ target_wrist=palm_target-target_dir*(hand.bone.length*.56)
+ wrist=target_wrist;direction=target_dir
+ solve_pair('upper_arm.R','forearm.R',wrist,(.80,.24,-.55),.14)
+ orient('hand.R',hand.head.copy(),direction,.11)
+ bpy.context.view_layer.update()
+ error=(hand.head+(hand.tail-hand.head)*.56-palm_target).length
+ if error>.040:raise RuntimeError(f'Retrieve grip unreachable {t}: {error}')
+ return {n:tuple(round(v,4) for v in rig.pose.bones[n].head) for n in ['foot.L','foot.R','hand.L','hand.R','tail.4']}
+
 def stage_pose(mode,t):
+ if mode=='retrieve':return stage_retrieve(t)
  if mode in emotion_modes:return stage_emotion(mode,t)
  if mode in prop_modes:return stage_book(mode,t)
  return stage_pose_original(mode,t) if mode in ('walk','sit') else stage_gesture(mode,t)
 def set_cam(mode,angle='front'):
  if angle=='rear':cam.location=(3.5,7.4,3.4)
  elif angle=='side':cam.location=(-8.0,-.7,2.8)
+ elif angle=='right':cam.location=(8,-.7,2.8)
  elif mode=='walk':cam.location=(-4.6,-8.0,3.35)
  else:cam.location=(-.7,-8.5,3.25)
  target=Vector((.0,.10,1.43));cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
@@ -538,7 +579,7 @@ if 'check-props' in sys.argv:
  print('SURFACE_RANGE',min(dist),max(dist),flush=True)
 elif preview:
  for mode in modes:
-  for angle,t in [('front',.06),('front',.31),('front',.56),('front',.81),('rear',.31),('side',.31)]:
+  for angle,t in [('front',.06),('front',.31),('front',.56),('front',.81),('rear',.31),('right',.06)]:
    frame_render(mode,t,out/f'{mode}-{angle}-{t:.2f}.png',angle)
 else:
  evidence={}
@@ -572,13 +613,13 @@ else:
     err=(rig.pose.bones[name].head-Vector(expected)).length;maxerr=max(maxerr,err);checks+=1
     if err>.002:raise RuntimeError(f'Baked pose mismatch {mode} {i} {name}: {err}')
    for obj in book_children:
-    if obj.hide_render!=(mode not in prop_modes):raise RuntimeError('Incorrect baked book visibility')
+    if obj.hide_render!=(mode not in book_modes):raise RuntimeError('Incorrect baked book visibility')
     visibility_checks+=1
    if mode in prop_modes:
     for tag,err in book_grip_errors().items():
      grip_max=max(grip_max,err);grip_checks+=1
      if err>.035:raise RuntimeError(f'Baked book grip mismatch {mode} {i} {tag}: {err}')
-   elif book.scale.length>1e-5:raise RuntimeError('Hidden book visible in viewport')
+   elif mode not in book_modes and book.scale.length>1e-5:raise RuntimeError('Hidden book visible in viewport')
    if mode in render_only:
     set_cam(mode);sc.render.filepath=str(folder/f'{i:03}.png')
     bpy.ops.render.render(write_still=True)
