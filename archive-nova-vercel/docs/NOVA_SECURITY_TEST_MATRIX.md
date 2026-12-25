@@ -108,3 +108,13 @@ delayed navigation; 27 feed and 90 taxonomy/list browser regressions passed.
 The existing notification SQL authorization is unchanged in this iteration;
 additional server-side policy review remains planned. No real notification data,
 hosted QA or production changes.
+
+### Social notifications and preference ownership (25 Dec UTC, local)
+See [NOVA_NOTIFICATION_PRIVACY.md](NOVA_NOTIFICATION_PRIVACY.md).
+Client old preference form could survive a session change and attempted save
+with mismatched owner data (fixture denied it; no successful cross-account
+write). Database social notification history exposed hidden actors/work titles
+through the feed, direct SELECT and counts. New consistency gate and private
+owner-bound preference client passed 79 native migrations, 27 preference browser
+assertions, 20 notification-center regressions; smaller mobile form reviewed.
+No real email, hosted QA or production change.

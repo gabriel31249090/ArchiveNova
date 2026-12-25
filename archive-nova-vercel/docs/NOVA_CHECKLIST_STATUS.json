@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T03:23:49Z",
-  "tested_commit": "78cd3f2eed1d9f90c5cee8fb6e9938e85845348d",
+  "as_of": "2026-12-25T03:34:39Z",
+  "tested_commit": "67cc2321167312bec0367626420d86a9e5eea197",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -72,10 +72,10 @@
       "total_source_migrations_applied": 41,
       "age_guard_enabled": false,
       "queue_claim_v3": true,
-      "migration_count_note": "41 previously validated/applied hosted QA; not re-run or promoted during recent local work. 37 newer source migrations staged only."
+      "migration_count_note": "41 previously validated/applied hosted QA; not re-run/promoted during recent local work. 38 newer source migrations staged only."
     },
     "full_schema": {
-      "local_migrations": 78,
+      "local_migrations": 79,
       "public_tables": 69,
       "public_policies": 162,
       "public_tables_missing_rls": 0,
@@ -1889,6 +1889,19 @@
       "shelf_regression_assertions": 90,
       "shared_home_header_assertions": 18,
       "scope": "Native local Postgres, isolated test data, compiled local Chromium at 320/390/1366 px; hosted and production unchanged. First card compact mobile plus automated accessibility; physical devices pending."
+    },
+    "notification_privacy": {
+      "native_migrations": 79,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 38,
+      "notification_before": 1,
+      "notification_browser_after": 20,
+      "notification_preferences_before": 5,
+      "notification_preferences_after": 27,
+      "inbox_regression": 20,
+      "feed_regression": 27,
+      "taxonomy_regression": 90,
+      "scope": "Native local Postgres and fictional compiled browser. No real preferences, email, hosted or production changes; moderation/collaboration server policies retained."
     }
   },
   "groups": [

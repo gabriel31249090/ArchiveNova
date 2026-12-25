@@ -127,6 +127,10 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-recommendation-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy recommendations inferred unavailable tags and home referenced withdrawn chapters and hidden count')
    }
+   if(f.endsWith('_nova_social_notification_privacy.sql')){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-social-notifications-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy social notification count, blocked/inactive actor, hidden reply/comment metadata reproduced')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -242,6 +246,8 @@ try {
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-block-management.sql',import.meta.url)),'utf8'))
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-taxonomy-privacy.sql',import.meta.url)),'utf8'))
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-recommendation-privacy.sql',import.meta.url)),'utf8'))
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-social-notifications-privacy.sql',import.meta.url)),'utf8'))
+ console.log('Social notification privacy: guest/owner, both block directions, inactive actors, hidden works/comments, read counts and history restoration passed')
  console.log('Recommendation/resume: private interests, withdrawn chapters, saved data retention, restored access, all feed modes and guest passed')
  console.log('Taxonomy visibility: guest, blocked, inactive, adult guard, related, suggestions, stats and sitemap passed')
  console.log('Block management: private owner list, inactive targets, pagination, idempotent state, reverse isolation passed')
