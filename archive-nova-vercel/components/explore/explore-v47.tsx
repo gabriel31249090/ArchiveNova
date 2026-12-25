@@ -4,12 +4,14 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { WorkspaceShell } from '@/components/shared/workspace-shell'
+import { NovaBookShelf } from '@/components/shared/nova-bookshelf'
+import { NovaWorkViewPicker, DISCOVERY_SHELVES_ENABLED, type NovaWorkView } from '@/components/shared/nova-work-view-picker'
 import { WorkCard } from '@/components/work-card'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import { normalizeWorkCard } from '@/lib/work-normalize'
 import { fullNumber } from '@/lib/format'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
-import type { FandomStat, LayoutMode, SortMode, WorkCardData, WorkFilters } from '@/lib/types'
+import type { FandomStat, SortMode, WorkCardData, WorkFilters } from '@/lib/types'
 
 const PAGE_SIZE=18
 const EMPTY_FILTERS:WorkFilters={fandom:'',rating:'',status:'',minWords:'',includeTag:'',excludeTag:'',hideExplicit:false}
@@ -41,7 +43,7 @@ export function ExploreV47(){
   const [debouncedQuery,setDebouncedQuery]=useState('')
   const [filters,setFilters]=useState<WorkFilters>(EMPTY_FILTERS)
   const [sortMode,setSortMode]=useState<SortMode>('recent')
-  const [layout,setLayout]=useState<LayoutMode>('grid')
+  const [layout,setLayout]=useState<NovaWorkView>('grid')
   const [page,setPage]=useState(0)
   const [results,setResults]=useState<WorkCardData[]>([])
   const [total,setTotal]=useState(0)
@@ -175,12 +177,16 @@ export function ExploreV47(){
 
   async function toggleBookmark(work:WorkCardData){
     if(!supabase)return
+    const epoch=viewerEpoch.current
     const user=(await supabase.auth.getUser()).data.user
+    if(epoch!==viewerEpoch.current)return
     if(!user){
       window.location.href='/explore?auth=login&return='+encodeURIComponent('/explore')
       return
     }
+    if(viewerRef.current!==user.id)return
     const {data,error:bookmarkError}=await supabase.rpc('toggle_bookmark',{target_work:work.id})
+    if(epoch!==viewerEpoch.current||viewerRef.current!==user.id)return
     if(bookmarkError){
       setError('Não foi possível atualizar o bookmark.')
       return
@@ -295,10 +301,7 @@ export function ExploreV47(){
         </div>
         <div className="explore-v47-tools">
           {savedSearchesEnabled?<button className="secondary-button" type="button" onClick={()=>void saveCurrentSearch()}><NovaIcon name="bookmark" size={18}/> Salvar busca</button>:null}
-          <div className="segmented">
-            <button className={layout==='grid'?'active':''} onClick={()=>setLayout('grid')} aria-label="Grade"><NovaIcon name="grid" size={17}/></button>
-            <button className={layout==='list'?'active':''} onClick={()=>setLayout('list')} aria-label="Lista"><NovaIcon name="list" size={17}/></button>
-          </div>
+          <NovaWorkViewPicker value={layout} onChange={setLayout}/>
         </div>
       </header>
 
@@ -326,7 +329,7 @@ export function ExploreV47(){
 
           {error?<div className="community-message error">{error}<button type="button" onClick={()=>void load()}>Tentar novamente</button></div>:null}
           {loading?<div className="feed-skeleton">{Array.from({length:9}).map((_,i)=><div key={i}/>)}</div>:null}
-          {!loading&&!error&&results.length?<div className={'work-grid '+(layout==='list'?'list':'')}>{results.map(work=><WorkCard key={work.id} work={work} onOpen={id=>{window.location.href='/works/'+id}} onBookmark={item=>void toggleBookmark(item)}/>)}</div>:null}
+          {!loading&&!error&&results.length?(DISCOVERY_SHELVES_ENABLED&&layout==='shelf'?<NovaBookShelf works={results} title="Estante de resultados" alwaysOpen initialLimit={PAGE_SIZE} discoveryDetails onBookmark={id=>{const item=results.find(w=>w.id===id);if(item)void toggleBookmark(item)}}/>:<div className={'work-grid '+(layout==='list'?'list':'')}>{results.map(work=><WorkCard key={work.id} work={work} onOpen={id=>{window.location.href='/works/'+id}} onBookmark={item=>void toggleBookmark(item)}/>)}</div>):null}
           {!loading&&!error&&!results.length?<section className="studio-empty large"><span><NovaIcon name="search" size={32}/></span><h2>Nada encontrado</h2><p>Tente remover um filtro, usar outra tag ou buscar por um termo mais amplo.</p><button className="secondary-button" onClick={clearFilters}>Limpar filtros</button></section>:null}
 
           {!loading&&totalPages>1?<nav className="pagination explore-v47-pagination" aria-label="Páginas"><button disabled={page<=0} onClick={()=>setPage(v=>Math.max(0,v-1))}>← Anterior</button><span>Página {page+1} de {totalPages}</span><button disabled={page>=totalPages-1} onClick={()=>setPage(v=>Math.min(totalPages-1,v+1))}>Próxima →</button></nav>:null}
