@@ -1,0 +1,284 @@
+{
+  "clips": [
+    "walk",
+    "sit",
+    "idle-free",
+    "wave",
+    "bow",
+    "jump",
+    "delight",
+    "run-circle",
+    "read-context",
+    "recommend",
+    "sleepy",
+    "lost",
+    "retrieve",
+    "writing-note",
+    "paper-note"
+  ],
+  "sampled_frames": 720,
+  "deforms": [
+    {
+      "part": "Pesponto do manto.005",
+      "vertices": 40,
+      "rank": 3,
+      "max_local_error": 0.0004876151215285063
+    },
+    {
+      "part": "Gola direita",
+      "vertices": 136,
+      "rank": 3,
+      "max_local_error": 0.0031171380542218685
+    },
+    {
+      "part": "Pesponto do manto.012",
+      "vertices": 40,
+      "rank": 3,
+      "max_local_error": 0.0014418017817661166
+    },
+    {
+      "part": "Vi\u00e9s magenta nas lapelas",
+      "vertices": 210,
+      "rank": 4,
+      "max_local_error": 0.004201154224574566
+    },
+    {
+      "part": "Pesponto do manto.006",
+      "vertices": 40,
+      "rank": 3,
+      "max_local_error": 0.0005698620225302875
+    },
+    {
+      "part": "Pesponto do manto",
+      "vertices": 40,
+      "rank": 3,
+      "max_local_error": 0.00040840342990122736
+    },
+    {
+      "part": "Gola esquerda",
+      "vertices": 136,
+      "rank": 3,
+      "max_local_error": 0.004510538186877966
+    },
+    {
+      "part": "Pesponto do manto.013",
+      "vertices": 40,
+      "rank": 3,
+      "max_local_error": 0.0014500654069706798
+    },
+    {
+      "part": "Vi\u00e9s magenta nas lapelas.001",
+      "vertices": 210,
+      "rank": 4,
+      "max_local_error": 0.0010977505007758737
+    },
+    {
+      "part": "Pesponto do manto.007",
+      "vertices": 40,
+      "rank": 3,
+      "max_local_error": 0.0007260758429765701
+    },
+    {
+      "part": "Pesponto do manto.001",
+      "vertices": 40,
+      "rank": 3,
+      "max_local_error": 0.0004797574074473232
+    },
+    {
+      "part": "Manto \u2014 tecido dobrado, aberto e forrado",
+      "vertices": 2470,
+      "rank": 5,
+      "max_local_error": 3.5170751289115287e-06
+    },
+    {
+      "part": "Gola interna cont\u00ednua",
+      "vertices": 362,
+      "rank": 4,
+      "max_local_error": 0.004092090297490358
+    },
+    {
+      "part": "Pesponto do manto.008",
+      "vertices": 40,
+      "rank": 3,
+      "max_local_error": 0.0009201914072036743
+    },
+    {
+      "part": "Pesponto do manto.002",
+      "vertices": 40,
+      "rank": 3,
+      "max_local_error": 0.0005777470651082695
+    },
+    {
+      "part": "Ins\u00edgnia A \u2014 direita",
+      "vertices": 176,
+      "rank": 1,
+      "max_local_error": 0.0023187589831650257
+    },
+    {
+      "part": "Bras\u00e3o bordado do manto",
+      "vertices": 82,
+      "rank": 3,
+      "max_local_error": 0.0037778837140649557
+    },
+    {
+      "part": "Fecho de tecido da gola",
+      "vertices": 362,
+      "rank": 5,
+      "max_local_error": 5.258822056930512e-06
+    },
+    {
+      "part": "Pesponto do manto.009",
+      "vertices": 40,
+      "rank": 3,
+      "max_local_error": 0.0012126874644309282
+    },
+    {
+      "part": "Pesponto do manto.003",
+      "vertices": 40,
+      "rank": 3,
+      "max_local_error": 0.0008125100284814835
+    },
+    {
+      "part": "Ins\u00edgnia A \u2014 esquerda",
+      "vertices": 176,
+      "rank": 1,
+      "max_local_error": 0.0023436425253748894
+    },
+    {
+      "part": "Bras\u00e3o bordado do manto.001",
+      "vertices": 82,
+      "rank": 3,
+      "max_local_error": 0.005616614129394293
+    },
+    {
+      "part": "Pesponto do manto.010",
+      "vertices": 40,
+      "rank": 3,
+      "max_local_error": 0.0013339812867343426
+    },
+    {
+      "part": "Pesponto do manto.004",
+      "vertices": 40,
+      "rank": 3,
+      "max_local_error": 0.0005157255800440907
+    },
+    {
+      "part": "Ins\u00edgnia estrela",
+      "vertices": 82,
+      "rank": 1,
+      "max_local_error": 0.001496613142080605
+    },
+    {
+      "part": "Bainha do manto",
+      "vertices": 670,
+      "rank": 5,
+      "max_local_error": 2.1829739580425667e-06
+    },
+    {
+      "part": "Pesponto do manto.011",
+      "vertices": 40,
+      "rank": 3,
+      "max_local_error": 0.0013657391536980867
+    }
+  ],
+  "animated": [
+    "Nova ink stroke 8",
+    "Livro | linha de p\u00e1ginas.001",
+    "Key.009",
+    "Nova pen cap",
+    "Livro | tra\u00e7o dir.005",
+    "Key.027",
+    "Nova ink stroke 0",
+    "Nova ink stroke 23",
+    "Livro | capa dianteira",
+    "Nova note rule 0",
+    "Livro | lombada",
+    "Key.015",
+    "Nova ink stroke 18",
+    "Key.002",
+    "Nova ink stroke 9",
+    "Livro | linha de p\u00e1ginas.002",
+    "Key.005",
+    "Nova pen nib",
+    "Livro | tra\u00e7o esq",
+    "Nova ink stroke 1",
+    "Nova ink stroke 3",
+    "Livro | capa traseira",
+    "Nova writing pen pivot",
+    "Nova note rule 1",
+    "Livro | tra\u00e7o dir",
+    "Key.019",
+    "Nova ink stroke 19",
+    "Key.007",
+    "NOVA lost question dot",
+    "Livro | linha de p\u00e1ginas.003",
+    "Key.006",
+    "Nova pen ring",
+    "Livro | tra\u00e7o esq.001",
+    "Nova ink stroke 4",
+    "Nova ink stroke 10",
+    "Livro | estrela bordada",
+    "Key.001",
+    "Nova note rule 2",
+    "Livro | tra\u00e7o dir.001",
+    "Key.020",
+    "Nova ink stroke 2",
+    "Key.012",
+    "Key.013",
+    "Piv\u00f4 do livro",
+    "NOVA lost question stroke",
+    "Livro | linha de p\u00e1ginas.004",
+    "Key.008",
+    "NOVA sleep glyph large",
+    "Nova ink stroke 14",
+    "Key",
+    "Livro | tra\u00e7o esq.002",
+    "Nova ink stroke 5",
+    "Nova ink stroke 11",
+    "Livro | folhas dianteiras",
+    "Nova note rule 3",
+    "Livro | tra\u00e7o dir.002",
+    "Key.023",
+    "Nova ink stroke 20",
+    "Key.016",
+    "Key.017",
+    "Nova note board",
+    "Livro | linha de p\u00e1ginas.005",
+    "Key.010",
+    "NOVA sleep glyph small",
+    "Nova ink stroke 15",
+    "Key.018",
+    "Livro | tra\u00e7o esq.003",
+    "Nova ink stroke 6",
+    "Nova ink stroke 12",
+    "Dobradi\u00e7a da capa e folhas dianteiras",
+    "Livro | folhas traseiras",
+    "Key.003",
+    "Nova note sheet",
+    "Livro | tra\u00e7o dir.003",
+    "Key.024",
+    "Nova ink stroke 21",
+    "Key.021",
+    "Key.022",
+    "Nova note clip",
+    "Livro | linha de p\u00e1ginas.006",
+    "Key.011",
+    "NOVA v8 skeleton",
+    "Nova ink stroke 16",
+    "Livro | tra\u00e7o esq.004",
+    "Nova ink stroke 7",
+    "Nova ink stroke 13",
+    "Livro | linha de p\u00e1ginas",
+    "Key.004",
+    "Nova pen barrel",
+    "Livro | tra\u00e7o dir.004",
+    "Key.026",
+    "Nova ink stroke 22",
+    "Key.025",
+    "Nova note pivot",
+    "Livro | linha de p\u00e1ginas.007",
+    "Key.014",
+    "Nova ink stroke 17",
+    "Livro | tra\u00e7o esq.005"
+  ]
+}

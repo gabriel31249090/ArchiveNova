@@ -31,25 +31,29 @@ const stub=createServer(async(req,res)=>{for await(const _ of req){};res.setHead
     eq(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
     await page.getByRole('button',{name:'Carregar modelo 3D'}).click()
     await page.locator('model-viewer').waitFor({timeout:20000})
-    await page.waitForFunction(()=>{const e=document.querySelector('model-viewer');return e?.loaded&&e.availableAnimations?.includes('Pulo')},{timeout:30000})
-    eq(await page.locator('model-viewer').evaluate(e=>e.availableAnimations.length),6)
-    if(width===1366){const box=await page.locator('model-viewer').boundingBox();const theta=await page.locator('model-viewer').evaluate(e=>e.getCameraOrbit().theta);await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5);await page.mouse.down();await page.mouse.move(box.x+box.width*.72,box.y+box.height*.5,{steps:12});await page.mouse.up();await page.waitForTimeout(350);eq(Math.abs(await page.locator('model-viewer').evaluate(e=>e.getCameraOrbit().theta)-theta)>.05,true);if(process.env.NOVA_QA_SCREENSHOTS)await page.locator('model-viewer').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/mascot-rotation.png'});}
+    await page.waitForFunction(()=>{const e=document.querySelector('model-viewer');return e?.loaded&&e.availableAnimations?.includes('jump')},{timeout:30000})
+    eq(await page.locator('model-viewer').evaluate(e=>e.availableAnimations.length),15)
+    eq(await page.locator('#nova-model-clip option').count(),15)
+    if(width===1366){const box=await page.locator('model-viewer').boundingBox();const theta=await page.locator('model-viewer').evaluate(e=>e.getCameraOrbit().theta);await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5);await page.mouse.down();await page.mouse.move(box.x+box.width*.72,box.y+box.height*.5,{steps:12});await page.mouse.up();await page.waitForTimeout(350);eq(Math.abs(await page.locator('model-viewer').evaluate(e=>e.getCameraOrbit().theta)-theta)>.05,true);if(process.env.NOVA_QA_SCREENSHOTS){await page.locator('model-viewer').evaluate(e=>e.scrollIntoView({block:'center'}));await page.waitForTimeout(200);await page.locator('model-viewer').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/mascot-rotation.png'})};}
     eq(net.filter(u=>u.endsWith('/nova-mascot/mascot.glb')).length,1)
     eq(await page.locator('model-viewer').evaluate(e=>e.paused),true)
-    const play=page.getByRole('button',{name:'Aceno',exact:true});await play.waitFor()
-    await play.click();await page.waitForFunction(()=>{const e=document.querySelector('model-viewer');return e.animationName==='Aceno'&&!e.paused&&e.currentTime>.12})
-    eq(await page.locator('model-viewer').evaluate(e=>e.animationName),'Aceno')
+    const controls=page.locator('.nova-mascot-controls[aria-label="Animações do mascote"]');const play=controls.getByRole('button',{name:'Reproduzir',exact:true});await play.waitFor()
+    await controls.getByLabel('Animação 3D').selectOption('wave');await play.click();await page.waitForFunction(()=>{const e=document.querySelector('model-viewer');return e.animationName==='wave'&&!e.paused&&e.currentTime>.12})
+    eq(await page.locator('model-viewer').evaluate(e=>e.animationName),'wave')
     if(process.env.NOVA_QA_SCREENSHOTS&&width!==320){await page.locator('.nova-mascot-gallery').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/mascot-active-'+width+'.png'})}
     if(width===1366){
-     for(const [label,name] of [['Mostrar livro','Leitura'],['Pulo','Pulo'],['Em pé','Em pe']]){
-      await page.getByRole('button',{name:label,exact:true}).click()
-      await page.waitForFunction(expected=>{const e=document.querySelector('model-viewer');return e.animationName===expected&&!e.paused&&e.currentTime>.2},name)
-      if(name==='Pulo')await page.waitForTimeout(500)
+     for(const [label,name] of [['Caminhada','walk'],['Sentado','sit'],['Descanso','idle-free'],['Reverência','bow'],['Pulo','jump'],['Comemoração','delight'],['Corrida circular','run-circle'],['Ler livro','read-context'],['Mostrar livro','recommend'],['Retirar livro','retrieve'],['Cochilar','sleepy'],['Procurar caminho','lost'],['Escrever nota','writing-note'],['Consultar papel','paper-note']]){
+      await controls.getByLabel('Animação 3D').selectOption(name);await play.click()
+      await page.waitForFunction(expected=>{const e=document.querySelector('model-viewer');return e.animationName===expected&&e.currentTime>.12},name)
       eq(await page.locator('model-viewer').evaluate(e=>e.animationName),name)
-      if(process.env.NOVA_QA_SCREENSHOTS)await page.locator('model-viewer').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/mascot-clip-'+name.replace(' ','-')+'.png'})
+      if(process.env.NOVA_QA_SCREENSHOTS&&['walk','sit','jump','read-context','retrieve','writing-note','paper-note','idle-free'].includes(name)){
+       await page.locator('model-viewer').evaluate((e,name)=>{e.pause();e.currentTime=.80;e.cameraOrbit=name==='walk'?'-70deg 75deg 8.6m':name==='writing-note'||name==='paper-note'?'-16deg 62deg 8.6m':'-16deg 75deg 8.6m';e.jumpCameraToGoal();e.scrollIntoView({block:'center'})},name)
+       await page.waitForTimeout(300)
+       await page.locator('model-viewer').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/mascot-clip-'+name+'.png'})
+      }
      }
     }
-    await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.querySelector('model-viewer')?.paused)
+    await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.querySelector('model-viewer')?.paused&&document.querySelector('.nova-mascot-clip-picker button')?.disabled)
     eq(await play.isDisabled(),true)
     if(process.env.NOVA_QA_SCREENSHOTS&&width!==320){await page.locator('.nova-mascot-gallery').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/mascot-viewer-'+width+'.png'})}
     await page.getByRole('button',{name:'Voltar à imagem leve'}).click();eq(await page.locator('model-viewer').count(),0)
