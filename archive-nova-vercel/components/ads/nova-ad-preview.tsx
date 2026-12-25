@@ -9,17 +9,17 @@ const enabled = process.env.NEXT_PUBLIC_NOVA_AD_PREVIEW_ENABLED === 'true'
 const mascotGallery = process.env.NEXT_PUBLIC_NOVA_MASCOT_PREVIEW === 'true'
 const DISMISS_KEY = 'archive-nova:qa-plush-dismissed:v1'
 // Public neutral partnership notice, approved as informational copy only.
-// No invitation, adult-service claims, clickable link or tracking is included.
+// The entire notice links to age-appropriate internal information only.
 export function NovaPartnerNotice() {
   return (
-    <aside className="nova-partner-placement-preview" aria-label="Community partnership" lang="en">
+    <Link href="/partners" prefetch={false} className="nova-partner-placement-preview nova-partner-notice-link" aria-label="Learn about the community partnership" lang="en">
       <span className="nova-partner-placement-label">✦ NOVA PARTNERS</span>
       <div>
         <h2>More connections. More stories. Creative freedom.</h2>
         <p>Archive Nova and The Lustice Empire are partnering to support independent creativity and community growth.</p>
       </div>
-      <span className="nova-partner-placement-status">Partner community · 18+</span>
-    </aside>
+      <span className="nova-partner-placement-status"><span>Partner community · 18+</span><strong className="nova-partner-cta">Learn more →</strong></span>
+    </Link>
   )
 }
 
