@@ -22,6 +22,9 @@ const stub=createServer(async(req,res)=>{
  if(p.endsWith('/auth/v1/user'))return actor?send(200,user(actor)):send(401,{message:'No test account'})
  if(p.endsWith('/profiles'))return actor?send(200,{id:actor,username:'qa_'+who(actor).toLowerCase(),display_name:'Autor '+who(actor),role:'USER',status:'ACTIVE'}):send(200,null)
  if(p.endsWith('/my_writer_drafts')){reads.push({actor,type:'drafts'});if(delay&&actor===a)await sleep(1300);return actor?send(200,[draft(actor)]):send(403,{})}
+ if(p.endsWith('/chapter_version_history')){reads.push({actor,type:'versions'});return actor?send(200,[{id:did,chapter_id:cid,chapter_number:1,chapter_title:'Versão privada '+who(actor)+' QA',version_number:2,word_count:20,status:'DRAFT',created_at:date}]):send(403,{})}
+ if(p.endsWith('/creator_analytics')){reads.push({actor,type:'analytics'});if(delay&&actor===a)await sleep(1300);return actor?send(200,{chapters:[{id:cid,work_id:work(actor).id,work_title:'Métrica privada '+who(actor)+' QA',chapter_number:1,title:'Capítulo QA',hits:5,unique_30d:4,retention:70}],sources:[{source:'QA',hits:5}]}):send(403,{})}
+ if(p.endsWith('/creator_comment_center')){reads.push({actor,type:'comments'});if(delay&&actor===a)await sleep(1300);return actor?send(200,[{id:cid,chapter_id:cid,parent_id:null,body:'Comentário privado '+who(actor)+' QA',created_at:date,work_id:work(actor).id,work_title:'Obra QA',chapter_number:1,chapter_title:'Capítulo QA',user_id:actor,username:'leitor_qa',display_name:'Leitor QA'},{id:did,chapter_id:cid,parent_id:null,body:'Segundo comentário '+who(actor)+' QA',created_at:date,work_id:work(actor).id,work_title:'Obra QA',chapter_number:2,chapter_title:'Capítulo QA',user_id:actor,username:'leitor_qa',display_name:'Leitor QA'}]):send(403,{})}
  if(p.endsWith('/creator_dashboard'))return actor?send(200,{totals:{works:1,drafts:1},works:[work(actor)],top_works:[work(actor)],recent_comments:[]}):send(403,{})
  if(p.endsWith('/public_work_cards')){
    const id=url.searchParams.get('id');reads.push({actor,type:'works'})
@@ -30,7 +33,7 @@ const stub=createServer(async(req,res)=>{
  }
  if(p.endsWith('/chapters')){reads.push({actor,type:'chapters'});return actor?send(200,[chapter(actor)]):send(403,{})}
  if(p.endsWith('/writer_beta_preview')){reads.push({actor,type:'beta'});return actor===a?send(200,{draft_id:did,title:'Leitura beta privada Alfa QA',invite_id:cid,chapters:[{id:cid,title:'Capítulo beta QA',position:1,content_html:'<p>Segredo beta Alfa QA</p>',word_count:10}]}):send(403,{message:'INVITE_NOT_CLAIMED'})}
- if(/create_writer_draft$|rename_writer_draft$|delete_writer_draft$|duplicate_writer_draft$|writer_beta_claim$|writer_claim_beta_invite$|writer_beta_leave_feedback$|update_work$/.test(p)){
+ if(/restore_chapter_version$|schedule_chapter$|creator_reply_comment$|create_writer_draft$|rename_writer_draft$|delete_writer_draft$|duplicate_writer_draft$|writer_beta_claim$|writer_claim_beta_invite$|writer_beta_leave_feedback$|update_work$/.test(p)){
    writes.push({actor,p,body});if(writeDelay)await sleep(1200)
    return p.endsWith('/create_writer_draft')?send(200,{id:did}):send(200,null)
  }
@@ -52,6 +55,35 @@ async function main(){
   const works=(t,id)=>t.p.getByRole('heading',{name:'Obra privada '+who(id)+' QA',exact:true})
   const manage=t=>t.p.getByLabel('Título',{exact:true})
   const beta=t=>t.p.getByText('Segredo beta Alfa QA',{exact:true})
+  const analytics=(t,id)=>t.p.getByText('Métrica privada '+who(id)+' QA',{exact:true})
+  const comments=(t,id)=>t.p.getByText('Comentário privado '+who(id)+' QA',{exact:true})
+  const version=(t,id)=>t.p.getByRole('heading',{name:'Capítulo 1: Versão privada '+who(id)+' QA',exact:true})
+  const schedule=(t,id)=>t.p.getByText('01 · Capítulo privado '+who(id)+' QA',{exact:true})
+  const extras=[['/dashboard/analytics',analytics],['/dashboard/comments',comments],['/works/'+widA+'/versions',version],['/works/'+widA+'/schedule',schedule]]
+  if(process.env.NOVA_QA_LEGACY_EXTRAS==='1'){
+    for(const [path,marker] of extras){const t=await open(390,a,path);await marker(t,a).waitFor();await change(t,b);await sleep(650);eq(await marker(t,a).count(),1);await t.ctx.close()}return
+  }
+  if(process.env.NOVA_QA_EXTRAS==='1'){
+    for(const width of [320,390,1366]){
+      for(const [path,marker] of extras){
+       const t=await open(width,a,path);await marker(t,a).waitFor()
+       if(path.endsWith('comments')){await t.p.getByRole('button',{name:'Responder',exact:true}).first().click();await t.p.getByLabel('Sua resposta').fill('Rascunho privado QA')}
+       if(path.endsWith('versions')){await t.p.getByRole('button',{name:'Restaurar',exact:true}).click();await t.p.getByRole('dialog').waitFor()}
+       if(path.endsWith('schedule'))await t.p.locator('input[type=datetime-local]').fill('2027-01-10T12:30')
+       await change(t,b)
+       if(path.startsWith('/works')){await t.p.getByRole('heading',{name:/Somente o autor|Obra não encontrada/}).waitFor();eq(await t.p.getByRole('dialog').count(),0);eq(await t.p.locator('input[type=datetime-local]').count(),0)}else await marker(t,b).waitFor()
+       eq(await marker(t,a).count(),0)
+       if(path.endsWith('comments'))eq(await t.p.getByLabel('Sua resposta').count(),0)
+       await change(t,null);await t.p.getByRole('heading',{name:/Entre para acessar/}).waitFor();eq(await marker(t,b).count(),0);await t.ctx.close()
+      }
+    }
+    eq(writes.length,0)
+    delay=true;const offset=reads.length,t=await open(390,a,'/dashboard/analytics');for(let i=0;i<60&&!reads.slice(offset).some(x=>x.actor===a&&x.type==='analytics');i++)await sleep(25);await change(t,b);await analytics(t,b).waitFor();await sleep(1500);eq(await analytics(t,a).count(),0);await t.ctx.close();delay=false
+    const c=await open(390,a,'/dashboard/comments');await comments(c,a).waitFor();await c.p.getByRole('button',{name:'Responder',exact:true}).first().click();await c.p.getByLabel('Sua resposta').fill('Resposta QA Alfa');writeDelay=true
+    await c.p.getByRole('button',{name:'Responder',exact:true}).first().click();for(let i=0;i<60&&!writes.length;i++)await sleep(25);eq(writes.length,1);eq(writes[0].actor,a);await change(c,b);await comments(c,b).waitFor();await c.p.getByRole('button',{name:'Responder',exact:true}).first().click();await c.p.getByLabel('Sua resposta').fill('Resposta QA Beta');await sleep(1450);eq(await c.p.getByLabel('Sua resposta').inputValue(),'Resposta QA Beta');await c.ctx.close();writeDelay=false
+    const v=await open(390,a,'/works/'+widA+'/versions');await version(v,a).waitFor();await v.p.getByRole('button',{name:'Restaurar',exact:true}).click();await v.p.getByRole('button',{name:'Restaurar versão',exact:true}).click();await v.p.getByText('Versão restaurada.',{exact:true}).waitFor();eq(writes.at(-1).actor,a);eq(writes.at(-1).body.target_version,did);await v.ctx.close()
+    const q=await open(390,a,'/works/'+widA+'/schedule');await schedule(q,a).waitFor();const input=q.p.locator('input[type=datetime-local]');await input.fill('2027-01-10T12:30');const expected=await input.evaluate(x=>new Date(x.value).toISOString());await q.p.getByRole('button',{name:'Agendar',exact:true}).click();await q.p.getByText('Publicação agendada.',{exact:true}).waitFor();eq(writes.at(-1).actor,a);eq(writes.at(-1).body.target_chapter,cid);eq(writes.at(-1).body.publish_at,expected);await q.ctx.close();return
+  }
   const paths=[['/write',writer],['/dashboard/works',works],['/dashboard',studio],['/works/'+widA+'/manage',manage],['/beta/'+invite,beta]]
   async function ready(t,path,marker,id=a){if(path==='/dashboard'){await t.p.getByRole('button',{name:/Rascunhos/}).first().click()}await marker(t,id).waitFor()}
   if(process.env.NOVA_QA_LEGACY==='1'){

@@ -146,3 +146,10 @@ Cada rota dinâmica requer fixtures válidas, ausentes e, quando aplicável, pri
 
 ## Regressão pública local, 24/12 21h49 MT
 - Rastreamento de 11 superfícies públicas (landing, explorar, posts, feed, clássicos, confiança, FAQ, offline, anúncios, biblioteca e painel em modo visitante), claro/escuro, 320/768/1366 px, usando WebKit headless em TLS local e backend sintético. 330 verificações, nenhuma falha detectada no escopo. Não representa Safari físico, autenticação real nem auditoria final completa. Repetição em Firefox bloqueada antes de navegar: compositor SWGL da nuvem não conseguiu mapear framebuffer, mesmo depois de corrigir cache de fontes. Não contar Firefox como aprovado. Chrome/Edge/Safari e aparelhos físicos continuam sujeitos à matriz final.
+
+## Pré-auditoria pública local — 25/12/2026 00h45 MT
+- Commit compilado: `6ea04659b58ee31567294d7e35f8cb2ea9dc6cdf`. 62 arquivos de página, 78 rotas/estados expandidos, 312 screenshots em 390/1366 px, claro e escuro. Tema real confirmado em 312/312.
+- 304 HTTP 200; 8 HTTP 404 esperados nas combinações de `/legal` e `/settings/privacy` com seus flags desativados. Não houve HTTP 5xx, erro JavaScript, tela vazia ou overflow horizontal de documento.
+- axe-core 4.14.1, regras automatizadas WCAG A/AA: 0 violações; 2.502 observações incompletas para revisão manual. O resultado não implica conformidade WCAG, nem valida estados autenticados de rotas com gate ou registros ausentes.
+- Amostras visuais conferidas de landing, explorar, início, biblioteca, feed, aparência, Cover Studio, FAQ, SAC, Writer, mascote e cadastro. Capturas de todos os 312 estados foram disponibilizadas ao proprietário. Inventário sintético em `NOVA_PREAUDIT_20261225_PUBLIC.csv`.
+- Repetição em larguras menores e tablet com prévia legal e privacidade ativadas apenas localmente é uma fase independente. Nenhuma política de produção foi ativada.

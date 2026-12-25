@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T04:41:05Z",
-  "tested_commit": "492eccd7e05c8f9f5b5a9d0094832d29df3bfe3a",
+  "as_of": "2026-12-25T04:46:59Z",
+  "tested_commit": "6ea04659b58ee31567294d7e35f8cb2ea9dc6cdf",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -1997,7 +1997,35 @@
       "report": "docs/NOVA_AUTHOR_SESSION_QA.md",
       "build": true,
       "typecheck": true,
-      "regression_assertions": 246
+      "regression_assertions": 246,
+      "additional_surfaces": {
+        "baseline_reproductions": 4,
+        "chromium_assertions": 49,
+        "surfaces": [
+          "Analytics Studio",
+          "Creator Comments",
+          "Version History",
+          "Schedule Manager"
+        ],
+        "scope": "local synthetic QA",
+        "build": true,
+        "typecheck": true
+      }
+    },
+    "public_preaudit_20261225": {
+      "tested_commit": "6ea04659b58ee31567294d7e35f8cb2ea9dc6cdf",
+      "page_patterns": 62,
+      "expanded_routes": 78,
+      "screenshots": 312,
+      "axe_version": "4.14.1",
+      "automated_violations": 0,
+      "layout_or_js_or_http_5xx_errors": 0,
+      "incomplete_nodes": 2502,
+      "http_200": 304,
+      "expected_feature_disabled_404": 8,
+      "themes_confirmed": 312,
+      "report": "docs/NOVA_PREAUDIT_20261225_PUBLIC.csv",
+      "scope": "guest/mock and gates (not authenticated functions or real devices)"
     }
   },
   "groups": [
