@@ -662,3 +662,68 @@
 .nova-wallpaper-legacy p { margin:0; color:var(--text); font-size:13px; line-height:1.5; }
 .nova-wallpaper-legacy > button { justify-self:start; min-height:44px; }
 .nova-wallpaper-legacy .nova-wallpaper-actions { flex-wrap:wrap; }
+
+/* Subtle depth for previously flat, bounded controls. Keep plain navigation,
+   existing ornamental frames, focus indicators and selected states intact. */
+@media (forced-colors: none) {
+  :root:not([data-nova-palette="contrast"]) :where(
+    .ghost-button, .icon-button, .filter-trigger, .nova-account-button,
+    .reader-social-button, .nova-public-cover-faces button,
+    .nova-work-view-picker button
+  ):where(:not(:disabled, [aria-disabled="true"], :focus-visible, .active, [aria-pressed="true"], [aria-expanded="true"])) {
+    box-shadow: inset 0 1px 0 #ffffff26, 0 2px 0 #21151b16, 0 3px 6px #21151b12;
+  }
+  :root[data-theme="dark"]:not([data-nova-palette="contrast"]) :where(
+    .ghost-button, .icon-button, .filter-trigger, .nova-account-button,
+    .reader-social-button, .nova-public-cover-faces button,
+    .nova-work-view-picker button
+  ):where(:not(:disabled, [aria-disabled="true"], :focus-visible, .active, [aria-pressed="true"], [aria-expanded="true"])) {
+    box-shadow: inset 0 1px 0 #ffffff18, 0 2px 0 #0003, 0 4px 8px #0003;
+  }
+  :root:not([data-nova-palette="contrast"]) :where(
+    .ghost-button, .icon-button, .filter-trigger, .nova-account-button,
+    .reader-social-button, .nova-public-cover-faces button,
+    .nova-work-view-picker button
+  ):where(:not(:disabled, [aria-disabled="true"], :focus-visible):active) {
+    box-shadow: inset 0 2px 3px #0002;
+  }
+}
+
+/* Shared control elevation, across every route. This low-priority layer is a
+   fallback: existing component shadows, ornamental frames, keyboard focus,
+   and special controls retain their own visual treatment. */
+@layer nova-control-depth {
+  :root {
+    --nova-control-raised: inset 0 1px 0 #ffffff26, 0 2px 0 #21151b12, 0 3px 6px #21151b0f;
+    --nova-control-inset: inset 0 2px 3px #21151b16;
+  }
+  :root[data-theme="dark"] {
+    --nova-control-raised: inset 0 1px 0 #ffffff18, 0 2px 0 #0003, 0 4px 8px #0003;
+    --nova-control-inset: inset 0 2px 4px #0004;
+  }
+  @media (forced-colors: none) {
+    :where(:root:not([data-nova-palette="contrast"])) :where(
+      button, input[type="button"], input[type="submit"], input[type="reset"],
+      [role="button"], a[class*="button"], a.nav-item, a.writer-nav-link,
+      a.reader-manage-link, a.nova-appearance-link
+    ):where(:not(:disabled, [aria-disabled="true"], :focus-visible, [aria-hidden="true"],
+      .active, [aria-pressed="true"], [aria-selected="true"], [aria-expanded="true"],
+      .open-work, .filters-backdrop, .text-button, .mini-link, .skip-link,
+      .nova-skip-link, .explore-search-clear, .nova-context-visitor,
+      .work-title-wrap button, .nova-list-work-heading, .landing-brand, .brand,
+      .writer-brand, .publish-brand, .brand-link)) {
+      box-shadow: var(--nova-control-raised);
+    }
+    :where(:root:not([data-nova-palette="contrast"])) :where(
+      button, input[type="button"], input[type="submit"], input[type="reset"],
+      [role="button"], a[class*="button"], a.nav-item, a.writer-nav-link,
+      a.reader-manage-link, a.nova-appearance-link
+    ):where(:not(:disabled, [aria-disabled="true"], :focus-visible, [aria-hidden="true"],
+      .open-work, .filters-backdrop, .text-button, .mini-link, .skip-link,
+      .nova-skip-link, .explore-search-clear, .nova-context-visitor,
+      .work-title-wrap button, .nova-list-work-heading, .landing-brand, .brand,
+      .writer-brand, .publish-brand, .brand-link):active) {
+      box-shadow: var(--nova-control-inset);
+    }
+  }
+}
