@@ -48,7 +48,9 @@ export async function prepareWallpaper(file:File):Promise<Wallpaper>{
  if(!file.size||file.size>LIMIT)throw Error('Escolha um arquivo de até 8 MB.')
  const isVideo=['video/mp4','video/webm'].includes(file.type),isImage=['image/jpeg','image/png','image/webp'].includes(file.type)
  if(!isVideo&&!isImage)throw Error('Use JPG, PNG, WebP estático, MP4 ou WebM.')
- const bytes=new Uint8Array(await file.arrayBuffer())
+ // Video validation only needs the container signature. Avoid allocating the
+ // complete (up to 8 MiB) file in JS before the browser's metadata decoder.
+ const bytes=new Uint8Array(await (isVideo?file.slice(0,12):file).arrayBuffer())
  if(isImage)validateStaticCoverImage(bytes,file.type)
  else if(file.type==='video/mp4'?String.fromCharCode(...bytes.slice(4,8))!=='ftyp':bytes[0]!==0x1a||bytes[1]!==0x45||bytes[2]!==0xdf||bytes[3]!==0xa3)throw Error('O conteúdo não corresponde ao formato de vídeo.')
  const url=URL.createObjectURL(file)

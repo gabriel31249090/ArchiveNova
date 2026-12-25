@@ -27,9 +27,16 @@ export function SiteWallpaper(){
  },[record])
  useEffect(()=>{
   setVideoUrl('');setPlaying(false);if(!play||record?.kind!=='video'||!record.video)return
-  let url='',alive=true
-  const timer=window.setTimeout(()=>{if(alive&&record.video){url=URL.createObjectURL(record.video);setVideoUrl(url)}},500)
-  return()=>{alive=false;window.clearTimeout(timer);videoRef.current?.pause();if(url)URL.revokeObjectURL(url)}
+  let url='',alive=true,idle:number|undefined
+  const mount=()=>{if(alive&&record.video){url=URL.createObjectURL(record.video);setVideoUrl(url)}}
+  // Keep the poster visible while hydration/layout tasks are busy. An idle
+  // callback with a bounded timeout starts animation without indefinite waits.
+  const timer=window.setTimeout(()=>{
+   if(!alive)return
+   if(typeof window.requestIdleCallback==='function')idle=window.requestIdleCallback(mount,{timeout:1500})
+   else mount()
+  },500)
+  return()=>{alive=false;window.clearTimeout(timer);if(idle!==undefined)window.cancelIdleCallback?.(idle);videoRef.current?.pause();if(url)URL.revokeObjectURL(url)}
  },[play,record])
  useEffect(()=>{if(!enabled||!poster)return;document.documentElement.dataset.novaWallpaperReady='true';return()=>{delete document.documentElement.dataset.novaWallpaperReady}},[enabled,poster])
  if(!enabled||!record||!poster)return null

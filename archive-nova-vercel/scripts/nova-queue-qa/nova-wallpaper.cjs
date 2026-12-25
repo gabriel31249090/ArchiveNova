@@ -50,6 +50,14 @@ for(const [name,duration] of [['short',3],['long',16]])execFileSync('ffmpeg',['-
    if(process.env.NOVA_QA_SCREENSHOTS)await panel.screenshot({path:path.join(out,'wallpaper-video-'+width+'.png')})
 
    await p.emulateMedia({reducedMotion:'reduce'});await local.locator('video').waitFor({state:'detached'});eq(await local.locator('img').count(),1)
+   if(process.env.NOVA_QA_IDLE_CANCEL==='1'){
+    await p.evaluate(()=>{const request=window.requestIdleCallback,cancel=window.cancelIdleCallback;window.__novaIdle={request,cancel,callback:null,canceled:false};window.requestIdleCallback=cb=>{window.__novaIdle.callback=cb;return 9876};window.cancelIdleCallback=id=>{if(id===9876)window.__novaIdle.canceled=true;else cancel?.(id)}})
+    await p.emulateMedia({reducedMotion:'no-preference'});await p.waitForFunction(()=>typeof window.__novaIdle.callback==='function');eq(await local.locator('video').count(),0);eq(await local.locator('img').count(),1)
+    await p.emulateMedia({reducedMotion:'reduce'});await p.waitForFunction(()=>window.__novaIdle.canceled===true);checks++
+    // Even a late delivered callback after cancellation cannot start playback.
+    await p.evaluate(()=>window.__novaIdle.callback({didTimeout:true,timeRemaining:()=>0}));await p.waitForTimeout(250);eq(await local.locator('video').count(),0)
+    await p.evaluate(()=>{window.requestIdleCallback=window.__novaIdle.request;window.cancelIdleCallback=window.__novaIdle.cancel;delete window.__novaIdle})
+   }
    await p.emulateMedia({reducedMotion:'no-preference'});await local.locator('video').waitFor({state:'attached'})
    await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});await local.locator('video').waitFor({state:'detached'});eq(await local.locator('img').count(),1)
    await p.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))});await local.locator('video').waitFor({state:'attached'})

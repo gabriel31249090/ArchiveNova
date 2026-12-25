@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T05:07:40Z",
-  "tested_commit": "1c43f929e716c1e0e6960a7440f42caf45ef0c62",
+  "as_of": "2026-12-25T05:13:07Z",
+  "tested_commit": "392510072b00a7af465c6cb4177d9667beaaaa9a",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2160,6 +2160,31 @@
       "deep_auth_violations": 0,
       "deep_auth_overflow": 0,
       "deep_auth_incomplete": 136
+    },
+    "wallpaper_media_slow_device": {
+      "fixture": "local synthetic Chromium CPU 4x, 1.6Mbps and 120 ms, 720p silent test video",
+      "before_upload_js_arraybuffer_bytes": 1007339,
+      "after_upload_js_arraybuffer_bytes": 12,
+      "before_navigation_count": 12,
+      "after_navigation_count": 12,
+      "before_median_fcp_ms": {
+        "none": 1070,
+        "poster": 1062,
+        "video": 1044
+      },
+      "after_median_fcp_ms": {
+        "none": 1060,
+        "poster": 1056,
+        "video": 1044
+      },
+      "before_median_video_playing_ms": 2920.4,
+      "after_median_video_playing_ms": 2910.7,
+      "external_requests": 0,
+      "uploads": 0,
+      "browser_assertions": 125,
+      "scope": "local synthetic; no physical phone/hosted capacity claim",
+      "before": "docs/NOVA_WALLPAPER_PERF_BEFORE.json",
+      "after": "docs/NOVA_WALLPAPER_PERF_AFTER.json"
     }
   },
   "groups": [
