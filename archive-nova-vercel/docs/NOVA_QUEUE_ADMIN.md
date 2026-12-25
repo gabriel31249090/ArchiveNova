@@ -11,3 +11,6 @@ O administrador pode reduzir/restabelecer o teto entre 1 e 300 e pausar a aloca�
 - A ativação automática por sobrecarga, redução dinâmica automática e alertas de produção continuam pendentes: precisam de medições, limiares, histerese e autorização para ação operacional. Não configurar automação de alteração de capacidade em produção antes do teste Auth hospedado e revisão do rollout.
 
 Sem alterações na produção, sem contratação externa.
+
+### Painel preenchido e estados de falha — 25/12
+Dados fictícios com 3.000 na espera e capacidade efetiva de 128 permitiram verificar a apresentação, sem inferir capacidade ou usuários reais. O painel ganhou cartões agregados formatados, duas colunas no celular, checkbox acessível e estados claros de proteção/admissão. Após falha de consulta, resposta inválida ou alteração sem confirmação, a última amostra é preservada e os controles ficam bloqueados até atualização bem-sucedida. A confirmação informa limite e pausa exatos. 78 verificações por Chromium/WPE WebKit (156), oito axe de painel sem violações automáticas e 16 observações incompletas. Regressão administrativa anterior: 21. Nenhuma ação ou mudança de configuração real.

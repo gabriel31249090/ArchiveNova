@@ -20,3 +20,6 @@ A mudança é exclusivamente de apresentação do cadastro: mesma API, intervalo
 A etapa de interface está testada em bancada. O fluxo integral com Auth/Supabase hospedado, capacidade real, testes físicos móveis, configuração de produção e ativação pública continuam pendentes. Nenhum dado real, teste de carga externo, pagamento ou alteração em produção.
 
 Com a fila desabilitada, build aprovado, 330 verificações de navegação pública sem defeito automático e 140 verificações de cadastro legado em cada motor (280 no total). Total desta rodada: 1.494 verificações de interface e regressão local.
+
+### Regressão integrada após navegação e desafio
+A compilação local com fila habilitada repetiu 156 sala de espera + 36 UI + 26 retry + 108 acessibilidade + 116 mensagens de cadastro por motor (884 no total). Posição automática e foco, pausa, retomada, erro e cadastro fictício seguem aprovados. A interface completa da fila, incluindo verificação condicional e administração, tem evidências em `NOVA_QUEUE_INTERFACE_FINAL_QA.md`. Hosted Auth, capacidade, configuração real do desafio e publicação continuam separados.

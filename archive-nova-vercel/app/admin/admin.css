@@ -79,3 +79,27 @@
   .admin-shell .admin-section-head h2 { font-size: 24px; overflow-wrap: anywhere; }
   .admin-shell .admin-portal-stats { grid-template-columns: minmax(0,1fr); }
 }
+
+/* Nonempty Nova Queue samples: compact metric tiles and explicit stale state.
+   Operational controls remain unavailable until the current sample is verified. */
+.nova-queue-admin{min-width:0}
+.nova-queue-admin-states{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.nova-queue-admin-states>span{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--surface-2);font-size:13px;color:var(--text);overflow-wrap:anywhere}
+.nova-queue-admin-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;min-width:0}
+.nova-queue-admin-metrics>article{min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:7px;padding:clamp(10px,2vw,16px);border:1px solid var(--border);border-radius:12px;background:var(--surface-2);overflow-wrap:anywhere}
+.nova-queue-admin-metrics small{font-size:12px;line-height:1.35;color:var(--muted)}
+.nova-queue-admin-metrics strong{font-size:clamp(20px,4vw,30px);line-height:1.1;font-variant-numeric:tabular-nums;color:var(--text)}
+.nova-queue-admin-adaptive,.nova-queue-admin-controls>p{margin:0;line-height:1.55;color:var(--muted);font-size:14px}
+.nova-queue-admin-controls{display:grid;gap:12px;min-width:0;border:1px solid var(--border);border-radius:14px;padding:clamp(12px,3vw,18px);background:var(--surface-2)}
+.nova-queue-admin-controls>h3{margin:0;font-size:18px}
+.nova-queue-capacity-label{display:grid;gap:6px;font-weight:650;max-width:240px;min-width:0}
+.nova-queue-admin-controls .nova-queue-capacity-label input{min-height:44px;min-width:0;width:100%;max-width:180px}
+.nova-queue-pause-label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;overflow-wrap:anywhere}
+.nova-queue-admin-controls .nova-queue-pause-label input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--accent)}
+.nova-queue-admin-controls .primary-button{min-height:44px;justify-self:start}
+.nova-queue-admin-notice,.nova-queue-admin-stale{margin:0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);overflow-wrap:anywhere}
+.nova-queue-admin-notice.error,.nova-queue-admin-stale{border-color:var(--accent)}
+.nova-queue-admin-stale>p{margin:6px 0 0;font-size:13px;line-height:1.5}
+.nova-queue-admin-sample{color:var(--muted);font-size:12px}
+@media(max-width:1050px){.nova-queue-admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.nova-queue-admin-controls .primary-button{justify-self:stretch}}

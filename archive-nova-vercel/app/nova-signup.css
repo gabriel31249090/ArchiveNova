@@ -56,3 +56,18 @@
 .nova-queue-wait-card:focus-visible,.auth-dialog .nova-queue-cancel:focus-visible{outline:2px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 2px var(--accent)}
 .auth-dialog .nova-queue-cancel{margin-top:0;min-height:44px}
 @media(forced-colors:active){.nova-queue-wait-card:focus-visible,.auth-dialog .nova-queue-cancel:focus-visible{outline:2px solid Highlight;box-shadow:none}}
+
+/* Conditional verification card: let the provider render its actual compact
+   widget on narrow screens instead of stretching or clipping the form. */
+.nova-queue-registration-fields>label,.nova-queue-registration-fields>label>input{min-width:0;max-width:100%}
+.nova-queue-challenge{display:grid;gap:10px;box-sizing:border-box;min-width:0;max-width:100%;padding:12px;border:1px solid var(--border);border-radius:15px;background:var(--surface-2);color:var(--text);overflow-wrap:anywhere}
+.nova-queue-challenge-host{display:flex;justify-content:center;align-items:center;width:100%;min-width:0;max-width:100%}
+.nova-queue-challenge-host:empty{min-height:0}
+.nova-queue-challenge-status{color:var(--text)}
+.nova-queue-challenge[data-phase=error] .nova-queue-challenge-status{color:var(--accent);font-weight:650}
+.nova-queue-challenge-retry{min-height:44px;width:100%;white-space:normal}
+.nova-queue-challenge:focus-visible,.nova-queue-challenge-retry:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+.nova-queue-edit-details{display:grid;gap:6px;min-width:0}
+.nova-queue-edit-details>p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.nova-queue-edit-details>button{min-height:44px;width:100%;white-space:normal}

@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T07:58:07Z",
-  "tested_commit": "430155534f6b4e7c1c6a69dbb68efc3ad1a80d5e",
+  "as_of": "2026-12-25T08:20:10Z",
+  "tested_commit": "2dd7e4ad700d69fa1c505ceddaf379d662b7ac1f",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -9,9 +9,9 @@
   },
   "counts": {
     "total": 155,
-    "T": 51,
-    "E": 29,
-    "P": 67,
+    "T": 58,
+    "E": 23,
+    "P": 66,
     "N": 8
   },
   "evidence": {
@@ -2552,6 +2552,31 @@
       "all_axe_incomplete": 70,
       "public_webkit_checks": 330,
       "total_keyboard_public_assertions": 2498
+    },
+    "queue_interface_final": {
+      "challenge_mock_checks": 432,
+      "challenge_unconfigured_checks": 20,
+      "admin_populated_checks": 156,
+      "admin_regressions": 21,
+      "queue_on_browser_checks": 884,
+      "default_off_public_checks": 660,
+      "default_off_legacy_signup_checks": 280,
+      "browser_total": 2453,
+      "specific_axe_views": 22,
+      "specific_axe_violations": 0,
+      "specific_axe_incomplete": 30,
+      "default_off_build": true,
+      "queue_on_build": true,
+      "typecheck": true,
+      "real_provider_configured": false,
+      "hosted_validated": false,
+      "production": false
+    },
+    "identity_lifecycle_local": {
+      "ordinary_issued_identity_assertions": 108,
+      "provider_verifier_mock_assertions": 41,
+      "no_network_or_real_secrets": true,
+      "production": false
     }
   },
   "groups": [
@@ -2632,7 +2657,7 @@
           "task": "Implementar limpeza de caches antigos"
         },
         {
-          "status": "E",
+          "status": "T",
           "task": "Escrever módulo de validação Cloudflare Turnstile"
         },
         {
@@ -2705,19 +2730,19 @@
           "task": "Definir arquitetura da fila exclusiva de cadastro"
         },
         {
-          "status": "E",
+          "status": "T",
           "task": "Criar módulo de tokens criptográficos"
         },
         {
-          "status": "E",
+          "status": "T",
           "task": "Implementar assinatura HMAC-SHA256"
         },
         {
-          "status": "E",
+          "status": "T",
           "task": "Implementar expiração dos tokens"
         },
         {
-          "status": "E",
+          "status": "T",
           "task": "Criar identificação individual por UUID"
         },
         {
@@ -2797,7 +2822,7 @@
           "task": "Integrar fila ao formulário de cadastro"
         },
         {
-          "status": "E",
+          "status": "T",
           "task": "Atualizar posição automaticamente"
         },
         {
@@ -3024,7 +3049,7 @@
           "task": "Reutilizar componentes visuais na fila"
         },
         {
-          "status": "P",
+          "status": "T",
           "task": "Finalizar interface do Nova Queue"
         },
         {

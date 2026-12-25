@@ -81,3 +81,6 @@ All four groups remain pending hosted write + validation. The original checklist
 
 ### Updated preview observation — 25/12 02h07 MT
 The development commit `8a0ec7b150a347565eb822179d05f433ae14c90d` reached READY as a non-production preview. Subsequent commit `31009dc4945ee8643a1744cf6b6b6d5344554e2c` is present and verified on GitHub; Vercel did not create a deployment for that SHA and GitHub combined status reports Vercel failure with the provider's `build-rate-limit` target. Last READY preview therefore does not yet include the lossless GLB. Do not upgrade, manually retrigger, bypass limits or promote an old/incompatible preview. Continue local validation and consolidate changes; verify the latest exact SHA when free builds become available. No production change or additional cost.
+
+### Preview and grouped review — 25/12 04h00 MT
+Read-only Vercel deployment inventory confirmed both `430155534f6b4e7c1c6a69dbb68efc3ad1a80d5e` and `2dd7e4ad700d69fa1c505ceddaf379d662b7ac1f` READY, each with non-production target. Latest observed preview: https://archive-nova-ewp5-rhhtg28sw-gabriel31249090s-projects.vercel.app. No manual deployment, promotion or configuration change. The owner decisions and remaining release gates are consolidated in `NOVA_RELEASE_DECISIONS.md`; the prior hosted census/migration ledger has not been re-applied or written.

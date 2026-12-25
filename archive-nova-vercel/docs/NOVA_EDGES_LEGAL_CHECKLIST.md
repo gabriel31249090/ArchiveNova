@@ -87,3 +87,8 @@ No live Auth or production database requests were used during these tests.
 
 ## Waiting-room UI checkpoint — 25 Dec
 - [x] Dedicated registration-only waiting room, server-provided position and approximate ETA, explicit pause/retry/creation phases, accessible status and cancel/focus restoration. 312 local Chromium/WebKit assertions and 572 signup regressions passed. Code is intended for the development branch only; real hosted registration and capacity remain unverified.
+
+## Queue interface and identity lifecycle checkpoint — 25 Dec 04h19 MT
+- [x] Completed local Queue interface states (verification, editable registration details, waiting/paused/retry/cancel/creation and admin sample controls), including 452 challenge-interface checks, 156 populated admin checks, 21 old admin, 884 queue-on regressions and 940 default-off public/legacy regressions. All synthetic, Chromium/WPE. The automatic position UI updates passed the existing clock-controlled waiting-room test in both engines.
+- [x] 108 isolated assertions on normal synthetic token/visitor lifecycle: standard HMAC-SHA256, UUID identity, expiration and missing-secret config rejection. Existing verifier module passed 41 fixture-only validation checks after re-run. These validate code, not hosted Auth, bot mitigation or capacity.
+- [~] Real QA widget configuration, hosted capacity/Auth, approved effective legal documents and physical-device validation remain pending. Do not activate flags or production changes.

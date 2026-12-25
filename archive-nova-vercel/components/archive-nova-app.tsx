@@ -167,6 +167,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   const [challengeRequired,setChallengeRequired]=useState(false)
   const [challengeToken,setChallengeToken]=useState<string|null>(null)
   const [challengeAttempt,setChallengeAttempt]=useState(0)
+  const [challengeEditing,setChallengeEditing]=useState(false)
   useEffect(()=>{
     if(!QUEUED_SIGNUP||authMode!=='register'||!hasQueueResume()){setResumeStatus('');return}
     const controller=new AbortController()
@@ -177,8 +178,14 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
   useEffect(()=>{
     if(queueStatus?.phase==='checking')queueCancel.current?.focus({preventScroll:true})
     if(queueStatus?.phase==='creating')queueCard.current?.focus({preventScroll:true})
-    if(!queueStatus&&!busy&&queueRestoreFocus.current){queueRestoreFocus.current=false;if(authDialog.current?.open&&authMode==='register')authDialog.current.querySelector<HTMLInputElement>('input[name="username"]')?.focus()}
-  },[queueStatus?.phase,busy,authMode])
+    if(!queueStatus&&!busy&&queueRestoreFocus.current){
+      queueRestoreFocus.current=false
+      if(authDialog.current?.open&&authMode==='register'){
+        const target=challengeRequired?authDialog.current.querySelector<HTMLElement>('.nova-queue-challenge'):authDialog.current.querySelector<HTMLInputElement>('input[name="username"]')
+        target?.focus()
+      }
+    }
+  },[queueStatus?.phase,busy,authMode,challengeRequired])
   const [toast, setToast] = useState('')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
 
@@ -712,7 +719,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
         const safeReturn = safeReturnPath(new URLSearchParams(window.location.search).get('return'))
         if (safeReturn) window.location.href = safeReturn
       } catch (error) {
-        if (!controller.signal.aborted && error instanceof QueueChallengeRequired) {setChallengeRequired(true);setChallengeToken(null);setChallengeAttempt(n=>n+1);setAuthError('Conclua a verificação para continuar.')}
+        if (!controller.signal.aborted && error instanceof QueueChallengeRequired) {setChallengeRequired(true);setChallengeToken(null);setChallengeAttempt(n=>n+1);setChallengeEditing(false);setAuthError('')}
         else if (!controller.signal.aborted) {
           if(challengeRequired&&!signupProcessing.current)setChallengeAttempt(n=>n+1)
           setAuthError(signupProcessing.current
@@ -1243,7 +1250,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
         )}
       </dialog>
 
-      <dialog ref={authDialog} className="publish-dialog auth-dialog" aria-labelledby="nova-auth-title" onCancel={(event) => { if (signupProcessing.current) event.preventDefault(); else {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);queueAbort.current?.abort()} }} onClose={() => {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);queueAbort.current?.abort()}}>
+      <dialog ref={authDialog} className="publish-dialog auth-dialog" aria-labelledby="nova-auth-title" onCancel={(event) => { if (signupProcessing.current) event.preventDefault(); else {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);setChallengeEditing(false);queueAbort.current?.abort()} }} onClose={() => {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);setChallengeEditing(false);queueAbort.current?.abort()}}>
         <div className="auth-shell">
           <div className="modal-head"><div><p className="eyebrow">Conta</p><h2 id="nova-auth-title">{profile ? (profile.display_name || profile.username) : authMode === 'login' ? 'Entrar' : 'Criar conta'}</h2></div><button type="button" className="icon-button" disabled={queueStatus?.phase==='creating'} onClick={() => { if (!signupProcessing.current) authDialog.current?.close() }} aria-label="Fechar">×</button></div>
           {profile ? (
@@ -1253,7 +1260,7 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
             </>
           ) : (
             <>
-              <div className="auth-tabs" role="group" aria-label="Modo de acesso"><button type="button" aria-pressed={authMode === 'login'} disabled={busy} className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setAuthError('') }}>Entrar</button><button type="button" aria-pressed={authMode === 'register'} disabled={busy} className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setAuthError('') }}>Criar conta</button></div>
+              <div className="auth-tabs" role="group" aria-label="Modo de acesso"><button type="button" aria-pressed={authMode === 'login'} disabled={busy} className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setAuthError(''); setChallengeRequired(false); setChallengeToken(null); setChallengeEditing(false) }}>Entrar</button><button type="button" aria-pressed={authMode === 'register'} disabled={busy} className={authMode === 'register' ? 'active' : ''} onClick={() => { setAuthMode('register'); setAuthError('') }}>Criar conta</button></div>
               {authMode === 'login' ? (
                 <form className="auth-form" onSubmit={submitLogin}>
                   <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
@@ -1263,19 +1270,33 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                   {process.env.NEXT_PUBLIC_NOVA_RECOVERY_ENABLED === 'true' ? <Link prefetch={false} href="/auth/recover" className="ghost-button">Esqueci minha senha</Link> : null}
                 </form>
               ) : (
-                <form className="auth-form" onSubmit={submitRegister}>
-                  <div className="nova-queue-registration-fields" hidden={Boolean(queueStatus)}>
+                <form className="auth-form" onSubmit={submitRegister} onInvalidCapture={()=>{
+                  if(challengeRequired&&!challengeEditing&&!queueStatus){
+                    // Hidden, previously valid fields may still be changed by the browser.
+                    // Reveal them so native validation can direct the visitor to the problem.
+                    setChallengeEditing(true)
+                    window.setTimeout(()=>authDialog.current?.querySelector<HTMLElement>('#nova-registration-fields :invalid')?.focus(),0)
+                  }
+                }}>
+                  {QUEUED_SIGNUP&&challengeRequired&&!queueStatus?<>
+                    <NovaQueueChallenge key={challengeAttempt} onToken={setChallengeToken} theme={theme}/>
+                    <div className="nova-queue-edit-details"><p>Seus dados preenchidos continuam neste formulário.</p><button type="button" className="ghost-button" aria-expanded={challengeEditing} aria-controls="nova-registration-fields" onClick={event=>{
+                      const form=event.currentTarget.form
+                      if(challengeEditing&&form&&!form.checkValidity()){form.reportValidity();return}
+                      setChallengeEditing(value=>!value)
+                    }}>{challengeEditing?'Ocultar dados do cadastro':'Editar dados do cadastro'}</button></div>
+                  </>:null}
+                  <div id="nova-registration-fields" className="nova-queue-registration-fields" hidden={Boolean(queueStatus)||(challengeRequired&&!challengeEditing)}>
                   <label>Nome de usuário<input name="username" disabled={busy} required minLength={3} maxLength={40} pattern="[A-Za-z0-9_]+" autoComplete="username" /></label>
                   <label>Nome exibido (opcional)<input name="displayName" disabled={busy} maxLength={80} /></label>
                   <label>E-mail<input name="email" disabled={busy} type="email" required autoComplete="email" /></label>
                   <label>Senha<input name="password" disabled={busy} type="password" minLength={10} maxLength={120} required autoComplete="new-password" /></label>
                    {QUEUED_SIGNUP ? <div className="nova-legal-consent"><input id="nova-accepted-terms" name="acceptedTerms" disabled={busy} type="checkbox" required /><div><label htmlFor="nova-accepted-terms">Li a política de privacidade e aceito os termos de uso.</label><Link prefetch={false} href="/legal" target="_blank" rel="noopener">Termos de uso e política de privacidade</Link></div></div> : null}
-                  {QUEUED_SIGNUP&&challengeRequired?<NovaQueueChallenge key={challengeAttempt} onToken={setChallengeToken}/>:null}
                   </div>
                   {resumeStatus&&!queueStatus?<p role="status" aria-live="polite" className="nova-queue-resume">{resumeStatus}</p>:null}
                   {queueStatus ? <NovaQueueWaitCard notice={queueStatus} cardRef={queueCard}/> : null}
                   <button className="primary-button" disabled={busy||(challengeRequired&&!challengeToken)} type="submit">{queueStatus ? 'Aguarde…' : 'Criar conta'}</button>
-                  {queueStatus && queueStatus.phase !== 'creating' ? <button ref={queueCancel} type="button" className="ghost-button full-width nova-queue-cancel" onClick={() => { if (!signupProcessing.current) {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);queueAbort.current?.abort()}  }}>Cancelar espera</button> : null}
+                  {queueStatus && queueStatus.phase !== 'creating' ? <button ref={queueCancel} type="button" className="ghost-button full-width nova-queue-cancel" onClick={() => { if (!signupProcessing.current) {setQueueResume(false);setChallengeRequired(false);setChallengeToken(null);setChallengeEditing(false);queueAbort.current?.abort()}  }}>Cancelar espera</button> : null}
                 </form>
               )}
               <p className="form-error" role="alert">{authError}</p>
