@@ -77,6 +77,7 @@ const stub=createServer(async(req,res)=>{
    kudosMode='limit';await kudos.click();await page.getByText('Muitos kudos em pouco tempo.',{exact:false}).waitFor();eq(await kudos.getAttribute('aria-pressed'),'true')
    kudosMode='off';await kudos.click();await page.getByText('Kudos removido.',{exact:true}).waitFor();eq(await kudos.getAttribute('aria-pressed'),'false');eq(kudosCalls,3)
    await page.goto(origin+'/library')
+   await page.locator('.library-catalog-drawer summary').click()
    const bar=page.getByRole('progressbar',{name:'Progresso do capítulo'});await bar.waitFor()
    eq(await bar.getAttribute('aria-valuenow'),'35')
    eq(await page.locator('.library-work-card h2 a').evaluate(el=>getComputedStyle(el).textDecorationLine),'none')

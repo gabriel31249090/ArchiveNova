@@ -64,7 +64,8 @@ const server=createServer((request,response)=>{
  yes(!await page.getByText('PUBLIC-FIXTURE',{exact:true}).isVisible())
  mode='private'
  await page.reload()
- await page.getByText('PUBLIC-FIXTURE',{exact:true}).waitFor({timeout:15000})
+ await page.getByText('Esta obra não está disponível para este visitante.',{exact:true}).waitFor({timeout:15000})
+ yes(await page.getByText('PUBLIC-FIXTURE',{exact:true}).count()===0)
  yes(await page.getByRole('button',{name:'Salvar offline'}).count()===0)
  yes(await read()===null)
  yes(calls>=4)
