@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T11:43:48Z",
-  "tested_commit": "66a8bde763a8145e10af7ad5620012703475ab88",
+  "as_of": "2026-12-25T12:58:12Z",
+  "tested_commit": "4baa5a1aa64c4a436f6787190b9af8da58c019aa",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2836,6 +2836,24 @@
       "library_guest_local_mock_calls_cold_before": 4,
       "library_guest_local_mock_calls_cold_after": 2,
       "scope": "Five ordinary anonymous loopback pages at 390 and 1366 px, single observations. Median transfer is diagnostic not total hosted bandwidth; latency and JS heap not field INP/RAM."
+    },
+    "hosted_qa_execution_20261225": {
+      "source_total": 82,
+      "previously_hosted": 41,
+      "newly_applied": 12,
+      "verified_hosted_source_boundary": 53,
+      "remaining": 29,
+      "batch_versions": [
+        "20261225115116",
+        "20261225115517"
+      ],
+      "structural_categories_matched_each": 7,
+      "real_accounts_or_content": 0,
+      "snapshot": "Owner accepted local reconstructed #41 checkpoint, restored independently; not direct hosted dump.",
+      "production_changes": false,
+      "additional_cost_brl": 0,
+      "next_batch": "54–62 pending native approval; no corresponding hosted ledger record at latest check",
+      "functional_hosted_validation": false
     }
   },
   "groups": [

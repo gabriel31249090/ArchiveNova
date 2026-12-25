@@ -30,3 +30,6 @@ This is a consolidated handoff, not a request to approve production changes or t
 - Additional contracted cost: R$0. No production changes, paid subscriptions or actual payment flows have been authorized or performed in this round.
 
 Use this decision list at handoff, alongside `NOVA_CHECKLIST_STATUS.json`, `NOVA_FINAL_AUDIT.md`, and `NOVA_RELEASE_AND_ROLLBACK.md`. Do not mark a hosted, legal, physical-device or production task as complete solely because local code/tests exist.
+
+## Owner's QA decision and hosted checkpoint — 25 December 08h30 MT
+The owner accepted proceeding solely on free empty QA with the reconstructed local #41 checkpoint, explicitly not a hosted dump; production backup gate is unchanged. The first two hosted batches now map source migrations #42–53, with exact metadata parity. Current verified boundary #53/82; #54–62 approval card was issued but the latest hosted migration ledger does not contain it. Hold until verified. All separate legal, provider configuration, actual hosted functional and capacity checks, payment and stable-publication gates remain unchanged.

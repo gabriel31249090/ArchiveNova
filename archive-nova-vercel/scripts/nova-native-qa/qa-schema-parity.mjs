@@ -44,7 +44,7 @@ try {
   let sql=readFileSync(join(root,files[i]),'utf8')
   if(files[i]==='202609150011_novashield_background_queue.sql')sql=sql.replace('create extension if not exists pg_cron with schema pg_catalog;','-- cron API fixture')
   await c.query(sql)
-  if([41,53,62,71,82].includes(i+1)||i===files.length-1)rows[i+1]=(await c.query(census)).rows
+  if([41,45,49,53,58,62,66,71,76,82].includes(i+1)||i===files.length-1)rows[i+1]=(await c.query(census)).rows
  }
  console.log('CENSUS '+JSON.stringify({scope:'disposable local native PostgreSQL; Auth/Storage/cron stubs',count:files.length,rows}))
  if(process.env.NOVA_QA_CENSUS_BASELINE){
