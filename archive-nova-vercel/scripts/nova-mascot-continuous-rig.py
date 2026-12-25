@@ -10,6 +10,12 @@ from math import sin, cos, pi, sqrt
 from mathutils.bvhtree import BVHTree
 out=Path(sys.argv[sys.argv.index('--')+1]);out.mkdir(parents=True,exist_ok=True)
 preview='preview' in sys.argv
+all_modes=['walk','sit','idle-free','wave','bow','jump','delight','run-circle']
+requested=[x.split('=',1)[1] for x in sys.argv if x.startswith('only=')]
+modes=requested or (all_modes if 'all' in sys.argv else ['walk','sit'])
+assert all(m in all_modes for m in modes)
+clip_names={m:'visit-'+('sit-perch' if m=='sit' else m) for m in all_modes}
+timeline=[(m,1+60*i) for i,m in enumerate(modes)]
 sc=bpy.context.scene; O=bpy.data.objects
 sc.frame_set(33);bpy.context.view_layer.update()
 # Freeze approved pose in world coordinates before detaching any original nodes.
@@ -43,14 +49,14 @@ spec('spine',(0,.03,.99),(0,.03,1.49),'pelvis')
 spec('head',(0,.03,1.49),(0,.03,1.90),'spine',False)
 for side,tag in [(-1,'L'),(1,'R')]:
  hip=(side*.235,.035,.68);knee=(side*.255,-.045,.43);ankle=(side*.255,.025,.215);toe=(side*.255,-.35,.16)
- shoulder=(side*.335,.005,1.43);elbow=(side*.515,-.02,1.14);wrist=(side*.545,-.22,.94);palm=(side*.55,-.28,.85)
+ shoulder=(side*.335,.005,1.43);elbow=(side*.655,-.02,1.17);wrist=(side*.735,-.22,.94);palm=(side*.75,-.28,.82)
  spec('thigh.'+tag,hip,knee,'pelvis');spec('shin.'+tag,knee,ankle,'thigh.'+tag);spec('foot.'+tag,ankle,toe,'shin.'+tag)
  spec('upper_arm.'+tag,shoulder,elbow,'spine');spec('forearm.'+tag,elbow,wrist,'upper_arm.'+tag);spec('hand.'+tag,wrist,palm,'forearm.'+tag)
  parts += [capsule('Hip '+tag,(side*.19,.035,.80),knee,.175,.08),
            capsule('Shin '+tag,knee,ankle,.159,.07),
-           capsule('Shoulder '+tag,(side*.22,.025,1.43),elbow,.155,.085),
-           capsule('Forearm '+tag,elbow,wrist,.135,.065),
-           ellipsoid('Hand '+tag,wrist,palm,.137,.115,.08)]
+           capsule('Shoulder '+tag,(side*.22,.025,1.43),elbow,.140,.070),
+           capsule('Forearm '+tag,elbow,wrist,.121,.055),
+           ellipsoid('Hand '+tag,wrist,palm,.132,.112,.065)]
 # Move the existing tail BEHIND the body; it is now a continuous part of
 # the remeshed skin, with five real deform bones and a separate sewn star.
 tail_arm=O['NOVA_Rig_Cauda'];tail_old=tail_arm.matrix_world.translation
@@ -119,8 +125,22 @@ for v in skin.data.vertices:
  w=near_weights(p,['pelvis','spine'],.22)
  leg=1-smoothstep(.48,.80,z)
  if leg>0:w=mix(w,near_weights(p,['thigh.'+tag,'shin.'+tag,'foot.'+tag],.105),leg)
- arm=smoothstep(.29,.52,abs(x))*smoothstep(.70,.96,z)*(1-smoothstep(1.47,1.72,z))
- if arm>0:w=mix(w,near_weights(p,['upper_arm.'+tag,'forearm.'+tag,'hand.'+tag],.115),arm)
+ # In A-pose the distal arm is outside the torso. Never leave
+ # its lower wrist/palm weighted to the pelvis just because it is low in Z.
+ arm_names=['upper_arm.'+tag,'forearm.'+tag,'hand.'+tag]
+ arm_distance=min(dist_seg(p,*bones[n][:2]) for n in arm_names)
+ # Outboard arm/palm vertices are not part of the body. Ensure exactly
+ # full arm weights there, even for the low relaxed fingertip in A-pose.
+ # This prevents ghost hand-shaped lumps left on the pelvis when waving.
+ distal=smoothstep(.475,.54,abs(x))*smoothstep(.52,.61,z)*(1-smoothstep(.19,.26,arm_distance))
+ shoulder_blend=smoothstep(.335,.60,abs(x))*smoothstep(.98,1.26,z)
+ arm=max(distal,shoulder_blend)*(1-smoothstep(1.47,1.75,z))
+ if arm>0:
+  hand_name='hand.'+tag
+  aw=near_weights(p,['upper_arm.'+tag,'forearm.'+tag,hand_name],.092)
+  a,b=bones[hand_name][:2];along=(p-a).dot((b-a).normalized())
+  if dist_seg(p,a,b)<.16:aw=mix(aw,{hand_name:1},.90*smoothstep(.025,.105,along))
+  w=mix(w,aw,arm)
  td=min(dist_seg(p,a,b) for a,b in tail_points)
  tail=smoothstep(.19,.43,y)*(1-smoothstep(.13,.26,td))
  if tail>0:w=mix(w,near_weights(p,['tail.'+str(i) for i in range(5)],.14),tail)
@@ -150,7 +170,19 @@ for o in list(O):
  if o.name.startswith('Insígnia'):
   if o.animation_data:o.animation_data_clear()
   parent_bone(o,'spine',world[o.name]);keep.add(o)
+  # Keep the stitched chest emblem on the new fabric surface as arms bend.
+  if o.type=='MESH':
+   sw=o.modifiers.new('Emblem follows plush fabric','SHRINKWRAP');sw.target=skin;sw.wrap_method='NEAREST_SURFACEPOINT';sw.wrap_mode='ABOVE_SURFACE';sw.offset=.018
 for o in decor:parent_bone(o,'tail.4');keep.add(o)
+# Expressivity remains in the single star, not an added face. A centered
+# morph retains the same shape and depth, with no displacement off the hood.
+eye=O['Estrela facial']
+if not eye.data.shape_keys:eye.shape_key_add(name='Basis')
+star_emotion=eye.shape_key_add(name='Star excitement')
+c=sum((v.co for v in eye.data.vertices),Vector())/len(eye.data.vertices)
+for i,v in enumerate(eye.data.vertices):
+ d=v.co-c;star_emotion.data[i].co=c+Vector((d.x*1.16,d.y,d.z*1.16))
+star_emotion.slider_min=0;star_emotion.slider_max=1
 # Deform all cape panels AND seam ornaments together with one lattice.
 ld=bpy.data.lattices.new('Nova cape secondary drape');ld.points_u=4;ld.points_v=3;ld.points_w=5
 lat=O.new('NOVA cape drape lattice',ld);sc.collection.objects.link(lat);lat.location=(0,.23,1.12);lat.scale=(2.42,1.65,1.99)
@@ -174,8 +206,9 @@ sc.render.engine='CYCLES';sc.cycles.samples=40 if preview else 32;sc.cycles.use_
 sc.render.resolution_percentage=100;sc.render.resolution_x=sc.render.resolution_y=320 if preview else 224;sc.render.fps=30
 # Real two-segment analytic IK with constant thigh/shin and humerus/forearm
 # lengths. World-angle targets get converted by Blender into bone locals.
+rig_orientation=Quaternion((1,0,0,0))
 def orient(name,head_pos,direction,roll=0):
- b=rig.pose.bones[name];r=b.bone.matrix_local.to_quaternion();base=(b.bone.tail_local-b.bone.head_local).normalized()
+ b=rig.pose.bones[name];r=rig_orientation@b.bone.matrix_local.to_quaternion();base=rig_orientation@(b.bone.tail_local-b.bone.head_local).normalized()
  target=Vector(direction).normalized();q=base.rotation_difference(target)@r
  if roll:q=Quaternion(target,roll)@q
  b.matrix=Matrix.Translation(head_pos)@q.to_matrix().to_4x4();bpy.context.view_layer.update()
@@ -191,10 +224,13 @@ def solve_pair(first,second,target,pole,roll=0):
 def reset():
  for b in rig.pose.bones:b.matrix_basis=Matrix.Identity(4)
  for p,v in zip(ld.points,lattice_rest):p.co_deform=v.copy()
+ star_emotion.value=0
  bpy.context.view_layer.update()
 def rot(name,x=0,y=0,z=0):
  b=rig.pose.bones[name];b.rotation_mode='XYZ';b.rotation_euler=(x,y,z)
-def stage_pose(mode,t):
+def stage_pose_original(mode,t):
+ global rig_orientation
+ rig_orientation=Quaternion((1,0,0,0))
  reset();cycle_t=2*t if mode=='walk' else t;phase=2*pi*cycle_t;q=sin(phase)
  pelvis=rig.pose.bones['pelvis']
  pelvis.location=(.029*q,-.035+.020*(1-cos(2*phase)),0) if mode=='walk' else (0,-.22,.025)
@@ -225,10 +261,10 @@ def stage_pose(mode,t):
   if mode=='walk':
    swing=sin(phase+offset*2*pi+.7)
    # Different elbows and wrist roll; opposite arm/leg timing.
-   target=shoulder+Vector((side*.19,-.12-.20*swing,-.405+.065*cos(phase+offset*2*pi)))
+   target=shoulder+Vector((side*.245,-.12-.20*swing,-.46+.065*cos(phase+offset*2*pi)))
    wrist_roll=side*(.10+.14*sin(phase+offset*2*pi+.8))
   else:
-   target=shoulder+Vector((side*.14,-.25+.035*q*side,-.32))
+   target=shoulder+Vector((side*.20,-.25+.035*q*side,-.36))
    wrist_roll=side*(.09+.07*q)
   solve_pair('upper_arm.'+tag,'forearm.'+tag,target,(side*.7,.35,-.2),wrist_roll*.35)
   hand=rig.pose.bones['hand.'+tag]
@@ -251,25 +287,108 @@ def stage_pose(mode,t):
  ev=skin.evaluated_get(bpy.context.evaluated_depsgraph_get());bb=[ev.matrix_world@Vector(c) for c in ev.bound_box]
  if not all(math.isfinite(v) for p in bb for v in p) or max((p.length for p in bb))>5:raise RuntimeError('Invalid deformed bound')
  return {n:tuple(round(v,4) for v in rig.pose.bones[n].head) for n in ['foot.L','foot.R','hand.L','hand.R','tail.4']}
+def stage_gesture(mode,t):
+ global rig_orientation
+ reset()
+ phase=2*pi*t;q=sin(phase);p=sin(pi*t)**2
+ run=mode=='run-circle';jump=mode in ('jump','delight')
+ yaw=2*pi*t+pi/2 if run else 0
+ xy=Vector((.39*sin(phase),.39*(1-cos(phase))-.24,0)) if run else Vector((0,0,0))
+ air=0;crouch=0
+ if mode=='jump':
+  if t<.18:crouch=sin(pi*t/.36)**2;air=0
+  elif t<.72:air=sin(pi*(t-.18)/.54);crouch=0
+  else:crouch=sin(pi*(t-.72)/.28)**2*.55
+  xy.z=air*.45
+ elif mode=='delight':
+  # Two distinct little celebratory hops, not the normal jump clip.
+  beat=(t*2)%1;air=sin(pi*beat);crouch=(1-air)*.18;xy.z=air*.235
+ xf=Matrix.Translation(xy)@Matrix.Rotation(yaw,4,'Z');rot3=xf.to_3x3();rig_orientation=rot3.to_quaternion()
+ root=rig.pose.bones['root'];root.rotation_mode='QUATERNION';root.matrix=xf@root.bone.matrix_local
+ cycle_t=3*t if run else t;cycle_phase=2*pi*cycle_t
+ pelvis=rig.pose.bones['pelvis'];pelvis.location=(.025*sin(cycle_phase),-.05+.025*(1-cos(2*cycle_phase)),0) if run else (.017*q,-.13*crouch+.006*p,0)
+ if mode=='bow':pelvis.location=(0,-.065*p,0)
+ rot('pelvis',.06*sin(cycle_phase) if run else .025*q,0,.025*q)
+ spine_tilt=.20*p if mode=='bow' else .09 if run else -.07*air if jump else .018*q
+ rot('spine',spine_tilt,0,-.055*sin(cycle_phase) if run else -.022*q)
+ rot('head',.18*p if mode=='bow' else -.08*air if jump else -.025+.025*q,.035*cos(phase),.06*q if mode=='wave' else .025*q)
+ bpy.context.view_layer.update()
+ for side,tag in [(-1,'L'),(1,'R')]:
+  offset=0 if side<0 else .5;cycle=(cycle_t+offset)%1
+  if run:
+   if cycle<.49:y=-.205+.41*cycle/.49;lift=0;toe_pitch=0
+   else:u=(cycle-.49)/.51;y=.205-.41*smoothstep(0,1,u);lift=.115*sin(pi*u);toe_pitch=.24*sin(2*pi*u)
+   ft=(side*.255,y+.025,.215+lift)
+  elif jump:
+   ft=(side*.255,.02-.05*air,.215+.045*air);toe_pitch=.16*air-.05*crouch
+  else:
+   ft=(side*.255,.025,.215);toe_pitch=0
+  solve_pair('thigh.'+tag,'shin.'+tag,xf@Vector(ft),rot3@Vector((0,-1,.05)))
+  foot=rig.pose.bones['foot.'+tag];rd=foot.bone.tail_local-foot.bone.head_local
+  orient('foot.'+tag,foot.head.copy(),rot3@(Matrix.Rotation(toe_pitch,3,'X')@rd))
+  shoulder=rig.pose.bones['upper_arm.'+tag].head.copy()
+  wrist_roll=side*.04;hand_dir=Vector((side*.03,-.08,-.14))
+  if run:
+   swing=sin(cycle_phase+offset*2*pi+.7);arm=(side*.235,-.13-.24*swing,-.39+.085*cos(cycle_phase+offset*2*pi));wrist_roll=side*(.13+.16*swing)
+  elif mode=='wave' and side==1:
+   raise_weight=smoothstep(.02,.22,t)*(1-smoothstep(.79,.99,t));wiggle=sin(7*pi*t)
+   neutral=Vector((.24,-.07,-.47));greet=Vector((.54+.035*wiggle,-.22,.20+.035*wiggle))
+   arm=neutral.lerp(greet,raise_weight);wrist_roll=.65*wiggle*raise_weight
+   hand_dir=Vector((.03,-.08,-.14)).lerp(Vector((.15,-.12,.12)),raise_weight)
+  elif mode=='bow':
+   arm=(side*(.235-.045*p),-.07-.16*p,-.47+.12*p);wrist_roll=side*.15*p
+  elif mode=='jump':
+   arm=(side*(.235+.16*air),-.10+.10*air,-.47+.22*air);wrist_roll=side*.14*air
+   hand_dir=Vector((side*.03,-.08,-.14))
+  elif mode=='delight':
+   cheer=smoothstep(.02,.14,t)*(1-smoothstep(.86,.99,t))
+   arm=(side*(.235+.30*cheer),-.08-.14*cheer,-.47+.65*cheer);wrist_roll=side*(.22+.20*q)*cheer
+   hand_dir=Vector((side*.03,-.08,-.14)).lerp(Vector((side*.15,-.10,.10)),cheer)
+  else:
+   arm=(side*.235,-.07-.025*sin(phase+side*.7),-.47+.016*q*side);wrist_roll=side*.045*q
+  target=shoulder+rot3@Vector(arm)
+  solve_pair('upper_arm.'+tag,'forearm.'+tag,target,rot3@Vector((side*.70,.35,-.2)),wrist_roll*.35)
+  hand=rig.pose.bones['hand.'+tag];orient('hand.'+tag,hand.head.copy(),rot3@hand_dir,wrist_roll)
+ if mode=='delight':star_emotion.value=.75+.24*air
+ elif mode=='wave':star_emotion.value=.35*p
+ # Mode-specific caudal follow-through and cloth. No manual detached nodes.
+ speed=1.8 if run else 1.35 if jump or mode=='wave' else .75
+ amp0=.18 if run or jump else .12
+ for i in range(5):
+  p2=2*pi*t*speed-i*.48;amp=amp0*(1+i*.12)
+  rot('tail.'+str(i),amp*.65*sin(p2),amp*.45*cos(p2+.35),(amp*1.55 if i==0 else amp*.8)*cos(p2))
+ for pt,rest in zip(ld.points,lattice_rest):
+  x,y,z=rest;w=1-smoothstep(-.50,.20,z);cloth_amp=1.25 if run or jump else .70
+  pt.co_deform=rest+Vector((cloth_amp*.070*w*sin(phase-.45+z*1.5),cloth_amp*.095*w*(.50+.50*cos(phase-.5+x*1.8))+.04*w*air,cloth_amp*.045*w*(.35+.65*sin(phase-.7+x*2.1))+.045*w*air))
+ bpy.context.view_layer.update()
+ for name in ['thigh.L','shin.L','thigh.R','shin.R','upper_arm.L','forearm.L','upper_arm.R','forearm.R']:
+  b=rig.pose.bones[name]
+  if abs((b.tail-b.head).length-b.bone.length)>.004:raise RuntimeError('Bone length changed '+name)
+ ev=skin.evaluated_get(bpy.context.evaluated_depsgraph_get());bb=[ev.matrix_world@Vector(c) for c in ev.bound_box]
+ if not all(math.isfinite(v) for p in bb for v in p) or max(p.length for p in bb)>5:raise RuntimeError('Invalid gesture bound')
+ return {n:tuple(round(v,4) for v in rig.pose.bones[n].head) for n in ['foot.L','foot.R','hand.L','hand.R','tail.4']}
+
+def stage_pose(mode,t):
+ return stage_pose_original(mode,t) if mode in ('walk','sit') else stage_gesture(mode,t)
 def set_cam(mode,angle='front'):
  if angle=='rear':cam.location=(3.5,7.4,3.4)
  elif angle=='side':cam.location=(-8.0,-.7,2.8)
  elif mode=='walk':cam.location=(-4.6,-8.0,3.35)
  else:cam.location=(-.7,-8.5,3.25)
  target=Vector((.0,.10,1.43));cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
- d.ortho_scale=4.1
+ d.ortho_scale=4.9 if mode in ('jump','delight','run-circle') else 4.1
 def frame_render(mode,t,path,angle='front'):
  coords=stage_pose(mode,t);set_cam(mode,angle)
  sc.render.filepath=str(path);bpy.ops.render.render(write_still=True);return coords
 if preview:
- for mode in ('walk','sit'):
-  for angle,t in [('front',.06),('front',.31),('front',.56),('front',.81),('rear',.31),('rear',.81),('side',.31)]:
+ for mode in modes:
+  for angle,t in [('front',.06),('front',.31),('front',.56),('front',.81),('rear',.31),('side',.31)]:
    frame_render(mode,t,out/f'{mode}-{angle}-{t:.2f}.png',angle)
 else:
  evidence={}
  # First calculate each pose and bake the key BEFORE rendering. Inserting
  # after render can accidentally read the old fcurve-evaluated pose.
- for mode,first in [('walk',1),('sit',61)]:
+ for mode,first in timeline:
   evidence[mode]=[]
   for i in range(48):
    sc.frame_set(first+i);coords=stage_pose(mode,i/47);evidence[mode].append(coords)
@@ -278,10 +397,11 @@ else:
     b.keyframe_insert(data_path='rotation_euler' if b.rotation_mode=='XYZ' else 'rotation_quaternion',frame=first+i)
     b.keyframe_insert(data_path='scale',frame=first+i)
    for idx,p in enumerate(ld.points):ld.keyframe_insert(data_path=f'points[{idx}].co_deform',frame=first+i)
+   star_emotion.keyframe_insert(data_path='value',frame=first+i)
  # Independently evaluate the actual editable timeline and verify agreement.
  maxerr=0;checks=0
- for mode,first in [('walk',1),('sit',61)]:
-  folder=out/('visit-walk' if mode=='walk' else 'visit-sit-perch');folder.mkdir(exist_ok=True)
+ for mode,first in timeline:
+  folder=out/clip_names[mode];folder.mkdir(exist_ok=True)
   for i in range(48):
    sc.frame_set(first+i);bpy.context.view_layer.update()
    for name,expected in evidence[mode][i].items():
@@ -289,8 +409,8 @@ else:
     if err>.002:raise RuntimeError(f'Baked pose mismatch {mode} {i} {name}: {err}')
    set_cam(mode);sc.render.filepath=str(folder/f'{i:03}.png')
    bpy.ops.render.render(write_still=True)
- sc.frame_start=1;sc.frame_end=108
- sc.timeline_markers.new('Walking 30 FPS',frame=1);sc.timeline_markers.new('Seated 30 FPS',frame=61)
+ sc.frame_start=1;sc.frame_end=timeline[-1][1]+47
+ for mode,first in timeline:sc.timeline_markers.new(mode+' 30 FPS',frame=first)
  (out/'rig-evidence.json').write_text(json.dumps({'mesh_vertices':len(skin.data.vertices),'mesh_components':sizes,'bones':len(bones),'baked_pose_checks':checks,'max_baked_pose_error':maxerr,'sampled':evidence},indent=2))
- sc.frame_set(1);set_cam('walk')
+ sc.frame_set(1);set_cam(modes[0])
  bpy.ops.wm.save_as_mainfile(filepath=str(out/'ArchiveNova-Mascote-v8-Connected.blend'))

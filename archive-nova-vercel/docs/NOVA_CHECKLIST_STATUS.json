@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-25T01:07:44Z",
+  "as_of": "2026-12-25T01:15:57Z",
   "tested_commit": "2201e84538fd3326992507264ea7acc8693a5cd7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
@@ -1748,6 +1748,39 @@
       "hosted_qa": false,
       "additional_cost_brl": 0,
       "notes": "Stored legacy media/featured ID only via no-target own settings RPC; blocked identity direct select protected; public profile/search/fandom masks hidden and replaced legacy URLs; authorized staff reports/admin retained. No external URL fetches or real user data. Coordinated migration and client rollout required."
+    },
+    "mascot_v81_gestures": {
+      "skin_components": 1,
+      "vertices": 27684,
+      "edges": 55368,
+      "nonmanifold_edges": 0,
+      "unweighted_vertices": 0,
+      "bones": 21,
+      "baked_pose_checks": 1920,
+      "reopened_pose_checks": 1920,
+      "max_error": 8.3e-05,
+      "distinct_frames": 384,
+      "fps": 30,
+      "duration_ms_each": 1600,
+      "body_clips_rebuilt": 8,
+      "min_alpha_margin_px": 12,
+      "poster_and_clip_bytes": 1424338,
+      "context_policy": 66,
+      "sticker_policy": 266,
+      "context_browser": 229,
+      "visitor_gallery_browser": 229,
+      "body_sticker_browser": 157,
+      "flag_off_assertions": 22,
+      "axe_runs": 14,
+      "axe_violations": 0,
+      "reported_assertions": 4809,
+      "enabled_build": true,
+      "disabled_build": true,
+      "typecheck": true,
+      "additional_cost_brl": 0,
+      "hosted_qa": false,
+      "production": false,
+      "remaining": "Seven body scenes with props (read, sleepy, retrieve, recommend, lost, writing, paper) and old interactive GLB need individual transfer; no cloth simulation claim."
     }
   },
   "groups": [
