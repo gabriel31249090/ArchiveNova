@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),{spawn}=require('child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),root=require('node:path').resolve(__dirname,'../..')
-const origin='http://127.0.0.1:3104',db='http://127.0.0.1:3105',id='00000000-0000-4000-8000-000000000001',chapter='00000000-0000-4000-8000-000000000002',missing='00000000-0000-4000-8000-000000000005'
+const dbPort=Number(process.env.NOVA_QA_DB_PORT||3119),origin='http://127.0.0.1:3104',db='http://127.0.0.1:'+dbPort,id='00000000-0000-4000-8000-000000000001',chapter='00000000-0000-4000-8000-000000000002',missing='00000000-0000-4000-8000-000000000005'
 const key='archive-nova:offline-work:'+id+':v2',legacy='archive-nova:offline-work:'+id+':v1',oldCache='archive-nova-v4-5-public-v1'
 const published={id:chapter,work_id:id,chapter_number:1,title:'Published chapter',content:'<p>PUBLIC-AIRPLANE-FIXTURE</p>',status:'PUBLISHED',word_count:1}
 const draft={...published,id:'00000000-0000-4000-8000-000000000003',chapter_number:2,title:'Private draft',content:'<p>PRIVATE-AIRPLANE-FIXTURE</p>',status:'DRAFT'}
@@ -16,7 +16,7 @@ const stub=createServer(async(req,res)=>{
  res.end('[]')
 })
 ;(async()=>{
- await new Promise(ok=>stub.listen(3105,'127.0.0.1',ok))
+ await new Promise(ok=>stub.listen(dbPort,'127.0.0.1',ok))
  const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3104'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
  let browser
  try{

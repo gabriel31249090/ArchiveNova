@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T05:51:28Z",
-  "tested_commit": "09e9d14b7953fcf37fa9bb9d9f565d50c8dd63f2",
+  "as_of": "2026-12-25T05:56:14Z",
+  "tested_commit": "8a0ec7b150a347565eb822179d05f433ae14c90d",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -85,7 +85,7 @@
         "storage_policies": 11,
         "public_anon_security_definers": 28,
         "auth_user_custom_triggers": 2,
-        "preview_commit": "09e9d14b7953fcf37fa9bb9d9f565d50c8dd63f2",
+        "preview_commit": "8a0ec7b150a347565eb822179d05f433ae14c90d",
         "preview_state": "READY",
         "preview_target": "non-production",
         "handoff": "docs/NOVA_HOSTED_QA_HANDOFF.md",
@@ -2347,6 +2347,26 @@
     "dark_theme_isolated_task_completion": {
       "status": "T",
       "scope": "Local Chromium/WebKit, 12 palettes, guest/admin, broad route and signed-in preaudit; actual dark shell, first-paint and contrast verified. Hosted QA, Firefox, physical devices and full manual accessibility separately remain pending."
+    },
+    "mascot_lossless_optimization": {
+      "before_bytes": 4998764,
+      "after_bytes": 4241288,
+      "saved_bytes": 757476,
+      "raw_reduction_percent": 15.15,
+      "semantic_checks": 10125,
+      "joint_checks": 3600,
+      "prop_checks": 22320,
+      "morph_checks": 720,
+      "browser_regression_checks_per_run": 63,
+      "identical_fixed_pose_images": 8,
+      "model_clips": 15,
+      "joints": 21,
+      "report": "docs/NOVA_MASCOT_LOSSLESS_METRICS.json",
+      "scope": "local browser and byte-level semantics; raw file size, no claim hosted transfer or physical RAM"
+    },
+    "pwa_current_regression": {
+      "checks": 22,
+      "scope": "current compiled local build, actual browser offline mode, standardized fixture port, private route denial and public saved reader"
     }
   },
   "groups": [
