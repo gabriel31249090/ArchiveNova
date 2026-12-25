@@ -111,3 +111,12 @@
 @media(max-width:600px) {
   .nova-partner-placement-preview {min-height:132px;padding:14px;gap:10px}
 }
+
+/* Entire partner notice is an accessible internal link, not an ad redirect. */
+.nova-partner-notice-link {text-decoration:none;cursor:pointer;color:var(--landing-text)}
+.nova-partner-notice-link:hover {border-color:var(--landing-accent-2)}
+.nova-partner-notice-link:focus-visible {outline:3px solid var(--landing-accent-2);outline-offset:3px}
+.nova-partner-placement-status .nova-partner-cta {display:block;margin-top:8px;font-size:14px;text-decoration:underline;text-underline-offset:3px;letter-spacing:0}
+.nova-partner-details-hero {grid-template-columns:minmax(0,1fr);min-height:0}
+.nova-partner-details-cards {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
+@media(max-width:600px){.nova-partner-details-cards{grid-template-columns:1fr}.nova-partner-placement-status .nova-partner-cta{font-size:12px;margin-top:4px}}
