@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { privateReply as reply, sameOrigin, readBoundedJson, InvalidRequest } from '@/lib/nova-queue/request'
 import { withSignupReservation, QueueAdmissionError } from '@/lib/nova-queue/signup'
 import { configuredLegalVersion } from '@/lib/nova-legal'
+import { QA_SIGNUP_VERSION, qaSignupTestEnabled } from '@/lib/qa-preview-config'
 import { VISITOR_COOKIE, visitorCookieOptions } from '@/lib/nova-queue/visitor'
 
 export const runtime = 'nodejs'
@@ -27,14 +28,17 @@ function validate(body: Record<string, unknown>, version: string) {
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) { securityEvent('signup_origin_rejected'); return reply({ state: 'forbidden' }, 403) }
-  const version = configuredLegalVersion()
-  if (process.env.NOVA_SIGNUP_ENABLED !== 'true' || process.env.NOVA_QUEUE_ENABLED !== 'true' || process.env.NOVA_LEGAL_APPROVED !== 'true' || !version) {
+  const qaOnly = qaSignupTestEnabled(process.env)
+  const version = qaOnly ? QA_SIGNUP_VERSION : configuredLegalVersion()
+  if (process.env.NOVA_QA_SIGNUP_TEST === 'true' && !qaOnly) return reply({ state: 'unavailable' }, 503)
+  if (process.env.NOVA_SIGNUP_ENABLED !== 'true' || process.env.NOVA_QUEUE_ENABLED !== 'true' || !version) {
     return reply({ state: 'unavailable' }, 503)
   }
   let body: Record<string, unknown>
   try { body = await readBoundedJson(request, 8192) }
   catch (err) { securityEvent('signup_invalid_request'); return reply({ state: 'invalid_request' }, err instanceof InvalidRequest ? err.status : 400) }
   const input = validate(body, version)
+  if (input && qaOnly && (!input.email.endsWith('@example.invalid') || !input.username.startsWith('nova_qa_'))) return reply({ state: 'invalid_request' }, 400)
   if (!input) { securityEvent('signup_invalid_request'); return reply({ state: 'invalid_request' }, 400) }
   const admission = request.cookies.get(ADMISSION_COOKIE)?.value
   if (!admission) { securityEvent('signup_reservation_rejected'); return reply({ state: 'reservation_required' }, 409) }

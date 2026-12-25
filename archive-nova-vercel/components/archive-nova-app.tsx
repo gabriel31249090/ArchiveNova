@@ -1287,11 +1287,12 @@ export function ArchiveNovaApp({ initialView = 'home' }: { initialView?: Archive
                     }}>{challengeEditing?'Ocultar dados do cadastro':'Editar dados do cadastro'}</button></div>
                   </>:null}
                   <div id="nova-registration-fields" className="nova-queue-registration-fields" hidden={Boolean(queueStatus)||(challengeRequired&&!challengeEditing)}>
+                  {QUEUED_SIGNUP&&LEGAL_VERSION==='qa-registration-v1'?<p role="status">Ambiente de teste: use somente nome nova_qa_ e e-mail @example.invalid. Não use dados ou senhas reais.</p>:null}
                   <label>Nome de usuário<input name="username" disabled={busy} required minLength={3} maxLength={40} pattern="[A-Za-z0-9_]+" autoComplete="username" /></label>
                   <label>Nome exibido (opcional)<input name="displayName" disabled={busy} maxLength={80} /></label>
                   <label>E-mail<input name="email" disabled={busy} type="email" required autoComplete="email" /></label>
                   <label>Senha<input name="password" disabled={busy} type="password" minLength={10} maxLength={120} required autoComplete="new-password" /></label>
-                   {QUEUED_SIGNUP ? <div className="nova-legal-consent"><input id="nova-accepted-terms" name="acceptedTerms" disabled={busy} type="checkbox" required /><div><label htmlFor="nova-accepted-terms">Li a política de privacidade e aceito os termos de uso.</label><Link prefetch={false} href="/legal" target="_blank" rel="noopener">Termos de uso e política de privacidade</Link></div></div> : null}
+                   {QUEUED_SIGNUP ? <div className="nova-legal-consent"><input id="nova-accepted-terms" name="acceptedTerms" disabled={busy} type="checkbox" required /><div><label htmlFor="nova-accepted-terms">{LEGAL_VERSION==='qa-registration-v1'?'Aceito o documento fictício de teste do QA (sem efeito jurídico).':'Li a política de privacidade e aceito os termos de uso.'}</label><Link prefetch={false} href="/legal" target="_blank" rel="noopener">Termos de uso e política de privacidade</Link></div></div> : null}
                   </div>
                   {resumeStatus&&!queueStatus?<p role="status" aria-live="polite" className="nova-queue-resume">{resumeStatus}</p>:null}
                   {queueStatus ? <NovaQueueWaitCard notice={queueStatus} cardRef={queueCard}/> : null}

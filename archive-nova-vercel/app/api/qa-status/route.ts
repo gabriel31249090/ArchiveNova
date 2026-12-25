@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
-import { validateQaPreviewConfig } from '@/lib/qa-preview-config'
+import { validateQaPreviewConfig, qaSignupTestEnabled } from '@/lib/qa-preview-config'
 import { markPrivate } from '@/lib/session-cache'
 
 export const runtime='nodejs'
@@ -21,6 +21,6 @@ export async function GET(){
    const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})
    const {error}=await client.from('public_work_cards').select('id').limit(1)
    if(error)return reply({state:'qa_connection_failed'},503)
-   return reply({state:'qa_connected',isolated:true,signupEnabled:false,recoveryEnabled:false})
+   return reply({state:'qa_connected',isolated:true,signupEnabled:qaSignupTestEnabled(process.env),recoveryEnabled:false})
  }catch{return reply({state:'qa_unavailable'},503)}
 }

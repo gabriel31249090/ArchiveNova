@@ -56,12 +56,14 @@ let checks=0;const check=(x,label)=>{assert.ok(x,label);checks++}
     const shadow=focused.shadow!=='none'&&/0px 0px 0px 2px/.test(focused.shadow)&&focused.border===focused.accent&&focused.shadow.includes(focused.accent)
     check(focused.focus&&focused.active&&(outline||shadow),'keyboard focus ring '+name+' '+JSON.stringify(focused))
    }
-   const consent=dialog.getByRole('checkbox',{name:/Li a política de privacidade/})
+   const fixtureMode=process.env.NEXT_PUBLIC_NOVA_LEGAL_VERSION==='qa-registration-v1'
+   const consent=dialog.getByRole('checkbox',{name:fixtureMode?/documento fictício de teste/:/Li a política de privacidade/})
+   if(fixtureMode)check(await dialog.getByText('Ambiente de teste:',{exact:false}).isVisible(),'clear QA-only warning')
    check(await consent.count()===1,'named checkbox')
    check(await dialog.getByRole('link',{name:'Termos de uso e política de privacidade',exact:true}).count()===1,'separate legal link')
    await consent.focus();await page.keyboard.press('Space')
    check(await consent.isChecked(),'checkbox keyboard activation')
-   await dialog.getByLabel('Nome de usuário',{exact:true}).fill('qa_member')
+   await dialog.getByLabel('Nome de usuário',{exact:true}).fill(fixtureMode?'nova_qa_member':'qa_member')
    await dialog.getByLabel('E-mail',{exact:true}).fill('qa@example.invalid')
    await dialog.getByLabel('Senha',{exact:true}).fill('qa-only-password')
    await dialog.locator('button[type=submit]').click()
