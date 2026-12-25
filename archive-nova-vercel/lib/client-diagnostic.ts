@@ -12,7 +12,7 @@ const operations = [
   'community-publish','reader-load','reader-comments','creator-dashboard','writer-load',
   'writer-sync','writer-image-insert','writer-fullscreen','taxonomy-load','local-draft-save','local-draft-restore',
   'local-editor-fullscreen','writer-start','writer-dock-load','writer-dock-import',
-  'explore-search','faq-save','landing-stats','work-update','chapter-update',
+  'explore-search','faq-load','faq-save','landing-stats','work-update','chapter-update',
   'chapter-delete','chapter-reorder','chapter-add','work-delete','moderation-load','root-error',
 ] as const
 export type ClientIssue = typeof operations[number]
