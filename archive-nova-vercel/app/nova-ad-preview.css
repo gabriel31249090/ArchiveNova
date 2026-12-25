@@ -103,3 +103,11 @@
   .nova-partner-placement-preview>div {grid-row:2;grid-column:1/-1}
   .nova-partner-placement-status {grid-row:1;grid-column:2;text-align:right}
 }
+
+/* More readable partner placement on the first screen, per layout feedback. */
+.nova-partner-placement-preview {min-height:112px;padding:20px 24px;gap:12px 24px}
+.nova-partner-placement-preview h2 {font-size:clamp(21px,2.4vw,29px);margin:0 0 6px}
+.nova-partner-placement-preview p {font-size:clamp(14px,1.25vw,17px)}
+@media(max-width:600px) {
+  .nova-partner-placement-preview {min-height:132px;padding:14px;gap:10px}
+}
