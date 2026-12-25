@@ -21,6 +21,17 @@ function prepareExplicitRetry(){
  modelSource=MODEL+'?retry='+String(++modelRetries);failedModelSource=null
  return true
 }
+// Modern model-viewer needs WebGL 2. The explicit preview action is a
+// suitable time to check it, without starting a heavy renderer for everyone.
+function supportsModelWebGL(){
+ try{
+  const canvas=document.createElement('canvas')
+  const context=canvas.getContext('webgl2')
+  if(!context||context.isContextLost())return false
+  context.getExtension('WEBGL_lose_context')?.loseContext()
+  return true
+ }catch{return false}
+}
 function acquireViewer(){
  const cached=reusableViewer?.deref();reusableViewer=null
  if(cached&&!cached.isConnected)return cached
@@ -44,11 +55,11 @@ export function NovaMascotViewer(){
   return()=>{io?.disconnect();observer.disconnect();motion.removeEventListener('change',update);connection?.removeEventListener('change',update);document.removeEventListener('visibilitychange',update)}
  },[])
  useEffect(()=>{
-  if(!opened||moduleReady)return
+  if(!opened||moduleReady||error)return
   let active=true
   void import('@google/model-viewer').then(()=>{if(active)setModuleReady(true)}).catch(()=>{if(active)setError(true)})
   return()=>{active=false}
- },[opened,moduleReady])
+ },[opened,moduleReady,error])
  useEffect(()=>{const target=focusRequest.current;focusRequest.current=null;if(target)(target==='open'?openButton.current:closeButton.current)?.focus({preventScroll:true})},[opened])
  useEffect(()=>{
   if(!visible||!foreground||!allowed){viewer.current?.pause();setPlaying(false)}
@@ -73,7 +84,7 @@ export function NovaMascotViewer(){
   const el=viewer.current;if(!el||!active||!loaded||!allowed||!el.availableAnimations.includes(name))return
   el.animationName=name;el.currentTime=0;el.play({repetitions:1});setClip(name);setPlaying(true)
  }
- function open(){focusRequest.current='close';setOpened(true);if(!prepareExplicitRetry())setError(true)}
+ function open(){focusRequest.current='close';setOpened(true);if(!supportsModelWebGL()||!prepareExplicitRetry())setError(true)}
  function retry(){if(!prepareExplicitRetry())return;setError(false);setLoaded(false);closeButton.current?.focus({preventScroll:true})}
  function close(){focusRequest.current='open';const el=viewer.current;if(active&&el?.isConnected&&!el.loaded)failedModelSource=modelSource;el?.pause();setOpened(false);setLoaded(false);setPlaying(false);setError(false)}
  return <main className="nova-mascot-page">
@@ -81,7 +92,7 @@ export function NovaMascotViewer(){
   <section className="nova-mascot-gallery" aria-label="Prévia do mascote">
    <div id="nova-mascot-model-stage" className="nova-mascot-stage" data-loaded={loaded} ref={stage}>
     <div ref={host} hidden={!active} style={{position:'absolute',inset:0}} aria-hidden={!active}/>
-    {!active?<img src={POSTER} width={512} height={512} alt="Mascote do Archive Nova em pé, em descanso" decoding="async"/>:null}
+    {!active||!loaded?<img src={POSTER} width={512} height={512} alt="Mascote do Archive Nova em pé, em descanso" decoding="async" style={{pointerEvents:'none'}}/>:null}
    </div>
    {!opened?<button ref={openButton} type="button" className="primary-button" aria-controls="nova-mascot-model-stage" aria-expanded={false} onClick={open}>Carregar modelo 3D</button>:<div className="nova-mascot-controls"><button ref={closeButton} type="button" className="secondary-button" aria-controls="nova-mascot-model-stage" aria-expanded={true} onClick={close}>Voltar à imagem leve</button>{!loaded&&!error?<span role="status">{visible&&foreground?'Carregando modelo…':'Prévia pausada fora da tela.'}</span>:null}</div>}
    {opened&&error?<div className="nova-mascot-controls nova-mascot-fallback"><p role="status">O visualizador 3D não está disponível neste dispositivo. A imagem permanece acessível.{failedModelSource===modelSource&&modelRetries>=MAX_MODEL_RETRIES?' Recarregue a página se quiser tentar novamente.':''}</p>{failedModelSource===modelSource&&modelRetries<MAX_MODEL_RETRIES?<button type="button" className="ghost-button" onClick={retry}>Tentar novamente</button>:null}</div>:null}
