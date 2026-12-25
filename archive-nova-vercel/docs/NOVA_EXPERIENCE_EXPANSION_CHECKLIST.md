@@ -53,7 +53,7 @@ Legenda: [x] implementado e testado na bancada; [~] parcial; [ ] pendente. Separ
 - [x] C02 Vídeo curto em loop opcional, mudo, com poster leve e nenhuma reprodução antes da interface.
 - [x] C03 Pausar fora da tela/aba e respeitar movimento reduzido e economia de dados; fallback estático.
 - [~] C04 GIF no avatar e banner: envio seguro de GIF para WebP animado + poster, interface e perfil público passaram na bancada; QA hospedado pendente.
-- [~] C05 Upload de mídia de perfil: autenticação, RLS, validação, limites e lock auditado testados localmente; QA hospedado, interface de moderação e limpeza de órfãos pendentes.
+- [~] C05 Upload de mídia de perfil: autenticação, RLS, validação, limites e lock auditado testados localmente; Denúncia versionada e fila staff testadas localmente, inclusive substituição e restauração; QA hospedado e limpeza de órfãos pendentes.
 - [~] C06 Poster estático e reprodução opt-in no perfil, movimento reduzido, pausa fora da área/aba e economia de dados implementados; Chromium mock aprovado para preferência de movimento. Miniaturas estáticas em cartões de autores da taxonomia testadas em lote; aparelhos e QA hospedado pendentes.
 - [ ] C07 Mais temas e cores/gradientes próprios com contraste validado, molduras e personalização estética.
 - [x] C08 Privacidade: fundo privado separado do perfil público, dispositivo compartilhado explicado, exclusão/substituição fácil.

@@ -202,6 +202,8 @@ try {
  console.log('Work cover authorization/bucket/replace/privacy/rate checks passed locally')
  await c.query(readFileSync(fileURLToPath(new URL('./hosted-qa-profile-media.sql',import.meta.url)),'utf8'))
  console.log('Profile media RLS/ownership/blocks/moderation/rate fixture passed locally')
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-media-reports.sql',import.meta.url)),'utf8'))
+ console.log('QA version-bound profile media reports: synthetic transaction rolled back')
  console.log('Writer visible search fixture: text-only, entities, markup, image, snapshots, ownership and bounds passed')
  const publishActor=randomUUID()
  await c.query("insert into auth.users(id,email) values($1,'qa-publish-race@example.invalid')",[publishActor])

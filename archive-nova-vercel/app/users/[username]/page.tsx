@@ -4,6 +4,7 @@ import { JsonLd } from '@/components/seo/json-ld'
 import { absoluteUrl } from '@/lib/site'
 import { cleanDescription, getPublicProfileSeo } from '@/lib/seo-public'
 import '../../novadrop-v47-shared.css'
+import '../../nova-profile-media-review.css'
 
 type UserRouteProps = { params: Promise<{ username: string }> }
 

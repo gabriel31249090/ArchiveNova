@@ -28,12 +28,12 @@ async function readBytes(req:NextRequest){
  catch(e){if(e instanceof InvalidRequest)throw e;throw new InvalidRequest(400)}
 }
 export async function GET(req:NextRequest,{params}:Params){
- const {id,kind}=await params,variant=req.nextUrl.searchParams.get('variant')||'poster'
- if(!enabled()||!valid(id,kind)||!['poster','animation'].includes(variant))return missing()
+ const {id,kind}=await params,variant=req.nextUrl.searchParams.get('variant')||'poster',version=req.nextUrl.searchParams.get('v')
+ if(!enabled()||!valid(id,kind)||!['poster','animation'].includes(variant)||(version!==null&&!uuid.test(version)))return missing()
  try{
   const caller=await createClient(),m=await caller.from('profile_media_assets').select('asset_id,poster_path,animation_path,frames').eq('owner_id',id).eq('kind',kind).maybeSingle()
   const key=variant==='poster'?m.data?.poster_path:m.data?.animation_path
-  if(m.error||!matchesKey(key,id,kind,variant)||key.split('/')[2]!==m.data?.asset_id)return missing()
+  if(m.error||(version!==null&&m.data?.asset_id!==version)||!matchesKey(key,id,kind,variant)||key.split('/')[2]!==m.data?.asset_id)return missing()
   const obj=await caller.storage.from(BUCKET).download(key),limit=variant==='poster'?PROFILE_POSTER_BYTES:PROFILE_ANIMATION_BYTES
   if(obj.error||!obj.data||obj.data.size>limit)return missing()
   const bytes=new Uint8Array(await obj.data.arrayBuffer())

@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-24T23:53:00Z",
+  "as_of": "2026-12-25T00:13:00Z",
   "tested_commit": "2201e84538fd3326992507264ea7acc8693a5cd7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
@@ -74,9 +74,9 @@
       "queue_claim_v3": true
     },
     "full_schema": {
-      "local_migrations": 63,
-      "public_tables": 68,
-      "public_policies": 161,
+      "local_migrations": 66,
+      "public_tables": 69,
+      "public_policies": 162,
       "public_tables_missing_rls": 0,
       "fixtures": "GoTrue, Storage and cron stubs; actual hosted platform validation separate"
     },
@@ -1582,6 +1582,17 @@
       "production_changes": false,
       "additional_cost_brl": 0,
       "scope": "Local synthetic browser fixtures; no trained LLM, no hosted capacity claim. Human accessibility review remains pending."
+    },
+    "profile_media_reports": {
+      "native_migrations": 66,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 25,
+      "http_browser_assertions": 89,
+      "native_transaction": "Version-bound report, staff-only queue, block checks, duplicate and rate, stale hide and restore, audit; all fictional changes rolled back.",
+      "production": false,
+      "additional_cost_brl": 0,
+      "remaining": "Hosted QA and orphan cleanup; legacy external URL exposure audit.",
+      "flag_off_assertions": 4
     }
   },
   "groups": [

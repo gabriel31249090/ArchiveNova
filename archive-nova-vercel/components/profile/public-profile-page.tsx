@@ -15,6 +15,7 @@ import { NovaIcon } from '@/components/ui/nova-icon'
 import { useNovaConfirm } from '@/components/ui/nova-confirm'
 import { normalizeWorkCard } from '@/lib/work-normalize'
 import { PROFILE_MEDIA_ENABLED,profileMediaUrl,useProfileMedia,useProfileAnimation } from './nova-profile-media'
+import {ProfileMediaReportForm} from './nova-profile-media-report'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
 import type { SupportProfile, WorkCardData } from '@/lib/types'
 
@@ -179,6 +180,8 @@ export function PublicProfilePage({username}:{username:string}){
           {!viewer.is_self&&user?<button className="profile-more-button" type="button" onClick={()=>void toggleBlock()} disabled={busy}>{viewer.blocked?'Desbloquear':'Bloquear'}</button>:null}
         </div>
       </section>
+
+      {PROFILE_MEDIA_ENABLED&&profileV2&&!viewer.is_self&&user&&supabase&&mediaReady&&!viewer.blocked&&(canAvatar&&media.avatar||canBanner&&media.banner)?<ProfileMediaReportForm key={profile.id+':'+(media.avatar?.asset_id||'')+':'+(media.banner?.asset_id||'')} client={supabase} id={profile.id} media={{avatar:canAvatar?media.avatar:undefined,banner:canBanner?media.banner:undefined}}/>:null}
 
       {message?<div className="profile-message" role="status">{message}</div>:null}
 
