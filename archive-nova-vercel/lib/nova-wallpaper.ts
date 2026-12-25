@@ -1,8 +1,9 @@
 'use client'
+import {getAppearanceAccount,isAppearanceAccount,isAppearanceAccountReady,type AppearanceAccount} from './nova-appearance'
 import {validateStaticCoverImage} from './nova-cover-image'
 export const WALLPAPER_EVENT='archive-nova:wallpaper-change'
 export const WALLPAPER_SIGNAL='archiveNovaWallpaperSignal:v1'
-const DB='archive-nova-wallpaper-v1',STORE='private-media',KEY='current',LIMIT=8*1024*1024
+const DB='archive-nova-wallpaper-v1',STORE='private-media',LEGACY_KEY='current',LIMIT=8*1024*1024
 export type Wallpaper={kind:'image'|'video';poster:Blob;video?:Blob;opacity:number;fit:'cover'|'contain'}
 function database():Promise<IDBDatabase>{
  return new Promise((resolve,reject)=>{
@@ -20,15 +21,55 @@ function valid(record:unknown):Wallpaper|null{
  if(v.kind==='video'&&(!(v.video instanceof Blob)||!['video/mp4','video/webm'].includes(v.video.type)||v.video.size>LIMIT||!v.video.size))return null
  return {kind:v.kind,poster:v.poster,video:v.kind==='video'?v.video:undefined,opacity:typeof v.opacity==='number'&&Number.isFinite(v.opacity)?Math.max(.1,Math.min(.45,v.opacity)):.25,fit:v.fit==='contain'?'contain':'cover'}
 }
-export async function readWallpaper(){
+function key(scope:AppearanceAccount){return scope.id?'current:account:'+scope.id:'current:guest'}
+function requireScope(scope:AppearanceAccount){if(!isAppearanceAccountReady()||!isAppearanceAccount(scope))throw Error('A conta mudou. Confira o fundo antes de continuar.')}
+async function readKey(scope:AppearanceAccount,storageKey:string){
+ requireScope(scope)
  const db=await database()
- try{return await new Promise<Wallpaper|null>((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),q=tx.objectStore(STORE).get(KEY);q.onsuccess=()=>resolve(valid(q.result));q.onerror=()=>reject(Error('Não foi possível ler o fundo.'));tx.onabort=()=>reject(Error('Não foi possível ler o fundo.'))})}finally{db.close()}
+ try{
+  requireScope(scope)
+  const result=await new Promise<Wallpaper|null>((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),q=tx.objectStore(STORE).get(storageKey);q.onsuccess=()=>resolve(valid(q.result));q.onerror=()=>reject(Error('Não foi possível ler o fundo.'));tx.onabort=()=>reject(Error('Não foi possível ler o fundo.'))})
+  requireScope(scope);return result
+ }finally{db.close()}
 }
-export async function writeWallpaper(value:Wallpaper|null){
+export async function readWallpaper(scope=getAppearanceAccount()){return readKey(scope,key(scope))}
+export async function hasLegacyWallpaper(scope:AppearanceAccount){return Boolean(await readKey(scope,LEGACY_KEY))}
+export async function writeWallpaper(value:Wallpaper|null,scope=getAppearanceAccount()){
+ requireScope(scope)
  if(value&&!valid(value))throw Error('Fundo inválido.')
  const db=await database()
- try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);value?store.put(value,KEY):store.delete(KEY);tx.oncomplete=()=>resolve();tx.onabort=()=>reject(Error('Espaço local insuficiente ou armazenamento bloqueado.'));tx.onerror=()=>reject(Error('Não foi possível salvar o fundo.'))})}finally{db.close()}
+ try{
+  requireScope(scope)
+  await new Promise<void>((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);value?store.put(value,key(scope)):store.delete(key(scope));tx.oncomplete=()=>resolve();tx.onabort=()=>reject(Error('Espaço local insuficiente ou armazenamento bloqueado.'));tx.onerror=()=>reject(Error('Não foi possível salvar o fundo.'))})
+ }finally{db.close()}
  notify()
+}
+// Explicit one-time migration: keep an unowned legacy record hidden from
+// every account. Copy and remove the old key atomically only after confirmation,
+// and never overwrite an existing scoped record.
+export async function claimLegacyWallpaper(scope:AppearanceAccount){
+ requireScope(scope);const db=await database()
+ try{
+  requireScope(scope)
+  const result=await new Promise<Wallpaper>((resolve,reject)=>{
+   const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE)
+   let transferred:Wallpaper|null=null,message='Não foi possível recuperar o fundo antigo.'
+   const stop=(reason:string)=>{message=reason;tx.abort()}
+   tx.oncomplete=()=>transferred?resolve(transferred):reject(Error(message));tx.onabort=()=>reject(Error(message));tx.onerror=()=>reject(Error(message))
+   const destination=store.get(key(scope))
+   destination.onsuccess=()=>{
+    if(!isAppearanceAccount(scope)){stop('A conta mudou.');return}
+    if(destination.result!==undefined){stop('Já existe um fundo nesta conta. Exclua-o primeiro se quiser recuperar outro.');return}
+    const previous=store.get(LEGACY_KEY)
+    previous.onsuccess=()=>{
+     if(!isAppearanceAccount(scope)){stop('A conta mudou.');return}
+     const record=valid(previous.result);if(!record){stop('Nenhum fundo antigo válido foi encontrado.');return}
+     transferred=record;store.put(record,key(scope));store.delete(LEGACY_KEY)
+    }
+   }
+  })
+  notify();return result
+ }finally{db.close()}
 }
 function jpegPoster(source:CanvasImageSource,width:number,height:number):Promise<Blob>{
  const scale=Math.min(1,1920/Math.max(width,height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale))

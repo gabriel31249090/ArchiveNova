@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T05:13:54Z",
-  "tested_commit": "35d8199afeca398edee617d3547e21e9b10c6048",
+  "as_of": "2026-12-25T05:20:08Z",
+  "tested_commit": "13484efbf37ca5d2e1045da7a5f458b6cf12f634",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -2202,6 +2202,19 @@
       "hosted": false,
       "production": false,
       "scope": "local PostgreSQL 17, platform fixtures, no storage object bytes, no production backup"
+    },
+    "wallpaper_account_privacy": {
+      "baseline_reproductions": 2,
+      "new_browser_assertions": 29,
+      "wallpaper_regression_assertions": 125,
+      "appearance_regression_assertions": 776,
+      "custom_color_regression_assertions": 188,
+      "appearance_copy_regression_assertions": 119,
+      "explicit_legacy_recovery": true,
+      "account_specific_local_keys": true,
+      "scope": "local synthetic browser account switching; no actual remote storage, not encryption",
+      "typecheck": true,
+      "build": true
     }
   },
   "groups": [

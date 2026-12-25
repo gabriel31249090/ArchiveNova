@@ -657,3 +657,8 @@
 .nova-color-actions button{min-height:44px}
 .nova-custom-color-notice{color:var(--muted);font-size:13px;line-height:1.4;margin-top:8px}
 @media(max-width:480px){.nova-color-fields{gap:6px}.nova-color-fields label{padding:8px}.nova-color-actions button{flex:1 1 auto}}
+
+.nova-wallpaper-legacy { display:grid; gap:10px; border:1px solid var(--border); background:var(--surface-2); border-radius:12px; padding:14px; margin-block:12px; overflow-wrap:anywhere; }
+.nova-wallpaper-legacy p { margin:0; color:var(--text); font-size:13px; line-height:1.5; }
+.nova-wallpaper-legacy > button { justify-self:start; min-height:44px; }
+.nova-wallpaper-legacy .nova-wallpaper-actions { flex-wrap:wrap; }

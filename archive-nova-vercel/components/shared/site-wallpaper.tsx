@@ -1,11 +1,16 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
 import {usePathname} from 'next/navigation'
-import {readAppearance,subscribeAppearance} from '@/lib/nova-appearance'
+import {readAppearance,subscribeAppearance,isAppearanceAccount,type AppearanceAccount} from '@/lib/nova-appearance'
+import {useAppearanceMediaAccount} from '@/hooks/use-appearance-media-account'
 import {readWallpaper,WALLPAPER_EVENT,WALLPAPER_SIGNAL,type Wallpaper} from '@/lib/nova-wallpaper'
 const SAFE_ROUTES=new Set(['/','/home','/explore','/feed','/posts','/settings/appearance','/faq','/trust','/classics'])
 type Connection={saveData?:boolean;effectiveType?:string;addEventListener?:(name:string,cb:()=>void)=>void;removeEventListener?:(name:string,cb:()=>void)=>void}
 export function SiteWallpaper(){
+ const scope=useAppearanceMediaAccount()
+ return scope?<ScopedWallpaper key={scope.generation} scope={scope}/>:null
+}
+function ScopedWallpaper({scope}:{scope:AppearanceAccount}){
  const path=usePathname(),[record,setRecord]=useState<Wallpaper|null>(null),[enabled,setEnabled]=useState(false),[play,setPlay]=useState(false),[revision,setRevision]=useState(0),[poster,setPoster]=useState(''),[videoUrl,setVideoUrl]=useState(''),[playing,setPlaying]=useState(false)
  const videoRef=useRef<HTMLVideoElement>(null)
  useEffect(()=>{
@@ -18,9 +23,9 @@ export function SiteWallpaper(){
  useEffect(()=>{
   setRecord(null);if(!enabled)return
   let alive=true
-  const timer=window.setTimeout(()=>{void readWallpaper().then(r=>{if(alive)setRecord(r)}).catch(()=>{if(alive)setRecord(null)})},180)
+  const timer=window.setTimeout(()=>{void readWallpaper(scope).then(r=>{if(alive&&isAppearanceAccount(scope))setRecord(r)}).catch(()=>{if(alive&&isAppearanceAccount(scope))setRecord(null)})},180)
   return()=>{alive=false;window.clearTimeout(timer)}
- },[enabled,revision])
+ },[enabled,revision,scope])
  useEffect(()=>{
   if(!record){setPoster('');return}
   const url=URL.createObjectURL(record.poster);setPoster(url);return()=>URL.revokeObjectURL(url)
@@ -39,7 +44,7 @@ export function SiteWallpaper(){
   return()=>{alive=false;window.clearTimeout(timer);if(idle!==undefined)window.cancelIdleCallback?.(idle);videoRef.current?.pause();if(url)URL.revokeObjectURL(url)}
  },[play,record])
  useEffect(()=>{if(!enabled||!poster)return;document.documentElement.dataset.novaWallpaperReady='true';return()=>{delete document.documentElement.dataset.novaWallpaperReady}},[enabled,poster])
- if(!enabled||!record||!poster)return null
+ if(!isAppearanceAccount(scope)||!enabled||!record||!poster)return null
  return <div className="nova-local-wallpaper" aria-hidden="true" data-wallpaper-kind={record.kind} style={{opacity:record.opacity}}><img src={poster} alt="" style={{objectFit:record.fit}}/>
   {play&&videoUrl?<video ref={videoRef} src={videoUrl} muted loop autoPlay playsInline preload="metadata" onPlaying={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onError={()=>setPlaying(false)} style={{objectFit:record.fit,visibility:playing?'visible':'hidden'}}/>:null}</div>
 }
