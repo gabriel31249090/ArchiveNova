@@ -47,9 +47,10 @@ function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClie
   const {id:viewerId,isCurrent,authorize}=viewer
   const request=useRef<AbortController|null>(null),mutating=useRef(false)
   const [entries,setEntries] = useState<LibraryEntry[]>([])
+  const [bookmarks,setBookmarks] = useState<HistoryEntry[]>([])
   const [history,setHistory] = useState<HistoryEntry[]>([])
   const [shelves,setShelves] = useState<Shelf[]>([])
-  const [tab,setTab] = useState<'ALL'|LibraryState|'HISTORY'>('ALL')
+  const [tab,setTab] = useState<'ALL'|LibraryState|'HISTORY'|'SAVED'>('ALL')
   const [loading,setLoading] = useState(true)
   const [message,setMessage] = useState('')
   const [catalogOpen,setCatalogOpen] = useState(false)
@@ -59,12 +60,13 @@ function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClie
     request.current?.abort();const controller=new AbortController();request.current=controller
     const valid=()=>isCurrent()&&!controller.signal.aborted
     setLoading(true)
-    const token=await authorize();if(!token){if(valid()){setEntries([]);setHistory([]);setShelves([]);setMessage('Não foi possível confirmar sua sessão.');setLoading(false)}return}
+    const token=await authorize();if(!token){if(valid()){setEntries([]);setBookmarks([]);setHistory([]);setShelves([]);setMessage('Não foi possível confirmar sua sessão.');setLoading(false)}return}
     const { data,error } = await supabase.rpc('my_library').setHeader('Authorization','Bearer '+token).abortSignal(controller.signal)
     if(!valid())return
-    if (error) { setEntries([]);setHistory([]);setShelves([]);setMessage('Não foi possível abrir sua biblioteca.');setLoading(false);return }
-    const payload = (data || {}) as { entries?:LibraryEntry[]; history?:HistoryEntry[]; shelves?:Shelf[] }
+    if (error) { setEntries([]);setBookmarks([]);setHistory([]);setShelves([]);setMessage('Não foi possível abrir sua biblioteca.');setLoading(false);return }
+    const payload = (data || {}) as { entries?:LibraryEntry[]; bookmarks?:HistoryEntry[]; history?:HistoryEntry[]; shelves?:Shelf[] }
     setEntries(payload.entries || [])
+    setBookmarks(payload.bookmarks || [])
     setHistory(payload.history || [])
     setShelves(payload.shelves || [])
     setLoading(false)
@@ -85,9 +87,26 @@ function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClie
   }
   function setState(workId:string,state:LibraryState){return mutate('set_library_state',{target_work:workId,next_state:state})}
   function remove(workId:string){return mutate('remove_from_library',{target_work:workId})}
+  async function removeBookmark(workId:string){
+    if(mutating.current||!isCurrent())return
+    mutating.current=true
+    try{
+      const token=await authorize();if(!token||!isCurrent())return
+      const {error}=await supabase.from('bookmarks').delete().eq('user_id',viewerId).eq('work_id',workId).setHeader('Authorization','Bearer '+token)
+      if(!isCurrent())return
+      if(error){setMessage('Não foi possível remover a obra dos salvos.');return}
+      await load()
+    }finally{mutating.current=false}
+  }
   if (loading) return <LibraryLoading/>
 
-  const visible = tab === 'HISTORY' ? history : tab === 'ALL' ? entries : entries.filter(item => item.library_state === tab)
+  // Saved bookmarks and explicit reading states are distinct. An overlap is
+  // shown only once on the main shelf, retaining the explicit reading state.
+  const entriesById=new Map(entries.map(item=>[item.id,item]))
+  const savedIds=new Set(bookmarks.map(item=>item.id))
+  const saved=bookmarks.map(item=>entriesById.get(item.id)??item)
+  const all=[...entries,...saved.filter(item=>!entriesById.has(item.id))]
+  const visible = tab === 'HISTORY' ? history : tab === 'SAVED' ? saved : tab === 'ALL' ? all : entries.filter(item => item.library_state === tab)
   const authorIndex=new Map<string,{username:string;name:string;count:number}>()
   for(const item of entries){if(item.library_state!=='FAVORITE'||!item.author_username)continue;const existing=authorIndex.get(item.author_username);if(existing)existing.count++;else authorIndex.set(item.author_username,{username:item.author_username,name:item.author_display_name||item.author_username,count:1})}
   const favoriteAuthors=Array.from(authorIndex.values())
@@ -100,7 +119,7 @@ function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClie
         </header>
 
         <section className="library-summary">
-          <article><strong>{entries.length}</strong><span>na biblioteca</span></article>
+          <article><strong>{all.length}</strong><span>na biblioteca</span></article>
           <article><strong>{entries.filter(x=>x.library_state==='READING').length}</strong><span>lendo agora</span></article>
           <article><strong>{entries.filter(x=>x.library_state==='COMPLETED').length}</strong><span>concluídas</span></article>
           <article><strong>{shelves.length}</strong><span>estantes</span></article>
@@ -109,15 +128,17 @@ function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClie
         <nav className="library-tabs" aria-label="Filtrar biblioteca">
           <button className={tab==='ALL'?'active':''} onClick={()=>setTab('ALL')}>Todas</button>
           {(Object.keys(LABELS) as LibraryState[]).map(state=><button key={state} className={tab===state?'active':''} onClick={()=>setTab(state)}>{LABELS[state]}</button>)}
+          <button className={tab==='SAVED'?'active':''} onClick={()=>setTab('SAVED')}>Salvas</button>
           <button className={tab==='HISTORY'?'active':''} onClick={()=>setTab('HISTORY')}>Histórico</button>
         </nav>
 
-        {visible.length?<NovaBookShelf mascotVisitor works={visible} title={tab==='HISTORY'?'Histórico de leitura':tab==='ALL'?'Sua estante':LABELS[tab]} continueReading orderKey={tab==='ALL'?'library:'+viewerId:undefined}/>:null}
+        {visible.length?<NovaBookShelf mascotVisitor works={visible} title={tab==='HISTORY'?'Histórico de leitura':tab==='ALL'?'Sua estante':tab==='SAVED'?'Obras salvas':LABELS[tab]} continueReading orderKey={tab==='ALL'?'library:'+viewerId:undefined}/>:null}
         {favoriteAuthors.length?<section className="library-author-index"><header><p className="eyebrow">ÍNDICE DE AUTORES</p><h2>Autores das suas favoritas</h2><p>Autores das obras que você marcou como favoritas.</p></header><div>{favoriteAuthors.map(author=><Link prefetch={false} href={'/users/'+encodeURIComponent(author.username)} key={author.username}><span aria-hidden="true">✦</span><strong>{author.name}</strong><small>{author.count} obra{author.count===1?'':'s'} favorita{author.count===1?'':'s'}</small></Link>)}</div></section>:null}
         {shelves.length ? <section className="library-shelves"><header><div><p className="eyebrow">Estantes</p><h2>Coleções com personalidade</h2></div><Link prefetch={false} href="/dashboard/library">Gerenciar</Link></header><div>{shelves.map(shelf=><Link prefetch={false} key={shelf.id} href={'/shelves/' + shelf.id}><strong>{shelf.name}</strong><span>{shelf.count} obras · {shelf.visibility==='PRIVATE'?'privada':shelf.visibility==='UNLISTED'?'não listada':'pública'}</span></Link>)}</div></section> : null}
         {visible.length?<details className="library-catalog-drawer" open={catalogOpen} onToggle={event=>setCatalogOpen(event.currentTarget.open)}><summary><span><b>Fichas e progresso</b><small>{visible.length} obra{visible.length===1?'':'s'} · Gerenciar leitura e organização</small></span><span aria-hidden="true">⌄</span></summary><section className="library-grid">
           {visible.map(item => {
-            const state = 'library_state' in item ? item.library_state : null
+            const state = entriesById.get(item.id)?.library_state ?? null
+            const isSaved=savedIds.has(item.id)
             const progress = Number(item.progress || 0)
             const workHref = '/works/' + item.id + (item.last_chapter_id ? '?chapter=' + encodeURIComponent(item.last_chapter_id) : '')
             return <article className="library-work-card" key={tab + '-' + item.id}>
@@ -131,10 +152,12 @@ function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClie
               <div className="library-card-meta"><span>{item.chapter_count} cap.</span><span>{item.word_count.toLocaleString('pt-BR')} palavras</span></div>
               <footer>
                 <Link prefetch={false} className="primary-button" href={workHref}>{progress>0?'Continuar':'Ler'}</Link>
-                {state ? <select aria-label="Estado na biblioteca" value={state} onChange={e=>void setState(item.id,e.target.value as LibraryState)}>
+                {(state||isSaved) ? <select aria-label="Estado na biblioteca" value={state??''} onChange={e=>void setState(item.id,e.target.value as LibraryState)}>
+                  {!state?<option value="" disabled>Definir estado</option>:null}
                   {(Object.keys(LABELS) as LibraryState[]).map(value=><option key={value} value={value}>{LABELS[value]}</option>)}
                 </select> : null}
-                {state ? <button className="ghost-button" onClick={()=>void remove(item.id)}>Remover</button> : null}
+                {state ? <button className="ghost-button" onClick={()=>void remove(item.id)}>{isSaved?'Retirar da lista':'Remover'}</button> : null}
+                {isSaved ? <button className="ghost-button" onClick={()=>void removeBookmark(item.id)}>Remover dos salvos</button> : null}
               </footer>
             </article>
           })}

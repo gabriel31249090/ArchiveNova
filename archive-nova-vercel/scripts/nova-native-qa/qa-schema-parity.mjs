@@ -47,6 +47,10 @@ try {
   if([41,45,49,53,58,62,66,71,76,82].includes(i+1)||i===files.length-1)rows[i+1]=(await c.query(census)).rows
  }
  console.log('CENSUS '+JSON.stringify({scope:'disposable local native PostgreSQL; Auth/Storage/cron stubs',count:files.length,rows}))
+ if(process.argv.includes('--bookmarks')){
+   await c.query(readFileSync(new URL('./local-qa-library-bookmarks.sql',import.meta.url),'utf8'))
+   console.log('PASS saved-bookmark library fixtures')
+ }
  if(process.env.NOVA_QA_CENSUS_BASELINE){
   const hosted=JSON.parse(readFileSync(process.env.NOVA_QA_CENSUS_BASELINE,'utf8'))
   const local=rows[41],diffs=[]
