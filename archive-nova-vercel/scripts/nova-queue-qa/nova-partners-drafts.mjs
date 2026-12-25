@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {blankPartnerDraft,partnerDraftError,parsePartnerDrafts,partnerSchedule,partnerDraftKey,MAX_PARTNER_DRAFTS,PARTNER_ASSETS} from '../../lib/nova-partner-drafts.ts'
+import {blankPartnerDraft,partnerDraftError,parsePartnerDrafts,partnerSchedule,partnerDraftKey,MAX_PARTNER_DRAFTS,PARTNER_ASSETS,PARTNER_DESTINATIONS,partnerPresentationDraft,partnerDestinationPath} from '../../lib/nova-partner-drafts.ts'
 let checks=0
 const eq=(a,b)=>{assert.deepEqual(a,b);checks++}
 const draft={...blankPartnerDraft('qa-1'),title:'Teste de prévia',body:'Texto fictício',image:'reading'}
@@ -23,4 +23,12 @@ eq(partnerSchedule({...draft,ends:'2027-01-01T10:00'},Date.parse('2028-01-01T10:
 eq(partnerSchedule(draft),'Dentro do período')
 eq(partnerDraftKey('a')!==partnerDraftKey('b'),true)
 eq(Object.values(PARTNER_ASSETS).every(x=>!x.src||x.src.startsWith('/nova-mascot/')),true)
+eq(partnerDestinationPath('partners'),'/partners')
+eq(partnerDestinationPath('write'),'/write')
+eq(partnerDestinationPath('none'),null)
+for(const value of ['https://example.invalid','//example.invalid','javascript:alert(1)','__proto__','constructor',null,123,{}])eq(partnerDestinationPath(value),null)
+eq(Object.keys(PARTNER_DESTINATIONS).every(k=>k==='none'||/^\/[a-z]+$/.test(partnerDestinationPath(k))),true)
+const model=partnerPresentationDraft('model-1')
+eq(model.status,'DRAFT');eq(model.format,'BANNER');eq(model.placement,'LANDING_TOP');eq(model.destination,'partners');eq(partnerDraftError(model),'')
+eq(parsePartnerDrafts(JSON.stringify([model])),[model])
 console.log('PASS',checks,'local QA draft checks')

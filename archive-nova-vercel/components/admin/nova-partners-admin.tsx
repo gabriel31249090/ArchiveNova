@@ -3,19 +3,21 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNovaConfirm } from '@/components/ui/nova-confirm'
 import {
-  blankPartnerDraft, parsePartnerDrafts, partnerDraftKey, partnerDraftError, partnerSchedule,
+  blankPartnerDraft, partnerPresentationDraft, partnerDestinationPath, parsePartnerDrafts, partnerDraftKey, partnerDraftError, partnerSchedule,
   MAX_PARTNER_DRAFTS, PARTNER_ASSETS, PARTNER_DESTINATIONS, PARTNER_PLACEMENTS,
   type PartnerDraft,
 } from '@/lib/nova-partner-drafts'
 
 function Creative({draft}:{draft:PartnerDraft}){
   const image=PARTNER_ASSETS[draft.image]
-  return <div className="partners-creative">
+  const destination=draft.cta.trim()?partnerDestinationPath(draft.destination):null
+  const creative=<div className="partners-creative">
     {image.src?<img src={image.src} alt="" width="180" height="180" loading="lazy" decoding="async"/>:<span className="partners-art" aria-hidden="true">✦</span>}
     <div className="partners-creative-copy"><small>Demonstração · Prévia privada</small><h3>{draft.title.trim()||'Sua mensagem aparece aqui'}</h3><p>{draft.body.trim()||'Escreva uma mensagem curta para a comunidade.'}</p>
-      {draft.cta&&draft.destination!=='none'?<span className="partners-cta-example">{draft.cta} · somente demonstração</span>:null}
+      {destination?<span className="partners-cta-example">{draft.cta} ↗</span>:null}
     </div>
   </div>
+  return destination?<a className="partners-creative-link" href={destination} target="_blank" rel="noopener noreferrer" aria-label={'Testar destino: '+PARTNER_DESTINATIONS[draft.destination]+' (abre em nova aba)'}>{creative}</a>:creative
 }
 
 export function NovaPartnersAdmin({viewerId,verifyAdmin,isCurrent}:{viewerId:string;verifyAdmin:()=>Promise<boolean>;isCurrent:()=>boolean}){
@@ -87,7 +89,7 @@ function PartnerEditor({viewerId,verifyAdmin,isCurrent}:{viewerId:string;verifyA
       if(store(drafts.filter(item=>item.id!==editing.id))){select(null);setMessage('Rascunho local excluído.')}
     }catch{if(isCurrent())setMessage('Não foi possível verificar a sessão administrativa. Tente novamente.')}finally{inFlight.current=false;setBusy(false)}
   }
-  function start(){select(blankPartnerDraft(crypto.randomUUID()));setDirty(true)}
+  function start(template=false){select(template?partnerPresentationDraft(crypto.randomUUID()):blankPartnerDraft(crypto.randomUUID()));setDirty(true);if(template)setMessage('Modelo local criado. Edite e salve o rascunho; o anúncio público não muda.')}
   function duplicate(){
     if(!editing||drafts.length>=MAX_PARTNER_DRAFTS)return
     const copy={...editing,id:crypto.randomUUID(),title:(editing.title+' (cópia)').slice(0,100),status:'DRAFT' as const,updated:''}
@@ -101,7 +103,8 @@ function PartnerEditor({viewerId,verifyAdmin,isCurrent}:{viewerId:string;verifyA
     <p className="partners-warning">Rascunhos de demonstração neste navegador, vinculados à sua conta administrativa. Não são enviados ao servidor, não são compartilhados e não ativam anúncios nem métricas. Não inclua informações confidenciais. A publicação real exige revisão separada.</p>
     <div className="partners-workspace">
       <aside className="partners-drafts" aria-label="Rascunhos locais">
-        <div className="partners-list-head"><h3>Rascunhos ({drafts.length}/{MAX_PARTNER_DRAFTS})</h3><button className="secondary-button" type="button" disabled={!ready||dirty||busy||drafts.length>=MAX_PARTNER_DRAFTS} onClick={start}>+ Novo</button></div>
+        <div className="partners-list-head"><h3>Rascunhos ({drafts.length}/{MAX_PARTNER_DRAFTS})</h3><button className="secondary-button" type="button" disabled={!ready||dirty||busy||drafts.length>=MAX_PARTNER_DRAFTS} onClick={()=>start()}>+ Novo</button></div>
+        <button className="secondary-button partners-template" type="button" disabled={!ready||dirty||busy||drafts.length>=MAX_PARTNER_DRAFTS} onClick={()=>start(true)}>Usar modelo de apresentação</button>
         {!drafts.length?<p className="partners-empty">Nenhum rascunho salvo.</p>:<ul>{drafts.map(item=><li key={item.id}><button className="partners-draft-row" type="button" disabled={dirty||busy} aria-pressed={editing?.id===item.id} onClick={()=>select(item)}><strong>{item.title}</strong><small>{item.format==='BANNER'?'Banner':'Pop-up'} · {item.status==='QA_READY'?'Prévia preparada':'Rascunho'}</small><span>{PARTNER_PLACEMENTS[item.placement]}</span></button></li>)}</ul>}
       </aside>
       <div className="partners-editor">
@@ -128,7 +131,7 @@ function PartnerEditor({viewerId,verifyAdmin,isCurrent}:{viewerId:string;verifyA
             <div className="partners-preview-top"><h3>Prévia · {PARTNER_PLACEMENTS[editing.placement]}</h3><div role="group" aria-label="Tamanho da prévia"><button type="button" className="secondary-button" aria-pressed={selectedViewport==='desktop'} onClick={()=>setViewport('desktop')}>Desktop</button><button type="button" className="secondary-button" aria-pressed={selectedViewport==='mobile'} onClick={()=>setViewport('mobile')}>Celular</button></div></div>
             <div className={'partners-preview-frame '+selectedViewport}><Creative draft={editing}/></div>
             {editing.format==='POPUP'?<button ref={trigger} type="button" className="secondary-button" onClick={()=>setPreviewOpen(true)}>Testar pop-up</button>:null}
-            <p>Elementos demonstrativos: não há links externos, rastreamento, reprodução automática nem abertura para visitantes.</p>
+            <p>Clique no banner para testar o destino interno em nova aba, se houver. Nada é publicado: sem links externos, rastreamento, reprodução automática ou abertura para visitantes.</p>
           </section>
         </>}
         {message?<p className="partners-feedback" role="status">{message}</p>:null}
