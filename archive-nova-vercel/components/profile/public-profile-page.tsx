@@ -6,7 +6,7 @@ import { filterPostMediaUrls } from '@/lib/post-media'
 import Link from 'next/link'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import {WorkCoverThumb} from '@/components/shared/work-cover-thumb'
 import { NovaBookShelf } from '@/components/shared/nova-bookshelf'
@@ -16,8 +16,9 @@ import { useNovaConfirm } from '@/components/ui/nova-confirm'
 import { normalizeWorkCard } from '@/lib/work-normalize'
 import { PROFILE_MEDIA_ENABLED,profileMediaUrl,useProfileMedia,useProfileAnimation } from './nova-profile-media'
 import {ProfileMediaReportForm} from './nova-profile-media-report'
+import { BLOCK_MANAGEMENT_ENABLED } from '@/lib/nova-block-management'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
-import type { SupportProfile, WorkCardData } from '@/lib/types'
+import type { WorkCardData } from '@/lib/types'
 
 function formatNumber(value:number){return new Intl.NumberFormat('pt-BR',{notation:value>=10000?'compact':'standard',maximumFractionDigits:1}).format(value||0)}
 
@@ -46,14 +47,20 @@ export function PublicProfilePage({username}:{username:string}){
   const {ask:confirmAction,dialog:confirmDialog}=useNovaConfirm()
   const [user,setUser]=useState<User|null>(null)
   const [payload,setPayload]=useState<ProfilePayload|null>(null)
-  const {media,ready:mediaReady,permissions:mediaPermissions}=useProfileMedia(supabase,payload?.profile.id,payload?.viewer.blocked)
+  const [viewerVersion,setViewerVersion]=useState(0)
+  const [loadedRoute,setLoadedRoute]=useState<string|null>(null)
+  const routeRef=useRef(username);routeRef.current=username
+  const viewerRef=useRef<string|null|undefined>(undefined),generation=useRef(0),request=useRef<AbortController|null>(null)
+  const {media,ready:mediaReady,permissions:mediaPermissions}=useProfileMedia(supabase,loadedRoute===username?payload?.profile.id:undefined,payload?.viewer.blocked,viewerVersion)
   const hasAnimation=Boolean(media.avatar&&media.avatar.frames>1||media.banner&&media.banner.frames>1)
   const animationArea=useRef<HTMLElement>(null)
   const animation=useProfileAnimation(hasAnimation,animationArea)
   const [works,setWorks]=useState<WorkCardData[]>([])
   const [calendar,setCalendar]=useState<CalendarDay[]>([])
   const [posts,setPosts]=useState<ProfilePost[]>([])
-  const [support,setSupport]=useState<SupportProfile|null>(null)
+  const [support,setSupport]=useState<{enabled:boolean}|null>(null)
+  const [blockedTarget,setBlockedTarget]=useState<{id:string;actorId:string;route:string}|null>(null)
+  const [reload,setReload]=useState(0)
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)
   const [message,setMessage]=useState('')
@@ -61,31 +68,56 @@ export function PublicProfilePage({username}:{username:string}){
   const { flags }=useFeatureFlags()
   const profileV2=flags.profile_v2!==false
 
-  async function load(){
-    if(!supabase){setLoading(false);setError('Supabase não configurado.');return}
-    const current=(await supabase.auth.getUser()).data.user||null
-    setUser(current)
-    const {data,error:profileError}=await supabase.rpc('get_public_profile',{profile_username:decodeURIComponent(username)})
-    if(profileError||!data||!(data as ProfilePayload).profile?.id||!(data as ProfilePayload).stats||!(data as ProfilePayload).viewer){
-      console.error(profileError)
-      setError(profileError?.message?.includes('PROFILE_BLOCKED')?'Este perfil não está disponível para esta conta.':'Perfil não encontrado.')
-      setLoading(false);return
+  useEffect(()=>{
+    if(!supabase){setLoading(false);setLoadedRoute(username);setError('Supabase não configurado.');return}
+    let active=true,authEpoch=0
+    function clear(current:User|null){
+      setUser(current);setPayload(null);setWorks([]);setCalendar([]);setPosts([]);setSupport(null);setBlockedTarget(null)
+      setBusy(false);setMessage('');setError('');setLoading(true);setLoadedRoute(null);setViewerVersion(v=>v+1)
     }
-    const next=data as ProfilePayload
-    setPayload(next)
-    setWorks((next.works||[]).map(normalizeWorkCard))
-    const [calendarResponse,supportResponse,postResponse]=await Promise.all([
-      supabase.rpc('profile_contribution_calendar',{profile_username:next.profile.username}),
-      supabase.from('creator_support_profiles').select('*').eq('user_id',next.profile.id).maybeSingle(),
-      supabase.from('community_posts').select('id,body,image_urls,likes_count,comments_count,created_at').eq('author_id',next.profile.id).is('deleted_at',null).order('created_at',{ascending:false}).limit(4),
-    ])
-    setCalendar(((calendarResponse.data||[]) as Array<Record<string,unknown>>).map(row=>({date:String(row.date||''),count:Number(row.count||0)})))
-    setSupport(supportResponse.data?supportResponse.data as SupportProfile:null)
-    setPosts((postResponse.data||[]) as ProfilePost[])
-    setLoading(false)
-  }
-
-  useEffect(()=>{void load()},[username,supabase])
+    function receive(current:User|null){
+      if(!active)return
+      const id=current?.id||null
+      if(viewerRef.current===id)return
+      viewerRef.current=id;const ownGeneration=++generation.current
+      request.current?.abort();const controller=new AbortController();request.current=controller
+      clear(current)
+      const stillCurrent=()=>active&&!controller.signal.aborted&&generation.current===ownGeneration&&routeRef.current===username
+      queueMicrotask(()=>{void (async()=>{
+        try{
+          if(!stillCurrent())return
+          const {data,error:profileError}=await supabase!.rpc('get_public_profile',{profile_username:decodeURIComponent(username)}).abortSignal(controller.signal)
+          if(!stillCurrent())return
+          if(profileError||!data||!(data as ProfilePayload).profile?.id||!(data as ProfilePayload).stats||!(data as ProfilePayload).viewer){
+            setError(profileError?.message?.includes('PROFILE_BLOCKED')?'Este perfil não está disponível para esta conta.':'Perfil não encontrado.');return
+          }
+          const next=data as ProfilePayload
+          const [calendarResponse,supportResponse,postResponse]=await Promise.all([
+            supabase!.rpc('profile_contribution_calendar',{profile_username:next.profile.username}).abortSignal(controller.signal),
+            supabase!.from('creator_support_profiles').select('enabled').eq('user_id',next.profile.id).abortSignal(controller.signal).maybeSingle(),
+            supabase!.from('community_posts').select('id,body,image_urls,likes_count,comments_count,created_at').eq('author_id',next.profile.id).is('deleted_at',null).order('created_at',{ascending:false}).limit(4).abortSignal(controller.signal),
+          ])
+          if(!stillCurrent())return
+          // Commit the complete snapshot only for the same viewer and URL.
+          setPayload(next);setWorks((next.works||[]).map(normalizeWorkCard))
+          setCalendar((calendarResponse.error?[]:((calendarResponse.data||[]) as Array<Record<string,unknown>>)).map(row=>({date:String(row.date||''),count:Number(row.count||0)})))
+          setSupport(!supportResponse.error&&supportResponse.data?{enabled:Boolean(supportResponse.data.enabled)}:null)
+          setPosts(postResponse.error?[]:(postResponse.data||[]) as ProfilePost[])
+        }catch{if(stillCurrent())setError('Não foi possível carregar o perfil.')}
+        finally{if(stillCurrent()){setLoadedRoute(username);setLoading(false)}}
+      })()})
+    }
+    // Each route/reload begins with a fresh identity snapshot; no old payload
+    // or delayed result from the previous route may be rendered.
+    viewerRef.current=undefined;clear(null)
+    const first=++authEpoch
+    void getVerifiedBrowserUser(supabase).then(({data})=>{if(first===authEpoch)receive(data.user||null)}).catch(()=>{if(first===authEpoch)receive(null)})
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+      if(event==='INITIAL_SESSION')return
+      ++authEpoch;receive(session?.user||null)
+    })
+    return()=>{active=false;++authEpoch;viewerRef.current=undefined;++generation.current;request.current?.abort();subscription.unsubscribe()}
+  },[username,supabase,reload])
 
   function requireLogin(){
     if(user)return true
@@ -95,8 +127,10 @@ export function PublicProfilePage({username}:{username:string}){
 
   async function toggleFollow(){
     if(!payload||!supabase||!requireLogin())return
+    const epoch=generation.current,id=viewerRef.current,target=payload.profile.id
     setBusy(true)
-    const {data,error:followError}=await supabase.rpc('toggle_user_subscription',{target_author:payload.profile.id})
+    const {data,error:followError}=await supabase.rpc('toggle_user_subscription',{target_author:target})
+    if(epoch!==generation.current||id!==viewerRef.current||routeRef.current!==username)return
     setBusy(false)
     if(followError){setMessage('Não foi possível alterar o acompanhamento deste autor.');return}
     setPayload(current=>current?{
@@ -108,23 +142,39 @@ export function PublicProfilePage({username}:{username:string}){
   }
 
   async function toggleBlock(){
-    if(!payload||!supabase||!requireLogin())return
+    if(!payload||!supabase||!requireLogin()||!user)return
+    const epoch=generation.current,id=user.id,target=payload.profile.id,handle=payload.profile.username
     const willBlock=!payload.viewer.blocked
     if(willBlock&&!(await confirmAction({
-      title:'Bloquear @'+payload.profile.username+'?',
+      title:'Bloquear @'+handle+'?',
       description:'As obras deste autor deixarão de aparecer para você e o acompanhamento será removido.',
       confirmLabel:'Bloquear autor',tone:'danger'
     })))return
+    if(epoch!==generation.current||id!==viewerRef.current||routeRef.current!==username)return
     setBusy(true)
-    const {data,error:blockError}=await supabase.rpc('toggle_user_block',{target_user:payload.profile.id})
+    const {data,error:blockError}=BLOCK_MANAGEMENT_ENABLED?await supabase.rpc('nova_set_user_block',{target_owner:id,target_user:target,desired_blocked:willBlock}):await supabase.rpc('toggle_user_block',{target_user:target})
+    if(epoch!==generation.current||id!==viewerRef.current||routeRef.current!==username)return
     setBusy(false)
     if(blockError){setMessage('Não foi possível alterar o bloqueio.');return}
-    setPayload(current=>current?{...current,viewer:{...current.viewer,blocked:Boolean(data),following:data?false:current.viewer.following}}:current)
-    setMessage(data?'Autor bloqueado.':'Bloqueio removido.')
+    if(data){
+      setBlockedTarget({id:target,actorId:id,route:username})
+      setPayload(null);setWorks([]);setCalendar([]);setPosts([]);setSupport(null);setViewerVersion(v=>v+1)
+      setError('Autor bloqueado.');setMessage('')
+    }else setReload(v=>v+1)
+  }
+  async function unblockJustBlocked(){
+    if(!supabase||!blockedTarget||viewerRef.current!==blockedTarget.actorId||blockedTarget.route!==username||busy)return
+    const epoch=generation.current,target=blockedTarget
+    setBusy(true)
+    const {data,error:blockError}=BLOCK_MANAGEMENT_ENABLED?await supabase.rpc('nova_set_user_block',{target_owner:target.actorId,target_user:target.id,desired_blocked:false}):await supabase.rpc('toggle_user_block',{target_user:target.id})
+    if(epoch!==generation.current||viewerRef.current!==target.actorId||routeRef.current!==username)return
+    setBusy(false)
+    if(blockError||data){setMessage('Não foi possível confirmar o desbloqueio.');return}
+    setReload(v=>v+1)
   }
 
-  if(loading)return <><NovaHeader/><main className="profile-page"><div className="studio-loading"><span/><h1>Carregando perfil…</h1></div></main></>
-  if(error||!payload)return <><NovaHeader/><main className="profile-page"><div className="profile-not-found"><span>✦</span><h1>{error||'Perfil não encontrado.'}</h1><p>O usuário pode ter alterado o nome, desativado a conta ou estar indisponível para você.</p><Link className="primary-button" href="/explore">Voltar para explorar</Link></div></main></>
+  if(loading||loadedRoute!==username)return <><NovaHeader/><main className="profile-page"><div className="studio-loading"><span/><h1>Carregando perfil…</h1></div></main></>
+  if(error||!payload)return <><NovaHeader/><main className="profile-page"><div className="profile-not-found"><span>✦</span><h1>{error||'Perfil não encontrado.'}</h1><p>O usuário pode ter alterado o nome, desativado a conta ou estar indisponível para você.</p>{blockedTarget&&blockedTarget.actorId===user?.id?<button type="button" className="secondary-button" disabled={busy} onClick={()=>void unblockJustBlocked()}>Desbloquear autor</button>:null}{message?<p role="status">{message}</p>:null}{BLOCK_MANAGEMENT_ENABLED&&user?<Link className="secondary-button" href="/settings/blocks" prefetch={false}>Gerenciar bloqueios</Link>:null}<Link className="primary-button" href="/explore">Voltar para explorar</Link></div></main></>
 
   const {profile,stats,viewer}=payload
   const joined=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'}).format(new Date(profile.created_at))

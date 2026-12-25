@@ -75,3 +75,14 @@ Ver [Nova Private Post Media](NOVA_PRIVATE_POST_MEDIA.md): nova área de armazen
 - Reproduced two stale identity defects on the compiled prior code: after a simulated logout event, the home still displayed the previous account's private continue-reading title and sidebar name. The sidebar, home and global header now clear viewer-specific state on identity change, abort previous requests and reject responses from an older generation. The header's unread query is explicitly restricted to the current user in addition to RLS.
 - Reused only an in-flight verified Auth user lookup, cleared at completion or auth change; no persistent identity cache. Navigation links in the workspace/sidebar and shared header no longer speculatively preload routes, including private routes, on idle. Direct navigation still works.
 - Browser fixture: 18 positive assertions (mobile/desktop logout, switch, delayed response, header admin links disappear, direct Auth dedup and click through). Search regressions: 8 modern and 7 legacy assertions. No real accounts. The upstream server/RLS protections and private cache rules remain in force; this is a UI/session lifecycle fix, not evidence of new server-side privileges.
+
+### Profile activity, support, blocks and taxonomy (25 Dec UTC, local)
+See [profile activity privacy](NOVA_PROFILE_ACTIVITY_PRIVACY.md). Legacy rollback-only
+fixtures reproduced calendar/support privacy flaws and discovery aggregate/related
+association leaks even where the individual work cards were already filtered.
+77 local source migrations passed, including two-way blocked account isolation,
+idempotent desired state and four race assertions. Profile/media/support session
+lifecycle tests verify that delayed responses and generated QR data do not survive
+an account or route change. The new block manager is feature-flagged off by
+default; the privacy corrections require coordinated migrations and UI validation
+in hosted free QA before production rollout.

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
+import { BLOCK_MANAGEMENT_ENABLED } from '@/lib/nova-block-management'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import { NovaWordmark } from '@/components/shared/nova-context-visitor'
 
@@ -89,6 +90,7 @@ export function NovaHeader({ title }: { title?: string }) {
           {profile?.role === 'MODERATOR' || profile?.role === 'ADMIN' ? <Link prefetch={false} href="/moderation" onClick={() => setMenuOpen(false)}>Moderação</Link> : null}
           <Link prefetch={false} href="/faq" onClick={() => setMenuOpen(false)}>FAQ</Link>
           <Link prefetch={false} href="/settings/appearance" onClick={() => setMenuOpen(false)}>Aparência</Link>
+          {user&&BLOCK_MANAGEMENT_ENABLED?<Link prefetch={false} href="/settings/blocks" onClick={()=>setMenuOpen(false)}>Bloqueios</Link>:null}
           {user ? <Link prefetch={false} href="/sac" onClick={() => setMenuOpen(false)}>SAC</Link> : null}
           {user ? <Link prefetch={false} href={profileHref} onClick={() => setMenuOpen(false)}>Perfil</Link> : null}
         </nav>

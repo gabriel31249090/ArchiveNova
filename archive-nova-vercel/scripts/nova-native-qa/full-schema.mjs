@@ -115,6 +115,14 @@ try {
      await c.query(readFileSync(fileURLToPath(new URL('./local-qa-list-owner-before.sql',import.meta.url)),'utf8'))
      console.log('Legacy public-list owner metadata and hidden counts reproduced locally; rolled back')
    }
+   if(f.endsWith('_nova_profile_calendar_support_privacy.sql')){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-calendar-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy calendar/support: four privacy defects reproduced locally; rolled back')
+   }
+   if(f.endsWith('_nova_taxonomy_discovery_privacy.sql')){
+     await c.query(readFileSync(fileURLToPath(new URL('./local-qa-taxonomy-before.sql',import.meta.url)),'utf8'))
+     console.log('Legacy taxonomy: count/association/suggestion/sidebar defects despite already filtered work cards reproduced locally')
+   }
    await c.query(sqlFor(f)); passed++; console.log('PASS',f)
  }
  if(grouped){
@@ -226,6 +234,12 @@ try {
  console.log('QA shelf order: privacy/ownership/visibility/limits/conflict fixture passed')
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-list-owner-privacy.sql',import.meta.url)),'utf8'))
  await c.query(readFileSync(fileURLToPath(new URL('./local-qa-appearance-copy.sql',import.meta.url)),'utf8'))
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-profile-calendar-privacy.sql',import.meta.url)),'utf8'))
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-block-management.sql',import.meta.url)),'utf8'))
+ await c.query(readFileSync(fileURLToPath(new URL('./local-qa-taxonomy-privacy.sql',import.meta.url)),'utf8'))
+ console.log('Taxonomy visibility: guest, blocked, inactive, adult guard, related, suggestions, stats and sitemap passed')
+ console.log('Block management: private owner list, inactive targets, pagination, idempotent state, reverse isolation passed')
+ console.log('Calendar/support privacy: public, follower, owner, hidden publication, blocks and suspended account fixtures passed')
  console.log('Appearance copy: owner checks, validation, revision tombstones, rate limit and cascade passed')
  console.log('QA list owner privacy: blocked/inactive lists, visible counts, owner access passed')
  console.log('Writer visible search fixture: text-only, entities, markup, image, snapshots, ownership and bounds passed')
@@ -613,6 +627,20 @@ try {
   assert.deepEqual((await second.query('select public.nova_get_appearance_copy($1) data',[copyActor])).rows[0].data,{state:'empty',revision:2,prefs:null})
   console.log('QA appearance copy concurrency: 8 assertions; first insert and clear versus stale save')
  }finally{await Promise.all(copyClients.map(client=>client.end()))}
+ const blockOwner=randomUUID(),blockPeer=randomUUID()
+ await c.query("insert into auth.users(id,email) values($1,'qa-block-owner@example.invalid'),($2,'qa-block-peer@example.invalid')",[blockOwner,blockPeer])
+ const blockClients=[pg.getPgClient(),pg.getPgClient()]
+ try{
+  await Promise.all(blockClients.map(async client=>{await client.connect();await client.query("select set_config('request.jwt.claim.sub',$1,false)",[blockOwner]);await client.query('set role authenticated')}))
+  const set=(client,value)=>client.query('select public.nova_set_user_block($1,$2,$3) data',[blockOwner,blockPeer,value])
+  const blocked=await Promise.all(blockClients.map(client=>set(client,true)))
+  assert.equal(blocked.every(r=>r.rows[0].data===true),true)
+  assert.equal((await c.query('select count(*)::int n from public.user_blocks where blocker_id=$1 and blocked_id=$2',[blockOwner,blockPeer])).rows[0].n,1)
+  const unblocked=await Promise.all(blockClients.map(client=>set(client,false)))
+  assert.equal(unblocked.every(r=>r.rows[0].data===false),true)
+  assert.equal((await c.query('select count(*)::int n from public.user_blocks where blocker_id=$1 and blocked_id=$2',[blockOwner,blockPeer])).rows[0].n,0)
+  console.log('QA desired block state race: 4 assertions, duplicated actions stay idempotent')
+ }finally{await Promise.all(blockClients.map(client=>client.end()))}
  if(process.argv.includes('--audit')){
    const result=await c.query(`select p.proname,pg_get_function_identity_arguments(p.oid) as args,
      has_function_privilege('anon',p.oid,'EXECUTE') anon,

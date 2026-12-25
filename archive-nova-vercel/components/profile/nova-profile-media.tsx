@@ -9,20 +9,21 @@ export type MediaMap=Partial<Record<Kind,ProfileMedia>>
 export function profileMediaUrl(id:string,media:ProfileMedia,animated=false){
  return '/api/profile-media/'+encodeURIComponent(id)+'/'+media.kind+'?variant='+(animated&&media.frames>1?'animation':'poster')+'&v='+encodeURIComponent(media.asset_id)
 }
-export function useProfileMedia(client:SupabaseClient|null,id?:string,blocked=false){
- const [result,setResult]=useState<{id:string;media:MediaMap;permissions?:{avatar_allowed:boolean;banner_allowed:boolean}}|null>(null)
+export function useProfileMedia(client:SupabaseClient|null,id?:string,blocked=false,viewerKey=0){
+ const [result,setResult]=useState<{id:string;viewerKey:number;media:MediaMap;permissions?:{avatar_allowed:boolean;banner_allowed:boolean}}|null>(null)
  useEffect(()=>{
+  setResult(null)
   if(!PROFILE_MEDIA_ENABLED||!client||!id||blocked)return
-  let active=true
+  let active=true;const controller=new AbortController()
   void (async()=>{try{
-   const [{data,error},visibility]=await Promise.all([client.from('profile_media_assets').select('kind,asset_id,frames,width,height,duration_ms').eq('owner_id',id),client.rpc('nova_profile_media_visibility',{target_owner:id})])
-   if(active&&!error&&!visibility.error&&typeof visibility.data?.avatar_allowed==='boolean'&&typeof visibility.data?.banner_allowed==='boolean'){const media:MediaMap={};for(const row of data||[])if(row.kind==='avatar'||row.kind==='banner')media[row.kind as Kind]=row as ProfileMedia;setResult({id,media,permissions:visibility.data})}
+   const [{data,error},visibility]=await Promise.all([client.from('profile_media_assets').select('kind,asset_id,frames,width,height,duration_ms').eq('owner_id',id).abortSignal(controller.signal),client.rpc('nova_profile_media_visibility',{target_owner:id}).abortSignal(controller.signal)])
+   if(active&&!error&&!visibility.error&&typeof visibility.data?.avatar_allowed==='boolean'&&typeof visibility.data?.banner_allowed==='boolean'){const media:MediaMap={};for(const row of data||[])if(row.kind==='avatar'||row.kind==='banner')media[row.kind as Kind]=row as ProfileMedia;setResult({id,viewerKey,media,permissions:visibility.data})}
   }catch{/* Existing profile remains available. */}})()
-  return()=>{active=false}
- },[client,id,blocked])
- const media=!blocked&&result?.id===id?result?.media||{}:{}
- function update(kind:Kind,item?:ProfileMedia){if(!id)return;setResult(old=>{const media=old?.id===id?{...old.media}:{};if(item)media[kind]=item;else delete media[kind];return{id,media,permissions:old?.id===id?old.permissions:undefined}})}
- return {media,update,ready:!PROFILE_MEDIA_ENABLED||(!blocked&&result!==null&&result.id===id&&Boolean(result.permissions)),permissions:!blocked&&result!==null&&result.id===id?result.permissions:undefined}
+  return()=>{active=false;controller.abort()}
+ },[client,id,blocked,viewerKey])
+ const media=!blocked&&result!==null&&result.id===id&&result.viewerKey===viewerKey?result?.media||{}:{}
+ function update(kind:Kind,item?:ProfileMedia){if(!id)return;setResult(old=>{const media=old?.id===id&&old.viewerKey===viewerKey?{...old.media}:{};if(item)media[kind]=item;else delete media[kind];return{id,viewerKey,media,permissions:old?.id===id&&old.viewerKey===viewerKey?old.permissions:undefined}})}
+ return {media,update,ready:!PROFILE_MEDIA_ENABLED||(!blocked&&result!==null&&result.id===id&&result.viewerKey===viewerKey&&Boolean(result.permissions)),permissions:!blocked&&result!==null&&result.id===id&&result.viewerKey===viewerKey?result.permissions:undefined}
 }
 export function ProfileMediaUpload({id,kind,media,onChange}:{id:string;kind:Kind;media?:ProfileMedia;onChange:(item?:ProfileMedia)=>void}){
  const [file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')

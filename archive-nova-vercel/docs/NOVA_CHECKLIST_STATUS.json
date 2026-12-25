@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-25T02:56:31Z",
-  "tested_commit": "6e673ab1bed937cbca2c1bbd086ed8e5f6c95aac",
+  "as_of": "2026-12-25T03:15:10Z",
+  "tested_commit": "03c5271acea7e1fb50bc206cd363b7141d982c16",
   "legend": {
     "T": "Testado isoladamente (não produção)",
     "E": "Código escrito ou tarefa anterior reportada",
@@ -72,10 +72,10 @@
       "total_source_migrations_applied": 41,
       "age_guard_enabled": false,
       "queue_claim_v3": true,
-      "migration_count_note": "41 previously validated/applied hosted QA; not re-run or promoted during recent local work. 33 newer source migrations staged only."
+      "migration_count_note": "41 previously validated/applied hosted QA; not re-run or promoted during recent local work. 36 newer source migrations staged only."
     },
     "full_schema": {
-      "local_migrations": 74,
+      "local_migrations": 77,
       "public_tables": 69,
       "public_policies": 162,
       "public_tables_missing_rls": 0,
@@ -1852,6 +1852,24 @@
       "partial": 21,
       "pending": 12,
       "scope": "separate from original 155 checklist; no hosted rollout"
+    },
+    "profile_activity_discovery_privacy": {
+      "native_migrations": 77,
+      "hosted_qa_migrations": 41,
+      "staged_migrations": 36,
+      "legacy_calendar_support_defects_reproduced": 4,
+      "taxonomy_counts_associations_suggestions_sidebar_reproduced": true,
+      "new_block_race_assertions": 4,
+      "block_browser_enabled": 34,
+      "profile_support_media_browser_enabled": 29,
+      "discovery_browser_enabled": 90,
+      "block_browser_disabled": 3,
+      "profile_support_browser_disabled": 25,
+      "discovery_browser_disabled": 6,
+      "automated_block_accessibility_scans": 3,
+      "build_enabled": true,
+      "build_disabled": true,
+      "scope": "Native local PostgreSQL and synthetic local compiled Chromium; no hosted migration or production changes. See NOVA_PROFILE_ACTIVITY_PRIVACY.md."
     }
   },
   "groups": [
