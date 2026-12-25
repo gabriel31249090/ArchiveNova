@@ -73,7 +73,9 @@ async function verifyLogo(page,requests,screenshots,route,name){
  const before=await measure(brand)
  eq(relevant(requests).length,0)
  const bounds=await el.boundingBox(),letterBounds=await letter.boundingBox()
- eq(bounds.y+bounds.height<=letterBounds.y+2,true)
+ eq(bounds.y+bounds.height<=letterBounds.y+8.5,true)
+ eq(bounds.y>=0&&bounds.height>=40,true)
+ eq(await brand.evaluate(b=>b.getBoundingClientRect().bottom<=b.closest("header,.sidebar").getBoundingClientRect().bottom),true)
  eq(await brand.locator('strong').textContent(),'Archive Nova')
  await waitActive(page,'logo')
  await verifySlot(page,'logo')
@@ -110,14 +112,15 @@ async function verifyLogo(page,requests,screenshots,route,name){
    }
    return
   }
-  for(const [route,width,name] of [['/',1366,'landing-desktop'],['/',390,'landing-mobile'],['/faq',1366,'header'],['/home',1366,'workspace']]){
+  for(const [route,width,name] of [['/',1366,'landing-desktop'],['/',390,'landing-mobile'],['/',320,'landing-mobile-320'],['/faq',1366,'header'],['/faq',768,'header-tablet'],['/home',1366,'workspace']]){
    const {ctx,page,requests,errors}=await open(browser,{route,width,random:.22})
    await verifyLogo(page,requests,shots,route,name)
    eq(errors.length,0);await ctx.close()
   }
+  if(process.env.NOVA_QA_LOGO_ONLY==='1')return
   // Real feed ad only, unchanged disclosure and click target. No simulated
   // sponsor is inserted into production; the ad response here is a fixture.
-  for(const width of [390,1366]){
+  for(const width of [320,390,1366]){
    adMode='real'
    const {ctx,page,requests,metrics,errors}=await open(browser,{route:'/feed',width,random:.30,theme:width===390?'dark':'light'})
    const card=page.locator('.sponsored-card'),el=slot(page,'sponsor')
@@ -131,6 +134,7 @@ async function verifyLogo(page,requests,screenshots,route,name){
    await waitActive(page,'sponsor')
    await verifySlot(page,'sponsor')
    eq(await el.locator('img').getAttribute('src'),'/nova-mascot/visit-sit-perch.webp')
+   eq((await el.boundingBox()).height>=50,true)
    eq(await measure(card),before)
    eq(await el.evaluate(el=>{
     const a=el.getBoundingClientRect(),overlap=b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top
@@ -155,7 +159,7 @@ async function verifyLogo(page,requests,screenshots,route,name){
   for(const width of [320,390,1366]){
    const {ctx,page,requests,errors}=await open(browser,{route:'/works/'+workId,width,random:.22,theme:width===390?'dark':'light'})
    const paper=page.locator('.public-chapter-paper'),menu=page.getByRole('button',{name:'Aa',exact:true})
-   await paper.waitFor();eq(await slot(page,'reader').count(),0);eq(await slot(page,'logo').count(),0)
+   await paper.waitFor();eq(await slot(page,'reader').count(),0);eq(await slot(page,'logo').count(),0);eq(await paper.evaluate(el=>el.classList.contains('nova-reader-visit-reserved')),false)
    await menu.click()
    const consent=page.getByRole('checkbox',{name:/Visitas do mascote na margem/})
    await consent.waitFor();eq(await consent.isChecked(),false)
@@ -172,11 +176,12 @@ async function verifyLogo(page,requests,screenshots,route,name){
    eq(await measure(header),before);eq(await measure(paper.locator('.public-reader-rich')),bodyBefore)
    const margin=await el.boundingBox(),text=await header.boundingBox()
    eq(margin.y+margin.height<=text.y,true)
+   eq(margin.height>=50,true);eq(await paper.evaluate(el=>el.classList.contains('nova-reader-visit-reserved')),true)
    const image=el.locator('img'),a=await image.boundingBox()
    await page.waitForTimeout(280)
    const b=await image.boundingBox()
    eq(b.x>a.x,true)
-   eq(b.x>=margin.x&&b.x+b.width<=margin.x+margin.width+1,true)
+   eq(b.x>=margin.x&&b.x+b.width<=margin.x+margin.width+1,true);eq(b.height>=50,true)
    if(shots)await page.screenshot({path:shots+'/reader-walk-'+width+'.png'})
    await menu.click()
    eq(await slot(page,'reader').count(),0)

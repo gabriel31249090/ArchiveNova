@@ -14,7 +14,7 @@ function safePlacement(slot:HTMLElement,kind:ContextVisit){
   const letter=slot.parentElement
   if(!letter?.classList.contains('nova-brand-letter'))return false
   const letterRect=letter.getBoundingClientRect()
-  return rect.bottom<=letterRect.top+2
+  return rect.bottom<=letterRect.top+8
  }
  if(kind==='reader'){
   const paper=slot.parentElement
@@ -112,7 +112,7 @@ export function NovaContextVisitor({kind,paused=false}:{kind:ContextVisit;paused
 }
 
 /** Split one glyph without changing the wordmark's accessible text or spacing. */
-export function NovaWordmark({paused=false}:{paused?:boolean}){
- if(!NOVA_CONTEXT_VISITS_ENABLED||paused)return <>Archive Nova</>
- return <>Archive <span className="nova-brand-letter">N<NovaContextVisitor kind="logo"/></span>ova</>
+export function NovaWordmark({paused=false,disabled=false}:{paused?:boolean;disabled?:boolean}){
+ if(!NOVA_CONTEXT_VISITS_ENABLED||disabled)return <>Archive Nova</>
+ return <>Archive <span className="nova-brand-letter">N<NovaContextVisitor kind="logo" paused={paused}/></span>ova</>
 }

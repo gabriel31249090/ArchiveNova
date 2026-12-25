@@ -68,7 +68,7 @@ export function NovaHeader({ title }: { title?: string }) {
       <header className="nova-header" data-signed-in={Boolean(user)}>
         <Link className="nova-header-brand" href="/" aria-label="Archive Nova — página inicial">
           <span className="nova-brand-spark" aria-hidden="true">✦</span>
-          <strong><NovaWordmark paused={menuOpen||Boolean(pathname?.startsWith('/works/')||pathname?.startsWith('/write')||pathname?.startsWith('/cover-studio'))}/></strong>
+          <strong><NovaWordmark paused={menuOpen} disabled={Boolean(pathname?.startsWith('/works/')||pathname?.startsWith('/write')||pathname?.startsWith('/cover-studio'))}/></strong>
         </Link>
         {title ? <div className="nova-header-context">{title}</div> : null}
         <nav id="nova-header-navigation" className={`nova-header-nav ${menuOpen ? 'open' : ''}`} aria-label="Navegação">

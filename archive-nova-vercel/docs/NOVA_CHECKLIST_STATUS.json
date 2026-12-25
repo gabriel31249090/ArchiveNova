@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-25T00:36:26Z",
+  "as_of": "2026-12-25T00:42:05Z",
   "tested_commit": "2201e84538fd3326992507264ea7acc8693a5cd7",
   "legend": {
     "T": "Testado isoladamente (não produção)",
@@ -1648,6 +1648,36 @@
       "production_changes": false,
       "additional_cost_brl": 0,
       "notes": "Local synthetic QA, no new dependencies or SQL changes. Reader opt-in default off. Ads only in existing eligible sponsored cards. Human accessibility and physical-device review pending."
+    },
+    "mascot_connected_revision": {
+      "distinct_frames": 96,
+      "fps": 30,
+      "duration_ms_each": 1600,
+      "leg_contact_checks": 192,
+      "minimum_hip_inside_margin": 0.2086,
+      "minimum_boot_inside_margin": 0.168,
+      "minimum_frame_alpha_margin_px": 17,
+      "logo_css_boxes_px": [
+        44,
+        46
+      ],
+      "sponsor_css_box_px": 54,
+      "reader_css_box_px": 56,
+      "context_policy": 66,
+      "large_context_browser": 229,
+      "final_logo_browser": 84,
+      "flag_off_browser": 8,
+      "reported_assertions": 579,
+      "axe_runs": 6,
+      "axe_violations": 0,
+      "new_assets_bytes": 394156,
+      "feature_on_build": true,
+      "feature_off_build": true,
+      "typecheck": true,
+      "production_changes": false,
+      "hosted_qa": false,
+      "additional_cost_brl": 0,
+      "notes": "Full ankle transform reset and continuous overlap from torso to each foot; real reader opt-in margin only; 21 screenshots; physical-device review pending."
     }
   },
   "groups": [

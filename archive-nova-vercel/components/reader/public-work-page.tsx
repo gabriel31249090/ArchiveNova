@@ -439,7 +439,7 @@ export function PublicWorkPage({ workId }: { workId: string }) {
               <label className="reader-focus-toggle"><input type="checkbox" checked={focusMode} onChange={(event) => { const next=event.target.checked;setFocusMode(next);void saveReaderPreferences({focus:next}) }} /><span>Modo foco</span></label>
               {readerVisitor.available?<label className="nova-reader-visit-toggle"><input type="checkbox" checked={readerVisitor.enabled} onChange={event=>{if(!readerVisitor.toggle(event.target.checked))notify('Não foi possível salvar a preferência neste navegador.')}}/><span>Visitas do mascote na margem<small>Opcional, neste navegador. Raras e sempre pausadas no modo foco.</small></span></label>:null}
             </div> : null}
-            {currentChapter ? <article key={currentChapter.id} data-reader-chapter={currentChapter.id} className="public-chapter-paper">
+            {currentChapter ? <article key={currentChapter.id} data-reader-chapter={currentChapter.id} className={"public-chapter-paper"+(readerVisitor.enabled&&!offlineReading&&!focusMode?" nova-reader-visit-reserved":"")}>
               {readerVisitor.enabled&&!offlineReading?<NovaContextVisitor kind="reader" paused={focusMode||readerPanelOpen||Boolean(reportTarget)}/>:null}
               <header><p className="eyebrow">Capítulo {String(currentChapter.chapter_number).padStart(2, '0')}</p><h2>{currentChapter.title || `Capítulo ${currentChapter.chapter_number}`}</h2>{currentChapter.notes_before ? <div className="chapter-note before"><strong>Nota do autor</strong><p>{currentChapter.notes_before}</p></div> : null}</header>
               <div className="reader-rich-text public-reader-rich" dangerouslySetInnerHTML={{ __html: sanitizeStoryHtml(currentChapter.content) }} />

@@ -26,7 +26,7 @@ scene.render.threads_mode='FIXED';scene.render.threads=8
 scene.render.resolution_percentage=100;scene.render.film_transparent=True;scene.render.image_settings.color_mode='RGBA';scene.render.image_settings.file_format='PNG';scene.view_settings.view_transform='AgX'
 star=objects['Estrela facial'];base_verts=[v.co.copy() for v in star.data.vertices];center=Vector((0,-.605,2.08))
 head=objects['NOVA_Capuz'];torso=objects['NOVA_Torso'];left=objects['NOVA_Braco_E'];right=objects['NOVA_Braco_D'];wrist=objects['NOVA_Pulso_E'];book=objects['Pivô do livro'];hinge=objects['Dobradiça da capa e folhas dianteiras'];tail=objects['NOVA_Cauda']
-boot_rest={n:objects[n].location.copy() for n in ('Bota esquerda','Bota direita')}
+boot_rest={n:objects[n].matrix_basis.copy() for n in ('Bota esquerda','Bota direita')}
 mesh_visibility={o.name:o.hide_render for o in scene.objects if o.type in ('MESH','CURVE','FONT','SURFACE','META')}
 def mat(name,c):
  m=bpy.data.materials.new(name);m.diffuse_color=(*c,1);m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(*c,1);bs.inputs['Roughness'].default_value=.5;bs.inputs['Emission Color'].default_value=(*c,1);bs.inputs['Emission Strength'].default_value=.35;return m
@@ -199,44 +199,85 @@ def articulate_tail(name,t):
   spread=amp*(.55+i*.15)
   b.matrix_basis=b.matrix_basis@Matrix.Rotation(spread*sin(phase),4,'X')@Matrix.Rotation(spread*.7*cos(phase+.5),4,'Z')
  tail.rotation_euler.z+=amp*.55*sin(2*pi*speed*t)
+# The original plush boots are separate rigged meshes. The ankle pivots
+# are embedded in their upper backs. A continuous charcoal-fabric leg
+# overlaps the existing torso and each boot during these two new poses;
+# it is never a floating foot or a second foot.
+leg_links={}
+for name,side in [('Bota esquerda',-1),('Bota direita',1)]:
+ bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=16,radius=1)
+ o=bpy.context.object;o.name='Plush ankle link '+name;o.data.materials.append(objects['Corpo'].data.materials[0])
+ for polygon in o.data.polygons:polygon.use_smooth=True
+ o.hide_render=True;leg_links[name]=o
+
 def move_boot(name,delta,angle=0):
- # Feet are rigged meshes in the original plush model. Rotate about each
- # boot's own geometric center so it never orbits the body's root.
- o=objects[name];center_local=sum((Vector(c) for c in o.bound_box),Vector())/8
- m=o.matrix_basis.copy();center=m@center_local
- o.matrix_basis=Matrix.Translation(Vector(delta)+center)@Matrix.Rotation(angle,4,'X')@Matrix.Translation(-center)@m
+ o=objects[name];side=-1 if 'esquerda' in name else 1
+ # Transform about the upper-back ankle inside the boot, not its center.
+ anchor=Vector((side*.255,.035,.43))
+ m=o.matrix_basis.copy();pivot=m@anchor
+ o.matrix_basis=Matrix.Translation(Vector(delta)+pivot)@Matrix.Rotation(angle,4,'X')@Matrix.Translation(-pivot)@m
+
+def inside_margin(obj,world):
+ local=obj.matrix_world.inverted()@world
+ ok,nearest,normal,index=obj.closest_point_on_mesh(local)
+ if not ok:raise RuntimeError('No surface: '+obj.name)
+ return -(local-nearest).dot(normal)
+
+def attach_legs():
+ bpy.context.view_layer.update()
+ for name,side in [('Bota esquerda',-1),('Bota direita',1)]:
+  foot=objects[name];link=leg_links[name]
+  # Both endpoints are deliberately inside the old meshes, not at their
+  # surfaces. The skin bridge is continuous throughout the gait.
+  hip=torso.matrix_world@Vector((side*.205,.015,-.40))
+  ankle=foot.matrix_world@Vector((side*.255,-.055,.355))
+  # Geometric check: the bridge must overlap both original solids
+  # at every rendered frame, never just touch a bounding box.
+  hip_overlap=inside_margin(objects['Corpo'],hip)
+  boot_overlap=inside_margin(foot,ankle)
+  if min(hip_overlap,boot_overlap)<.045:
+   raise RuntimeError(f'Disconnected {name} body={hip_overlap:.4f} boot={boot_overlap:.4f}')
+  print(f'CONNECTED {name} hip={hip_overlap:.4f} boot={boot_overlap:.4f}',flush=True)
+  axis=ankle-hip
+  link.location=(hip+ankle)*.5
+  link.rotation_euler=axis.to_track_quat('Z','Y').to_euler()
+  link.scale=(.163,.163,axis.length*.5+.19)
+  link.hide_render=False
 
 def perch_pose(t):
- # Seated plush pose, feet arranged in front of the hem, arms hanging
- # naturally beside the body. A gentle alternating dangling-foot swing.
+ # Weight stays on the rump and both connected ankles; toes move only
+ # slightly instead of floating away from the body.
  pose('Em pe',1);book_visible(False);stationary(False)
  p=pulse(t);q=sin(2*pi*t)
- torso.location.z-=.39;torso.rotation_euler.x+=.05
+ torso.location.z-=.29;torso.rotation_euler.x+=.03
  head.rotation_euler.y+=.055*q;head.rotation_euler.x-=.06
  right.rotation_euler.y+=.24;left.rotation_euler.y-=.10
- for name,side in [('Bota esquerda',1),('Bota direita',-1)]:
-  move_boot(name,(side*-.045,-.30,.13+.025*q*side),-.23+.08*q*side)
- objects['NOVA_Manto'].rotation_euler.x-=.10
+ for name,side in [('Bota esquerda',-1),('Bota direita',1)]:
+  move_boot(name,(side*.012,-.195,.012+.012*q*side),-.28+.095*q*side)
+ objects['NOVA_Manto'].rotation_euler.x-=.07
+ attach_legs()
  alter_star(1+.045*p,1+.03*p,.035*q)
 
 def walk_pose(t):
- # In-place gait in the side/front three-quarter view. Translation is
- # performed by the bounded reader surface, not by the mesh.
+ # Connected short-leg gait: a planted support foot, small swing of the
+ # other ankle, and the body/arms following the resulting weight shift.
  pose('Em pe',1);book_visible(False);stationary(False)
  theta=4*pi*t;q=sin(theta);root=objects['NOVA_Root']
  root.rotation_euler.z=.85
- root.location.z+=.045*abs(q)
- torso.rotation_euler.x+=.08;torso.rotation_euler.z+=.045*q
- left.rotation_euler.x+=.21*q;right.rotation_euler.x-=.21*q
- right.rotation_euler.y+=.24;head.rotation_euler.z+=.055*q
- for name,side in [('Bota esquerda',1),('Bota direita',-1)]:
-  move_boot(name,(0,-.16*q*side,.09*max(0,q*side)),.12*q*side)
+ root.location.z+=.018*abs(q)
+ torso.rotation_euler.x+=.04;torso.rotation_euler.z+=.03*q
+ left.rotation_euler.x+=.12*q;right.rotation_euler.x-=.12*q
+ right.rotation_euler.y+=.24;head.rotation_euler.z+=.035*q
+ for name,side in [('Bota esquerda',-1),('Bota direita',1)]:
+  move_boot(name,(0,-.105*q*side,.038*max(0,q*side)),.072*q*side)
+ attach_legs()
  alter_star(1.02,1.02,.025*q)
 
 def body(name,t):
  # Choose poses by narrative, not a common repeated idle.
  p=pulse(t);q=sin(2*pi*t);book_visible(True);stationary(False)
- for n,loc in boot_rest.items():objects[n].location=loc
+ for link in leg_links.values():link.hide_render=True
+ for n,rest in boot_rest.items():objects[n].matrix_basis=rest.copy()
  if name=='sit-perch':perch_pose(t)
  elif name=='walk':walk_pose(t)
  elif name=='writing-note':note_pose(t,True)
@@ -343,6 +384,7 @@ def sticker(name,t):
   morph_heart(beat,p,q)
 def render(name,t,folder,is_head=False):
  heart_eye.hide_render=True
+ for link in leg_links.values():link.hide_render=True
  for o in scene.objects:
   if o.name in mesh_visibility:o.hide_render=(is_head and o.name not in ('Cabeça sem rosto humano','Capuz volumétrico — casca e forro','Estrela facial')) or mesh_visibility[o.name]
  for group in [*glyphs.values(),lost_mark,sleep_mark]:
