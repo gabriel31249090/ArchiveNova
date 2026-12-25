@@ -116,7 +116,7 @@
  .home-v47-hero>div:first-child{padding:22px 16px 25px}
  .home-v47-hero h1{font-size:clamp(33px,9.4vw,48px);margin:11px 0 12px}
  .home-v47-actions{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:18px}
- .home-v47-actions>.primary-button{grid-column:1/-1}
+ .home-v47-actions>.primary-button,.home-v47-actions>.root-community-button{grid-column:1/-1}
  .home-v47-actions>a{min-height:44px;min-width:0;white-space:normal;justify-content:center;text-align:center;padding-inline:9px;font-size:13px;line-height:1.25}
  .home-v47-pulse>div{min-height:84px;padding:12px}
  .home-v47-pulse strong{font-size:30px;margin:5px 0 4px}

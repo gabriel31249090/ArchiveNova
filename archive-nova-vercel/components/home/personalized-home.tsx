@@ -8,6 +8,7 @@ import { createClient, getVerifiedBrowserUser } from '@/lib/supabase/client'
 import { WorkspaceShell } from '@/components/shared/workspace-shell'
 import { WorkCard } from '@/components/work-card'
 import { NovaBookShelf } from '@/components/shared/nova-bookshelf'
+import { RootCommunityLink } from '@/components/shared/root-community-link'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import { normalizeWorkCard } from '@/lib/work-normalize'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
@@ -131,6 +132,7 @@ export function PersonalizedHome(){
             <Link className="primary-button large" href="/explore">Explorar histórias</Link>
             <Link className="secondary-button large" href="/feed">Abrir meu feed</Link>
             <Link className="ghost-button large" href="/write">Escrever agora</Link>
+            <RootCommunityLink className="secondary-button large root-community-button" />
           </div>
           <NovaQuietSurprise location="home"/>
         </div>

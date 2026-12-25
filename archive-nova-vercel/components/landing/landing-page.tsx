@@ -11,6 +11,7 @@ import { compactNumber, fullNumber } from '@/lib/format'
 import { NovaIcon, type NovaIconName } from '@/components/ui/nova-icon'
 import { AstralIllustration } from './astral-illustration'
 import { NovaMascotTeaser } from '@/components/mascot/nova-mascot-teaser'
+import { RootCommunityLink } from '@/components/shared/root-community-link'
 import { NovaWordmark } from '@/components/shared/nova-context-visitor'
 
 type LandingStats = {
@@ -156,6 +157,10 @@ export function LandingPage() {
             <Link className="landing-button" href="/explore">Entrar no arquivo <span>→</span></Link>
             <Link className="landing-button secondary" href="/write">Começar a escrever</Link>
             <Link className="landing-appearance-link" href="/settings/appearance">Personalizar aparência ↗</Link>
+          </div>
+
+          <div className="landing-v4-community-actions">
+            <RootCommunityLink className="landing-button secondary" />
           </div>
 
           <div className="landing-v4-trust">
@@ -319,7 +324,7 @@ export function LandingPage() {
         <nav aria-label="Diretório do Archive Nova">
           <div><h3>Descobrir</h3><Link href="/explore">Explorar obras</Link><Link href="/feed">Feed</Link><Link href="/classics">Clássicos</Link><Link href="/library">Minha biblioteca</Link></div>
           <div><h3>Criar</h3><Link href="/write">Writer Cloud</Link><Link href="/cover-studio">Cover Studio</Link><Link href="/dashboard">Creator Studio</Link><Link href="/publish">Publicar</Link><Link href="/collaboration">Colaboração</Link></div>
-          <div><h3>Comunidade</h3><Link href="/posts">Posts</Link><Link href="/settings/profile">Meu perfil</Link><Link href="/settings/appearance">Aparência</Link><Link href="/settings/privacy">Privacidade da conta</Link></div>
+          <div><h3>Comunidade</h3><Link href="/posts">Posts</Link><RootCommunityLink compact /><Link href="/settings/profile">Meu perfil</Link><Link href="/settings/appearance">Aparência</Link><Link href="/settings/privacy">Privacidade da conta</Link></div>
           <div><h3>Archive Nova</h3><Link href="/faq">FAQ</Link><Link href="/trust">Trust & Safety</Link><Link href="/sac">NovaCare</Link><Link href="/support">Apoiar</Link><Link href="/advertise">Publicidade</Link></div>
         </nav>
         <div className="landing-directory-bottom"><span>Archive Nova · Projeto independente</span><a href="#arquivo">Voltar ao início ↑</a></div>
