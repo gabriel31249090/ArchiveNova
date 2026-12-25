@@ -3,18 +3,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useUiLocale } from '@/components/shared/ui-locale'
 import { useNovaConfirm } from '@/components/ui/nova-confirm'
+import { reviewedPartnerUrl, EXTERNAL_PARTNER_EXAMPLES } from '@/lib/nova-reviewed-partner-url'
 import { MANAGED_PARTNER_DESTINATIONS, managedNoticeError, parseManagedPartnerState, sameNotice,
   type ManagedPartnerNotice, type ManagedPartnerNoticeState } from '@/lib/nova-managed-partner-notice'
+
+
 
 type NoticeRpc=(name:string,args?:Record<string,unknown>)=>Promise<{data:unknown;error:{message:string}|null}>
 
 function NoticePreview({notice,title}:{notice:ManagedPartnerNotice;title:string}){
   const {t,translateKnownMessage}=useUiLocale()
+  const external=notice.destination==='external'
+  const internal=notice.destination==='external'?null:MANAGED_PARTNER_DESTINATIONS[notice.destination]
+  const path=external?reviewedPartnerUrl(notice.external_url):internal?.path
   return <article className="managed-partner-preview">
     <p className="eyebrow">{title}</p>
     <p className="managed-partner-status">{notice.enabled?t("Visível após publicação"):t("Desativado")}</p>
     <h3>{notice.title}</h3><p>{notice.body}</p>
-    <a href={MANAGED_PARTNER_DESTINATIONS[notice.destination].path} target="_blank" rel="noopener noreferrer" aria-label={t('Testar destino:')+' '+translateKnownMessage(MANAGED_PARTNER_DESTINATIONS[notice.destination].label)+' '+t('(abre em nova aba)')}>{translateKnownMessage(MANAGED_PARTNER_DESTINATIONS[notice.destination].label)} ↗</a>
+    {path?<a href={path} target="_blank" rel="noopener noreferrer" aria-label={external?t("Seguir o link")+': '+path+' '+t("(abre em nova aba)"):t("Testar destino:")+" "+translateKnownMessage(internal?.label||'')+" "+t("(abre em nova aba)")}>{external?t('Seguir o link'):translateKnownMessage(internal?.label||'')} ↗</a>:null}
+    {external&&notice.external_url?<p className="managed-partner-external-address">{notice.external_url}</p>:null}
   </article>
 }
 
@@ -55,20 +62,25 @@ export function NovaManagedPartnerNotice({rpc,verifyAdmin,isCurrent}:{rpc:Notice
   const dirty=!!snapshot&&!!form&&!sameNotice(snapshot.draft,form)
   const pending=!!snapshot&&!sameNotice(snapshot.published,snapshot.draft)
   const validation=form?managedNoticeError(form):''
+  const externalBlocked=!!snapshot&&snapshot.draft.destination==='external'&&snapshot.draft.enabled&&snapshot.external_reviewed!==true
   function change<K extends keyof ManagedPartnerNotice>(key:K,value:ManagedPartnerNotice[K]){
     setForm(s=>s?{...s,[key]:value}:s);setMessage('');setError('')
+  }
+  function changeDestination(value:ManagedPartnerNotice['destination']){
+    setForm(s=>{if(!s)return s;const {external_url,...base}=s;return value==='external'?{...base,destination:value,external_url:external_url||''}:{...base,destination:value}});setMessage('');setError('')
   }
   function failure(message:string){
     if(message==='REVISION_CONFLICT'){
       setConflict(true);setError('O banner mudou em outra sessão. Seu texto ainda está ao lado; recarregue a revisão atual antes de salvar ou publicar.')
-    }else if(message==='INVALID_NOTICE')setError('O servidor recusou o conteúdo. Verifique os limites, o texto e o destino interno.')
+    }else if(message==='PARTNER_URL_REVIEW_REQUIRED')setError('A URL precisa de revisão e aprovação separada antes de publicar. O anúncio atual não mudou.')
+    else if(message==='INVALID_NOTICE')setError('O servidor recusou o conteúdo. Verifique os limites, o texto e o destino interno.')
     else if(message==='ADMIN_ONLY'||message==='SESSION_CHANGED')setError('A sessão administrativa não está mais disponível.')
     else setError('Não foi possível atualizar o banner. Nenhuma alteração foi confirmada.')
   }
 
   async function reload(){
     if(inFlight.current)return
-    if(dirty&&!await ask({title:t("Recarregar revisão atual?"),description:t("As alterações ainda não salvas serão descartadas. O banner publicado não será alterado."),confirmLabel:t("Recarregar")}))return
+    if(dirty&&!await ask({title:t("Recarregar revisão atual?"),description:t("As alterações ainda não salvas serão descartadas. O banner publicado não será alterado."),confirmLabel:t("Recarregar"),cancelLabel:t("Cancelar")}))return
     if(active())await load()
   }
 
@@ -78,7 +90,9 @@ export function NovaManagedPartnerNotice({rpc,verifyAdmin,isCurrent}:{rpc:Notice
     const fields={...form,title:form.title.trim(),body:form.body.trim()}
     try{
       if(!await verifyAdmin()||!active())return
-      const result=await rpc('admin_save_partner_notice',{expected_revision:snapshot.revision,p_title:fields.title,p_body:fields.body,p_destination:fields.destination,p_enabled:fields.enabled})
+      const result=fields.destination==='external'
+        ?await rpc('admin_save_external_partner_notice',{expected_revision:snapshot.revision,p_title:fields.title,p_body:fields.body,p_external_url:fields.external_url,p_enabled:fields.enabled})
+        :await rpc('admin_save_partner_notice',{expected_revision:snapshot.revision,p_title:fields.title,p_body:fields.body,p_destination:fields.destination,p_enabled:fields.enabled})
       if(!active())return
       if(result.error){failure(result.error.message);return}
       const next=parseManagedPartnerState(result.data)
@@ -89,12 +103,12 @@ export function NovaManagedPartnerNotice({rpc,verifyAdmin,isCurrent}:{rpc:Notice
   }
 
   async function publish(){
-    if(inFlight.current||!snapshot||!form||dirty||!pending||validation||conflict||!active())return
+    if(inFlight.current||!snapshot||!form||dirty||!pending||validation||externalBlocked||conflict||!active())return
     inFlight.current=true;setBusy(true);setError('');setMessage('')
     try{
       const confirmed=await ask({title:snapshot.draft.enabled?t("Publicar banner na página inicial?"):t("Desativar banner público?"),description:snapshot.draft.enabled
-        ?t("O rascunho salvo será exibido aos visitantes do Archive Nova. Confirme que o texto é neutro, sem convite, publicidade adulta ou endereço externo.")
-        :t("O rascunho salvo desativará o banner para todos os visitantes."),confirmLabel:snapshot.draft.enabled?t("Publicar banner"):t("Desativar banner")})
+        ?snapshot.draft.destination==="external"?t("O destino externo revisado será exibido aos visitantes do Archive Nova. Confirme novamente a mensagem neutra e o destino aprovado. Nenhum anúncio de comunidade adulta ou convite é permitido."):t("O rascunho salvo será exibido aos visitantes do Archive Nova. Confirme que o texto é neutro, sem convite, publicidade adulta ou endereço externo.")
+        :t("O rascunho salvo desativará o banner para todos os visitantes."),confirmLabel:snapshot.draft.enabled?t("Publicar banner"):t("Desativar banner"),cancelLabel:t("Cancelar")})
       if(!confirmed||!active())return
       if(!await verifyAdmin()||!active())return
       const result=await rpc('admin_publish_partner_notice',{expected_revision:snapshot.revision})
@@ -109,7 +123,7 @@ export function NovaManagedPartnerNotice({rpc,verifyAdmin,isCurrent}:{rpc:Notice
 
   return <section className="admin-section managed-partner-admin" aria-labelledby="managed-partner-title">
     <header className="partners-admin-header"><div><p className="eyebrow">{t("Nova Partners · Gerenciamento real")}</p><h2 id="managed-partner-title">{t("Banner público da página inicial")}</h2><p>{t("Edite o único aviso da landing page. Salvar rascunho não altera o site.")}</p></div><span className="partners-badge">{snapshot?t("Revisão")+" "+snapshot.revision:t("Banner gerenciado")}</span></header>
-    <p className="partners-warning">{t("O aviso é público após confirmação. Use somente informação neutra sobre parcerias, sem promoção adulta, convites ou URLs no texto. Apenas destinos internos são permitidos. Pop-ups e outros banners continuam no estúdio local separado.")}</p>
+    <p className="partners-warning">{t("O aviso é público após confirmação. Use somente informação neutra sobre parcerias, sem promoção adulta, convites ou URLs no texto. Destinos internos estão disponíveis; URLs externas permitidas exigem revisão independente do endereço e da mensagem antes de publicar. Pop-ups e outros banners continuam no estúdio local separado.")}</p>
     {loading?<p role="status">{t("Carregando estado do banner…")}</p>:null}
     {error?<p className="partners-validation" role="alert">{translateKnownMessage(error)}</p>:null}
     {message?<p className="partners-feedback" role="status">{translateKnownMessage(message)}</p>:null}
@@ -122,11 +136,13 @@ export function NovaManagedPartnerNotice({rpc,verifyAdmin,isCurrent}:{rpc:Notice
         <h3>{t("Editar rascunho do banner público")}</h3>
         <label>{t("Título do banner")}<input maxLength={100} required value={form.title} onChange={e=>change('title',e.target.value)} disabled={loading||busy}/></label>
         <label>{t("Texto do banner")}<textarea maxLength={320} rows={4} required value={form.body} onChange={e=>change('body',e.target.value)} disabled={loading||busy}/></label>
-        <label>{t("Destino do banner")}<select value={form.destination} onChange={e=>change('destination',e.target.value as ManagedPartnerNotice['destination'])} disabled={loading||busy}>{Object.entries(MANAGED_PARTNER_DESTINATIONS).map(([key,value])=><option key={key} value={key}>{translateKnownMessage(value.label)}</option>)}</select></label>
+        <label>{t("Destino do banner")}<select value={form.destination} onChange={e=>changeDestination(e.target.value as ManagedPartnerNotice['destination'])} disabled={loading||busy}>{Object.entries(MANAGED_PARTNER_DESTINATIONS).map(([key,value])=><option key={key} value={key}>{translateKnownMessage(value.label)}</option>)}<option value="external">{t("URL externa revisada")}</option></select></label>
+        {form.destination==='external'?<><label>{t("URL personalizada")}<input type="url" maxLength={200} value={form.external_url||''} placeholder={EXTERNAL_PARTNER_EXAMPLES[0]} onChange={e=>change('external_url',e.target.value)} disabled={loading||busy} required/></label><p className="partners-warning">{t("Somente páginas de livros Gutenberg (/ebooks/número), obras Open Library (/works/OL…W) e o repositório oficial ArchiveNova. Sem convites, parâmetros, fragmentos, redirecionadores ou qualquer outro host. Salvar não publica; a URL e o texto precisam de aprovação separada.")}</p></>:null}
         <label className="managed-partner-toggle"><input type="checkbox" checked={form.enabled} onChange={e=>change('enabled',e.target.checked)} disabled={loading||busy}/> {t("Mostrar banner após publicação")}</label>
         {validation?<p className="partners-validation">{translateKnownMessage(validation)}</p>:null}
         <div className="partners-actions"><button type="submit" className="secondary-button" disabled={loading||busy||!dirty||!!validation||conflict}>{t("Salvar rascunho do banner público")}</button>
-          <button type="button" className="primary-button" disabled={loading||busy||dirty||!pending||!!validation||conflict} onClick={()=>void publish()}>{snapshot.draft.enabled?t("Publicar alterações do banner"):t("Publicar desativação do banner")}</button></div>
+          <button type="button" className="primary-button" disabled={loading||busy||dirty||!pending||!!validation||externalBlocked||conflict} onClick={()=>void publish()}>{snapshot.draft.enabled?t("Publicar alterações do banner"):t("Publicar desativação do banner")}</button></div>
+        {externalBlocked?<p className="partners-schedule">{t("Publicação externa bloqueada: aguarda revisão independente da URL.")}</p>:null}
         {dirty?<p className="partners-schedule">{t("Alterações não salvas. Salve antes de publicar.")}</p>:null}
       </form>
       <div className="managed-partner-previews">

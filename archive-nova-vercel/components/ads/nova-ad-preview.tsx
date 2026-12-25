@@ -4,6 +4,7 @@ import { useUiLocale } from '@/components/shared/ui-locale'
 
 import Link from 'next/link'
 import { PARTNER_NOTICE_ROUTES, type PartnerNotice } from '@/lib/partner-notice'
+import { reviewedPartnerUrl } from '@/lib/nova-reviewed-partner-url'
 import { useEffect, useId, useRef, useState } from 'react'
 import { RootCommunityLink } from '@/components/shared/root-community-link'
 import { readAppearance, subscribeAppearance } from '@/lib/nova-appearance'
@@ -14,6 +15,15 @@ const DISMISS_KEY = 'archive-nova:qa-plush-dismissed:v1'
 // Public notice reads only the administrator-published snapshot.
 export function NovaPartnerNotice({notice}: {notice:PartnerNotice}) {
   const {t}=useUiLocale()
+  if(notice.destination==='external'){
+    const url=reviewedPartnerUrl(notice.external_url)
+    if(!url)return null
+    return <a href={url} target="_blank" rel="noopener noreferrer" className="nova-partner-placement-preview nova-partner-notice-link" aria-label={t("Seguir o link")+": "+url+" "+t("(abre em nova aba)")}>
+      <span className="nova-partner-placement-label">✦ NOVA PARTNERS</span>
+      <div><h2 lang="en">{notice.title}</h2><p lang="en">{notice.body}</p></div>
+      <span className="nova-partner-placement-status"><strong className="nova-partner-cta">{t("Seguir o link")} ↗</strong></span>
+    </a>
+  }
   return (
     <Link href={PARTNER_NOTICE_ROUTES[notice.destination]} prefetch={false} className="nova-partner-placement-preview nova-partner-notice-link" aria-label={t("Saiba mais sobre a parceria comunitária")}>
       <span className="nova-partner-placement-label">✦ NOVA PARTNERS</span>

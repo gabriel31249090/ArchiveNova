@@ -40,6 +40,14 @@ const PLATFORM_FEATURES: ReadonlyArray<readonly [string, UiMessage, string, Nova
   ['Busca sem ranking secreto', 'Fandoms, tags, classificação, tamanho e filtros continuam sob seu controle.', '/explore', 'search'],
 ]
 
+// Editorial chapter index: existing features reordered by visitor intent,
+// not extra features or marketing claims. Keep each original route.
+const FEATURE_CHAPTERS: ReadonlyArray<readonly [UiMessage, UiMessage, readonly number[]]> = [
+  ['Descubra histórias', 'Encontre seu próximo universo, do clássico à comunidade.', [7,2,4]],
+  ['Crie e colabore', 'Um espaço para transformar ideias em histórias.', [0,6,5]],
+  ['Confiança e cuidado', 'Ferramentas para participar com clareza e suporte.', [1,3]],
+]
+
 export function LandingPage({notice=null}: {notice?:PartnerNotice|null} = {}) {
   const { t } = useUiLocale()
   const configured = Boolean(
@@ -214,14 +222,24 @@ export function LandingPage({notice=null}: {notice?:PartnerNotice|null} = {}) {
           <p>{t("A plataforma cresceu para acompanhar o processo inteiro: descobrir, escrever, revisar, colaborar, conversar com a comunidade e apoiar quem cria.")}{' '}</p>
         </div>
 
-        <div className="landing-v4-feature-grid">
-          {PLATFORM_FEATURES.map(([title, description, href, icon], index) => (
-            <Link className={'landing-v4-feature-card feature-' + (index + 1)} href={href} key={title}>
-              <div className="landing-v4-feature-top"><span><NovaIcon name={icon} size={21} /></span><small>0{index + 1}</small></div>
-              <h3>{title in UI_ENGLISH ? t(title as UiMessage) : title}</h3>
-              <p>{t(description)}</p>
-              <b>{t("Conhecer recurso →")}</b>
-            </Link>
+        <div className="landing-editorial-index">
+          {FEATURE_CHAPTERS.map(([heading,summary,indexes],chapter)=>(
+            <section className="landing-index-chapter" key={heading} aria-labelledby={'feature-chapter-'+chapter}>
+              <header className="landing-index-header">
+                <span className="landing-index-number" aria-hidden="true">{String(chapter+1).padStart(2,'0')}</span>
+                <div><h3 id={'feature-chapter-'+chapter}>{t(heading)}</h3><p>{t(summary)}</p></div>
+              </header>
+              <div className="landing-index-links">
+                {indexes.map(index=>{
+                  const [title, description, href, icon]=PLATFORM_FEATURES[index]
+                  return <Link className="landing-index-item" key={title} href={href}>
+                    <span className="landing-index-icon" aria-hidden="true"><NovaIcon name={icon} size={20}/></span>
+                    <span className="landing-index-copy"><strong>{title in UI_ENGLISH ? t(title as UiMessage) : title}</strong><small>{t(description)}</small></span>
+                    <NovaIcon name="arrowRight" size={19} className="landing-index-arrow" aria-hidden="true"/>
+                  </Link>
+                })}
+              </div>
+            </section>
           ))}
         </div>
       </section>

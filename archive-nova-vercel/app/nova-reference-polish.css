@@ -47,3 +47,36 @@
 @media(forced-colors:active) {
   .studio-reference-polish .studio-resume,.studio-resume-icon {background:Canvas;box-shadow:none;border:1px solid CanvasText}
 }
+
+/* Public editorial chapter index: meaningful groupings rather than eight equal cards. */
+.landing-editorial-index {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,26px);
+  align-items:stretch;
+}
+.landing-index-chapter {
+  min-width:0;position:relative;display:flex;flex-direction:column;
+  border-top:1px solid var(--landing-line);
+  background:linear-gradient(160deg,rgba(255,255,255,.025),transparent 58%);
+  padding:24px clamp(12px,2.2vw,28px) 12px;border-radius:0 0 18px 18px;
+}
+.landing-index-header{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;align-items:start;margin-bottom:22px}
+.landing-index-number{font:500 clamp(26px,3.5vw,42px)/1 Georgia,serif;color:var(--landing-accent);letter-spacing:-.05em}
+.landing-index-header h3{font:500 clamp(24px,2.3vw,34px)/1.12 Georgia,serif;color:inherit;margin:0 0 7px;letter-spacing:-.025em;overflow-wrap:anywhere}
+.landing-index-header p{font:13px/1.55 system-ui,sans-serif;color:var(--landing-muted);margin:0}
+.landing-index-links{display:grid;align-content:start;flex:1;gap:0;min-width:0}
+.landing-index-item{
+  display:grid;grid-template-columns:36px minmax(0,1fr) 18px;align-items:start;gap:12px;min-height:88px;padding:15px 4px;
+  text-decoration:none!important;color:inherit;border-top:1px solid var(--landing-line);
+}
+.landing-index-icon{color:var(--landing-accent);height:34px;width:34px;display:grid;place-items:center;border:1px solid var(--landing-line);border-radius:9px;background:rgba(255,255,255,.035)}
+.landing-index-copy{display:grid;gap:6px;min-width:0}
+.landing-index-copy strong{font:600 16px/1.2 system-ui,sans-serif;overflow-wrap:anywhere}
+.landing-index-copy small{font:13px/1.55 system-ui,sans-serif;color:var(--landing-muted);overflow-wrap:anywhere}
+.landing-index-arrow{margin-top:6px;color:var(--landing-accent)}
+.landing-index-item:focus-visible{outline:2px solid var(--landing-accent);outline-offset:3px;border-radius:7px}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ :root[data-nova-effects=full] .landing-index-arrow{transition:transform 180ms cubic-bezier(.2,.65,.3,1)}
+ :root[data-nova-effects=full] .landing-index-item:hover .landing-index-arrow{transform:translateX(4px)}
+}
+@media(max-width:950px){.landing-editorial-index{grid-template-columns:1fr;gap:18px}.landing-index-chapter{padding:16px 12px 4px}.landing-index-header{margin-bottom:10px}.landing-index-item{min-height:64px;padding:12px 3px}}
+@media(forced-colors:active){.landing-index-chapter,.landing-index-item,.landing-index-icon{border-color:CanvasText;background:Canvas;box-shadow:none}.landing-index-item:focus-visible{outline-color:Highlight}}

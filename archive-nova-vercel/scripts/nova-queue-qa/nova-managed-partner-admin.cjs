@@ -55,7 +55,7 @@ async function main(){
    await body.fill('www.example.invalid');eq(await save.isDisabled(),true);eq(await panel.getByText('Links e endereços não são permitidos no texto do aviso.').count(),1)
    await body.fill('');eq(await save.isDisabled(),true)
    await title.fill('Nova notícia');await body.fill('Mensagem neutra para leitores e autores.');await destination.selectOption('faq')
-   eq(await destination.locator('option').count(),7);eq(await save.isEnabled(),true);eq(await publish.isDisabled(),true)
+   eq(await destination.locator('option').count(),8);eq(await save.isEnabled(),true);eq(await publish.isDisabled(),true)
    await save.click();await panel.getByText('Rascunho do banner salvo. O conteúdo publicado permanece inalterado.').waitFor()
    eq(saves,1);eq(publishCount,0);eq(state.revision,2);eq(state.published,neutral);eq(state.draft.title,'Nova notícia')
    eq(await panel.locator('.managed-partner-preview').nth(0).getByRole('heading',{name:'Nova Partners'}).count(),1)
