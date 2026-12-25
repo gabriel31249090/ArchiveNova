@@ -1,0 +1,21 @@
+# Archive Nova: initial browser performance lab
+Date: 2026-12-25 UTC. Source snapshot: development branch 4364e5d393875d0b60f3186f725b239deca6e9e5. **Local synthetic baseline only, not a Vercel/Supabase capacity result.**
+
+Run `scripts/nova-queue-qa/nova-perf-baseline.cjs` after a normal compiled build with local mock Supabase settings (`NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3119`, dummy key). Set `NOVA_PERF_RESULT` to a local JSON output path, and optionally `CHROMIUM_EXECUTABLE`. It starts only loopback servers, permits only same local origins/local media, blocks service workers to isolate public navigation, and uses fictional anonymous data. Five pages (landing, explore, classics, appearance, library), two viewports (390, 1366), cleared browser cache and repeat navigation. Appearance mode is toggled twice in each run.
+
+Two builds tested: mascot/surprise flags disabled and enabled. No data or requests sent to the production service. Raw rows in `qa/nova-perf-local-disabled.json` and `qa/nova-perf-local-mascot-enabled.json`.
+
+| Sample (10 views each) | Disabled cold | Disabled warm | Mascot enabled cold | Mascot enabled warm |
+|---|---:|---:|---:|---:|
+| LCP range, ms | 44–328 | 44–320 | 44–320 | 24–288 |
+| Median LCP, ms | 90 | 88 | 106 | 82 |
+| Transfer range, KiB | 358–507 | 12–31 | 366–517 | 13–33 |
+| Post-forced-GC JS heap, MiB | 3.14–4.00 | 3.14–4.00 | 3.16–4.01 | 3.16–4.02 |
+| Max observed layout shift | 0 | 0 | 0 | 0 |
+| Max observed long task, ms | 79 | none observed | 159 | none observed |
+| Max observed interactions in appearance, ms | 40 | 40 | 40 | 40 |
+
+All 40 local navigations returned HTTP 200. No external requests were observed. Mock API call count per visit was 0–6, unchanged by the mascot flags. Warm cache hits reached 34/35 resources. Cold JS transfer was 267–395 KiB disabled and 268–396 KiB enabled. These are single lab samples, not statistically meaningful before/after latency comparisons. Network timing bytes include browser resource timing, not actual hosted bandwidth. There is no claim of field INP: event timings are sparse observed interactions, no interaction for other routes. The CDP CPU counter resets on some navigations, so deltas are null when unavailable; long tasks provide a separate limited diagnostic. Forced-GC heap values do not represent total browser RAM or prove absence of leaks. CLS only covers this observed interval. Real authenticated payloads, hosted QA, throttled low-end devices, native RAM/CPU, all routes and long repeated navigation remain pending. E02 is partial.
+
+## Resource lifecycle pilot (E03)
+With `NOVA_QA_RESOURCE_LIFECYCLE=1`, the existing wallpaper suite instruments actual browser blob creation/revocation with a set of opaque blob URLs (local synthetic media only). In three viewports, 320/390/1366, the test performs three full→off toggles and SPA round trips between appearance and explore. It checks the same document identity (no hard reload masking leaks), three active URLs during video + poster + settings preview, two after disabling video, one in explore (settings preview released), two on returning, and zero after deleting the local media. All 113 suite assertions passed, including the prior visibility, reduced-motion, restricted-media and blocked-storage checks. This confirms cleanup for the wallpaper path only, not every site listener/timer or all image upload flows. E03 remains partial.

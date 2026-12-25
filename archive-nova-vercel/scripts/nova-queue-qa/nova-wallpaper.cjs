@@ -19,6 +19,12 @@ for(const [name,duration] of [['short',3],['long',16]])execFileSync('ffmpeg',['-
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
   for(const width of [320,390,1366]){
    const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'no-preference'})
+   if(process.env.NOVA_QA_RESOURCE_LIFECYCLE==='1')await ctx.addInitScript(()=>{
+    const active=new Set(),create=URL.createObjectURL.bind(URL),revoke=URL.revokeObjectURL.bind(URL)
+    window.__novaBlobProbe={active,documentId:Math.random()}
+    URL.createObjectURL=blob=>{const url=create(blob);active.add(url);return url}
+    URL.revokeObjectURL=url=>{active.delete(url);return revoke(url)}
+   })
    let external=0,uploads=0
    await ctx.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===origin||u.origin===db||u.protocol==='blob:'){if(r.request().method()==='POST'&&u.origin===origin&&u.pathname.includes('wallpaper'))uploads++;return r.continue()}external++;return r.abort()})
    const p=await ctx.newPage();const panel=p.locator('.nova-wallpaper-settings'),local=p.locator('.nova-local-wallpaper')
@@ -52,8 +58,29 @@ for(const [name,duration] of [['short',3],['long',16]])execFileSync('ffmpeg',['-
     await p.evaluate(()=>{delete navigator.connection.saveData;navigator.connection.dispatchEvent(new Event('change'))});await local.locator('video').waitFor({state:'attached'})
    }
    await p.getByRole('group',{name:'Efeitos visuais'}).getByRole('button',{name:/Desligados/}).click();await local.locator('video').waitFor({state:'detached'});eq(await local.locator('img').count(),1)
+   if(process.env.NOVA_QA_RESOURCE_LIFECYCLE==='1'){
+    const id=await p.evaluate(()=>window.__novaBlobProbe.documentId)
+    await p.waitForFunction(()=>window.__novaBlobProbe.active.size===2)
+    const before=await p.evaluate(()=>window.__novaBlobProbe.active.size)
+    for(let cycle=0;cycle<3;cycle++){
+     await p.getByRole('group',{name:'Efeitos visuais'}).getByRole('button',{name:/Normais/}).click()
+     await local.locator('video').waitFor({state:'attached'})
+     await p.waitForFunction(()=>window.__novaBlobProbe.active.size===3);checks++
+     await p.getByRole('group',{name:'Efeitos visuais'}).getByRole('button',{name:/Desligados/}).click()
+     await local.locator('video').waitFor({state:'detached'})
+     await p.waitForFunction(()=>window.__novaBlobProbe.active.size===2);checks++
+     await p.getByRole('link',{name:'Voltar ao arquivo'}).click();await p.waitForURL('**/explore')
+     await p.waitForFunction(()=>window.__novaBlobProbe.active.size===1)
+     eq(await p.evaluate(()=>window.__novaBlobProbe.documentId),id)
+     await p.goBack();await panel.waitFor()
+     await p.waitForFunction(()=>window.__novaBlobProbe.active.size===2)
+     eq(await p.evaluate(()=>window.__novaBlobProbe.documentId),id)
+    }
+    eq(await p.evaluate(()=>window.__novaBlobProbe.active.size),before)
+   }
    const other=await ctx.newPage();await other.goto(origin+'/settings/appearance');await other.locator('.nova-local-wallpaper').waitFor();eq(await other.locator('.nova-local-wallpaper video').count(),0);await p.bringToFront()
    await panel.getByRole('button',{name:'Excluir mídia local'}).click();await panel.getByRole('status').filter({hasText:'Mídia excluída'}).waitFor();await local.waitFor({state:'detached'});eq(await p.locator('html').getAttribute('data-nova-background'),'default')
+   if(process.env.NOVA_QA_RESOURCE_LIFECYCLE==='1'){await p.waitForFunction(()=>window.__novaBlobProbe.active.size===0);checks++}
    await other.locator('.nova-local-wallpaper').waitFor({state:'detached'});await other.locator('.nova-wallpaper-settings').getByRole('button',{name:'Excluir mídia local'}).waitFor({state:'detached'});checks++;await other.close()
    await p.reload();await p.waitForTimeout(250);eq(await local.count(),0);eq(uploads,0);eq(external,0)
    await ctx.close()
