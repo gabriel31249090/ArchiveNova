@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNovaConfirm } from '@/components/ui/nova-confirm'
-import { reviewedPartnerUrl, EXTERNAL_PARTNER_EXAMPLES } from '@/lib/nova-reviewed-partner-url'
+import { reviewedPartnerUrl, normalizeReviewedPartnerInput, EXTERNAL_PARTNER_EXAMPLES } from '@/lib/nova-reviewed-partner-url'
 import { MANAGED_PARTNER_DESTINATIONS, managedNoticeError, parseManagedPartnerState, sameNotice,
   type ManagedPartnerNotice, type ManagedPartnerNoticeState } from '@/lib/nova-managed-partner-notice'
 
@@ -54,9 +54,10 @@ export function NovaManagedPartnerNotice({rpc,verifyAdmin,isCurrent}:{rpc:Notice
 
   useEffect(()=>{mounted.current=true;void load();return()=>{mounted.current=false}},[load])
 
-  const dirty=!!snapshot&&!!form&&!sameNotice(snapshot.draft,form)
+  const canonicalForm=form?.destination==='external'?{...form,external_url:normalizeReviewedPartnerInput(form.external_url)??form.external_url}:form
+  const dirty=!!snapshot&&!!canonicalForm&&!sameNotice(snapshot.draft,canonicalForm)
   const pending=!!snapshot&&!sameNotice(snapshot.published,snapshot.draft)
-  const validation=form?managedNoticeError(form):''
+  const validation=canonicalForm?managedNoticeError(canonicalForm):''
   const externalBlocked=!!snapshot&&snapshot.draft.destination==='external'&&snapshot.draft.enabled&&snapshot.external_reviewed!==true
   function change<K extends keyof ManagedPartnerNotice>(key:K,value:ManagedPartnerNotice[K]){
     setForm(s=>s?{...s,[key]:value}:s);setMessage('');setError('')
@@ -82,7 +83,7 @@ export function NovaManagedPartnerNotice({rpc,verifyAdmin,isCurrent}:{rpc:Notice
   async function save(){
     if(inFlight.current||!snapshot||!form||!dirty||validation||conflict||!active())return
     inFlight.current=true;setBusy(true);setError('');setMessage('')
-    const fields={...form,title:form.title.trim(),body:form.body.trim()}
+    const fields={...canonicalForm!,title:form.title.trim(),body:form.body.trim()}
     try{
       if(!await verifyAdmin()||!active())return
       const result=fields.destination==='external'
@@ -132,7 +133,7 @@ export function NovaManagedPartnerNotice({rpc,verifyAdmin,isCurrent}:{rpc:Notice
         <label>Título do banner<input maxLength={100} required value={form.title} onChange={e=>change('title',e.target.value)} disabled={loading||busy}/></label>
         <label>Texto do banner<textarea maxLength={320} rows={4} required value={form.body} onChange={e=>change('body',e.target.value)} disabled={loading||busy}/></label>
         <label>Destino do banner<select value={form.destination} onChange={e=>changeDestination(e.target.value as ManagedPartnerNotice['destination'])} disabled={loading||busy}>{Object.entries(MANAGED_PARTNER_DESTINATIONS).map(([key,value])=><option key={key} value={key}>{value.label}</option>)}<option value="external">URL externa revisada</option></select></label>
-        {form.destination==='external'?<><label>URL personalizada<input type="url" maxLength={200} value={form.external_url||''} placeholder={EXTERNAL_PARTNER_EXAMPLES[0]} onChange={e=>change('external_url',e.target.value)} disabled={loading||busy} required/></label><p className="partners-warning">Somente páginas de livros Gutenberg (/ebooks/número), obras Open Library (/works/OL…W) e o repositório oficial ArchiveNova. Sem convites, parâmetros, fragmentos, redirecionadores ou qualquer outro host. Salvar não publica; a URL e o texto precisam de aprovação separada.</p></>:null}
+        {form.destination==='external'?<><label>URL personalizada<input type="text" inputMode="url" autoCapitalize="none" spellCheck={false} maxLength={200} value={form.external_url||''} placeholder={EXTERNAL_PARTNER_EXAMPLES[0]} onChange={e=>change('external_url',e.target.value)} onBlur={e=>{const address=normalizeReviewedPartnerInput(e.target.value);if(address)change('external_url',address)}} disabled={loading||busy} required/></label><p className="partners-warning">O prefixo https:// é preenchido automaticamente quando o endereço é compatível. Somente páginas de livros Gutenberg (/ebooks/número), obras Open Library (/works/OL…W) e o repositório oficial ArchiveNova. Sem convites, parâmetros, fragmentos, redirecionadores ou qualquer outro host. Salvar não publica; a URL e o texto precisam de aprovação separada.</p></>:null}
         <label className="managed-partner-toggle"><input type="checkbox" checked={form.enabled} onChange={e=>change('enabled',e.target.checked)} disabled={loading||busy}/> Mostrar banner após publicação</label>
         {validation?<p className="partners-validation">{validation}</p>:null}
         <div className="partners-actions"><button type="submit" className="secondary-button" disabled={loading||busy||!dirty||!!validation||conflict}>Salvar rascunho do banner público</button>
@@ -142,7 +143,7 @@ export function NovaManagedPartnerNotice({rpc,verifyAdmin,isCurrent}:{rpc:Notice
       </form>
       <div className="managed-partner-previews">
         <NoticePreview notice={snapshot.published} title="Versão publicada"/>
-        <NoticePreview notice={form} title="Prévia do rascunho"/>
+        <NoticePreview notice={canonicalForm!} title="Prévia do rascunho"/>
       </div>
     </div>:null}
     {dialog}

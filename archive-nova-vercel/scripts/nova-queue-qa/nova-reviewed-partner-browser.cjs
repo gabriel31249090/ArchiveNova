@@ -58,7 +58,7 @@ async function main(){
    for(const invalid of ['https://example.invalid/','https://www.gutenberg.org/ebooks/1342?utm=x','https://www.gutenberg.org@sample.invalid/ebooks/1342']){
     await input.fill(invalid);eq(await save.isDisabled(),true);eq(await panel.getByRole('link',{name:/Follow the link/}).count(),0)
    }
-   await input.fill(url);await panel.getByLabel('Título do banner').fill('QA literary resource')
+   await input.fill(url.slice(8));await panel.getByLabel('Título do banner').fill('QA literary resource');eq(await input.inputValue(),url)
    await panel.getByLabel('Texto do banner').fill('Neutral fictional resource notice.')
    const preview=panel.getByRole('link',{name:/Follow the link/})
    eq(await preview.getAttribute('href'),url);eq(await preview.getAttribute('target'),'_blank');eq(await preview.getAttribute('rel'),'noopener noreferrer')

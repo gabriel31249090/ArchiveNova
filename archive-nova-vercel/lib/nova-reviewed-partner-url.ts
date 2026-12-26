@@ -12,3 +12,10 @@ export function reviewedPartnerUrl(value:unknown):string|null{
      value===EXTERNAL_PARTNER_EXAMPLES[2])return value
   return null
 }
+
+/** Editor convenience only. Persist and render only canonical reviewed resources. */
+export function normalizeReviewedPartnerInput(value:unknown):string|null{
+  if(typeof value!=='string')return null
+  const exact=reviewedPartnerUrl(value)
+  return exact??reviewedPartnerUrl('https://'+value)
+}
