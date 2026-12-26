@@ -1,4 +1,7 @@
-import {reviewedPartnerUrl} from './nova-reviewed-partner-url.ts'
+/** Aceita links http/https (nunca javascript: ou data:). */
+export function webLink(value: unknown): string | null {
+  return typeof value === 'string' && /^https?:\/\/\S+$/i.test(value) ? value : null
+}
 
 export const PARTNER_NOTICE_ROUTES = {
   partners: '/partners',
@@ -24,10 +27,9 @@ export function parsePartnerNotice(value: unknown): PartnerNotice | null {
       typeof row.body !== 'string' || !row.body.trim() || row.body.length > 320 ||
       typeof row.destination !== 'string' ||
       (!Object.prototype.hasOwnProperty.call(PARTNER_NOTICE_ROUTES, row.destination) && row.destination!=='external') ||
-      row.enabled !== true ||
-      /https?:\/\/|www\.|:\/\/|[\da-z-]+\.[a-z]{2,}(?:[/:?#\s]|$)/i.test(row.title + ' ' + row.body)) return null
+      row.enabled !== true) return null
   if(row.destination==='external'){
-    const external_url=reviewedPartnerUrl(row.external_url)
+    const external_url=webLink(row.external_url)
     return external_url?{title:row.title,body:row.body,destination:'external',enabled:true,external_url}:null
   }
   if(row.external_url!==undefined)return null
