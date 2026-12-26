@@ -1,3 +1,4 @@
+import '../nova-profile-library-polish.css'
 import type { Metadata } from 'next'
 import { LibraryPage } from '@/components/library/library-page'
 

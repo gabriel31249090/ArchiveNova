@@ -1,3 +1,4 @@
+import '../nova-community-polish.css'
 import type { Metadata } from 'next'
 import { DiscoveryFeed } from '@/components/feed/discovery-feed'
 import './feed.css'

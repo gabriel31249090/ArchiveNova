@@ -1,3 +1,4 @@
+import '../nova-help-polish.css'
 import type { Metadata } from 'next'
 import { FAQPage } from '@/components/faq/faq-page'
 

@@ -482,6 +482,7 @@ function PublicWorkSession({workId,supabase,verifiedUser,isCurrent,viewerCurrent
           <div className="public-work-stats"><span><strong>{fmt(work.word_count, locale)}</strong>{' '}{t("palavras")}</span><span><strong>{work.chapter_count}{work.expected_chapters ? `/${work.expected_chapters}` : ''}</strong>{' '}{t("capítulos")}</span><span><strong>{fmt(work.hits_count, locale)}</strong>{' '}{t("leituras")}</span><span><strong>{fmt(work.kudos_count, locale)}</strong> kudos</span><span><strong>{fmt(work.comments_count, locale)}</strong>{' '}{t("comentários")}</span></div>
           {work.series?.length ? <div className="public-work-series">{work.series.map((item) => <Link key={item.id} href={`/series/${item.id}`}><span >{t('Parte')} {item.position}</span><strong>{item.title}</strong></Link>)}</div> : null}
           <div className="public-work-actions">
+            {currentChapter ? <a className="reader-primary-reading" href="#nova-reader-chapter">{locale === 'en' ? 'Read chapter' : 'Ler capítulo'}</a> : null}
             <button
               className={`reader-social-button reader-social-primary kudos ${work.kudosed ? 'active' : ''}`}
               disabled={busy}
@@ -512,11 +513,11 @@ function PublicWorkSession({workId,supabase,verifiedUser,isCurrent,viewerCurrent
         <div className="public-reader-layout">
           <aside className="public-chapter-sidebar">
             <div className="public-chapter-sidebar-head"><span>{t("CAPÍTULOS")}</span><b>{detail.chapters.length}</b></div>
-            <nav>{detail.chapters.map((chapter) => <button key={chapter.id} className={chapter.id === currentChapter?.id ? 'active' : ''} onClick={() => selectChapter(chapter.id)}><strong>{String(chapter.chapter_number).padStart(2, '0')}</strong><span>{chapter.title || `${t("Capítulo")} ${chapter.chapter_number}`}</span><small>{fmt(chapter.word_count, locale)} {t('palavras')}</small></button>)}</nav>
+            <nav>{detail.chapters.map((chapter) => <button key={chapter.id} className={chapter.id === currentChapter?.id ? 'active' : ''} aria-current={chapter.id === currentChapter?.id ? 'step' : undefined} onClick={() => selectChapter(chapter.id)}><strong>{String(chapter.chapter_number).padStart(2, '0')}</strong><span>{chapter.title || `${t("Capítulo")} ${chapter.chapter_number}`}</span><small>{fmt(chapter.word_count, locale)} {t('palavras')}</small></button>)}</nav>
           </aside>
 
           <section className="public-reader-main">
-            <div className="nova-reader-chapter-area">
+            <div id="nova-reader-chapter" className="nova-reader-chapter-area">
             <div className="public-reader-controls reader-pro-controls"><div><button type="button" aria-label={t("Diminuir tamanho do texto")} onClick={() => { const next=Math.max(14,fontSize-1);setFontSize(next);void saveReaderPreferences({font_size:next}) }}>A−</button><span aria-live="polite" aria-atomic="true">{fontSize}px</span><button type="button" aria-label={t("Aumentar tamanho do texto")} onClick={() => { const next=Math.min(32,fontSize+1);setFontSize(next);void saveReaderPreferences({font_size:next}) }}>A＋</button><button type="button" aria-label={t("Preferências de leitura")} aria-expanded={readerPanelOpen} aria-controls={readerPanelOpen ? 'nova-reader-preferences' : undefined} className={readerPanelOpen ? 'active' : ''} onClick={() => setReaderPanelOpen(v=>!v)}>Aa</button></div><span>{currentChapter ? `${t("Capítulo")} ${currentChapter.chapter_number} ${t("de")} ${detail.chapters.length}` : ''}</span></div>
             {readerPanelOpen ? <div id="nova-reader-preferences" className="reader-pro-panel">
               <label>{t("Tema")}<select value={readerTheme} onChange={(event) => { const next=event.target.value as ReaderTheme;setReaderTheme(next);void saveReaderPreferences({theme:next}) }}><option value="DARK">{t("Escuro")}</option><option value="LIGHT">{t("Claro")}</option><option value="SEPIA">{t("Sépia")}</option></select></label>

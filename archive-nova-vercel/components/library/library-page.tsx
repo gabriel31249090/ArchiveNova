@@ -34,12 +34,12 @@ const LABELS: Record<LibraryState,UiMessage> = {
 }
 
 export function LibraryPage() {
-  const { t } = useUiLocale()
+  const { t,locale,translateKnownMessage } = useUiLocale()
 
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null,[configured])
   const {ready,viewer}=usePrivateViewer(supabase,'library')
-  return <div className="nova-library-world">
+  return <div className="nova-library-world nova-library-polished">
     <NovaHeader title={t("Biblioteca")} />
     {!ready?<LibraryLoading/>:!viewer||!supabase?<LibraryGate/>:<LibrarySession key={viewer.epoch} supabase={supabase} viewer={viewer}/>}
   </div>
@@ -49,7 +49,7 @@ function LibraryLoading(){const {t}=useUiLocale();return <main className="nova-l
 function LibraryGate(){const {t}=useUiLocale();return <main className="nova-library-page library-immersive"><section className="library-gate"><span>✦</span><h1>{t("Sua biblioteca mora na sua conta.")}</h1><p>{t("Entre para sincronizar leituras, estantes e progresso entre dispositivos.")}</p><Link prefetch={false} className="primary-button" href="/explore?auth=login&return=%2Flibrary">{t("Entrar")}</Link></section></main>}
 
 function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClient>;viewer:PrivateViewer}){
-  const { t } = useUiLocale()
+  const { t,locale,translateKnownMessage } = useUiLocale()
   const {id:viewerId,isCurrent,authorize}=viewer
   const request=useRef<AbortController|null>(null),mutating=useRef(false)
   const [entries,setEntries] = useState<LibraryEntry[]>([])
@@ -131,17 +131,15 @@ function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClie
           <article><strong>{shelves.length}</strong><span>{t("estantes")}</span></article>
         </section>
 
-        <nav className="library-tabs" aria-label="Filtrar biblioteca">
-          <button className={tab==='ALL'?'active':''} onClick={()=>setTab('ALL')}>{t("Todas")}</button>
-          {(Object.keys(LABELS) as LibraryState[]).map(state=><button key={state} className={tab===state?'active':''} onClick={()=>setTab(state)}>{LABELS[state]}</button>)}
-          <button className={tab==='SAVED'?'active':''} onClick={()=>setTab('SAVED')}>{t("Salvas")}</button>
-          <button className={tab==='HISTORY'?'active':''} onClick={()=>setTab('HISTORY')}>{t("Histórico")}</button>
+        <nav className="library-tabs" aria-label={t("Filtrar biblioteca")}>
+          <button aria-pressed={tab==='ALL'} className={tab==='ALL'?'active':''} onClick={()=>setTab('ALL')}>{t("Todas")}</button>
+          {(Object.keys(LABELS) as LibraryState[]).map(state=><button key={state} aria-pressed={tab===state} className={tab===state?'active':''} onClick={()=>setTab(state)}>{t(LABELS[state])}</button>)}
+          <button aria-pressed={tab==='SAVED'} className={tab==='SAVED'?'active':''} onClick={()=>setTab('SAVED')}>{t("Salvas")}</button>
+          <button aria-pressed={tab==='HISTORY'} className={tab==='HISTORY'?'active':''} onClick={()=>setTab('HISTORY')}>{t("Histórico")}</button>
         </nav>
 
-        {visible.length?<NovaBookShelf mascotVisitor works={visible} title={tab==='HISTORY'?'Histórico de leitura':tab==='ALL'?'Sua estante':tab==='SAVED'?'Obras salvas':LABELS[tab]} continueReading orderKey={tab==='ALL'?'library:'+viewerId:undefined}/>:null}
-        {favoriteAuthors.length?<section className="library-author-index"><header><p className="eyebrow">{t("ÍNDICE DE AUTORES")}</p><h2>{t("Autores das suas favoritas")}</h2><p>{t("Autores das obras que você marcou como favoritas.")}</p></header><div>{favoriteAuthors.map(author=><Link prefetch={false} href={'/users/'+encodeURIComponent(author.username)} key={author.username}><span aria-hidden="true">✦</span><strong>{author.name}</strong><small>{author.count} obra{author.count===1?'':'s'} favorita{author.count===1?'':'s'}</small></Link>)}</div></section>:null}
-        {shelves.length ? <section className="library-shelves"><header><div><p className="eyebrow">{t("Estantes")}</p><h2>{t("Coleções com personalidade")}</h2></div><Link prefetch={false} href="/dashboard/library">{t("Gerenciar")}</Link></header><div>{shelves.map(shelf=><Link prefetch={false} key={shelf.id} href={'/shelves/' + shelf.id}><strong>{shelf.name}</strong><span>{shelf.count} obras · {shelf.visibility==='PRIVATE'?'privada':shelf.visibility==='UNLISTED'?'não listada':'pública'}</span></Link>)}</div></section> : null}
-        {visible.length?<details className="library-catalog-drawer" open={catalogOpen} onToggle={event=>setCatalogOpen(event.currentTarget.open)}><summary><span><b>{t("Fichas e progresso")}</b><small>{visible.length} obra{visible.length===1?'':'s'} · Gerenciar leitura e organização</small></span><span aria-hidden="true">⌄</span></summary><section className="library-grid">
+        {visible.length?<NovaBookShelf mascotVisitor works={visible} localized title={tab==='HISTORY'?t("Histórico de leitura"):tab==='ALL'?t("Sua estante"):tab==='SAVED'?t("Obras salvas"):t(LABELS[tab])} continueReading orderKey={tab==='ALL'?'library:'+viewerId:undefined}/>:null}
+        {visible.length?<details className="library-catalog-drawer" open={catalogOpen} onToggle={event=>setCatalogOpen(event.currentTarget.open)}><summary><span><b>{t("Fichas e progresso")}</b><small>{visible.length} {visible.length===1?t("obra"):t('obras')} · {t("Gerenciar leitura e organização")}</small></span><span aria-hidden="true">⌄</span></summary><section className="library-grid">
           {visible.map(item => {
             const state = entriesById.get(item.id)?.library_state ?? null
             const isSaved=savedIds.has(item.id)
@@ -154,8 +152,8 @@ function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClie
               </div>
               <h2><Link prefetch={false} className="nova-list-work-heading" href={'/works/' + item.id}><WorkCoverThumb key={item.id} id={item.id}/><span>{item.title}</span></Link></h2>
               <p>{t("por")}{' '}<Link prefetch={false} href={'/users/' + encodeURIComponent(item.author_username)}>@{item.author_username}</Link></p>
-              <div className="library-progress" role="progressbar" aria-label={t("Progresso do capítulo")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(progress,100))}><span style={{width: Math.max(2,Math.min(progress,100)) + '%'}} /><b>{Math.round(progress)}% do capítulo</b></div>
-              <div className="library-card-meta"><span>{item.chapter_count} cap.</span><span>{item.word_count.toLocaleString('pt-BR')} palavras</span></div>
+              <div className="library-progress" role="progressbar" aria-label={t("Progresso do capítulo")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(progress,100))}><span style={{width: Math.max(2,Math.min(progress,100)) + '%'}} /><b>{Math.round(progress)}% {t("do capítulo")}</b></div>
+              <div className="library-card-meta"><span>{item.chapter_count} {t("cap.")}</span><span>{item.word_count.toLocaleString(locale)} {t('palavras')}</span></div>
               <footer>
                 <Link prefetch={false} className="primary-button" href={workHref}>{progress>0?t("Continuar"):t("Ler")}</Link>
                 {(state||isSaved) ? <select aria-label={t("Estado na biblioteca")} value={state??''} onChange={e=>void setState(item.id,e.target.value as LibraryState)}>
@@ -169,7 +167,9 @@ function LibrarySession({supabase,viewer}:{supabase:ReturnType<typeof createClie
           })}
         </section></details> : <section className="library-empty"><span>☾</span><h2>{t("Nada aqui ainda.")}</h2><p>{t("Explore o arquivo e adicione histórias à sua biblioteca.")}</p><Link prefetch={false} className="primary-button" href="/explore">{t("Explorar histórias")}</Link></section>}
 
-        {message ? <div className="reader-page-toast" role="status">{message}</div> : null}
+        {favoriteAuthors.length?<section className="library-author-index"><header><p className="eyebrow">{t("ÍNDICE DE AUTORES")}</p><h2>{t("Autores das suas favoritas")}</h2><p>{t("Autores das obras que você marcou como favoritas.")}</p></header><div>{favoriteAuthors.map(author=><Link prefetch={false} href={'/users/'+encodeURIComponent(author.username)} key={author.username}><span aria-hidden="true">✦</span><strong>{author.name}</strong><small>{author.count} {author.count===1?t("obra favorita"):t("obras favoritas")}</small></Link>)}</div></section>:null}
+        {shelves.length ? <section className="library-shelves"><header><div><p className="eyebrow">{t("Estantes")}</p><h2>{t("Coleções com personalidade")}</h2></div><Link prefetch={false} href="/dashboard/library">{t("Gerenciar")}</Link></header><div>{shelves.map(shelf=><Link prefetch={false} key={shelf.id} href={'/shelves/' + shelf.id}><strong>{shelf.name}</strong><span>{shelf.count} {t('obras')} · {shelf.visibility==='PRIVATE'?t("privada"):shelf.visibility==='UNLISTED'?t("não listada"):t("pública")}</span></Link>)}</div></section> : null}
+        {message ? <div className="reader-page-toast" role="status">{translateKnownMessage(message)}</div> : null}
       </main>
   )
 }

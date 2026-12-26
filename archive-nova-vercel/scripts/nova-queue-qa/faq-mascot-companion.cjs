@@ -29,7 +29,7 @@ const stub=createServer((req,res)=>{
    mode='ok';reads=0
    const ctx=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:width<500?2:1,serviceWorkers:'block',reducedMotion:width===1366?'no-preference':'reduce'})
    await ctx.addInitScript(({theme,saveData})=>{
-    localStorage.setItem('archiveNovaTheme',theme)
+    localStorage.setItem('archive-nova:ui-locale:v1','pt-BR');localStorage.setItem('archiveNovaTheme',theme)
     if(saveData&&navigator.connection)Object.defineProperty(navigator.connection,'saveData',{value:true})
    },{theme,saveData:width===320})
    await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
@@ -54,7 +54,7 @@ const stub=createServer((req,res)=>{
     eq(await contact.locator('img').getAttribute('src'),'/nova-mascot/visit-paper-note-poster.webp')
     eq(await contact.locator('img').getAttribute('alt'),'')
     const cb=await contact.boundingBox(),ib=await input.boundingBox(),qb=await main.locator('.faq-layout').boundingBox()
-    eq(cb.y>=ib.y+ib.height&&qb.y>=cb.y+cb.height,true)
+    eq(qb.y>=ib.y+ib.height&&cb.y>=qb.y+qb.height,true)
    }
    eq(mascotRequests.every(u=>u.endsWith('-poster.webp')),true)
    eq(await page.locator('model-viewer,video').count(),0)

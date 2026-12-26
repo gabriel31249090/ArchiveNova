@@ -1,0 +1,95 @@
+/* Editorial library room and author portfolio. Scoped: shared shelves on other routes unchanged. */
+.nova-library-polished .library-immersive{max-width:1220px;margin-inline:auto;padding-inline:clamp(12px,3vw,38px)}
+.nova-library-polished .library-hero{border:1px solid var(--library-rail);border-left:5px solid var(--library-wood);border-radius:10px;box-shadow:0 2px 8px #21170e14;padding:18px 22px;margin:0 0 12px;display:flex;justify-content:space-between;gap:16px}
+.nova-library-polished .library-hero h1{font-size:clamp(28px,3vw,40px);line-height:1.08;margin:5px 0}
+.nova-library-polished .library-room-decoration{opacity:.12}
+.nova-library-polished .library-hero p:not(.eyebrow){font-size:13px;line-height:1.5;margin:6px 0 0}
+.nova-library-polished .library-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--library-rail);border-radius:9px;overflow:hidden;margin-bottom:14px;background:var(--library-paper)}
+.nova-library-polished .library-summary article{min-height:0;min-width:0;border:0;border-right:1px solid var(--library-rail);border-radius:0;box-shadow:none;padding:10px 14px}
+.nova-library-polished .library-summary article:last-child{border-right:0}
+.nova-library-polished .library-summary strong{font-size:24px;line-height:1.1}
+.nova-library-polished .library-summary span{font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+.nova-library-polished .library-tabs{box-shadow:none;border-color:var(--library-rail);display:flex;flex-wrap:wrap;gap:5px;padding:6px}
+.nova-library-polished .library-tabs button{min-height:44px;padding:8px 12px;border-color:transparent;background:transparent;font-size:13px}
+.nova-library-polished .library-tabs button.active{background:#654327;color:#fff1d9;border-color:#654327}
+.nova-library-polished .nova-bookshelf,.nova-library-polished .library-author-index,.nova-library-polished .library-shelves{border:1px solid var(--library-rail);box-shadow:0 3px 12px #21170e14}
+.nova-library-polished .nova-bookshelf{margin:12px 0;padding:16px}
+.nova-library-polished .library-catalog-drawer{margin-block:14px}
+.nova-library-polished .library-work-card{min-width:0;box-shadow:none}
+.nova-library-polished .library-work-card footer{display:flex;flex-wrap:wrap;gap:8px}
+.nova-library-polished .library-work-card footer>*{min-height:44px;min-width:0;flex:1 1 105px}
+.nova-library-polished .library-author-index,.nova-library-polished .library-shelves{margin:18px 0;padding:16px}
+.nova-profile-polished .profile-cover{height:clamp(128px,21vw,244px);margin:12px auto 0;max-width:1180px;border-radius:14px;border:1px solid var(--border)}
+.nova-profile-polished .profile-hero{grid-template-columns:auto minmax(0,1fr) minmax(0,auto);align-items:start;margin:-37px auto 0;padding:0 18px;gap:16px}
+.nova-profile-polished .profile-avatar-large{width:106px;height:106px;border-radius:22px;box-shadow:0 5px 12px #0002}
+.nova-profile-polished .profile-identity{padding-top:48px;min-width:0;overflow-wrap:anywhere}
+.nova-profile-polished .profile-identity h1{font:600 clamp(27px,4vw,43px)/1.12 Georgia,serif}
+.nova-profile-polished .profile-bio{font-size:14px;line-height:1.6;white-space:pre-wrap}
+.nova-profile-polished .profile-meta-v47,.nova-profile-polished .profile-fandoms-v47 span{font-size:12px}
+.nova-profile-polished .profile-actions{padding-top:48px;max-width:300px;justify-content:flex-end}
+.nova-profile-polished .profile-actions :is(button,a){min-height:44px;white-space:normal;text-align:center}
+.nova-profile-polished .profile-actions .profile-more-button{border:none;background:transparent;text-decoration:underline;min-height:44px}
+.nova-profile-polished .profile-stats-v47{margin:20px auto;grid-template-columns:repeat(6,minmax(0,1fr));border-radius:10px}
+.nova-profile-polished .profile-stats-v47>div{padding:12px 16px}
+.nova-profile-polished .profile-stats-v47 strong{font-size:25px}
+.nova-profile-polished .profile-stats-v47 span{font-size:11px;overflow-wrap:anywhere}
+.nova-profile-polished .profile-featured-v47{max-width:1180px;margin:18px auto;padding:20px;border-radius:10px;background:var(--surface);border-left:4px solid var(--accent)}
+.nova-profile-polished .profile-featured-v47 p{font-size:14px}
+.nova-profile-polished .profile-featured-v47>div>div{font-size:12px}
+.nova-profile-polished .profile-library{margin:24px auto}
+.nova-profile-polished .profile-library>header{align-items:center;margin-bottom:10px}
+.nova-profile-polished .profile-library h2{font-size:clamp(24px,3vw,34px)}
+.nova-profile-polished .profile-catalog{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:0 12px}
+.nova-profile-polished .profile-catalog summary{min-height:44px;padding:12px 8px;cursor:pointer;font-weight:700;color:var(--text)}
+.nova-profile-polished .profile-catalog[open] .profile-work-grid{padding-bottom:12px}
+.nova-profile-polished .profile-work-card{border-radius:9px;padding:14px;min-width:0;overflow-wrap:anywhere}
+.nova-profile-polished .profile-work-card:hover{transform:none;box-shadow:none}
+.nova-profile-polished .profile-work-card footer{flex-wrap:wrap}
+.nova-profile-polished .profile-groups-v47 a p,.nova-profile-polished .profile-groups-v47 a>span{font-size:12px}
+.nova-profile-polished .profile-groups-v47>div{min-width:0}
+.nova-profile-settings-polished .profile-settings-grid-v47{grid-template-columns:minmax(215px,280px) minmax(0,1fr);gap:16px}
+.nova-profile-settings-polished .profile-settings-grid-v47>*{min-width:0}
+.nova-profile-settings-polished .profile-settings-preview-v47{border-radius:12px;overflow-wrap:anywhere}
+.nova-profile-settings-polished .preview-label{margin:4px 0 8px}
+.nova-profile-settings-polished .profile-settings-heading{font:600 23px/1.25 Georgia,serif;margin:0 0 5px;color:var(--text)}
+.nova-profile-settings-polished .profile-settings-heading:not(:first-child){margin-top:10px;padding-top:18px;border-top:1px solid var(--border)}
+.nova-profile-settings-polished :is(input,select,textarea){min-width:0;max-width:100%;width:100%}
+.nova-profile-settings-polished .profile-settings-row-v47>*{min-width:0}
+.nova-profile-settings-polished .settings-head>*{min-width:0}
+.nova-profile-settings-polished .settings-head a{white-space:normal;text-align:center}
+.nova-profile-settings-polished .settings-card{min-width:0;border-radius:12px}
+.nova-profile-settings-polished :is(label,small,p){overflow-wrap:anywhere}
+.nova-profile-settings-polished .settings-actions>*{min-height:44px}
+:is(.nova-library-polished,.nova-profile-polished) .nova-bookshelf[data-library-polish]{min-width:0}
+:is(.nova-library-polished,.nova-profile-polished) .nova-bookshelf[data-library-polish] .nova-physical-shelf-layout{grid-template-columns:minmax(0,1fr) minmax(205px,265px);gap:14px}
+:is(.nova-library-polished,.nova-profile-polished) .nova-bookshelf[data-library-polish] .nova-bookshelf-grid{gap:0 1px;padding-inline:10px;border:7px solid #755337;border-top-color:#956e4b;border-bottom-color:#523821;border-radius:5px;background:repeating-linear-gradient(0deg,transparent 0 3px,#20120925 3px 4px),repeating-linear-gradient(to bottom,#38261c 0,#281b15 140px,#66452e 141px,#b38b5d 148px,#705039 155px,#2a1b13 168px);box-shadow:inset 8px 0 12px #1b100b99,inset -8px 0 12px #1b100b99,0 5px 10px #0002}
+:is(.nova-library-polished,.nova-profile-polished) .nova-bookshelf[data-library-polish] .nova-bookshelf-grid[data-organizing=true]{gap:0 8px}
+:is(.nova-library-polished,.nova-profile-polished) .nova-bookshelf[data-library-polish] .nova-shelf-preview{padding:13px;border-radius:8px;min-width:0}
+:is(.nova-library-polished,.nova-profile-polished) .nova-bookshelf[data-library-polish] .nova-shelf-slot.selected{z-index:4}
+:is(.nova-library-polished,.nova-profile-polished) .nova-bookshelf[data-library-polish] .nova-shelf-slot.selected .nova-shelf-link{outline:2px solid #f9d99c;outline-offset:2px}
+:is(.nova-library-polished,.nova-profile-polished) .nova-bookshelf[data-library-polish] .nova-shelf-preview-actions>*{min-height:44px}
+:is(.nova-library-polished,.nova-profile-polished) .nova-bookshelf[data-library-polish] .nova-shelf-reorder button{min-width:34px;height:44px}
+@media(max-width:760px){
+ .nova-library-polished .library-hero{display:grid;padding:13px;gap:8px}
+ .nova-library-polished .library-hero>a{justify-self:start;min-height:44px;text-align:center;white-space:normal}
+ .nova-library-polished .library-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .nova-library-polished .library-summary article:nth-child(2){border-right:0}.nova-library-polished .library-summary article:nth-child(-n+2){border-bottom:1px solid var(--library-rail)}
+ .nova-library-polished .library-tabs{gap:2px}
+ .nova-library-polished .library-tabs button{flex:1 1 auto;font-size:12px;padding:6px 8px}
+ .nova-library-polished .nova-bookshelf{padding:10px}
+ .nova-profile-polished .profile-hero{grid-template-columns:1fr;margin-top:-40px;gap:8px;padding-inline:8px}
+ .nova-profile-polished .profile-avatar-large{width:82px;height:82px;border-width:4px}
+ .nova-profile-polished.profile-v47 .profile-hero-v47 .profile-identity{padding-top:0}
+ .nova-profile-polished .profile-actions{grid-column:1;max-width:none;justify-content:start;padding:0}
+ .nova-profile-polished .profile-stats-v47{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .nova-profile-polished.profile-v47 .profile-stats-v47>div:nth-child(n){grid-column:auto;border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:10px}
+ .nova-profile-polished.profile-v47 .profile-stats-v47>div:nth-child(3n){border-right:0}
+ .nova-profile-polished.profile-v47 .profile-stats-v47>div:nth-last-child(-n+3){border-bottom:0}
+ .nova-profile-settings-polished .profile-settings-grid-v47{grid-template-columns:minmax(0,1fr)}
+ .nova-profile-settings-polished .profile-settings-preview-v47{position:static}
+ .nova-profile-settings-polished .profile-settings-banner-v47{height:88px}
+ :is(.nova-library-polished,.nova-profile-polished) .nova-bookshelf[data-library-polish] .nova-physical-shelf-layout{grid-template-columns:minmax(0,1fr);gap:8px}
+}
+@media(max-width:390px){.nova-profile-polished .profile-stats-v47 span{font-size:10px}.nova-profile-polished .profile-stats-v47 strong{font-size:21px}.nova-profile-settings-polished .settings-head{display:grid;gap:10px}.nova-profile-settings-polished .profile-settings-row-v47{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){:root[data-nova-effects=full] :is(.nova-profile-polished,.nova-library-polished) .nova-bookshelf[data-library-polish] .nova-shelf-link:active .nova-shelf-book{transform:perspective(850px) translateY(-8px) translateZ(28px) rotateY(45deg) scale(1.04)}}
+@media(prefers-reduced-motion:reduce){:is(.nova-library-polished,.nova-profile-polished,.nova-profile-settings-polished) :is(button,a,.nova-shelf-book){transition:none!important;animation:none!important}}

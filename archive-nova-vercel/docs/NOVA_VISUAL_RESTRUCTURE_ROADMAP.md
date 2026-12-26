@@ -70,3 +70,11 @@ Visual sources verified for this study: Astryx MIT design-system architecture an
 
 ### Tranche 2 checkpoint
 Home and Explore redesigned and merged over the released reviewed-link-compatible QA trunk. Continue reading is prioritized, metric tiles compact, mobile header search/language/filters coherent, result controls grouped, work card copy contrast improved. Actual authored content and existing RPC handlers/links retained. Final integrated 145 synthetic assertions passed on 320/390/1366, light/dark, guest, keyboard, reduced motion, filters, bookmarks and no overflow. No new package. TypeScript and full build passed.
+
+### Tranche 3 checkpoint
+- Profile and Library: editorial layouts with compact shelving, improved small-screen settings forms, keyboard reorder and cover inspection, original work data and RPC actions retained. Integrated browser suite: 184 checks.
+- Writer and Reader: responsive title/toolbars, document and workspace layout, readable navigation and chapter display; no persistence or author-content changes. Integrated browser suite: 264 checks.
+- FAQ and NovaCare: compact search-first interface and contextual mascot, published FAQ retrieval, no new AI provider or database. Integrated visual suite: 204 checks, separate feature suites previously passed 566 checks.
+- Posts and Feed: compact editorial flow, localized controls and time, grouped tabs, 44px targets. Integrated private-media synthetic browser suite: 208 checks at all four widths (320/390/768/1366), both themes, with local fixture-only media.
+- Integrated TypeScript and production-shaped webpack build passed. 860 integrated visual browser assertions on synthetic-only local content, at 320/390/1366 in both themes. Earlier fixture-only failure traced to an unsafe Chromium port and resolved by using loopback port 3499. No real accounts or production data used.
+- Hosted preview pending; Vercel capacity returned after earlier build quota. Keep production untouched and preserve the working public banner. No new dependency.

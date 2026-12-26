@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useUiLocale } from '@/components/shared/ui-locale'
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -10,7 +11,11 @@ import {
 
 const enabled = process.env.NEXT_PUBLIC_NOVA_MASCOT_PREVIEW === 'true'
 type Mode='help'|'search'
-const quickQuestions = ['O Archive é gratuito?', 'Meus rascunhos ficam salvos?', 'Onde fica minha biblioteca?']
+const quickQuestions = [
+  {pt:'O Archive é gratuito?',en:'Is Archive Nova free?'},
+  {pt:'Meus rascunhos ficam salvos?',en:'Are my drafts saved?'},
+  {pt:'Onde fica minha biblioteca?',en:'Where is my library?'}
+]
 
 /** An optional public FAQ search; the normal authenticated SAC is independent. */
 export function NovaHelpAssistant({supabase, openTicket, disabled=false}:{
@@ -18,23 +23,27 @@ export function NovaHelpAssistant({supabase, openTicket, disabled=false}:{
   openTicket?: ()=>void
   disabled?: boolean
 }) {
-  const [open,setOpen] = useState(false)
+  const {locale}=useUiLocale(),en=locale==='en'
+  const tr=(pt:string,english:string)=>en?english:pt
+  const [open,setOpen] = useState(false),panelId=useId()
   if (!enabled) return null
-  return <section className="nova-help-card" aria-label="Assistente de ajuda do Archive Nova">
-    <header className="nova-help-header">
-      <img src="/nova-mascot/sticker-happy-poster.webp" width={68} height={68} alt="" loading="lazy" decoding="async" />
-      <div><p className="eyebrow">NovaCare · ajuda automática</p><h2>Converse com o guardião Nova</h2><p>Encontre uma resposta da central de ajuda ou descubra uma obra.</p></div>
-      <button type="button" className="secondary-button" aria-expanded={open} onClick={()=>setOpen(value=>!value)}>
-        {open ? 'Recolher ajuda' : 'Perguntar ao mascote'}
+  return <section className="nova-help-card" aria-label={tr("Assistente de ajuda do Archive Nova","Archive Nova help guide")}>
+    <header className={'nova-help-header'+(open?' nova-help-expanded':'')}>
+      {!open?<img src="/nova-mascot/visit-recommend-poster.webp" width={68} height={68} alt="" loading="lazy" decoding="async" />:null}
+      <div><p className="eyebrow">{tr("NovaCare · guia de ajuda","NovaCare · help guide")}</p><h2>{tr("Converse com o guardião Nova","Ask Nova, the archive guardian")}</h2><p>{tr("Encontre uma resposta da central de ajuda ou descubra uma obra.","Find an answer in the published help center or prepare a search for a story.")}</p></div>
+      <button type="button" className="secondary-button" aria-expanded={open} aria-controls={panelId} onClick={()=>setOpen(value=>!value)}>
+        {open ? tr('Recolher ajuda','Close help') : tr('Perguntar ao mascote','Ask the mascot')}
       </button>
     </header>
-    {open ? <AssistantPanel supabase={supabase} openTicket={openTicket} disabled={disabled} /> : null}
+    {open ? <AssistantPanel id={panelId} supabase={supabase} openTicket={openTicket} disabled={disabled} /> : null}
   </section>
 }
 
-function AssistantPanel({supabase,openTicket,disabled}:{
-  supabase: SupabaseClient | null;openTicket?:()=>void;disabled:boolean
+function AssistantPanel({id,supabase,openTicket,disabled}:{
+  id:string;supabase: SupabaseClient | null;openTicket?:()=>void;disabled:boolean
 }) {
+  const {locale}=useUiLocale(),en=locale==='en'
+  const tr=(pt:string,english:string)=>en?english:pt
   const inputId=useId(), noticeId=useId()
   const [mode,setMode]=useState<Mode>('help')
   const [query,setQuery]=useState('')
@@ -99,54 +108,56 @@ function AssistantPanel({supabase,openTicket,disabled}:{
     : result?.kind==='human' ? '/nova-mascot/visit-writing-note-poster.webp'
     : '/nova-mascot/sticker-'+face+'-poster.webp'
 
-  return <div className="nova-help-panel">
-    <div className="nova-help-modes" role="group" aria-label="Tipo de ajuda">
-      <button type="button" aria-pressed={mode==='help'} onClick={()=>selectMode('help')}>Dúvida sobre o site</button>
-      <button type="button" aria-pressed={mode==='search'} onClick={()=>selectMode('search')}>Encontrar obras</button>
+  return <div className="nova-help-panel" id={id}>
+    <div className="nova-help-modes" role="group" aria-label={tr("Tipo de ajuda","Help type")}>
+      <button type="button" aria-pressed={mode==='help'} onClick={()=>selectMode('help')}>{tr("Dúvida sobre o site","Site question")}</button>
+      <button type="button" aria-pressed={mode==='search'} onClick={()=>selectMode('search')}>{tr("Encontrar obras","Find stories")}</button>
     </div>
-    <p className="nova-help-disclosure">Este assistente consulta somente o FAQ publicado e os caminhos conhecidos do site; não é uma IA treinada nem substitui a equipe de atendimento.</p>
+    <p className="nova-help-disclosure">{tr("Este assistente consulta somente o FAQ publicado e os caminhos conhecidos do site; não é uma IA treinada nem substitui a equipe de atendimento.","This guide only consults the published FAQ and known site destinations. It is not a trained AI and does not replace the support team. Published answers retain their original language.")}</p>
     <div className="nova-help-answer" role="status" aria-live="polite">
       <img src={portrait} width={96} height={96} alt="" decoding="async" />
       <div className="nova-help-answer-body">
-        {pending!==null ? <p>Consultando a central de ajuda…</p>
+        {pending!==null ? <p>{tr("Consultando a central de ajuda…","Checking published help…")}</p>
           : result ? <Result result={result} unavailable={faqState==='error'} />
-          : <p>{mode==='help'?'Olá! Faça uma pergunta sobre o Archive Nova. Se não souber, eu te mostro como falar com a equipe.':'Que obra você procura? Informe um título, autor, fandom ou tag. Você poderá abrir a busca do Archive Nova.'}</p>}
+          : <p>{mode==='help'?tr('Olá! Faça uma pergunta sobre o Archive Nova. Se não souber, eu te mostro como falar com a equipe.','Hello! Ask about Archive Nova. If there is no matching answer, you can contact the support team.'):tr('Que obra você procura? Informe um título, autor, fandom ou tag. Você poderá abrir a busca do Archive Nova.','Looking for a work? Enter a title, author, fandom or tag. You can open the Archive Nova search.')}</p>}
       </div>
     </div>
     <form className="nova-help-form" onSubmit={submit}>
-      <label htmlFor={inputId}>{mode==='help'?'Sua dúvida':'Título, autor, fandom ou tag'}</label>
+      <label htmlFor={inputId}>{mode==='help'?tr('Sua dúvida','Your question'):tr('Título, autor, fandom ou tag','Title, author, fandom or tag')}</label>
       <div className="nova-help-input-row">
         <input id={inputId} ref={input} type="text" autoComplete="off" value={query}
           onChange={event=>setQuery(event.target.value)} maxLength={HELP_QUERY_LIMIT}
-          placeholder={mode==='help'?'Ex.: onde ficam os rascunhos?':'Ex.: uma história que você quer ler'}
+          placeholder={mode==='help'?tr('Ex.: onde ficam os rascunhos?','E.g. where are my drafts?'):tr('Ex.: uma história que você quer ler','E.g. a story you want to read')}
           aria-describedby={noticeId} required />
-        <button type="submit" className="primary-button" disabled={!query.trim()}>{mode==='help'?'Perguntar':'Preparar busca'}</button>
+        <button type="submit" className="primary-button" disabled={!query.trim()}>{mode==='help'?tr('Perguntar','Ask'):tr('Preparar busca','Prepare search')}</button>
       </div>
-      <small id={noticeId}>Não informe senhas, códigos de acesso, e-mails ou outros dados pessoais. O assistente não envia nem salva a sua dúvida. Ao abrir uma busca, o termo será usado na busca normal do site.</small>
+      <small id={noticeId}>{tr("Não informe senhas, códigos de acesso, e-mails ou outros dados pessoais. O assistente não envia nem salva a sua dúvida. Ao abrir uma busca, o termo será usado na busca normal do site.","Do not enter passwords, access codes, email addresses or other personal data. The guide does not send or save your question. Opening a search uses the term in the regular site search.")}</small>
     </form>
-    {mode==='help' ? <div className="nova-help-suggestions" role="group" aria-label="Sugestões de dúvidas">{quickQuestions.map(question=><button key={question} type="button" onClick={()=>ask(question)}>{question}</button>)}</div> : null}
+    {mode==='help' ? <div className="nova-help-suggestions" role="group" aria-label={tr("Sugestões de dúvidas","Suggested questions")}>{quickQuestions.map(question=><button key={question.pt} type="button" onClick={()=>ask(question.pt)}>{en?question.en:question.pt}</button>)}</div> : null}
     <footer className="nova-help-footer">
-      <span>Precisa de atendimento específico?</span>
-      {openTicket ? <button type="button" className="secondary-button" disabled={disabled} onClick={openTicket}>Falar com a equipe do SAC</button>
-        : <Link className="secondary-button" href="/explore?auth=login&return=/sac" prefetch={false}>Entrar para falar com a equipe</Link>}
-      <Link href="/faq" prefetch={false}>Ver FAQ completo</Link>
+      <span>{tr("Precisa de atendimento específico?","Need account-specific support?")}</span>
+      {openTicket ? <button type="button" className="secondary-button" disabled={disabled} onClick={openTicket}>{tr("Falar com a equipe do SAC","Contact the support team")}</button>
+        : <Link className="secondary-button" href="/explore?auth=login&return=/sac" prefetch={false}>{tr("Entrar para falar com a equipe","Sign in to contact the team")}</Link>}
+      <Link href="/faq" prefetch={false}>{tr("Ver FAQ completo","Read the full FAQ")}</Link>
     </footer>
   </div>
 }
 
 function Result({result,unavailable}:{result:HelpResult;unavailable:boolean}) {
+  const {locale}=useUiLocale(),en=locale==='en'
+  const tr=(pt:string,english:string)=>en?english:pt
   switch(result.kind){
     case 'faq': return <>
-      <p>{result.items.length===1?'Encontrei uma resposta relacionada no FAQ publicado.':'Encontrei estas perguntas relacionadas no FAQ publicado.'}</p>
+      <p>{result.items.length===1?tr('Encontrei uma resposta relacionada no FAQ publicado.','One related answer was found in the published FAQ.'):tr('Encontrei estas perguntas relacionadas no FAQ publicado.','These related questions were found in the published FAQ.')}</p>
       {result.items.map(item=><article className="nova-help-faq" key={item.id}>
         <small>FAQ · {item.category}</small><strong>{item.question}</strong>
-        <p>{item.answer.length>3000?item.answer.slice(0,3000)+'… (trecho; consulte o FAQ completo)':item.answer}</p>
+        <p>{item.answer.length>3000?item.answer.slice(0,3000)+tr('… (trecho; consulte o FAQ completo)','… (excerpt; see the full FAQ)'):item.answer}</p>
       </article>)}
     </>
-    case 'route': return <><p>{result.message}</p><Link className="secondary-button" href={result.link.href} prefetch={false}>{result.link.label}</Link></>
-    case 'search': return <><p>Posso abrir a busca do Archive Nova pelo termo <strong>{result.term}</strong>. Não fiz uma consulta ainda.</p><Link className="secondary-button" href={result.link.href} prefetch={false}>{result.link.label}</Link></>
-    case 'private': return <p>Por segurança, não uso esse conteúdo. Reformule a dúvida ou busca sem senhas, contatos, códigos ou dados pessoais.</p>
-    case 'human': return <p>Essa situação pode depender da sua conta ou de uma análise da equipe. Não consigo confirmar seu caso pelo FAQ. Abra um chamado no SAC.</p>
-    default: return <p>{unavailable?'O FAQ não está disponível neste momento.':'Não encontrei uma resposta suficientemente relacionada.'} Tente outras palavras ou fale com a equipe do SAC.</p>
+    case 'route': return <><p>{en?'A known Archive Nova destination matches your question. Open it or contact the support team for account-specific help.':result.message}</p><Link className="secondary-button" href={result.link.href} prefetch={false}>{en?'Open matching site area':result.link.label}</Link></>
+    case 'search': return <><p>{tr("Posso abrir a busca do Archive Nova pelo termo ","You can open the Archive Nova search for ")}<strong>{result.term}</strong>. {tr("Não fiz uma consulta ainda.","No search has run yet.")}</p><Link className="secondary-button" href={result.link.href} prefetch={false}>{tr(result.link.label,"Open Archive search")}</Link></>
+    case 'private': return <p>{tr("Por segurança, não uso esse conteúdo. Reformule a dúvida ou busca sem senhas, contatos, códigos ou dados pessoais.","For safety, this content is not used. Rephrase without passwords, contact information, codes or other personal data.")}</p>
+    case 'human': return <p>{tr("Essa situação pode depender da sua conta ou de uma análise da equipe. Não consigo confirmar seu caso pelo FAQ. Abra um chamado no SAC.","This situation may depend on your account or a team review. The FAQ cannot verify your case. Open a support ticket.")}</p>
+    default: return <p>{unavailable?tr('O FAQ não está disponível neste momento.','The FAQ is unavailable right now.'):tr('Não encontrei uma resposta suficientemente relacionada.','No sufficiently related answer was found.')} {tr('Tente outras palavras ou fale com a equipe do SAC.','Try other words or contact the support team.')}</p>
   }
 }

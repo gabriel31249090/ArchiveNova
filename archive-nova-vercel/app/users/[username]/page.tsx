@@ -1,3 +1,4 @@
+import '../../nova-profile-library-polish.css'
 import type { Metadata } from 'next'
 import { PublicProfilePage } from '@/components/profile/public-profile-page'
 import { JsonLd } from '@/components/seo/json-ld'

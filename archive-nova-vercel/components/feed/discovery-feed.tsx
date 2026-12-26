@@ -44,11 +44,11 @@ export function DiscoveryFeed() {
   return (
     <>
       <NovaHeader title="Feed" />
-      <main className="discovery-page">
+      <main className="discovery-page nova-community-polish">
         <section className="discovery-hero"><div><p className="eyebrow">{t("Descoberta")}</p><h1>{t("Seu próximo arquivo favorito.")}</h1><p>{t("Descubra histórias e saiba por que elas aparecem.")}</p></div><div className="feed-philosophy"><span>✦</span><div><strong>{t("Por que isto apareceu?")}</strong><p>{t("Tags, fandoms, autores que você segue ou destaque da comunidade.")}</p></div></div></section>
-        <nav className="discovery-tabs"><button className={mode === 'RECOMMENDED' ? 'active' : ''} onClick={() => setMode('RECOMMENDED')}>{t("Para você")}</button><button className={mode === 'RECENT' ? 'active' : ''} onClick={() => setMode('RECENT')}>Recém-publicadas</button><Link prefetch={false} href="/posts">{t("Posts da comunidade")}</Link></nav>
+        <nav className="discovery-tabs" aria-label={t("Ordenar histórias")}><button className={mode === 'RECOMMENDED' ? 'active' : ''} aria-pressed={mode==='RECOMMENDED'} onClick={() => setMode('RECOMMENDED')}>{t("Para você")}</button><button className={mode === 'RECENT' ? 'active' : ''} aria-pressed={mode==='RECENT'} onClick={() => setMode('RECENT')}>{t("Recém-publicadas")}</button><Link prefetch={false} href="/posts">{t("Posts da comunidade")}</Link></nav>
         {loading ? <div className="feed-skeleton">{Array.from({ length: 6 }).map((_, index) => <div key={index} />)}</div> : null}
-        {error||actionError ? <div className="community-message error" role="status">{error||actionError}</div> : null}
+        {error||actionError ? <div className="community-message error" role="status">{translateKnownMessage(error||actionError)}</div> : null}
         {!loading && !error ? <section className="discovery-grid">{items.map((item, index) => <div className="discovery-item" key={item.work.id}><div className="recommendation-reason"><span>✦</span>{item.reason}</div><WorkCard work={item.work} onOpen={(id) => { window.location.href = `/works/${id}` }} onBookmark={(work) => void toggleBookmark(work)} />{index === 4 ? <SponsoredCard placement="FEED" /> : null}</div>)}</section> : null}
         {!loading && !error && !items.length ? <div className="studio-empty large"><span><NovaIcon name="search" size={30} /></span><h2>{t("Ainda estamos conhecendo seus gostos")}</h2><p>{t("Leia, salve e siga autores. O feed fica melhor conforme você usa o Archive Nova.")}</p><Link prefetch={false} className="primary-button" href="/explore">{t("Explorar histórias")}</Link></div> : null}
       </main>

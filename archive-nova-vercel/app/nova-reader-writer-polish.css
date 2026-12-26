@@ -1,0 +1,102 @@
+/* Literary surfaces: the document itself stays unchanged; chrome follows the selected palette. */
+.writer-v5 {
+  --writer-bg:var(--bg); --writer-panel:var(--surface); --writer-panel-2:var(--surface-2);
+  --writer-line:var(--border); --writer-text:var(--text); --writer-muted:var(--muted);
+  --writer-accent:var(--accent); background:var(--writer-bg);
+}
+.writer-v5 :is(.writer-topbar-v5,.writer-toolbar-wrap-v5) {background:var(--writer-panel);backdrop-filter:none;box-shadow:none}
+.writer-v5 .writer-topbar-left {gap:12px}
+.writer-v5 .writer-document-title {font-size:16px;min-height:24px}
+.writer-v5 .writer-save-state {font-size:11px;line-height:1.3;gap:5px}
+.writer-v5 .writer-save-state small,.writer-v5 .writer-document-title::placeholder {color:var(--writer-muted)}
+.writer-v5 .writer-save-dot {flex:none}
+.writer-v5 :is(.writer-action-button,.writer-mode-switch,.writer-toolbar-v5,.writer-toolbar-skeleton,.writer-find-panel,.writer-rail-card,.writer-rail-note,.writer-rail-stats,.writer-rail-shortcuts) {background:var(--writer-panel);border-color:var(--writer-line);color:var(--writer-text)}
+.writer-v5 .writer-toolbar-v5 {box-shadow:none;border-radius:10px;scrollbar-color:var(--writer-line) transparent}
+.writer-v5 :is(.writer-mode-switch button,.writer-action-button.subtle,.writer-tool-button,.writer-more-tools-button,.writer-color-tool) {color:var(--writer-text)}
+.writer-v5 :is(.writer-mode-switch button,.writer-tool-button,.writer-color-tool,.writer-action-button:not(.primary)):hover {background:var(--writer-panel-2);color:var(--writer-text);transform:none}
+.writer-v5 :is(.writer-mode-switch button.active,.writer-tool-button.active) {background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1px var(--writer-line)}
+.writer-v5 .writer-action-button.primary,.reader-primary-reading {background:#922c50;border:1px solid #922c50;color:#fff;box-shadow:none}
+.writer-v5 .writer-action-button.primary:hover,.reader-primary-reading:hover {background:#77213e;border-color:#77213e;color:#fff;transform:none}
+.writer-v5 .writer-action-button {min-height:40px;font-size:12px}
+.writer-v5 .writer-mode-switch button {min-height:36px}
+.writer-v5 .writer-tool-select {color-scheme:light dark;background-color:var(--writer-panel-2);color:var(--writer-text);border-color:var(--writer-line);background-image:linear-gradient(45deg,transparent 50%,var(--writer-muted) 50%),linear-gradient(135deg,var(--writer-muted) 50%,transparent 50%)}
+.writer-v5 .writer-tool-select option {background:var(--writer-panel);color:var(--writer-text)}
+.writer-v5 .writer-tool-select:focus-visible {outline:2px solid var(--accent);box-shadow:none}
+.writer-v5 .writer-find-row :is(input,button),.writer-v5 .writer-rail-shortcuts kbd {background:var(--writer-panel-2);border-color:var(--writer-line);color:var(--writer-text)}
+.writer-v5 .writer-rail-shortcuts :is(p,span),.writer-v5 .writer-rail-stats span {color:var(--writer-muted);font-size:11px}
+.writer-v5 .writer-rail-card strong {font-size:22px}
+.writer-v5 .writer-rail-card p,.writer-v5 .writer-rail-note p {font-size:12px}
+.writer-v5 :is(button,a,input,select):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.writer-v5 .writer-document-title:focus-visible {outline-offset:0;border-radius:3px}
+.writer-v5 .writer-paper-v5 {box-shadow:0 12px 42px color-mix(in srgb,var(--text) 9%,transparent)}
+
+/* Reading context stays secondary to the chapter; respect existing reader font/theme/width choices. */
+.reader-pro .public-work-hero {margin-bottom:30px}
+.reader-pro .public-work-hero h1 {font-size:clamp(34px,5vw,62px);line-height:1.08;letter-spacing:-.035em;overflow-wrap:anywhere}
+.reader-pro .public-work-summary {max-width:65ch;font-size:15px;line-height:1.75}
+.reader-pro .public-work-stats {font-size:12px;gap:12px 18px;margin-block:18px}
+.reader-pro .public-work-taxonomy span {font-size:11px}
+.reader-primary-reading {display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:10px 22px;font-size:13px;font-weight:800;text-decoration:none;border-radius:12px;transition:background 120ms ease,border-color 120ms ease}
+.reader-pro .reader-social-button {font-size:12px;box-shadow:none;transform:none}
+.reader-pro .public-reader-layout {gap:24px}
+.reader-pro .public-chapter-sidebar {border-radius:14px;box-shadow:none}
+.reader-pro .public-chapter-sidebar-head {font-size:11px}
+.reader-pro .public-chapter-sidebar button {min-height:56px}
+.reader-pro .public-chapter-sidebar button span {font-size:12px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.reader-pro .public-chapter-sidebar button small {font-size:10px}
+.reader-pro .public-chapter-sidebar button.active {box-shadow:inset 3px 0 0 var(--accent)}
+.reader-pro .nova-reader-chapter-area {scroll-margin-top:88px}
+.reader-pro .reader-pro-controls {padding:6px 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface);backdrop-filter:none;font-size:12px}
+.reader-pro .reader-pro-controls button {font-size:13px}
+.reader-pro .reader-pro-panel {border-radius:12px;box-shadow:none}
+.reader-pro .reader-pro-panel label {font-size:11px}
+.reader-pro .reader-pro-panel select {min-height:44px}
+.reader-pro .public-chapter-paper {box-shadow:0 10px 35px color-mix(in srgb,var(--text) 5%,transparent);border-radius:16px}
+.reader-pro .public-chapter-paper>header {margin-bottom:32px}
+.reader-pro .public-chapter-paper h2 {font-size:clamp(28px,4vw,44px);line-height:1.16;margin:10px 0}
+.reader-pro .public-chapter-paper .chapter-note p {font-size:13px}
+.reader-pro .public-chapter-footer {gap:10px}
+.reader-pro .public-chapter-footer button {min-height:44px;border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:13px;color:var(--reader-pro-text,var(--text));background:transparent}
+.reader-pro .public-chapter-footer button:last-child:not(:disabled) {background:#922c50;border-color:#922c50;color:#fff}
+.reader-pro :is(.reader-primary-reading,.public-chapter-sidebar button,.public-chapter-footer button):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+
+@media (max-width:900px){
+  .writer-v5 .writer-topbar-v5 {grid-template-columns:minmax(0,1fr);position:relative;top:auto;gap:5px;padding:10px 12px}
+  .writer-v5 .writer-topbar-v5 .writer-topbar-left {width:100%}
+  .writer-v5 .writer-topbar-actions {width:100%;justify-content:flex-end;gap:8px}
+  .writer-v5 .writer-action-button {min-height:44px}
+  .writer-v5 .writer-toolbar-wrap-v5 {top:0}
+  .writer-v5 .writer-tool-button,.writer-v5 .writer-color-tool {min-height:40px;min-width:36px}
+  .writer-v5 .writer-tool-select,.writer-v5 .writer-more-tools-button {min-height:40px}
+  .writer-v5 .writer-more-tools-button small {font-size:10px}
+  .writer-v5 .writer-mobile-dock {background:var(--writer-panel);border-color:var(--writer-line);box-shadow:0 7px 26px color-mix(in srgb,var(--text) 13%,transparent);backdrop-filter:none;animation:none}
+  .writer-v5 .writer-mobile-dock button {min-height:44px;color:var(--writer-text);border-radius:10px}
+  .writer-v5 .writer-mobile-dock small {font-size:10px}
+  .writer-v5 .writer-mobile-dock button:active {background:var(--accent-soft);color:var(--accent)}
+  .writer-v5.mode-focus .writer-topbar-v5,.writer-v5.mode-read .writer-topbar-v5 {position:relative;opacity:1;left:auto;right:auto;top:auto;border-radius:0}
+  .writer-v5 .writer-paper-v5 {box-shadow:none}
+  .reader-pro .public-reader-layout {gap:12px}
+  .reader-pro .reader-pro-controls {top:66px;position:sticky}
+  .reader-pro.reader-focus-mode .reader-pro-controls {top:0}
+  .reader-pro .public-chapter-sidebar button.active {box-shadow:inset 0 -3px 0 var(--accent)}
+}
+@media (max-width:480px){
+  .writer-v5 .writer-topbar-actions {justify-content:space-between}
+  .writer-v5 .writer-document-title {font-size:15px}
+  .writer-v5 .writer-toolbar-wrap-v5 {padding:5px}
+  .writer-v5 .writer-toolbar-v5 {gap:3px}
+  .reader-pro .reader-primary-reading {flex:1 0 100%;min-height:48px}
+  .reader-pro .public-work-hero h1 {font-size:clamp(30px,8vw,38px)}
+  .reader-pro .public-work-summary {font-size:14px}
+  .reader-pro .reader-pro-controls {padding:5px 7px;gap:5px}
+  .reader-pro .public-chapter-paper {padding:28px 18px}
+}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-nova-effects=full] .writer-v5 :is(.writer-action-button,.writer-tool-button,.writer-mode-switch button,.writer-mobile-dock button) {transition:background 120ms ease,color 120ms ease,border-color 120ms ease,transform 120ms ease}
+  :root[data-nova-effects=full] .writer-v5 :is(.writer-action-button,.writer-tool-button,.writer-mode-switch button,.writer-mobile-dock button):active:not(:disabled) {transform:translateY(1px)}
+}
+:root:is([data-nova-effects=off],[data-nova-effects=reduced]) :is(.writer-v5,.reader-pro) :is(.writer-action-button,.writer-tool-button,.writer-mode-switch button,.writer-mobile-dock button,.reader-primary-reading) {transition:none;transform:none}
+@media(prefers-reduced-motion:reduce){
+  :is(.writer-v5,.reader-pro) :is(.writer-action-button,.writer-tool-button,.writer-mode-switch button,.writer-mobile-dock button,.reader-primary-reading) {transition:none;transform:none}
+}
+@media(forced-colors:active){.writer-v5 .writer-tool-select{appearance:auto;background-image:none}.reader-primary-reading,.writer-v5 .writer-action-button.primary{border:1px solid ButtonText}}

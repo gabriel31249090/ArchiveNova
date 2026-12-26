@@ -1,3 +1,4 @@
+import '../../nova-profile-library-polish.css'
 import type { Metadata } from 'next'
 import { ProfileSettings } from '@/components/profile/profile-settings'
 import '../../novadrop-v47-shared.css'

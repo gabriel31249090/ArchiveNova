@@ -4,7 +4,7 @@ import { useUiLocale } from '@/components/shared/ui-locale'
 
 import { reportClientIssue } from '@/lib/client-diagnostic'
 
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
@@ -18,7 +18,10 @@ type FAQ = { id: string; category: string; question: string; answer: string; pos
 const normalizeFaqSearch = (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR').trim()
 
 export function FAQPage() {
-  const { t } = useUiLocale()
+  const { t, locale } = useUiLocale()
+  const en = locale === 'en'
+  const searchInput = useRef<HTMLInputElement>(null)
+  const clearSearch = () => { setQuery(''); searchInput.current?.focus() }
 
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
@@ -108,17 +111,47 @@ export function FAQPage() {
   return (
     <>
       <NovaHeader title="FAQ" />
-      <main className="faq-page">
-        <section className="faq-hero"><div><p className="eyebrow">{t("Central de ajuda")}</p><h1>{t("Perguntas frequentes")}</h1><p>{t("Respostas rápidas sobre conta, escrita, publicação, comunidade, apoio e publicidade.")}</p></div><label className="faq-search"><span><NovaIcon name="search" size={18} /></span><input type="search" aria-label={t("Buscar perguntas frequentes")} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Buscar uma dúvida…")} /></label></section>
-        {NOVA_COMPANION_ENABLED && !words.length ? <FAQContact /> : null}
-        {loading ? <div className="community-loading"><span /><p>{t("Carregando ajuda…")}</p></div> : null}
-        {!loading && !loadError ? <div className="faq-layout"><aside>{categories.map((category) => <a key={category} href={`#faq-${category.replace(/\s+/g,'-').toLowerCase()}`}>{category}</a>)}<Link href="/support">{t("Apoiar o projeto")}</Link><Link href="/advertise">{t("Publicidade")}</Link></aside><section className="faq-list">{categories.map((category) => <div className="faq-category" id={`faq-${category.replace(/\s+/g,'-').toLowerCase()}`} key={category}><p className="eyebrow">{category}</p>{filtered.filter((item) => item.category === category).map((item) => <article className={open === item.id ? 'open' : ''} key={item.id}><button onClick={() => setOpen((current) => current === item.id ? null : item.id)} aria-expanded={open === item.id}><span>{item.question}{item.published === false ? <small className="faq-draft-badge">{t("rascunho")}</small> : null}</span><b>{open === item.id ? '−' : '＋'}</b></button>{open === item.id ? <div className="faq-answer"><p>{item.answer}</p>{isStaff ? <div className="faq-admin-actions"><button onClick={() => setEditing(item)}>{t("Editar")}</button><button onClick={() => void togglePublished(item)}>{item.published === false ? t("Publicar") : t("Ocultar")}</button><button className="danger" onClick={() => void removeFAQ(item)}>{t("Excluir")}</button></div> : null}</div> : null}</article>)}</div>)}</section></div> : null}
+      <main className="faq-page nova-help-redesign">
+        <section className="faq-hero nova-faq-hero">
+          <div><p className="eyebrow">{t("Central de ajuda")}</p><h1>{t("Perguntas frequentes")}</h1><p>{t("Respostas rápidas sobre conta, escrita, publicação, comunidade, apoio e publicidade.")}</p></div>
+          <div className="nova-faq-search-box">
+            <label htmlFor="nova-faq-search">{en ? 'Find an answer' : 'Encontre uma resposta'}</label>
+            <div className="faq-search"><span aria-hidden="true"><NovaIcon name="search" size={19} /></span>
+              <input id="nova-faq-search" ref={searchInput} type="search" aria-label={t("Buscar perguntas frequentes")} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Buscar uma dúvida…")} />
+              {query ? <button className="nova-faq-clear" type="button" aria-label={en ? 'Clear search' : 'Limpar busca'} onClick={clearSearch}><NovaIcon name="close" size={17}/></button> : null}
+            </div>
+            <small>{en ? 'Search the published questions and answers. Content stays in its original language.' : 'Pesquise nas perguntas e respostas publicadas. O conteúdo mantém o idioma original.'}</small>
+          </div>
+        </section>
+        {loading ? <div className="community-loading" role="status"><span aria-hidden="true"/><p>{t("Carregando ajuda…")}</p></div> : null}
+        {!loading && !loadError ? <div className="faq-layout">
+          <aside className="nova-faq-index" aria-label={en?'FAQ topics':'Tópicos do FAQ'}>
+            <p className="eyebrow">{en ? 'Topics in this guide' : 'Tópicos deste guia'}</p>
+            {categories.map(category => <a key={category} href={`#faq-${category.replace(/\s+/g,'-').toLowerCase()}`}><span>{category}</span><small>{filtered.filter(item=>item.category===category).length}</small></a>)}
+            <div className="nova-faq-index-more">
+              <Link href="/support">{t("Apoiar o projeto")}</Link>
+              <Link href="/advertise">{t("Publicidade")}</Link>
+            </div>
+          </aside>
+          <section className="faq-list" aria-label={en?'Questions and answers':'Perguntas e respostas'}>
+            <header className="nova-faq-list-heading"><h2>{en?'Questions and answers':'Perguntas e respostas'}</h2><span role="status" aria-live="polite" aria-atomic="true">{filtered.length} {en?(filtered.length===1?'question':'questions'):(filtered.length===1?'pergunta':'perguntas')}</span></header>
+            {categories.map(category => <div className="faq-category" id={`faq-${category.replace(/\s+/g,'-').toLowerCase()}`} key={category}>
+              <h3 className="nova-faq-topic-title">{category}</h3>
+              {filtered.filter(item => item.category === category).map(item => <article className={open === item.id ? 'open' : ''} key={item.id}>
+                <button type="button" onClick={() => setOpen(current => current === item.id ? null : item.id)} aria-expanded={open === item.id} aria-controls={`faq-answer-${item.id}`}><span>{item.question}{item.published === false ? <small className="faq-draft-badge">{t("rascunho")}</small> : null}</span><b aria-hidden="true">{open === item.id ? '−' : '＋'}</b></button>
+                <div className="faq-answer" id={`faq-answer-${item.id}`} hidden={open !== item.id}>
+                  {open === item.id ? <><p>{item.answer}</p>{isStaff ? <div className="faq-admin-actions"><button onClick={() => setEditing(item)}>{t("Editar")}</button><button onClick={() => void togglePublished(item)}>{item.published === false ? t("Publicar") : t("Ocultar")}</button><button className="danger" onClick={() => void removeFAQ(item)}>{t("Excluir")}</button></div> : null}</> : null}
+                </div>
+              </article>)}
+            </div>)}
+            {!filtered.length ? <div className="studio-empty large nova-faq-empty" role="status"><span aria-hidden="true">?</span><h2>{t("Nada encontrado")}</h2><p>{t("Tente pesquisar com outras palavras.")}</p></div> : null}
+          </section>
+        </div> : null}
         {!loading && loadError ? <section className="studio-empty large faq-load-error"><span aria-hidden="true">!</span><h2>{t("Não foi possível carregar as perguntas")}</h2><p role="alert">{t("Confira a conexão e tente novamente.")}</p><button type="button" className="secondary-button" onClick={() => void load()}>{t("Tentar novamente")}</button></section> : null}
-        {!loading && !loadError && !filtered.length ? <div className="studio-empty large" role="status"><span aria-hidden="true">?</span><h2>{t("Nada encontrado")}</h2><p>{t("Tente pesquisar com outras palavras.")}</p></div> : null}
 
         {isStaff ? <section className="faq-admin-panel"><header><div><p className="eyebrow">{t("Administração")}</p><h2>{editing ? t("Editar pergunta") : t("Nova pergunta")}</h2></div>{editing ? <button className="secondary-button" onClick={() => setEditing(null)}>{t("Cancelar edição")}</button> : null}</header><form key={editing?.id || 'new'} onSubmit={saveFAQ}><div className="two-columns"><label>{t("Categoria")}<input name="category" defaultValue={editing?.category || 'Geral'} maxLength={80} required /></label><label>{t("Posição")}<input name="position" type="number" defaultValue={editing?.position ?? items.length * 10 + 10} /></label></div><label>{t("Pergunta")}<input name="question" defaultValue={editing?.question || ''} maxLength={300} required /></label><label>{t("Resposta")}<textarea name="answer" defaultValue={editing?.answer || ''} rows={5} required /></label><label className="support-enable"><input name="published" type="checkbox" defaultChecked={editing?.published !== false} /><span><strong>{t("Publicada")}</strong><small>{t("Se desmarcado, somente administradores poderão visualizar.")}</small></span></label><footer><span>{adminMessage}</span><button className="primary-button">{editing ? t("Salvar alterações") : t("Adicionar ao FAQ")}</button></footer></form></section> : null}
 
-        {!NOVA_COMPANION_ENABLED || words.length ? <FAQContact /> : null}
+        <FAQContact />
         {confirmDialog}
       </main>
     </>

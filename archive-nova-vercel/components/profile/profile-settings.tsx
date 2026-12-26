@@ -16,7 +16,7 @@ import { useFeatureFlags } from '@/hooks/use-feature-flags'
 type OwnWork={id:string;title:string;status:string;visibility:string}
 
 export function ProfileSettings({privacyRequestsEnabled=false}:{privacyRequestsEnabled?:boolean}) {
-  const { t } = useUiLocale()
+  const { t,translateKnownMessage } = useUiLocale()
 
   const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase=useMemo(()=>configured?createClient():null,[configured])
@@ -148,28 +148,28 @@ export function ProfileSettings({privacyRequestsEnabled=false}:{privacyRequestsE
 
   return <>
     <NovaHeader title={t("Perfil")}/>
-    <main className="settings-page profile-settings-v47">
+    <main className="settings-page profile-settings-v47 nova-profile-settings-polished">
       <section className="settings-head"><div><p className="eyebrow">{t("Perfil 2.0")}</p><h1>{t("Seu espaço no Archive Nova")}</h1><p>{t("Personalize sua identidade sem transformar o arquivo em uma disputa por números.")}</p></div><Link className="secondary-button" href={'/users/'+encodeURIComponent(username)}>{t("Ver perfil público ↗")}</Link></section>
 
       <form className="profile-settings-grid-v47" onSubmit={submit}>
         {profileV2?<aside className="profile-settings-preview-v47">
           <div className="profile-settings-banner-v47" style={safeBanner?{backgroundImage:'linear-gradient(180deg,transparent,rgba(0,0,0,.22)),url("'+safeBanner.replaceAll('"','%22')+'")'}:undefined}/>
           <div className="profile-settings-avatar-v47">{safeAvatar?<img src={safeAvatar} alt="Prévia do avatar" decoding="async" referrerPolicy="no-referrer"/>:<span>{previewLetter}</span>}<i>✦</i></div>
-          <strong>{displayName||username}</strong><small>@{username}</small>
+          <p className="eyebrow preview-label">{t("Prévia do perfil")}</p><strong>{displayName||username}</strong><small>@{username}</small>
           {location?<p><NovaIcon name="user" size={14}/> {location}</p>:null}
           {safeWebsite?<a href={safeWebsite} target="_blank" rel="noreferrer noopener"><NovaIcon name="external" size={14}/>{' '}{t("Site")}</a>:null}
         </aside>:null}
 
         <section className="settings-card profile-settings-fields-v47">
-          <div className="settings-form-fields">
+          <div className="settings-form-fields"><h2 className="profile-settings-heading">{t("Identidade pública")}</h2>
             <div className={profileV2?'profile-settings-row-v47':''}>
-              <label>{t("Nome de exibição")}<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={120} placeholder={username}/><small>Seu @username continua sendo @{username}.</small></label>
+              <label>{t("Nome de exibição")}<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={120} placeholder={username}/><small>{t("Seu nome de usuário continua sendo")} @{username}.</small></label>
               {profileV2?<label>{t("Localização opcional")}<input value={location} onChange={e=>setLocation(e.target.value)} maxLength={120} placeholder="Ex.: Brasil"/></label>:null}
             </div>
 
             <label>Bio<textarea value={bio} onChange={e=>setBio(e.target.value)} rows={7} maxLength={4000} placeholder="Conte sobre você, seus fandoms e o que gosta de escrever…"/><small>{bio.length}/4000</small></label>
 
-            {profileV2?<><div className="profile-settings-row-v47">
+            {profileV2?<><h2 className="profile-settings-heading">{t("Imagens e presença")}</h2><div className="profile-settings-row-v47">
               <label>{t("Avatar por URL")}<input type="url" value={avatarUrl} onChange={e=>setAvatarUrl(e.target.value)} placeholder="https://…"/><small>{t("Imagem quadrada funciona melhor.")}</small></label>
               <label>{t("Banner por URL")}<input type="url" value={bannerUrl} onChange={e=>setBannerUrl(e.target.value)} placeholder="https://…"/><small>{t("Imagem horizontal para o topo do perfil.")}</small></label>
             </div>
@@ -180,9 +180,9 @@ export function ProfileSettings({privacyRequestsEnabled=false}:{privacyRequestsE
 
             <label>{t("Obra destacada")}<select value={featuredWorkId} onChange={e=>setFeaturedWorkId(e.target.value)}><option value="">{t("Nenhuma obra destacada")}</option>{works.map(work=><option key={work.id} value={work.id}>{work.title} · {work.status}</option>)}</select><small>{t("Aparece em destaque no topo do seu perfil quando a obra estiver pública.")}</small></label></>:null}
 
-            {error?<div className="studio-alert error">{error}</div>:null}
-            {message?<div className="studio-alert success">{message}</div>:null}
-            <div className="settings-actions"><Link className="ghost-button" href="/dashboard">{t("Cancelar")}</Link><button className="primary-button large" disabled={busy}>{busy?'Salvando…':'Salvar perfil'}</button></div>
+            {error?<div className="studio-alert error">{translateKnownMessage(error)}</div>:null}
+            {message?<div className="studio-alert success">{translateKnownMessage(message)}</div>:null}
+            <div className="settings-actions"><Link className="ghost-button" href="/dashboard">{t("Cancelar")}</Link><button className="primary-button large" disabled={busy}>{busy?t("Salvando…"):t("Salvar perfil")}</button></div>
           </div>
         </section>
       </form>

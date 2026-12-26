@@ -299,9 +299,9 @@ export function StoryEditor() {
         </div>
 
         <div className="writer-mode-switch" aria-label={t("Modo do editor")}>
-          <button className={writerMode === 'write' ? 'active' : ''} type="button" onClick={() => setWriterMode('write')}><span>✎</span>{' '}{t("Escrever")}</button>
-          <button className={writerMode === 'focus' ? 'active' : ''} type="button" onClick={() => setWriterMode('focus')}><span>◎</span>{' '}{t("Foco")}</button>
-          <button className={writerMode === 'read' ? 'active' : ''} type="button" onClick={() => setWriterMode('read')}><span>◉</span>{' '}{t("Leitura")}</button>
+          <button className={writerMode === 'write' ? 'active' : ''} aria-pressed={writerMode === 'write'} type="button" onClick={() => setWriterMode('write')}><span>✎</span>{' '}{t("Escrever")}</button>
+          <button className={writerMode === 'focus' ? 'active' : ''} aria-pressed={writerMode === 'focus'} type="button" onClick={() => setWriterMode('focus')}><span>◎</span>{' '}{t("Foco")}</button>
+          <button className={writerMode === 'read' ? 'active' : ''} aria-pressed={writerMode === 'read'} type="button" onClick={() => setWriterMode('read')}><span>◉</span>{' '}{t("Leitura")}</button>
         </div>
 
         <div className="writer-topbar-actions"><UiLanguageSwitch/>

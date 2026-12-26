@@ -23,6 +23,7 @@ import './nova-author-polish.css'
 import './nova-ad-preview.css'
 import './nova-language.css'
 import './nova-reference-polish.css'
+import './nova-reader-writer-polish.css'
 import { UiLocaleDocument } from '@/components/shared/ui-locale'
 
 const siteUrl = getSiteUrl()

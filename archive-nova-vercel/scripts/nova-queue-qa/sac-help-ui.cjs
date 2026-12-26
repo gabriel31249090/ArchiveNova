@@ -38,7 +38,7 @@ async function openPage(browser,{width=390,theme='light',account=true}={}){
  if(account)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:origin,sameSite:'Lax'}])
  await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
  await ctx.addInitScript(({theme,owner})=>{
-  localStorage.setItem('archiveNovaTheme',theme);localStorage.setItem('archiveNovaTheme:account:'+owner,theme)
+  localStorage.setItem('archive-nova:ui-locale:v1','pt-BR');localStorage.setItem('archiveNovaTheme',theme);localStorage.setItem('archiveNovaTheme:account:'+owner,theme)
  },{theme,owner})
  const p=await ctx.newPage(),requests=[],errors=[]
  p.on('request',r=>requests.push(r.url()));p.on('pageerror',e=>errors.push(e.message))
