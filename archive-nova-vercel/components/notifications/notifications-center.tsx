@@ -12,28 +12,29 @@ import type { NotificationItem } from '@/lib/types'
 
 type Category='ALL'|'SOCIAL'|'COMMENTS'|'UPDATES'|'SYSTEM'
 
-function labelFor(item:NotificationItem):{icon:NovaIconName;title:string;body:string;category:Category}{
-  const actor=item.actor_display_name||item.actor_username||'Alguém'
-  if(item.type==='KUDOS')return{icon:'heart',title:actor+' deixou kudos',body:item.work_title?'em “'+item.work_title+'”':'em uma das suas obras.',category:'SOCIAL'}
-  if(item.type==='COMMENT')return{icon:'comment',title:actor+' comentou',body:item.work_title?'em “'+item.work_title+'”':'em uma das suas obras.',category:'COMMENTS'}
-  if(item.type==='COMMENT_REPLY')return{icon:'reply',title:actor+' respondeu seu comentário',body:item.work_title?'em “'+item.work_title+'”':'',category:'COMMENTS'}
-  if(item.type==='NEW_FOLLOWER')return{icon:'plus',title:actor+' começou a seguir você',body:'Um novo leitor entrou no seu arquivo.',category:'SOCIAL'}
-  if(item.type==='NEW_CHAPTER')return{icon:'write',title:'Novo capítulo publicado',body:item.work_title?'“'+item.work_title+'” foi atualizada.':'Uma obra que você acompanha foi atualizada.',category:'UPDATES'}
-  if(item.type.includes('COLLAB')||item.type.includes('CONTRIB')||item.type.includes('BETA'))return{icon:'branch',title:'Atividade de colaboração',body:actor+' enviou uma atualização para você.',category:'UPDATES'}
-  if(item.type.includes('REPORT')||item.type.includes('MODERAT'))return{icon:'shield',title:'Atualização de moderação',body:item.work_title||'Há uma atualização administrativa no seu arquivo.',category:'SYSTEM'}
-  return{icon:'bell',title:'Nova atividade',body:item.work_title||'',category:'SYSTEM'}
+function labelFor(item:NotificationItem,tr:(s:string)=>string=(s)=>s):{icon:NovaIconName;title:string;body:string;category:Category}{
+  const actor=item.actor_display_name||item.actor_username||tr('Alguém')
+  if(item.type==='KUDOS')return{icon:'heart',title:actor+' '+tr('deixou kudos'),body:item.work_title?tr('em')+' “'+item.work_title+'”':tr('em uma das suas obras.'),category:'SOCIAL'}
+  if(item.type==='COMMENT')return{icon:'comment',title:actor+' '+tr('comentou'),body:item.work_title?tr('em')+' “'+item.work_title+'”':tr('em uma das suas obras.'),category:'COMMENTS'}
+  if(item.type==='COMMENT_REPLY')return{icon:'reply',title:actor+' '+tr('respondeu seu comentário'),body:item.work_title?tr('em')+' “'+item.work_title+'”':'',category:'COMMENTS'}
+  if(item.type==='NEW_FOLLOWER')return{icon:'plus',title:actor+' '+tr('começou a seguir você'),body:tr('Um novo leitor entrou no seu arquivo.'),category:'SOCIAL'}
+  if(item.type==='NEW_CHAPTER')return{icon:'write',title:tr('Novo capítulo publicado'),body:item.work_title?'“'+item.work_title+'” '+tr('foi atualizada.'):tr('Uma obra que você acompanha foi atualizada.'),category:'UPDATES'}
+  if(item.type.includes('COLLAB')||item.type.includes('CONTRIB')||item.type.includes('BETA'))return{icon:'branch',title:tr('Atividade de colaboração'),body:actor+' '+tr('enviou uma atualização para você.'),category:'UPDATES'}
+  if(item.type.includes('REPORT')||item.type.includes('MODERAT'))return{icon:'shield',title:tr('Atualização de moderação'),body:item.work_title||tr('Há uma atualização administrativa no seu arquivo.'),category:'SYSTEM'}
+  return{icon:'bell',title:tr('Nova atividade'),body:item.work_title||'',category:'SYSTEM'}
 }
 
-function relativeDate(value:string){
-  const diff=Date.now()-new Date(value).getTime()
-  const minutes=Math.floor(diff/60000)
-  if(minutes<1)return'agora'
-  if(minutes<60)return'há '+minutes+' min'
-  const hours=Math.floor(minutes/60)
-  if(hours<24)return'há '+hours+' h'
-  const days=Math.floor(hours/24)
-  if(days<7)return'há '+days+' d'
-  return new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}).format(new Date(value))
+function relativeDate(value:string,locale:string){
+  const date=new Date(value)
+  if(!Number.isFinite(date.getTime()))return ''
+  const diff=Math.max(0,Date.now()-date.getTime())
+  const minutes=Math.floor(diff/60000),hours=Math.floor(minutes/60),days=Math.floor(hours/24)
+  const relative=new Intl.RelativeTimeFormat(locale,{numeric:'auto',style:'short'})
+  if(minutes<1)return relative.format(0,'second')
+  if(minutes<60)return relative.format(-minutes,'minute')
+  if(hours<24)return relative.format(-hours,'hour')
+  if(days<7)return relative.format(-days,'day')
+  return new Intl.DateTimeFormat(locale,{day:'2-digit',month:'short'}).format(date)
 }
 
 function groupLabel(value:string){
@@ -118,26 +119,26 @@ export function NotificationsCenter(){
 
   return <>
     <NovaHeader title={t("Notificações")}/>
-    <main className="notifications-page notifications-v47">
+    <main className="notifications-page notifications-v47 nova-notification-polished">
       <section className="notifications-head">
         <div><p className="eyebrow">{t("Notificações 2.0")}</p><h1>{t("Sua atividade, sem ruído.")}</h1><p>{t("Filtre conversas, atualizações e atividade social sem perder o que realmente importa.")}</p></div>
         <div className="notifications-head-actions">
-          <button className={'secondary-button '+(onlyUnread?'active':'')} onClick={()=>setOnlyUnread(value=>!value)}>{onlyUnread?'Mostrando não lidas':'Somente não lidas'}</button>
-          <button className="primary-button" disabled={!unread||busy||loading} onClick={()=>void markAll()}>Marcar todas como lidas</button>
+          <button className={'secondary-button '+(onlyUnread?'active':'')} aria-pressed={onlyUnread} onClick={()=>setOnlyUnread(value=>!value)}>{t("Somente não lidas")}</button>
+          <button className="primary-button" disabled={!unread||busy||loading} onClick={()=>void markAll()}>{t("Marcar todas como lidas")}</button><Link className="secondary-button" href="/settings/notifications" prefetch={false}>{t("Preferências")}</Link>
         </div>
       </section>
 
-      {error||actionError?<div className="studio-alert error" role="status">{error||actionError}</div>:null}
+      {error||actionError?<div className="studio-alert error" role="status">{translateKnownMessage(error||actionError)}</div>:null}
 
       <section className="notifications-v47-dashboard">
         <div className="notifications-summary">
           <span className="notification-orb"><NovaIcon name="bell" size={24}/>{unread>0?<i/>:null}</span>
-          <div><strong>{unread}</strong><span>não lida{unread===1?'':'s'}</span></div>
+          <div><strong>{new Intl.NumberFormat(locale).format(unread)}</strong><span>{t(unread===1?"Não lida":"Não lidas")}</span></div>
         </div>
         <div className="notifications-category-tabs" role="group" aria-label={t("Categorias de notificações")}>
           {CATEGORIES.map(item=>{
             const count=item.key==='ALL'?items.length:items.filter(notification=>labelFor(notification).category===item.key).length
-            return <button key={item.key} className={category===item.key?'active':''} aria-pressed={category===item.key} onClick={()=>setCategory(item.key)}><span>{item.label}</span><b>{count}</b></button>
+            return <button key={item.key} className={category===item.key?'active':''} aria-pressed={category===item.key} onClick={()=>setCategory(item.key)}><span>{translateKnownMessage(item.label)}</span><b>{count}</b></button>
           })}
         </div>
       </section>
@@ -149,21 +150,21 @@ export function NotificationsCenter(){
           const rows=grouped[group]||[]
           if(!rows.length)return null
           return <section key={group} className="notification-group-v47">
-            <header><h2>{group}</h2><span>{rows.length}</span></header>
+            <header><h2>{translateKnownMessage(group)}</h2><span>{rows.length}</span></header>
             <div className="notification-list">
               {rows.map(item=>{
-                const copy=labelFor(item)
+                const copy=labelFor(item,translateKnownMessage)
                 const solid=copy.icon==='heart'&&!item.read_at
                 return <button className={'notification-row '+(item.read_at?'':'unread')} key={item.id} disabled={busy} onClick={()=>void openNotification(item)}>
                   <span className={'notification-icon category-'+copy.category.toLowerCase()}><NovaIcon name={copy.icon} size={20} variant={solid?'solid':'outline'}/></span>
-                  <div className="notification-copy"><div><strong>{copy.title}</strong>{!item.read_at?<i/>:null}</div><p>{copy.body}</p><small>{relativeDate(item.created_at)}</small></div>
+                  <div className="notification-copy"><div><strong>{copy.title}</strong>{!item.read_at?<i aria-label={t("Não lida")} role="img"/>:null}</div><p>{copy.body}</p><small>{relativeDate(item.created_at,locale)}</small></div>
                   <span className="notification-arrow"><NovaIcon name="arrowRight" size={16}/></span>
                 </button>
               })}
             </div>
           </section>
         })}
-        {!filtered.length?<div className="studio-empty large"><span><NovaIcon name="bell" size={30}/></span><h2>{onlyUnread?'Tudo lido':'Nenhuma atividade nesta categoria'}</h2><p>{onlyUnread?'Você está em dia com sua atividade.':'Quando algo correspondente acontecer, aparecerá aqui.'}</p></div>:null}
+        {!filtered.length?<div className="studio-empty large"><span><NovaIcon name="bell" size={30}/></span><h2>{t(onlyUnread?'Tudo lido':'Nenhuma atividade nesta categoria')}</h2><p>{t(onlyUnread?'Você está em dia com sua atividade.':'Quando algo correspondente acontecer, aparecerá aqui.')}</p></div>:null}
       </section>:null}
     </main>
   </>

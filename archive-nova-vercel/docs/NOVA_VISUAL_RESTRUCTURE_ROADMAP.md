@@ -78,3 +78,8 @@ Home and Explore redesigned and merged over the released reviewed-link-compatibl
 - Posts and Feed: compact editorial flow, localized controls and time, grouped tabs, 44px targets. Integrated private-media synthetic browser suite: 208 checks at all four widths (320/390/768/1366), both themes, with local fixture-only media.
 - Integrated TypeScript and production-shaped webpack build passed. 860 integrated visual browser assertions on synthetic-only local content, at 320/390/1366 in both themes. Earlier fixture-only failure traced to an unsafe Chromium port and resolved by using loopback port 3499. No real accounts or production data used.
 - Hosted preview pending; Vercel capacity returned after earlier build quota. Keep production untouched and preserve the working public banner. No new dependency.
+
+### Tranche 4 checkpoint — Notifications
+- Notifications and delivery preferences now use the bilingual UI dictionary, locale-aware timestamps, readable compact filter groups and notification rows. Authored titles, actor names, session gates and existing database mutations are unchanged.
+- Added the existing preferences and return routes as visible navigation. Mobile buttons and categories meet 44px touch targets; unread and selected filter states have accessible labels.
+- Local fictional user tests: 20 notification session checks, 27 preference lifecycle checks (including scoped axe scan), 55 notification visual checks, and 49 preference visual checks across 320/390/1366, light/dark and EN/PT. Build and TypeScript passed; no real notifications or emails sent.
