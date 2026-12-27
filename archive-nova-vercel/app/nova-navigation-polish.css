@@ -1,0 +1,51 @@
+/* Shared Archive theme tokens, not a separate staff/admin visual identity. */
+.nova-nav-group-label{margin:10px 0 4px;padding:0 10px;color:var(--muted);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+.nova-menu-group{display:grid;gap:5px;min-width:0}
+.nova-menu-group+.nova-menu-group{border-top:1px solid var(--border);padding-top:6px}
+.nova-staff-nav-group{min-width:0}
+.nova-header .nova-header-actions{margin-left:auto}
+.nova-header .nova-menu-button{display:grid;place-items:center;min-width:44px;min-height:44px}
+.nova-header .nova-organized-navigation{
+  position:absolute;left:clamp(8px,2vw,24px);right:auto;top:calc(100% + 6px);width:min(360px,calc(100vw - 24px));
+  max-height:calc(100dvh - 92px);overflow:auto;overscroll-behavior:contain;display:none;flex-direction:column;align-items:stretch;
+  margin:0;padding:12px;gap:6px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-lg,16px);
+  box-shadow:var(--shadow);z-index:50;scrollbar-width:thin
+}
+.nova-header .nova-organized-navigation.open{display:flex}
+.nova-menu-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 8px 8px;color:var(--text);font-size:15px}
+.nova-menu-close{width:44px;height:44px;display:grid;place-items:center;color:var(--text);border:1px solid var(--border);border-radius:10px;background:var(--surface-2);cursor:pointer;flex:none}
+.nova-header .nova-organized-navigation .nova-menu-group>a{
+  position:relative;min-height:44px;display:flex;align-items:center;gap:9px;min-width:0;text-decoration:none;
+  color:var(--text);font-size:13px;font-weight:700;padding:9px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 9%,transparent),0 2px 0 color-mix(in srgb,var(--border) 65%,transparent);overflow-wrap:anywhere
+}
+.novadrop-shell .sidebar .nova-menu-group .nav-item{
+  min-height:44px;min-width:0;border:1px solid color-mix(in srgb,var(--border) 85%,transparent);border-radius:10px;background:var(--surface-2);
+  color:var(--text);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 8%,transparent),0 2px 0 color-mix(in srgb,var(--border) 65%,transparent);overflow-wrap:anywhere
+}
+.nova-header .nova-organized-navigation .nova-menu-group>a:is(:hover,[aria-current=page]),
+.novadrop-shell .sidebar .nova-menu-group .nav-item:is(:hover,[aria-current=page],.active){
+  color:var(--accent);border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 3px 0 var(--accent),0 2px 0 color-mix(in srgb,var(--border) 70%,transparent)
+}
+.nova-header .nova-organized-navigation .nova-menu-group>a:active,.novadrop-shell .sidebar .nova-menu-group .nav-item:active{box-shadow:inset 0 2px 4px color-mix(in srgb,var(--text) 12%,transparent)}
+.nova-header .nova-organized-navigation :is(a,button):focus-visible,.novadrop-shell .sidebar .nova-menu-group a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.novadrop-shell .sidebar .nav-stack{min-width:0;gap:6px}
+.novadrop-shell .sidebar{overscroll-behavior:contain;scrollbar-width:thin}
+@media(max-width:680px){.nova-header .nova-organized-navigation{left:8px;width:min(360px,calc(100vw - 16px));max-height:calc(100dvh - 146px);padding:10px;border-radius:14px}}
+:root[data-nova-effects=off] :is(.nova-header .nova-organized-navigation .nova-menu-group>a,.novadrop-shell .sidebar .nova-menu-group .nav-item){box-shadow:none;transform:none;transition:none}
+:root[data-nova-effects=reduced] :is(.nova-header .nova-organized-navigation .nova-menu-group>a,.novadrop-shell .sidebar .nova-menu-group .nav-item){transform:none;transition:none}
+:root[data-nova-palette=contrast] :is(.nova-header .nova-organized-navigation .nova-menu-group>a,.novadrop-shell .sidebar .nova-menu-group .nav-item){box-shadow:none;border-color:currentColor}
+@media(prefers-reduced-motion:reduce){:is(.nova-header .nova-organized-navigation .nova-menu-group>a,.novadrop-shell .sidebar .nova-menu-group .nav-item){transition:none;transform:none}}
+@media(forced-colors:active){:is(.nova-header .nova-organized-navigation .nova-menu-group>a,.novadrop-shell .sidebar .nova-menu-group .nav-item){box-shadow:none;border-color:ButtonText;color:ButtonText;background:ButtonFace}:is(.nova-header .nova-organized-navigation .nova-menu-group>a[aria-current=page],.novadrop-shell .sidebar .nova-menu-group .nav-item[aria-current=page]){border:2px solid Highlight}}
+
+/* Inherit the user's existing frame collection for every group, including staff.
+   The default Archive frame keeps the original neutral surface and accent. */
+:root:not([data-nova-palette=contrast]):not([data-nova-effects=off]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.nova-header .nova-organized-navigation .nova-menu-group>a,.novadrop-shell .sidebar .nova-menu-group .nav-item,.nova-header .nova-menu-close){
+  border-radius:var(--frame-radius);border-color:var(--frame-edge);
+  box-shadow:var(--frame-shadow);background-image:var(--frame-detail);
+}
+:root:not([data-nova-palette=contrast]):not([data-nova-effects=off]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.nova-header .nova-organized-navigation,.novadrop-shell .sidebar){
+  border-color:var(--frame-edge);box-shadow:var(--frame-panel-shadow);
+}
+:root:not([data-nova-palette=contrast]):not([data-nova-effects=off]):is([data-nova-frame=medieval],[data-nova-frame=victorian],[data-nova-frame=cozy],[data-nova-frame=lofi],[data-nova-frame=beach]) :is(.nova-header .nova-organized-navigation .nova-menu-group>a,.novadrop-shell .sidebar .nova-menu-group .nav-item)[aria-current=page]{border-color:var(--accent)}
+@media(forced-colors:active){:root:is([data-nova-frame]) :is(.nova-header .nova-organized-navigation .nova-menu-group>a,.novadrop-shell .sidebar .nova-menu-group .nav-item,.nova-header .nova-menu-close,.nova-header .nova-organized-navigation,.novadrop-shell .sidebar){background-image:none!important;box-shadow:none!important;border-color:ButtonText!important}}

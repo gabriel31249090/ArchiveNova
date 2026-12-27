@@ -1,0 +1,26 @@
+/* FAQ management only: keep public help surfaces and other administration unchanged. */
+.nova-help-redesign .nova-faq-admin{max-width:none;margin:22px 0 0;padding:clamp(16px,2.5vw,24px);border-radius:17px;box-shadow:0 9px 24px rgba(0,0,0,.07),inset 0 1px 0 color-mix(in srgb,var(--accent) 10%,transparent);scroll-margin-block-start:100px}
+.nova-faq-admin>header{align-items:flex-start;flex-wrap:wrap}
+.nova-faq-admin>header h2{font:600 clamp(24px,2.5vw,32px)/1.15 Georgia,serif}
+.nova-faq-admin>header p:not(.eyebrow){font-size:14px;line-height:1.5;color:var(--muted);margin:6px 0 0;max-width:70ch}
+.nova-faq-admin form label{min-width:0;font-size:14px;font-weight:700;color:var(--text)}
+.nova-faq-admin form :is(input:not([type=checkbox]),textarea){min-height:44px;min-width:0;font-size:16px;line-height:1.45;color:var(--text)}
+.nova-faq-admin form label>small{font-size:12px;color:var(--muted);justify-self:end}
+.nova-faq-admin .nova-faq-publish{display:flex;align-items:center;min-height:48px;gap:12px;padding:6px 0;cursor:pointer}
+.nova-faq-admin .nova-faq-publish input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.nova-faq-admin .nova-faq-publish span{min-width:0;display:grid;gap:3px}
+.nova-faq-admin .nova-faq-publish small{font-size:13px;color:var(--muted);font-weight:500}
+.nova-faq-admin-tools{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.nova-help-redesign :is(.nova-faq-admin-tools,.nova-faq-admin-filter,.faq-admin-actions) button{min-height:44px;min-width:44px;white-space:normal;font-size:13px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.nova-faq-admin-feedback{font-size:13px;line-height:1.45;color:var(--text);max-width:55ch;overflow-wrap:anywhere}
+.nova-faq-admin-filter{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px;align-items:center}
+.nova-faq-admin-filter button:not(.secondary-button){border:1px solid var(--border);background:var(--surface);border-radius:11px;padding:8px 13px;color:var(--text);box-shadow:0 3px 0 color-mix(in srgb,var(--border) 65%,transparent)}
+.nova-faq-admin-filter button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:850}
+.nova-faq-admin-filter button span{margin-left:3px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nova-help-redesign .faq-admin-actions{flex-wrap:wrap}
+.nova-help-redesign .faq-admin-actions button.danger{color:var(--text);border-color:color-mix(in srgb,#e35d74 60%,var(--border))}
+.nova-help-redesign .faq-draft-badge{font-size:11px;text-transform:none;letter-spacing:0;vertical-align:middle;color:var(--text)}
+.nova-faq-admin button:disabled,.nova-faq-admin-filter button:disabled,.faq-admin-actions button:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:680px){.nova-faq-admin>header{align-items:stretch}.nova-faq-admin-tools{width:100%}.nova-faq-admin-tools>button{flex:1 1 132px}.nova-faq-admin-filter button{flex:1 1 110px}.nova-faq-admin .two-columns{grid-template-columns:1fr}.nova-faq-admin form>footer{align-items:stretch}.nova-help-redesign .faq-admin-actions button{flex:1 1 80px}}
+.nova-faq-list-feedback{margin:0 0 14px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;color:var(--text);background:var(--surface-2);font-size:13px}
+@media(max-width:680px){.faq-page.nova-help-redesign .faq-contact-actions{flex-direction:column}.faq-page.nova-help-redesign .faq-contact-actions>a{flex:0 0 auto;min-height:44px;height:auto;align-items:center;justify-content:center;line-height:1.4;text-align:center}}

@@ -32,7 +32,7 @@ const stub=createServer(async(req,res)=>{
    const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'})
    await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:origin,sameSite:'Lax'}])
    await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
-   const page=await ctx.newPage();await page.goto(origin+'/publish/'+did)
+   await ctx.addInitScript(()=>localStorage.setItem('archive-nova:ui-locale:v1','pt-BR'));const page=await ctx.newPage();await page.goto(origin+'/publish/'+did)
    await page.getByLabel('Título da obra').waitFor()
    await page.getByRole('button',{name:'Continuar →'}).click()
    const fandom=page.getByPlaceholder('Ex.: Harry Potter');await fandom.fill('QA Fandom');await fandom.press('Enter')
@@ -52,7 +52,7 @@ const stub=createServer(async(req,res)=>{
    await final.evaluate(el=>{el.click();el.click()});await page.getByRole('alert').filter({hasText:'mudou em outro dispositivo'}).waitFor()
    eq(calls.length,1);eq(calls[0].expected_revision,1)
    await final.waitFor();await page.getByText('Capítulos agendados',{exact:true}).waitFor()
-   if(process.env.NOVA_QA_SCREENSHOTS){await page.locator('.publish-schedule-review').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/writer-schedule-'+width+'.png'})}
+   if(process.env.NOVA_QA_SCREENSHOTS){await page.locator('div.publish-schedule-review').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/writer-schedule-'+width+'.png'})}
    mode='ok';await page.getByRole('checkbox',{name:/Reconheço que existe/}).check();await final.click();await page.waitForURL('**/works/'+wid+'/manage?published=1')
    eq(calls.length,2);eq(calls[1].expected_revision,2);eq(await page.evaluate(did=>JSON.parse(localStorage.getItem('archive-nova:writer:cloud:'+did+':v1')).content,did),'<p>Legacy preserved QA</p>')
    // Reload the original cloud publication URL after a previously lost response.

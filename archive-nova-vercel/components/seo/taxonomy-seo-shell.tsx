@@ -1,3 +1,4 @@
+import '../../app/nova-classics-taxonomy-polish.css'
 import type { Metadata } from 'next'
 import { TaxonomyPage } from '@/components/taxonomy/taxonomy-page'
 import { JsonLd } from '@/components/seo/json-ld'

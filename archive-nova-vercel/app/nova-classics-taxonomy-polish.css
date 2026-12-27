@@ -1,0 +1,106 @@
+/* Collection and taxonomy: book-first layouts, modest ornament, clear controls. */
+.nova-classics-polished{max-width:1240px;padding:clamp(18px,3vw,36px) clamp(12px,3vw,32px) 112px}
+.nova-classics-polished .classics-hero{padding:clamp(18px,4vw,42px);gap:20px;min-height:0;margin-bottom:20px;border-radius:20px;align-items:center}
+.nova-classics-polished .classics-hero h1{font-size:clamp(33px,5vw,62px);line-height:1.05;letter-spacing:-.04em;margin:10px 0 13px;max-width:700px}
+.nova-classics-polished .classics-hero p:not(.eyebrow){font-size:15px;line-height:1.55;margin:0}
+.nova-classics-polished .classics-seal{width:142px;min-width:112px;aspect-ratio:1;box-shadow:inset 0 0 0 5px color-mix(in srgb,var(--accent) 6%,transparent)}
+.nova-classics-polished .classics-seal>span{font-size:26px}
+.nova-classics-polished .classics-seal strong{font-size:17px;line-height:1.2}
+.nova-classics-polished .classics-seal small{font-size:11px}
+.classics-catalog-tools{display:flex;justify-content:space-between;align-items:end;gap:20px;border-bottom:1px solid var(--border);padding:3px 0 15px;margin:0 0 16px}
+.classics-catalog-tools h2{font:500 clamp(25px,3vw,34px)/1.1 Georgia,serif;margin:4px 0}
+.classics-catalog-tools p{margin:4px 0}
+.classics-catalog-tools .classics-count{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.classics-search{min-width:0;flex:0 1 420px}
+.classics-search label{display:block;font-size:13px;font-weight:700;margin:0 0 6px}
+.classics-search>div{display:flex;min-width:0;gap:6px}
+.classics-search input{width:100%;min-width:0;min-height:44px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);padding:9px 12px;font:inherit}
+.classics-search button{min-height:44px}
+.nova-classics-polished .classics-grid{gap:13px}
+.nova-classics-polished .classic-card{min-width:0;grid-template-columns:112px minmax(0,1fr);min-height:0;gap:16px;padding:13px;border-radius:15px;align-items:stretch}
+.nova-classics-polished .classic-cover{width:100%;min-width:0;height:auto;min-height:160px;box-shadow:inset 5px 0 0 rgba(0,0,0,.16),inset -3px 0 rgba(255,255,255,.16),4px 5px 0 rgba(0,0,0,.12);overflow-wrap:anywhere}
+.nova-classics-polished .classic-cover strong{font-size:clamp(13px,1.6vw,19px);line-height:1.1}
+.nova-classics-polished .classic-card-copy{min-width:0;overflow-wrap:anywhere}
+.nova-classics-polished .classic-card-copy h2{font-size:clamp(20px,2.5vw,28px);line-height:1.2;margin:2px 0 3px}
+.classic-catalog-author{display:block;font-size:13px;color:var(--text);margin:2px 0 6px}
+.nova-classics-polished .classic-card-copy p:not(.eyebrow){font-size:13px;line-height:1.5;margin:7px 0}
+.nova-classics-polished .classic-card-copy footer{font-size:12px;gap:9px;flex-wrap:wrap}
+.nova-classics-polished .classic-card:focus-visible,.classics-search :is(input,button):focus-visible,.nova-taxonomy-polished :is(a,button):focus-visible,.nova-classic-reader-polished :is(a,button):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.nova-classic-reader-polished{max-width:1280px;gap:24px;padding-bottom:116px}
+.nova-classic-reader-polished .classic-reader-sidebar nav a{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.nova-classic-reader-polished .classic-reader-sidebar nav a[aria-current=page]{box-shadow:inset 3px 0 var(--accent)}
+.nova-classic-reader-polished .classic-reader-sidebar h1{overflow-wrap:anywhere}
+.nova-classic-reader-polished .classic-reader-nav a{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.nova-classic-reader-polished .classic-prose{overflow-wrap:anywhere;line-height:1.85}
+.nova-classic-reader-polished .classic-source a{overflow-wrap:anywhere}
+.nova-taxonomy-polished{max-width:1240px;padding-top:clamp(18px,3vw,35px)}
+.nova-taxonomy-polished .taxonomy-hub-hero-v47{gap:18px;padding-bottom:18px;border-bottom:1px solid var(--border);margin-bottom:12px;align-items:start}
+.nova-taxonomy-polished .taxonomy-public-hero h1{font-size:clamp(33px,5vw,58px);line-height:1.09;overflow-wrap:anywhere}
+.nova-taxonomy-polished .taxonomy-public-hero p:not(.eyebrow){font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.nova-taxonomy-polished .taxonomy-hub-stats-v47{min-width:0;grid-template-columns:repeat(2,minmax(96px,1fr))}
+.nova-taxonomy-polished .taxonomy-hub-stats-v47>div{padding:11px;min-width:0}
+.nova-taxonomy-polished .taxonomy-hub-stats-v47 strong{font-size:23px;overflow-wrap:anywhere}
+.nova-taxonomy-polished .taxonomy-hub-stats-v47 span{font-size:12px}
+.nova-taxonomy-polished :is(.taxonomy-hub-strip-v47,.taxonomy-authors-v47,.taxonomy-hub-works-v47){margin-top:20px}
+.nova-taxonomy-polished :is(.taxonomy-hub-strip-v47,.taxonomy-authors-v47,.taxonomy-hub-works-v47) header h2{font-size:clamp(23px,3vw,29px);margin:4px 0}
+.nova-taxonomy-polished .taxonomy-hub-strip-v47>div{flex-wrap:wrap;overflow:visible;gap:8px}
+.nova-taxonomy-polished .taxonomy-hub-strip-v47 a{min-width:0;flex:1 1 155px;max-width:100%;min-height:48px;overflow-wrap:anywhere}
+.nova-taxonomy-polished .taxonomy-hub-strip-v47 a small,.nova-taxonomy-polished .taxonomy-authors-v47 a small{font-size:12px}
+.nova-taxonomy-polished .taxonomy-authors-v47 a{min-height:54px;overflow-wrap:anywhere}
+@media(max-width:850px){.nova-classics-polished .classics-grid{grid-template-columns:1fr}.nova-taxonomy-polished .taxonomy-hub-stats-v47{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){
+ .nova-classics-polished .classics-hero{display:grid;grid-template-columns:1fr;margin-bottom:13px;padding:17px;gap:9px}
+ .nova-classics-polished .classics-seal{width:auto;min-width:0;aspect-ratio:auto;display:flex;align-items:center;gap:7px;justify-content:flex-start;padding:8px 10px;border-radius:12px;box-shadow:none}
+ .nova-classics-polished .classics-seal>span{font-size:18px;margin:0}.nova-classics-polished .classics-seal strong{font-size:14px}.nova-classics-polished .classics-seal small{margin:0}
+ .classics-catalog-tools{display:grid;gap:9px;margin-bottom:12px;padding-bottom:12px}
+ .nova-classics-polished .classic-card{grid-template-columns:82px minmax(0,1fr);gap:10px;padding:10px}
+ .nova-classics-polished .classic-cover{min-height:128px}
+ .nova-classic-reader-polished{gap:12px;padding-inline:12px}
+ .nova-classic-reader-polished .classic-reader-sidebar nav{max-height:180px;overflow:auto}
+ .nova-classic-reader-polished .classic-reader{min-width:0}
+ .nova-classic-reader-polished .classic-reader-nav{gap:8px;flex-wrap:wrap}
+ .nova-taxonomy-polished .taxonomy-hub-stats-v47{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:7px}
+ .nova-taxonomy-polished .taxonomy-hub-hero-v47{gap:12px;padding-bottom:12px}
+ .nova-taxonomy-polished .taxonomy-hub-strip-v47 a{flex-basis:125px}
+}
+@media(prefers-reduced-motion:reduce){.nova-classics-polished .classic-card{transition:none;transform:none}}
+
+/* The reference clips favor spatial continuity, distinct silhouettes and quick,
+   restrained response. Give the catalogue's books a visible spine/page block
+   instead of adding another decorative card or continuous animation. */
+.nova-classics-polished .classic-card{perspective:800px}
+.nova-classics-polished .classic-cover{
+  border-radius:5px 11px 11px 5px;
+  padding:13px 12px 15px 16px;
+  background:
+    linear-gradient(90deg,rgba(0,0,0,.27) 0 6px,rgba(255,255,255,.22) 7px 8px,transparent 9px),
+    linear-gradient(150deg,color-mix(in srgb,var(--accent) 72%,#321d29),color-mix(in srgb,var(--nova-fx-violet) 28%,#211820));
+  box-shadow:3px 1px 0 #eee3d5,5px 2px 0 #c5b2a4,7px 3px 0 color-mix(in srgb,var(--accent) 65%,#23111b),10px 6px 12px #21121b30;
+  transform-origin:left center;
+  transition:transform 180ms ease-out,box-shadow 180ms ease-out;
+}
+.nova-classics-polished .classic-cover::before{inset:9px 7px 9px 11px;border-radius:5px}
+.nova-classics-polished .classic-cover>span{top:14px;left:17px}
+.nova-classics-polished .classic-cover>small{font-size:10px;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .nova-classics-polished .classic-card:hover .classic-cover{transform:translateX(3px) rotateY(-10deg);box-shadow:4px 1px 0 #eee3d5,7px 2px 0 #c5b2a4,10px 3px 0 color-mix(in srgb,var(--accent) 65%,#23111b),14px 9px 16px #21121b35}
+  .nova-classics-polished .classic-card:active{transform:translateY(-1px) scale(.995);transition-duration:120ms}
+}
+@media(max-width:700px){.nova-classics-polished .classic-cover{padding:10px 8px 12px 12px}.nova-classics-polished .classic-cover::before{inset:7px 5px 7px 8px}.nova-classics-polished .classic-cover>span{top:10px;left:12px}.nova-classics-polished .classic-cover>small{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.nova-classics-polished .classic-cover{transition:none;transform:none}}
+@media(max-width:850px){
+  .nova-classic-reader-polished{grid-template-columns:minmax(0,1fr);justify-content:stretch}
+  .nova-classic-reader-polished .classic-reader-sidebar{min-width:0;max-width:100%;padding-right:0}
+  .nova-classic-reader-polished .classic-reader-sidebar nav{display:grid;grid-template-columns:minmax(0,1fr);max-height:180px;overflow-y:auto;overflow-x:hidden;padding-bottom:0}
+  .nova-classic-reader-polished .classic-reader-sidebar nav a{min-width:0;grid-template-columns:24px minmax(0,1fr)}
+}
+.nova-classics-polished .classic-cover>strong{font-size:clamp(12px,1.2vw,16px);hyphens:auto;word-break:normal;overflow-wrap:break-word}
+@media(min-width:851px){.nova-classics-polished .classic-card{grid-template-columns:128px minmax(0,1fr)}}
+/* Subtle book-jacket light on the existing collection heading, no new widget. */
+.nova-classics-polished .classics-hero{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(125deg,var(--surface) 45%,color-mix(in srgb,var(--accent) 9%,var(--surface)))}
+.nova-classics-polished .classics-hero::after{content:"";position:absolute;inset:0 0 0 53%;pointer-events:none;z-index:-1;background:url('/nova-ambience/opal-loop.webp') center right/cover no-repeat;mask-image:radial-gradient(ellipse at 67% 50%,#000 5%,transparent 72%);opacity:.22}
+:root[data-theme="dark"] .nova-classics-polished .classics-hero::after{opacity:.64}
+:root[data-nova-background="plain"] .nova-classics-polished .classics-hero::after,:root[data-nova-background="custom"] .nova-classics-polished .classics-hero::after,:root[data-nova-effects="off"] .nova-classics-polished .classics-hero::after,:root[data-nova-palette="contrast"] .nova-classics-polished .classics-hero::after{display:none}
+:root[data-nova-palette="contrast"] .nova-classics-polished .classics-hero{background:var(--surface)}
+@media(max-width:700px){.nova-classics-polished .classics-hero::after{opacity:.12;inset:0 -12% 0 45%}:root[data-theme="dark"] .nova-classics-polished .classics-hero::after{opacity:.22}}
+@media(forced-colors:active){.nova-classics-polished .classics-hero::after{display:none}}

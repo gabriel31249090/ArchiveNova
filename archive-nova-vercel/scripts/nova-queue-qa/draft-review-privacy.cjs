@@ -33,7 +33,7 @@ const stub=createServer(async(req,res)=>{
    const ctx=await browser.newContext({viewport:{width,height:844}})
    await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:origin,sameSite:'Lax'}])
    await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
-   const page=await ctx.newPage();await page.goto(origin+'/write/'+draft+'/collaborate')
+   await ctx.addInitScript(()=>localStorage.setItem("archive-nova:ui-locale:v1","pt-BR"));const page=await ctx.newPage();await page.goto(origin+'/write/'+draft+'/collaborate')
    const text=page.getByText('Fictional private manuscript marker',{exact:true}),feedback=page.getByText('Fictional private feedback marker',{exact:true})
    const denied=page.getByRole('heading',{name:'Sem acesso a este rascunho.'})
    const focus=()=>page.evaluate(()=>window.dispatchEvent(new Event('focus')))

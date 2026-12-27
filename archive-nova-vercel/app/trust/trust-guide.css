@@ -1,0 +1,39 @@
+.nova-trust-guide { --trust-line: color-mix(in srgb, var(--border) 85%, var(--accent)); }
+.nova-trust-guide .trust-hero { min-height: 340px; gap: clamp(18px,4vw,48px); border: 1px solid var(--trust-line); box-shadow: var(--shadow); }
+.nova-trust-guide .trust-hero h1 { font-size: clamp(38px,5.6vw,72px); line-height: 1.04; }
+.nova-trust-guide .trust-orbit { width: min(275px, 100%); }
+.nova-trust-guide .trust-core { box-shadow: inset 0 2px 2px #ffffff55, inset 0 -8px 10px #00000022, 0 16px 36px color-mix(in srgb,var(--accent) 26%,transparent); }
+.nova-trust-guide .trust-hero-actions a, .nova-trust-card a { min-height: 44px; justify-content: center; display: inline-flex; align-items: center; text-align: center; white-space: normal; }
+.nova-trust-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+.nova-trust-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text); text-decoration: none; font-size: 13px; box-shadow: 0 2px 5px #00000010; }
+.nova-trust-guide [id] { scroll-margin-top: 90px; }
+.nova-trust-actions { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 0 0 54px; }
+.nova-trust-card { min-width:0; padding: clamp(18px,3vw,32px); border-radius: 20px; border: 1px solid var(--trust-line); background: var(--surface); box-shadow: var(--shadow); display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+.nova-trust-mark { display:grid; place-items:center; width:46px; height:46px; color:var(--accent); border-radius:14px; background:var(--accent-soft); box-shadow: inset 0 1px 2px #ffffff25,0 4px 8px #00000012; }
+.nova-trust-card h2 { font: 600 clamp(24px,3vw,34px)/1.1 Georgia,serif; margin:0; }
+.nova-trust-card p,.nova-trust-card li { font-size:14px; line-height:1.65; color:var(--text); margin:0; overflow-wrap:anywhere; }
+.nova-trust-card ul { display:grid; gap:8px; padding-inline-start:20px; margin:2px 0 8px; }
+.nova-trust-card .eyebrow { font-size:11px; color:var(--muted); }
+.nova-trust-card-footer { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; }
+.nova-trust-guide .trust-principles { margin:0; }
+.nova-trust-guide .trust-principles article { min-height:0; box-shadow:0 4px 12px #00000010; content-visibility:visible; }
+.nova-trust-guide .trust-principles h3 { font: 600 21px/1.15 Georgia,serif; margin: 14px 0 8px; }
+.nova-trust-guide .trust-principles p,.nova-trust-guide .trust-category-grid p,.nova-trust-guide .trust-flow p { font-size:14px; line-height:1.65; color:var(--text); }
+.nova-trust-guide .trust-category-grid article { min-height:0; box-shadow:0 4px 12px #00000010; }
+.nova-trust-guide .trust-category-grid h3 { margin:16px 0 8px; }
+.nova-trust-guide .trust-flow strong { font-size:15px; }
+.nova-trust-privacy { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:18px; }
+.nova-trust-privacy h2 { font-size:25px; margin:0 0 6px; }
+.nova-trust-guide a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+@media(max-width:700px) { .nova-trust-actions {grid-template-columns:1fr; margin-bottom:38px;} .nova-trust-guide .trust-hero {min-height:0;} .nova-trust-guide .trust-orbit {width: min(180px,100%); } .nova-trust-guide .trust-core {width:78px;height:78px;} .nova-trust-privacy {grid-template-columns:auto minmax(0,1fr);} .nova-trust-privacy > a {grid-column:1/-1;} }
+@media(max-width:420px){.nova-trust-guide .trust-hero-actions a,.nova-trust-card-footer,.nova-trust-card-footer a {width:100%;} .nova-trust-nav {gap:6px;} .nova-trust-nav a {font-size:12px;padding:8px 10px;} }
+@media(prefers-reduced-motion:reduce){.nova-trust-guide *, .nova-trust-guide *::before,.nova-trust-guide *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;}}
+/* On compact phones, retain the emblem but put actionable content before decoration. */
+@media(max-width:420px){.nova-trust-guide .trust-hero{gap:16px;padding:22px 18px;} .nova-trust-guide .trust-hero h1{font-size:clamp(32px,10vw,40px);} .nova-trust-guide .trust-hero p:not(.eyebrow){font-size:15px;line-height:1.65;} .nova-trust-guide .trust-orbit{width:104px;} .nova-trust-guide .trust-core{width:58px;height:58px;border-radius:18px;} .nova-trust-guide .trust-core svg{width:32px;height:32px;} .nova-trust-guide .trust-orbit .node{display:none;} }
+.nova-trust-card-footer a,.nova-trust-privacy>a { text-decoration:none; }
+/* React Bits Spotlight Card reference: an original, static CSS highlight.
+   No pointer tracking or borrowed code for these safety-critical controls. */
+.nova-trust-actions .nova-trust-card { background-image:radial-gradient(ellipse at top left,color-mix(in srgb,var(--accent) 5%,transparent),transparent 48%); transition:border-color 180ms ease,box-shadow 180ms ease; }
+.nova-trust-actions .nova-trust-card:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 17%,transparent),var(--shadow); }
+@media(hover:hover) and (pointer:fine){.nova-trust-actions .nova-trust-card:hover{border-color:color-mix(in srgb,var(--accent) 46%,var(--border));}}
+:root[data-nova-effects="off"] .nova-trust-actions .nova-trust-card,:root[data-nova-effects="reduced"] .nova-trust-actions .nova-trust-card {transition:none;}

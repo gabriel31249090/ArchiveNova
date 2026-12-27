@@ -11,6 +11,18 @@ import { createClient } from '@/lib/supabase/client'
 import { NovaHeader } from '@/components/shared/nova-header'
 import type { AdCampaign } from '@/lib/types'
 
+function CampaignImageField({value,onChange,busy}:{value:string;onChange:(value:string)=>void;busy:boolean}){
+ const [preview,setPreview]=useState(''),[failed,setFailed]=useState(false)
+ const valid=value.trim()?safeExternalUrl(value.trim()):null
+ return <fieldset className="campaign-image-field"><legend>Imagem da campanha</legend><label>URL da imagem<input type="url" name="image_url" value={value} maxLength={2048} disabled={busy} onChange={e=>{onChange(e.target.value);setPreview('');setFailed(false)}} placeholder="https://…"/></label><p>Opcional. Use uma imagem pública já hospedada. Todos os quatro posicionamentos aceitam imagens.</p><button className="secondary-button" type="button" disabled={!valid||busy} onClick={()=>{setFailed(false);setPreview(valid||'')}}>Visualizar imagem</button>{preview&&!failed?<img src={preview} alt="Prévia da arte do anúncio" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:null}{failed?<p role="status">Não foi possível carregar a imagem. Confira o endereço.</p>:null}</fieldset>
+}
+
+function CampaignImageEdit({campaign,busy,onSave}:{campaign:AdCampaign;busy:boolean;onSave:(image:string)=>Promise<boolean>}){
+ const [open,setOpen]=useState(false),[value,setValue]=useState(campaign.image_url||'')
+ const valid=!value.trim()||!!safeExternalUrl(value.trim())
+ return <div className="campaign-image-edit">{open?<><CampaignImageField value={value} onChange={setValue} busy={busy}/><button type="button" className="secondary-button" disabled={busy||!valid} onClick={async()=>{if(await onSave(value))setOpen(false)}}>Salvar imagem</button><button type="button" className="ghost-button" disabled={busy} onClick={()=>setOpen(false)}>Cancelar</button></>:<button type="button" className="secondary-button" disabled={busy} onClick={()=>{setValue(campaign.image_url||'');setOpen(true)}}>{campaign.image_url?'Editar imagem':'Adicionar imagem'}</button>}</div>
+}
+
 type RequestRow = { id: string; advertiser_name: string; contact_email: string; title: string; target_url: string; placement: string; message: string | null; status: string; created_at: string }
 
 export function AdvertisePage() {
@@ -21,6 +33,7 @@ export function AdvertisePage() {
   const [requests, setRequests] = useState<RequestRow[]>([])
   const [campaigns, setCampaigns] = useState<AdCampaign[]>([])
   const [message, setMessage] = useState('')
+  const [newImage,setNewImage]=useState('')
   const [busy, setBusy] = useState(false)
   const [adRequestsOpen, setAdRequestsOpen] = useState(true)
   const [loading, setLoading] = useState(true)
@@ -66,7 +79,7 @@ export function AdvertisePage() {
     const {data}=supabase.auth.onAuthStateChange((_event,session)=>{
       const next=session?.user.id||null
       if(viewer.current===next)return
-      viewer.current=next;loadVersion.current++;setRole('USER');setRequests([]);setCampaigns([]);setUser(null);setMessage('');setLoading(true)
+      viewer.current=next;loadVersion.current++;setRole('USER');setRequests([]);setCampaigns([]);setUser(null);setMessage('');setNewImage('');setLoading(true)
       if(timer!==undefined)window.clearTimeout(timer)
       timer=window.setTimeout(()=>void load(),0)
     })
@@ -116,7 +129,7 @@ export function AdvertisePage() {
 
   async function createCampaign(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!supabase || !isAdmin) return
+    if (!supabase || !isAdmin || !user || inFlight.current) return
     const form = event.currentTarget
     const values = new FormData(form)
     const target=safeExternalUrl(String(values.get('target_url')||'').trim())
@@ -130,7 +143,26 @@ export function AdvertisePage() {
     })
     setBusy(false)
     if (error) { reportClientIssue('ad-create'); setMessage('Não foi possível criar a campanha.'); return }
-    form.reset(); setMessage('Campanha criada.'); await load()
+    form.reset(); setNewImage('');setMessage('Campanha criada.'); await load()
+  }
+
+  async function saveCampaignImage(id:string,value:string):Promise<boolean>{
+    if(!supabase||!isAdmin||!user||inFlight.current)return false
+    const account=user.id,input=value.trim(),image=input?safeExternalUrl(input):null
+    if(input&&!image){setMessage('Informe um endereço de imagem pública válido.');return false}
+    inFlight.current=true;setBusy(true);setMessage('')
+    try{
+      const identity=await supabase.auth.getUser()
+      if(viewer.current!==account||identity.data.user?.id!==account)return false
+      const {data:profile,error:profileError}=await supabase.from('profiles').select('role').eq('id',account).maybeSingle()
+      if(profileError||profile?.role!=='ADMIN'||viewer.current!==account)return false
+      const {data,error}=await supabase.from('ad_campaigns').update({image_url:image}).eq('id',id).select('id,image_url').maybeSingle()
+      if(viewer.current!==account)return false
+      if(error||!data||data.id!==id){setMessage('Não foi possível salvar a imagem da campanha.');return false}
+      setCampaigns(items=>items.map(c=>c.id===id?{...c,image_url:data.image_url}:c))
+      setMessage('Imagem da campanha atualizada.');return true
+    }catch{if(viewer.current===account)setMessage('Não foi possível salvar a imagem da campanha.');return false}
+    finally{inFlight.current=false;setBusy(false)}
   }
 
   async function setCampaignStatus(id: string, status: AdCampaign['status']) {
@@ -153,7 +185,7 @@ export function AdvertisePage() {
 
         {message ? <div className="community-message" role="status">{message}</div> : null}
 
-        {isAdmin ? <section className="ad-admin"><header><div><p className="eyebrow">Painel interno</p><h2>Campanhas e solicitações</h2></div><span>Visível apenas para administradores</span></header><div className="ad-admin-layout"><form className="ad-campaign-form" onSubmit={createCampaign}><h3>Nova campanha</h3><input name="advertiser_name" placeholder="Anunciante" required /><input name="title" placeholder="Título" required /><textarea name="body" placeholder="Texto" rows={3} /><input name="image_url" type="url" placeholder="URL da imagem (opcional)" /><input name="target_url" type="url" placeholder="URL de destino" required /><div><select name="placement" aria-label="Posição da campanha" defaultValue="FEED"><option value="FEED">Feed</option><option value="EXPLORE">Explorar</option><option value="READER">Leitor</option><option value="SIDEBAR">Sidebar</option></select><select name="status" aria-label="Estado inicial da campanha" defaultValue="DRAFT"><option value="DRAFT">Rascunho</option><option value="ACTIVE">Ativa</option></select><input name="weight" aria-label="Peso da campanha" type="number" min="1" max="100" defaultValue="1" /></div><button className="primary-button" disabled={busy}>Criar campanha</button></form><div className="ad-admin-lists"><div><h3>Campanhas</h3>{campaigns.map((campaign) => <article key={campaign.id}><div><strong>{campaign.title}</strong><span>{campaign.advertiser_name} · {campaign.placement}</span><small>{campaign.impressions} impressões · {campaign.clicks} cliques</small></div><select aria-label={'Estado da campanha: '+campaign.title} value={campaign.status} onChange={(event) => void setCampaignStatus(campaign.id, event.target.value as AdCampaign['status'])}><option value="DRAFT">Rascunho</option><option value="ACTIVE">Ativa</option><option value="PAUSED">Pausada</option><option value="ENDED">Encerrada</option></select></article>)}</div><div><h3>Solicitações</h3>{requests.map((request) => <article key={request.id}><div><strong>{request.title}</strong><span>{request.advertiser_name} · {request.contact_email}</span><small>{request.placement}</small></div><select aria-label={'Estado da solicitação: '+request.title} value={request.status} disabled={busy} onChange={event=>void setRequestStatus(request.id,event.target.value)}><option value="OPEN">Aberta</option><option value="CONTACTED">Contatada</option><option value="APPROVED">Aprovada</option><option value="REJECTED">Recusada</option></select>{safeExternalUrl(request.target_url)?<a href={safeExternalUrl(request.target_url)||undefined} target="_blank" rel="noopener noreferrer">Abrir</a>:null}</article>)}</div></div></div></section> : null}
+        {isAdmin ? <section className="ad-admin"><header><div><p className="eyebrow">Painel interno</p><h2>Campanhas e solicitações</h2></div><span>Visível apenas para administradores</span></header><div className="ad-admin-layout"><form className="ad-campaign-form" onSubmit={createCampaign}><h3>Nova campanha</h3><input name="advertiser_name" placeholder="Anunciante" required /><input name="title" placeholder="Título" required /><textarea name="body" placeholder="Texto" rows={3} /><CampaignImageField value={newImage} onChange={setNewImage} busy={busy}/><input name="target_url" type="url" placeholder="URL de destino" required /><div><select name="placement" aria-label="Posição da campanha" defaultValue="FEED"><option value="FEED">Feed</option><option value="EXPLORE">Explorar</option><option value="READER">Leitor</option><option value="SIDEBAR">Sidebar</option></select><select name="status" aria-label="Estado inicial da campanha" defaultValue="DRAFT"><option value="DRAFT">Rascunho</option><option value="ACTIVE">Ativa</option></select><input name="weight" aria-label="Peso da campanha" type="number" min="1" max="100" defaultValue="1" /></div><button className="primary-button" disabled={busy}>Criar campanha</button></form><div className="ad-admin-lists"><div><h3>Campanhas</h3>{campaigns.map((campaign) => <article key={campaign.id}><div><strong>{campaign.title}</strong><span>{campaign.advertiser_name} · {campaign.placement}</span><small>{campaign.impressions} impressões · {campaign.clicks} cliques</small></div><select aria-label={'Estado da campanha: '+campaign.title} value={campaign.status} onChange={(event) => void setCampaignStatus(campaign.id, event.target.value as AdCampaign['status'])}><option value="DRAFT">Rascunho</option><option value="ACTIVE">Ativa</option><option value="PAUSED">Pausada</option><option value="ENDED">Encerrada</option></select><CampaignImageEdit key={(user?.id||'')+campaign.id} campaign={campaign} busy={busy} onSave={value=>saveCampaignImage(campaign.id,value)}/></article>)}</div><div><h3>Solicitações</h3>{requests.map((request) => <article key={request.id}><div><strong>{request.title}</strong><span>{request.advertiser_name} · {request.contact_email}</span><small>{request.placement}</small></div><select aria-label={'Estado da solicitação: '+request.title} value={request.status} disabled={busy} onChange={event=>void setRequestStatus(request.id,event.target.value)}><option value="OPEN">Aberta</option><option value="CONTACTED">Contatada</option><option value="APPROVED">Aprovada</option><option value="REJECTED">Recusada</option></select>{safeExternalUrl(request.target_url)?<a href={safeExternalUrl(request.target_url)||undefined} target="_blank" rel="noopener noreferrer">Abrir</a>:null}</article>)}</div></div></div></section> : null}
 
         <section className="advertise-footer"><span>✦</span><div><h2>Quer apoiar o projeto sem anunciar?</h2><p>O Archive Nova também possui uma página de apoio direto ao projeto.</p></div><Link className="secondary-button" href="/support">Apoiar Archive Nova</Link></section>
       </main>

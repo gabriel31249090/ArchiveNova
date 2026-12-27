@@ -39,7 +39,7 @@ const server=createServer((request,response)=>{
   }
   await route.fulfill({status:200,contentType:'application/json',body:'[]'})
  })
- await page.addInitScript(({legacy})=>{if(!sessionStorage.getItem('seed')){localStorage.setItem(legacy,'PRIVATE-LEGACY-FIXTURE');localStorage.setItem('archive-nova:writer:draft:v1','KEEP');sessionStorage.setItem('seed','1')}},{legacy})
+ await page.addInitScript(({legacy})=>{localStorage.setItem('archive-nova:ui-locale:v1','pt-BR');if(!sessionStorage.getItem('seed')){localStorage.setItem(legacy,'PRIVATE-LEGACY-FIXTURE');localStorage.setItem('archive-nova:writer:draft:v1','KEEP');sessionStorage.setItem('seed','1')}},{legacy})
  const url=origin+'/works/'+id
  const read=()=>page.evaluate(k=>localStorage.getItem(k),key)
  await page.goto(url)

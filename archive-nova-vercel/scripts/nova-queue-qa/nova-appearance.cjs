@@ -22,7 +22,7 @@ const contrast=(a,b)=>{const lum=h=>{if(/^#[0-9a-f]{3}$/i.test(h))h='#'+Array.fr
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
   for(const width of [320,390,1366]){
    const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:'light'})
-   await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());const p=await ctx.newPage()
+   await ctx.addInitScript(()=>localStorage.setItem('archive-nova:ui-locale:v1','pt-BR'));await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());const p=await ctx.newPage()
    await p.goto(origin+'/settings/appearance');await p.getByRole('heading',{name:'O arquivo do seu jeito.'}).waitFor()
    const rootEl=p.locator('html');await p.waitForFunction(()=>document.documentElement.dataset.novaPalette==='classic')
    eq(await rootEl.getAttribute('data-theme'),'light');eq(await rootEl.getAttribute('data-nova-background'),'default')
@@ -52,9 +52,9 @@ const contrast=(a,b)=>{const lum=h=>{if(/^#[0-9a-f]{3}$/i.test(h))h='#'+Array.fr
    if(process.env.NOVA_QA_SCREENSHOTS){mkdirSync(process.env.NOVA_QA_SCREENSHOTS,{recursive:true});await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/appearance-effects-'+width+'.png'});await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/appearance-astral-'+width+'.png'})}
    await p.reload();await p.waitForFunction(()=>document.documentElement.dataset.novaPalette==='astral');eq(await rootEl.getAttribute('data-nova-effects'),'off')
    await p.goto(origin+'/');await p.waitForFunction(()=>document.documentElement.dataset.novaPalette==='astral')
-   const hero=p.locator('.landing-astral-stage'),book=p.locator('.landing-astral-book')
+   const hero=p.locator('.landing-astral-stage'),book=p.locator('.landing-blender-book')
    eq(await hero.getAttribute('data-hero-scene'),'book');eq(await book.isVisible(),true)
-   eq(await p.locator('.landing-mini-book').first().isVisible(),false)
+   eq(await book.locator('img').getAttribute('src'),'/nova-3d/hero-book-solo.webp')
    eq(await p.getByRole('button',{name:'Pausar ilustração'}).count(),0)
    eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
    await p.getByRole('navigation',{name:'Conheça as áreas do Archive Nova'}).waitFor()
@@ -68,10 +68,10 @@ const contrast=(a,b)=>{const lum=h=>{if(/^#[0-9a-f]{3}$/i.test(h))h='#'+Array.fr
    if(process.env.NOVA_QA_SCREENSHOTS){await p.locator('.landing-project-info').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-contact-'+width+'.png'});await p.locator('.landing-directory').screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-footer-'+width+'.png'})}
    await p.evaluate(()=>{localStorage.setItem('archiveNovaAppearance:v1',JSON.stringify({palette:'astral',background:'default',effects:'full'}));window.dispatchEvent(new Event('archive-nova:appearance-change'));window.scrollTo(0,0)})
    await p.waitForFunction(()=>document.documentElement.dataset.novaEffects==='full')
-   eq(await p.locator('.landing-mini-book').count(),3)
-   eq(await p.locator('.landing-mini-book').first().isVisible(),true)
+   eq(await book.locator('img').getAttribute('src'),'/nova-3d/hero-book-900.webp')
+   eq(await book.locator('img').isVisible(),true)
    eq(await p.locator('.landing-astral-star').count(),9)
-   eq(await book.evaluate(el=>getComputedStyle(el).animationName),'none')
+   eq(await book.locator('picture').evaluate(el=>getComputedStyle(el).animationName),'none')
    if(process.env.NOVA_QA_SCREENSHOTS)await hero.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-book-'+width+'.png'})
 
    if(process.env.NOVA_QA_SCREENSHOTS)await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/landing-hero-'+width+'.png'})

@@ -39,6 +39,7 @@ const stub=createServer(async(req,res)=>{
    await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:origin,sameSite:'Lax'}])
    await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
    await ctx.route('**/hit',r=>r.fulfill({status:204,body:''}))
+   await ctx.addInitScript(()=>localStorage.setItem('archive-nova:ui-locale:v1','pt-BR'))
    const page=await ctx.newPage()
    ops=[];maxConcurrent=0
    await page.goto(origin+'/works/'+workId)

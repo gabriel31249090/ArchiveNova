@@ -43,7 +43,7 @@ const stub=createServer(async(req,res)=>{
    for(const [width,height] of frames)for(const theme of ['light','dark']){
     reset();chapters[0].content_html='<h1>Manuscrito QA</h1><p>'+word+'</p><p><a href="https://example.invalid/reference">'+link+'</a></p><pre><code>'+code+'</code></pre><p>Fim intacto.</p>'
     const ctx=await browser.newContext({...fixture.context,viewport:{width,height},deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'reduce'})
-    await ctx.addInitScript(t=>localStorage.setItem('archiveNovaTheme',t),theme);await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
+    await ctx.addInitScript(t=>{localStorage.setItem('archiveNovaTheme',t);localStorage.setItem('archive-nova:ui-locale:v1','pt-BR')},theme);await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
     const p=await ctx.newPage(),tag=engine.name+'-'+width+'-'+theme
     await p.goto(fixture.origin+'/write/'+did);const textbox=p.getByRole('textbox',{name:'Texto do capítulo'});await textbox.waitFor();await textbox.locator('p').filter({hasText:word}).waitFor()
     const before=await textbox.innerText()
@@ -99,7 +99,7 @@ const stub=createServer(async(req,res)=>{
    const baseline=process.env.NOVA_QA_EXPECT_LEGACY==='1'
    for(const [width,theme] of baseline?[[390,'dark']]:[[320,'light'],[390,'dark'],[1366,'light'],[1366,'dark']]){
     reset();const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
-    await ctx.addInitScript(t=>localStorage.setItem('archiveNovaTheme',t),theme);await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
+    await ctx.addInitScript(t=>{localStorage.setItem('archiveNovaTheme',t);localStorage.setItem('archive-nova:ui-locale:v1','pt-BR')},theme);await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
     const p=await ctx.newPage();await p.goto(fixture.origin+'/write/'+did);const textbox=p.getByRole('textbox',{name:'Texto do capítulo'});await textbox.waitFor();const before=await textbox.innerText()
     const launcher=p.getByRole('button',{name:'Workspace',exact:true}),dock=p.locator('#writer-workspace-dock');await launcher.click();await dock.getByRole('button',{name:'Capítulos',exact:true}).click();await dock.getByRole('button',{name:'Lista',exact:true}).click()
     for(const kind of ['preview','compare']){
@@ -121,7 +121,7 @@ const stub=createServer(async(req,res)=>{
   for(const [width,theme] of [[320,'light'],[390,'light'],[1366,'light'],[390,'dark'],[1366,'dark']]){
    reset()
    const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
-   await ctx.addInitScript(t=>localStorage.setItem('archiveNovaTheme',t),theme)
+   await ctx.addInitScript(t=>{localStorage.setItem('archiveNovaTheme',t);localStorage.setItem('archive-nova:ui-locale:v1','pt-BR')},theme)
    await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}])
    await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
    const p=await ctx.newPage();await p.goto(fixture.origin+'/write/'+did);const textbox=p.getByRole('textbox',{name:'Texto do capítulo'});await textbox.waitFor()

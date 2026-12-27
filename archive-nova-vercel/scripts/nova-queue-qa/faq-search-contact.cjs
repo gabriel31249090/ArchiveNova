@@ -27,7 +27,7 @@ const stub=createServer((req,res)=>{
   for(const [width,theme] of [[320,'light'],[390,'dark'],[768,'light'],[1366,'dark']]){
    mode='ok';reads=0
    const ctx=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:width<500?2:1,serviceWorkers:'block',reducedMotion:'reduce'})
-   await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme)
+   await ctx.addInitScript(theme=>{localStorage.setItem('archive-nova:ui-locale:v1','pt-BR');localStorage.setItem('archiveNovaTheme',theme)},theme)
    await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message))
    await page.goto(origin+'/faq');const main=page.locator('main.faq-page');await main.getByRole('button',{name:/Posso editar uma obra/}).waitFor()

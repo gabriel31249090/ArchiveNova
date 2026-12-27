@@ -1,10 +1,11 @@
+import '../nova-community-polish.css'
 import type { Metadata } from 'next'
 import { DiscoveryFeed } from '@/components/feed/discovery-feed'
 import './feed.css'
 
 export const metadata: Metadata = {
-  title: 'Seu feed',
-  description: 'Recomendações transparentes de histórias no Archive Nova.',
+  title: 'Your feed',
+  description: 'Transparent story recommendations on Archive Nova.',
   robots: { index: false, follow: true },
 }
 

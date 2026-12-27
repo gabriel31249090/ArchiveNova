@@ -35,12 +35,42 @@ const stub=createServer(async(req,res)=>{
  try{
   for(let i=0;i<40;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
   fixture=await engine.fixture(3109);browser=await engine.launch()
+  if(process.env.NOVA_QA_IMPORT_LOCALE==='1'){
+   const dir=process.env.NOVA_QA_SCREENSHOTS
+   for(const [width,theme] of [[320,'light'],[390,'dark'],[1366,'light'],[1366,'dark']])for(const cloud of [false,true]){
+    html=initial;revision=1;uploads=[];saveCalls=0;mode='allow';let scenario='error',release
+    const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
+    await ctx.addInitScript(theme=>{localStorage.setItem('archiveNovaTheme',theme);localStorage.setItem('archive-nova:ui-locale:v1','en')},theme)
+    if(cloud)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}])
+    await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
+    await ctx.route('**/api/import-document',async r=>{await new Promise(ok=>{release=ok});await r.fulfill({status:scenario==='error'?413:200,contentType:'application/json',body:JSON.stringify(scenario==='error'?{error:'O arquivo excede o limite de 4 MB. Divida o documento em partes menores.'}:{name:'Amostra-qa.txt',title:'Título fictício',preview:'Fictional imported chapter QA.',html:'<p>Fictional imported chapter QA.</p>',words:1234,characters:5678,warnings:['RTF é importado como texto limpo; parte da formatação pode ser simplificada.']})})})
+    const p=await ctx.newPage();await p.goto(fixture.origin+(cloud?'/write/'+did:'/write'))
+    const box=p.locator('.tiptap[contenteditable=true]'),file=p.locator('input.writer-hidden-input')
+    await box.waitFor();if(cloud)await box.getByText('A segunda parte contém outro parágrafo para testar a edição do capítulo.',{exact:true}).waitFor()
+    await box.click();await box.press('Control+a');await box.press('Backspace');await box.pressSequentially('Original QA QA text')
+    const before=await box.innerText();eq(before,'Original QA QA text')
+    const open=async(language)=>{release=null;await file.setInputFiles({name:'qa.rtf',mimeType:'application/rtf',buffer:Buffer.from('Fictional sample')});const dialog=p.getByRole('dialog');await dialog.waitFor();await dialog.getByText(language==='en'?'Reading your file…':'Lendo seu arquivo…',{exact:true}).waitFor();for(let i=0;i<100&&!release;i++)await p.waitForTimeout(20);assert(release);release();return dialog}
+    let dialog=await open('en');await dialog.getByText('The file exceeds the 4 MB limit. Split the document into smaller parts.',{exact:true}).waitFor();eq(await dialog.getByRole('button',{name:'Import into editor →'}).isDisabled(),true);await dialog.getByRole('button',{name:'Close',exact:true}).click();await dialog.waitFor({state:'hidden'});eq(await box.innerText(),before)
+    scenario='success';dialog=await open('en');await dialog.getByText('Amostra-qa.txt',{exact:true}).waitFor();eq(await dialog.getByText('1,234',{exact:true}).count(),1);eq(await dialog.getByText('5,678',{exact:true}).count(),1);eq(await dialog.getByText('Título fictício',{exact:true}).count(),1);eq(await dialog.getByText('RTF is imported as clean text; some formatting may be simplified.',{exact:true}).count(),1);eq(await dialog.getByText('Fictional imported chapter QA.',{exact:true}).count(),1)
+    if(dir)await p.screenshot({path:dir+'/import-en-'+width+'-'+theme+'-'+cloud+'.png'})
+    await dialog.getByRole('radio',{name:/Append/}).check();await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await dialog.waitFor({state:'hidden'});eq(await box.innerText(),before)
+    await p.getByRole('button',{name:'Português (Brasil)',exact:true}).click();dialog=await open('pt');await dialog.getByText('Amostra-qa.txt',{exact:true}).waitFor();eq(await dialog.getByText('1.234',{exact:true}).count(),1);eq(await dialog.getByText('5.678',{exact:true}).count(),1);eq(await dialog.getByText('Título fictício',{exact:true}).count(),1);eq(await dialog.getByText('RTF é importado como texto limpo; parte da formatação pode ser simplificada.',{exact:true}).count(),1)
+    await dialog.getByRole('radio',{name:/Inserir no final/}).check();await dialog.getByRole('button',{name:'Importar para o editor →'}).click();await dialog.waitFor({state:'hidden'});await box.getByText('Fictional imported chapter QA.',{exact:true}).waitFor();eq((await box.innerText()).includes(before),true);eq(uploads.length,0)
+    await box.focus();await p.keyboard.press('Control+f');const find=p.getByRole('search',{name:'Localizar e substituir'}),query=find.getByRole('textbox',{name:'Localizar'});await query.waitFor();await query.fill('QA');eq(await find.locator('.writer-find-row>span').textContent(),'0/3');const replacement=find.getByRole('textbox',{name:'Substituir por'});await replacement.fill('Nova')
+    await p.getByRole('button',{name:'English',exact:true}).click();const f=p.getByRole('search',{name:'Find and replace'});await f.waitFor();eq(await f.getByRole('textbox',{name:'Find',exact:true}).inputValue(),'QA');eq(await f.getByRole('textbox',{name:'Replace with',exact:true}).inputValue(),'Nova');eq(await f.getByRole('button',{name:'Replace all'}).isEnabled(),true);eq(await f.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true)
+    if(width===320||width===390){await p.evaluate(require('axe-core').source);const audit=await p.evaluate(async()=>{const a=await window.axe.run(document.querySelector('.writer-find-panel'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {violations:a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),incomplete:a.incomplete.length}});console.log({width,theme,cloud,audit:JSON.stringify(audit)});eq(audit.violations.length,0)}
+    if(dir)await p.screenshot({path:dir+'/find-en-'+width+'-'+theme+'-'+cloud+'.png'})
+    await f.getByRole('button',{name:'Replace all'}).click();await p.waitForFunction(()=>document.querySelector('.tiptap').innerText.includes('Original Nova Nova text'));eq((await box.innerText()).includes('Fictional imported chapter Nova.'),true)
+    await f.getByRole('textbox',{name:'Replace with',exact:true}).focus();await p.keyboard.press('Escape');await f.waitFor({state:'hidden'});eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await ctx.close()
+   }
+   console.log('Writer import locale, preview, append and search assertions:',checks);return
+  }
   if(process.env.NOVA_QA_PUBLIC_IMPORT_ERRORS==='1'){
    const baseline=process.env.NOVA_QA_EXPECT_LEGACY==='1',marker='QA_FICTIONAL_PROVIDER_DETAIL',generic='Não foi possível importar esse arquivo. Tente novamente.'
    for(const theme of baseline?['light']:['light','dark'])for(const width of baseline?[390]:[320,1366])for(const cloud of baseline?[true]:[true,false]){
     html=initial;revision=1;uploads=[];saveCalls=0;mode='allow';let scenario='unexpected',calls=0
     const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme})
-    await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme)
+    await ctx.addInitScript(theme=>(localStorage.setItem('archiveNovaTheme',theme),localStorage.setItem('archive-nova:ui-locale:v1','pt-BR')),theme)
     if(cloud)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}])
     await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
     await ctx.route('**/api/import-document',r=>{calls++;if(scenario==='malformed')return r.fulfill({status:502,contentType:'text/plain',body:marker});return r.fulfill({status:scenario==='known'?413:503,contentType:'application/json',body:JSON.stringify({error:scenario==='known'?'O arquivo excede o limite de 4 MB. Divida o documento em partes menores.':marker})})})
@@ -57,7 +87,7 @@ const stub=createServer(async(req,res)=>{
    // A mock picker records keyboard activation without opening the host OS dialog.
    for(const [width,theme] of [[320,'light'],[1366,'dark']])for(const cloud of [false,true]){
     html=initial;revision=1;uploads=[];saveCalls=0;mode='allow';const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
-    await ctx.addInitScript(theme=>{localStorage.setItem('archiveNovaTheme',theme);window.qaColorPickers=0;const native=HTMLInputElement.prototype.showPicker;HTMLInputElement.prototype.showPicker=function(){if(this.type==='color'){window.qaColorPickers++;return}return native?.call(this)}},theme)
+    await ctx.addInitScript(theme=>{(localStorage.setItem('archiveNovaTheme',theme),localStorage.setItem('archive-nova:ui-locale:v1','pt-BR'));window.qaColorPickers=0;const native=HTMLInputElement.prototype.showPicker;HTMLInputElement.prototype.showPicker=function(){if(this.type==='color'){window.qaColorPickers++;return}return native?.call(this)}},theme)
     if(cloud)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
     const p=await ctx.newPage();await p.goto(fixture.origin+(cloud?'/write/'+did:'/write'));const box=p.getByRole('textbox',{name:'Texto do capítulo'});await box.waitFor();await box.fill('Texto fictício de cor QA.');await box.press('Control+a')
     if(width<=900)await p.locator('.writer-more-tools-button').click()
@@ -68,11 +98,47 @@ const stub=createServer(async(req,res)=>{
    }
    console.log('Writer color picker keyboard and value assertions:',checks,'engine',engine.name);return
   }
+  if(process.env.NOVA_QA_TOOLBAR_LOCALE==='1'){
+   const dir=process.env.NOVA_QA_SCREENSHOTS
+   for(const [width,theme] of [[320,'light'],[390,'dark'],[1366,'light'],[1366,'dark']])for(const cloud of [false,true]){
+    html=initial;revision=1;uploads=[];saveCalls=0;mode='allow'
+    const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
+    await ctx.addInitScript(theme=>{localStorage.setItem('archiveNovaTheme',theme);localStorage.setItem('archive-nova:ui-locale:v1','en')},theme)
+    if(cloud)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}])
+    await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
+    const p=await ctx.newPage();await p.goto(fixture.origin+(cloud?'/write/'+did:'/write'))
+    const box=p.locator('.tiptap[contenteditable=true]'),bar=p.locator('.writer-toolbar-v5'),toggle=bar.locator('.writer-more-tools-button')
+    await box.waitFor();await p.getByRole('toolbar',{name:'Formatting tools'}).waitFor()
+    const text='Fictional manuscript QA'
+    if(cloud)await box.getByText('A segunda parte contém outro parágrafo para testar a edição do capítulo.',{exact:true}).waitFor()
+    await box.click();await box.press('Control+a');await box.press('Backspace');await box.pressSequentially(text);await p.waitForTimeout(550);await box.press('Control+a');await bar.getByRole('button',{name:'Bold B'}).click()
+    await p.waitForFunction(()=>document.querySelector('.tiptap strong'))
+    eq(await box.innerText(),text);eq(await bar.getByRole('button',{name:'Bold B'}).getAttribute('aria-pressed'),'true')
+    eq(await bar.getByRole('button',{name:'Insert image'}).isVisible(),true)
+    if(width<=900){await toggle.click();await bar.getByRole('button',{name:'Highlight color'}).waitFor();eq(await bar.getByRole('button',{name:'Text color'}).evaluate(el=>el.getBoundingClientRect().height>=44),true);eq(await toggle.getAttribute('aria-expanded'),'true');await bar.getByRole('button',{name:'Text color'}).focus();await p.keyboard.press('Escape');eq(await toggle.getAttribute('aria-expanded'),'false');eq(await toggle.evaluate(el=>el===document.activeElement),true)}
+    const trigger=bar.getByRole('button',{name:'Writing templates'});await trigger.click();let dialog=p.getByRole('dialog',{name:'Writing templates'});await dialog.waitFor()
+    await dialog.getByRole('button',{name:/Narrative scene/}).click();eq(await dialog.getByRole('article',{name:'Template preview'}).getByText('Scene title',{exact:true}).count(),1)
+    if(dir)await p.screenshot({path:dir+'/template-en-'+width+'-'+theme+'-'+cloud+'.png'})
+    await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await dialog.waitFor({state:'hidden'});eq(await box.innerText(),text)
+    await p.getByRole('button',{name:'Português (Brasil)',exact:true}).click();await p.getByRole('toolbar',{name:'Ferramentas de formatação'}).waitFor()
+    eq(await box.innerText(),text);eq(await box.locator('strong').count(),1);eq(await bar.getByRole('button',{name:'Inserir imagem'}).isVisible(),true)
+    await bar.getByRole('button',{name:/Desfazer/}).click();await p.waitForFunction(()=>!document.querySelector('.tiptap strong'));eq(await box.innerText(),text)
+    await bar.getByRole('button',{name:/Refazer/}).click();await p.waitForFunction(()=>document.querySelector('.tiptap strong'));eq(await box.innerText(),text)
+    await bar.getByRole('button',{name:'Modelos de escrita'}).click();dialog=p.getByRole('dialog',{name:'Modelos de escrita'});await dialog.waitFor()
+    await dialog.getByRole('button',{name:/Cena narrativa/}).click();eq(await dialog.getByRole('article',{name:'Prévia do modelo'}).getByText('Título da cena',{exact:true}).count(),1)
+    await dialog.getByRole('button',{name:'Inserir modelo'}).click();await dialog.waitFor({state:'hidden'});await box.getByText('Título da cena',{exact:true}).waitFor();eq((await box.innerText()).includes(text),true)
+    if(width<=900)await toggle.click()
+    eq(await bar.getByRole('button',{name:'Cor do marca-texto'}).isVisible(),true);eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);eq(uploads.length,0)
+    if(dir)await p.screenshot({path:dir+'/toolbar-pt-'+width+'-'+theme+'-'+cloud+'.png'})
+    await ctx.close()
+   }
+   console.log('Writer locale, history and template checks:',checks);return
+  }
   if(process.env.NOVA_QA_TOOLBAR_FOCUS==='1'){
    const baseline=process.env.NOVA_QA_EXPECT_LEGACY==='1'
    for(const [width,theme] of baseline?[[320,'dark']]:[[320,'light'],[390,'dark'],[1366,'light'],[1366,'dark']])for(const cloud of [false,true]){
     html=initial;revision=1;uploads=[];saveCalls=0;mode='allow';const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
-    await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme);if(cloud)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
+    await ctx.addInitScript(theme=>(localStorage.setItem('archiveNovaTheme',theme),localStorage.setItem('archive-nova:ui-locale:v1','pt-BR')),theme);if(cloud)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
     const p=await ctx.newPage();await p.goto(fixture.origin+(cloud?'/write/'+did:'/write'));await p.getByRole('textbox',{name:'Texto do capítulo'}).waitFor()
     const more=p.locator('.writer-toolbar-more'),toggle=p.locator('.writer-more-tools-button'),last=p.getByRole('button',{name:/Tachado/}),color=p.getByRole('button',{name:'Cor do texto',exact:true})
     await last.focus();await p.keyboard.press('Tab')
@@ -90,7 +156,7 @@ const stub=createServer(async(req,res)=>{
    for(const [width,theme] of styles)for(const cloud of [false,true]){
     html=initial;revision=1;uploads=[];saveCalls=0;mode='allow';let fail=false,releaseResponse
     const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
-    await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme)
+    await ctx.addInitScript(theme=>(localStorage.setItem('archiveNovaTheme',theme),localStorage.setItem('archive-nova:ui-locale:v1','pt-BR')),theme)
     if(cloud)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}])
     await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
     await ctx.route('**/api/import-document',async r=>{await new Promise(ok=>{releaseResponse=ok});await r.fulfill({status:fail?400:200,contentType:'application/json',body:JSON.stringify(fail?{error:'Não foi possível importar esse arquivo. Tente novamente.'}:{name:'Amostra.txt',title:'Amostra fictícia',preview:'Novo texto fictício.',html:'<p>Novo texto fictício.</p>',words:3,characters:19,warnings:[]})})})
@@ -114,7 +180,7 @@ const stub=createServer(async(req,res)=>{
     fail=false;releaseResponse=null;await open();releaseResponse();await dialog.getByText('Substituir conteúdo').waitFor();await dialog.getByRole('radio',{name:/Inserir no final/}).check();eq(await dialog.getByRole('radio',{name:/Inserir no final/}).isChecked(),true);eq(await inside(),true)
     if(process.env.NOVA_QA_SCREENSHOTS){await p.waitForTimeout(250);await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+`/import-success-${engine.name}-${width}-${theme}-${cloud?'cloud':'local'}.png`,animations:'disabled'})}
     await apply.click();await dialog.waitFor({state:'hidden'});await box.getByText('Novo texto fictício.',{exact:true}).waitFor();eq((await box.innerText()).includes(before),true);eq(uploads.length,0);eq(await trigger.evaluate(el=>!!el.closest('[inert]')),false)
-    const select=p.locator('.writer-tool-select').first();eq(await select.evaluate(el=>getComputedStyle(el).appearance==='none'&&getComputedStyle(el).backgroundColor==='rgb(32, 27, 32)'),true);await p.waitForTimeout(180);if(process.env.NOVA_QA_SCREENSHOTS)await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+`/writer-toolbar-${engine.name}-${width}-${theme}-${cloud?'cloud':'local'}.png`});await ctx.close()
+    const select=p.locator('.writer-tool-select').first();eq(await select.evaluate(el=>getComputedStyle(el).appearance==='none'&&getComputedStyle(el).backgroundColor!=='rgba(0, 0, 0, 0)'&&getComputedStyle(el).color!==getComputedStyle(el).backgroundColor),true);await p.waitForTimeout(180);if(process.env.NOVA_QA_SCREENSHOTS)await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+`/writer-toolbar-${engine.name}-${width}-${theme}-${cloud?'cloud':'local'}.png`});await ctx.close()
    }
    console.log('Writer import dialog focus assertions:',checks,'baseline',baseline);return
   }

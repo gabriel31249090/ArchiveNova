@@ -1,0 +1,17 @@
+/* Real Blender-authored book asset. Poster first; 3D is explicitly requested. */
+.landing-blender-book{position:relative;width:min(96%,590px);height:min(92%,515px);z-index:3;display:grid;place-items:center;min-width:0;min-height:0;pointer-events:none}
+.landing-blender-book-poster{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.landing-blender-book-poster img{height:100%;width:100%;min-width:0;min-height:0;object-fit:contain;display:block;pointer-events:none;filter:drop-shadow(0 12px 21px #160b1880)}
+.landing-astral-stage[data-scene-motion=running] .landing-blender-book-poster{animation:nova-blender-float 7s ease-in-out infinite}
+@keyframes nova-blender-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.landing-blender-book-viewer{position:absolute;inset:0;pointer-events:auto;z-index:4}
+.landing-blender-book-viewer[data-ready=false]{opacity:0;pointer-events:none}
+.landing-blender-book-viewer model-viewer{display:block;width:100%;height:100%;background:transparent;--progress-bar-color:#efb3d0;touch-action:pan-y}
+.landing-blender-book-viewer model-viewer:focus-visible{outline:2px solid #f5abc8;outline-offset:3px;border-radius:12px}
+.landing-astral-stage .landing-blender-open{position:absolute;bottom:3px;left:12px;z-index:7;min-height:44px;padding:8px 12px;border:1px solid #59445c;border-radius:999px;background:#241c2a;color:#f2dbe8;font:600 11px/1.25 system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:normal}
+.landing-blender-open:hover{background:#37273d;color:#fff}
+.landing-blender-open:focus-visible{outline:2px solid #f5abc8;outline-offset:3px}
+.landing-blender-status{position:absolute;bottom:54px;left:12px;z-index:7;max-width:min(80%,270px);font-size:11px;line-height:1.35;color:#f2dbe8;background:#241c2a;border:1px solid #59445c;border-radius:9px;padding:8px 10px;pointer-events:none}
+@media(max-width:720px){.landing-blender-book{width:100%;height:100%}.landing-astral-stage .landing-blender-open{bottom:0;left:0;max-width:53%}.landing-blender-status{left:0;bottom:54px}.landing-blender-book-poster img{filter:none}}
+@media(prefers-reduced-motion:reduce){.landing-blender-book-poster{animation:none!important}}
+:root:is([data-nova-effects=off],[data-nova-effects=reduced]) .landing-blender-book-poster{animation:none!important}

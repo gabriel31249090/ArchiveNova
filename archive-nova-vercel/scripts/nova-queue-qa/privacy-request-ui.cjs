@@ -25,7 +25,7 @@ const stub=createServer(async(req,res)=>{
  return send(200,[])
 })
 async function start(enabled){
- const p=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NOVA_PRIVACY_REQUESTS_ENABLED:String(enabled),NEXT_PUBLIC_SUPABASE_URL:db,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'qa-public-only',SUPABASE_URL:db,SUPABASE_SECRET_KEY:'qa-admin-key',NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
+ const p=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NOVA_PRIVACY_REQUESTS_ENABLED:String(enabled),NEXT_PUBLIC_SUPABASE_URL:db,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'qa-public-only',SUPABASE_URL:db,SUPABASE_SECRET_KEY:'qa-admin-key',NEXT_TELEMETRY_DISABLED:'1',NOVA_LEGAL_CONTACT_EMAIL:'privacy-qa@example.invalid'},stdio:'ignore'})
  for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)return p}catch{}await sleep(250)}p.kill();throw Error('start timeout')
 }
 async function stop(p){p.kill();await new Promise(r=>p.once('exit',r))}
@@ -35,18 +35,18 @@ async function stop(p){p.kill();await new Promise(r=>p.once('exit',r))}
   await new Promise(ok=>stub.listen(3119,'127.0.0.1',ok));app=await start(false);eq((await fetch(origin+'/settings/privacy')).status,404)
   await stop(app);app=await start(true)
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
-  async function open(width=390,id=a){const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());const p=await ctx.newPage();await p.goto(origin+'/settings/privacy');return {ctx,p}}
+  async function open(width=390,id=a){const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});await ctx.addInitScript(()=>{if(!localStorage.getItem('archive-nova:ui-locale:v1'))localStorage.setItem('archive-nova:ui-locale:v1','pt-BR')});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());const p=await ctx.newPage();await p.goto(origin+'/settings/privacy');return {ctx,p}}
   async function change(t,id){await t.ctx.clearCookies();if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)}
   const requested='Solicitação registrada, aguardando análise.',none='Nenhuma solicitação ativa.'
   if(process.env.NOVA_QA_LEGACY==='1'){
    const t=await open();await t.p.getByText(requested,{exact:true}).waitFor();await t.p.getByRole('checkbox').check();await change(t,b);await sleep(700);eq(await t.p.getByText(requested,{exact:true}).count(),1);eq(await t.p.getByRole('checkbox').isChecked(),true);await t.ctx.close();return
   }
   for(const width of [320,390,1366]){
-   states[a]='requested';states[b]='none';const t=await open(width,a);await t.p.getByText(requested,{exact:true}).waitFor();await t.p.getByRole('checkbox').check()
+   states[a]='requested';states[b]='none';const t=await open(width,a);await t.p.getByText(requested,{exact:true}).waitFor();eq(await t.p.locator('.nova-account-privacy .settings-card').first().evaluate(e=>getComputedStyle(e).flexDirection),'column');if(process.env.NOVA_QA_SCREENSHOTS){await t.p.evaluate(()=>scrollTo(0,0));await t.p.screenshot({path:require('node:path').join(process.env.NOVA_QA_SCREENSHOTS,'privacy-request-pt-'+width+'.png')})};await t.p.getByRole('checkbox').check()
    await change(t,b);await t.p.getByText(none,{exact:true}).waitFor();eq(await t.p.getByRole('checkbox').isChecked(),false);eq(await t.p.getByRole('button',{name:'Enviar solicitação'}).isDisabled(),true)
    await t.p.getByRole('checkbox').check();await t.p.getByRole('button',{name:'Enviar solicitação'}).click();await t.p.getByText(requested,{exact:true}).waitFor();eq(states[a],'requested');eq(states[b],'requested')
    await t.p.getByRole('checkbox').check();await t.p.getByRole('button',{name:'Cancelar solicitação'}).click();await t.p.getByText('Solicitação cancelada.',{exact:true}).waitFor();eq(states[b],'canceled')
-   await change(t,null);await t.p.getByText('Entre na sua conta para consultar a solicitação.',{exact:true}).waitFor();eq(await t.p.getByRole('checkbox').count(),0);eq(await t.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await t.ctx.close()
+   await change(t,null);await t.p.getByText('Entre na sua conta para consultar a solicitação.',{exact:true}).waitFor();eq(await t.p.getByRole('checkbox').count(),0);eq(await t.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await t.p.getByRole('button',{name:'English',exact:true}).click();await t.p.getByText('Sign in to check the request.',{exact:true}).waitFor();eq(await t.p.getByRole('heading',{name:'Your data and account'}).count(),1);eq(await t.p.locator('a[href="mailto:privacy-qa@example.invalid"]').count(),1);eq(await t.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);if(process.env.NOVA_QA_SCREENSHOTS){await t.p.evaluate(()=>scrollTo(0,0));await t.p.screenshot({path:require('node:path').join(process.env.NOVA_QA_SCREENSHOTS,'privacy-request-en-'+width+'.png')})};await t.ctx.close()
   }
   states[a]='requested';states[b]='none';delay=true;const offset=calls.length,t=await open(390,a)
   for(let i=0;i<80&&!calls.slice(offset).some(x=>x.id===a&&x.action==='status');i++)await sleep(25)

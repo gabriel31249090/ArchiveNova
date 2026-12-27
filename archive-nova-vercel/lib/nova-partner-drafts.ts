@@ -1,3 +1,5 @@
+import {privateAdImage,PRIVATE_AD_DRAFT_MAX_CHARS} from './nova-partner-draft-image.ts'
+
 /** Local private creative drafts. Never use these records to serve real advertising. */
 export const PARTNER_ASSETS = {
   none: { label: 'Sem imagem', src: '' },
@@ -42,6 +44,7 @@ export type PartnerDraft = {
   format: 'BANNER' | 'POPUP'
   placement: keyof typeof PARTNER_PLACEMENTS
   image: keyof typeof PARTNER_ASSETS
+  customImage?:string
   cta: string
   destination: keyof typeof PARTNER_DESTINATIONS
   starts: string
@@ -76,12 +79,13 @@ export function partnerDraftError(draft:PartnerDraft):string {
   if(draft.format==='POPUP'&&!['LANDING_TOP','HOME'].includes(draft.placement))return 'A prévia de pop-up só está disponível no início e na landing.'
   if(draft.destination!=='none'&&!draft.cta.trim())return 'Informe o texto do botão para o destino escolhido.'
   if(draft.destination==='none'&&draft.cta.trim())return 'Escolha um destino interno para o botão.'
+  if(draft.customImage!==undefined&&!privateAdImage(draft.customImage))return 'Escolha uma imagem estática válida.'
   if(!own(PARTNER_ASSETS,draft.image)||!own(PARTNER_PLACEMENTS,draft.placement)||!own(PARTNER_DESTINATIONS,draft.destination))return 'Selecione opções válidas.'
   return ''
 }
 
 export function parsePartnerDrafts(raw:string|null):PartnerDraft[] {
-  if(!raw||raw.length>40000)return []
+  if(!raw||raw.length>PRIVATE_AD_DRAFT_MAX_CHARS)return []
   try {
     const list:unknown=JSON.parse(raw)
     if(!Array.isArray(list))return []
@@ -92,6 +96,7 @@ export function parsePartnerDrafts(raw:string|null):PartnerDraft[] {
       const id=str(row.id,64),title=str(row.title,100),body=str(row.body,320),cta=str(row.cta,36),updated=str(row.updated,40)
       if(!id||!/^[a-z0-9-]+$/i.test(id)||seen.has(id)||title===null||body===null||cta===null||updated===null||!own(PARTNER_ASSETS,row.image)||!own(PARTNER_PLACEMENTS,row.placement)||!own(PARTNER_DESTINATIONS,row.destination)||!datetime(row.starts)||!datetime(row.ends)||!['BANNER','POPUP'].includes(String(row.format))||!['DRAFT','QA_READY'].includes(String(row.status)))return []
       const draft:PartnerDraft={id,title,body,cta,updated,image:row.image,placement:row.placement,destination:row.destination,format:row.format as PartnerDraft['format'],status:row.status as PartnerDraft['status'],starts:row.starts as string,ends:row.ends as string}
+      if(row.customImage!==undefined){const image=privateAdImage(row.customImage);if(!image)return [];draft.customImage=image}
       if(partnerDraftError(draft))return []
       seen.add(id)
       return [draft]

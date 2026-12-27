@@ -608,3 +608,12 @@
  .nova-sticker-toolbar .nova-sticker-toggle{padding-inline:8px;font-size:13px}
  .nova-emoji-grid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
 }
+
+/* Existing sponsored-card image fields are shared across every placement. */
+.campaign-image-field{min-width:0;max-width:100%;border:1px solid var(--border);border-radius:10px;padding:12px;margin:0;display:grid;gap:8px}
+.campaign-image-field legend,.campaign-image-field label{font-size:13px;font-weight:700}
+.campaign-image-field label{display:grid;gap:5px;min-width:0}
+.campaign-image-field p{font-size:12px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+.campaign-image-field img{display:block;width:100%;max-height:180px;object-fit:contain;border-radius:8px;background:var(--surface-2)}
+.campaign-image-edit{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;min-width:0}
+.campaign-image-edit .campaign-image-field{flex:1 1 100%;width:100%}

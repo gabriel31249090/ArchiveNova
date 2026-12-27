@@ -1,0 +1,62 @@
+/* A calm editorial rhythm for social content. Isolated to Posts and Feed. */
+.nova-community-polish {
+  --nova-social-gap:clamp(12px,2.5vw,24px);
+  --nova-social-motion:180ms cubic-bezier(.2,.65,.3,1);
+}
+.community-page.nova-community-polish {width:min(860px,calc(100% - 32px));}
+.nova-community-polish .community-head,.nova-community-polish .discovery-hero {
+  align-items:center;padding-bottom:20px;border-bottom:1px solid var(--border);gap:20px;
+}
+.nova-community-polish .community-head h1,.nova-community-polish .discovery-hero h1 {
+  font-size:clamp(30px,4.4vw,52px);line-height:1.06;
+}
+.nova-community-polish .post-composer,.nova-community-polish .community-post,.nova-community-polish .post-login-card {
+  width:100%;min-width:0;box-shadow:0 6px 22px color-mix(in srgb,var(--text) 4%,transparent);
+}
+.nova-post-composer-label {display:block;font:750 13px/1.35 system-ui,sans-serif;color:var(--text);margin-bottom:8px}
+.nova-community-polish .post-composer textarea {min-height:96px;background:var(--surface);font-size:15px;line-height:1.6;}
+.nova-community-toolbar {display:flex;justify-content:space-between;align-items:end;gap:12px;margin:28px 0 16px;min-width:0;}
+.nova-community-toolbar h2 {font:500 clamp(23px,3vw,30px)/1.15 Georgia,serif;margin:4px 0 0;overflow-wrap:anywhere;}
+.nova-community-toolbar .eyebrow {margin:0;}
+.nova-community-toolbar .community-tabs,.nova-community-polish .discovery-tabs {display:flex;gap:4px;flex-wrap:wrap;margin:0;padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:14px;}
+.nova-community-toolbar .community-tabs button,.nova-community-polish .discovery-tabs button,.nova-community-polish .discovery-tabs a {min-height:44px;white-space:normal;padding:9px 13px;display:flex;align-items:center;justify-content:center;}
+.nova-community-polish .post-feed {max-width:none;gap:var(--nova-social-gap);}
+.nova-community-polish .community-post {padding:clamp(13px,2vw,24px);}
+.nova-community-polish .post-body {font-size:16px;line-height:1.65;overflow-wrap:anywhere;}
+.nova-community-polish .post-actions {gap:8px;flex-wrap:wrap;align-items:center;}
+.nova-community-polish .post-actions button {min-height:44px;min-width:44px;display:inline-flex;gap:7px;align-items:center;justify-content:center;}
+.nova-community-polish .post-poll button {min-height:44px;}
+.nova-community-polish .feed-philosophy {max-width:380px;padding:14px 16px;box-shadow:none;}
+.nova-community-polish .feed-philosophy>span {font-size:22px;line-height:1;}
+.nova-community-polish .discovery-tabs {margin:0 0 20px;justify-content:start;width:fit-content;max-width:100%;}
+.nova-community-polish .discovery-grid {gap:var(--nova-social-gap);grid-auto-rows:minmax(0,auto);align-items:stretch;}
+.nova-community-polish .discovery-item {display:flex;flex-direction:column;gap:10px;}
+.nova-community-polish .discovery-item>.work-card {flex:1;}
+.nova-community-polish .recommendation-reason{min-height:26px;align-items:start;color:var(--muted);line-height:1.5;font-size:13px;}
+.nova-community-polish .recommendation-reason>span{flex:none;}
+.nova-community-polish .community-tabs button:focus-visible,.nova-community-polish .discovery-tabs button:focus-visible,.nova-community-polish .post-actions button:focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+@media(max-width:700px){
+ .nova-community-polish .community-head,.nova-community-polish .discovery-hero{align-items:start;gap:12px;padding-bottom:16px;margin-bottom:18px;}
+ .nova-community-polish .community-head>.secondary-button{width:100%;min-height:44px;text-align:center;}
+ .nova-community-toolbar {display:grid;gap:10px;margin:20px 0 12px;}
+ .nova-community-toolbar .community-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+ .nova-community-toolbar .community-tabs button {padding:6px 4px;font-size:12px;}
+ .nova-community-polish .discovery-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;}
+ .nova-community-polish .discovery-tabs a {grid-column:1/-1;}
+ .nova-community-polish .discovery-grid {grid-template-columns:minmax(0,1fr);}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ :root[data-nova-effects=full] .nova-community-polish .post-actions button{transition:background-color var(--nova-social-motion),color var(--nova-social-motion);}
+}
+@media(prefers-reduced-motion:reduce){.nova-community-polish .community-loading>span{animation:none;}}
+:root:is([data-nova-effects=off],[data-nova-effects=reduced]) .nova-community-polish .community-loading>span{animation:none;}
+@media(forced-colors:active){.nova-community-polish .community-post,.nova-community-polish .post-composer{box-shadow:none;border-color:CanvasText;}}
+@media(max-width:700px){
+ .nova-community-polish .post-composer {padding:14px;margin:12px 0;}
+ .nova-community-polish .post-composer textarea {min-height:82px;}
+ .nova-community-polish .post-composer-footer {display:grid;gap:8px;margin-top:8px;}
+ .nova-community-polish .post-composer-footer>div:first-child {display:grid;grid-template-columns:1fr 1fr minmax(0,1.2fr);gap:7px;}
+ .nova-community-polish .post-composer-footer>div:first-child>button,.nova-community-polish .post-composer-footer>div:first-child>select {min-width:0;max-width:100%;width:100%;font-size:12px;padding:7px 5px;}
+ .nova-community-polish .post-composer-footer>div:last-child {margin:0;}
+ .nova-community-toolbar {margin:16px 0 10px;}
+}

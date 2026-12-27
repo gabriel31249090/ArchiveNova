@@ -1,5 +1,6 @@
 'use client'
 
+import {useUiLocale} from '@/components/shared/ui-locale'
 import { reportClientIssue } from '@/lib/client-diagnostic'
 
 import {materializeImportedImages} from './writer-import-images'
@@ -52,6 +53,8 @@ function dateTimeLocal(value?: string | null) {
 }
 
 export function WriterExperienceDock({draftId,viewer,beforeStructureChange,onStructureChanged,onOpenChapter,onOpenHeading,onInsertSnippet,suppressLauncher}:{draftId:string;viewer:PrivateViewer;beforeStructureChange:()=>Promise<boolean>;onStructureChanged:(draft:CloudDraft)=>void;onOpenChapter:(id:string)=>Promise<boolean>;onOpenHeading:(id:string,target:HeadingTarget)=>Promise<boolean>;onInsertSnippet:(body:string)=>boolean;suppressLauncher?:boolean}) {
+  const {locale}=useUiLocale()
+  const tr=(pt:string,en:string)=>locale==='en'?en:pt
   const supabase = useMemo(() => createClient(), [])
   const {authorize,isCurrent,id:viewerId}=viewer
   const request=useRef<AbortController|null>(null)
@@ -82,8 +85,15 @@ export function WriterExperienceDock({draftId,viewer,beforeStructureChange,onStr
 
   const [noteBody, setNoteBody] = useState('')
   const [noteAnchor, setNoteAnchor] = useState('')
-  const [find, setFind] = useState('')
-  const [replaceWith, setReplaceWith] = useState('')
+  const [find, setFindValue] = useState('')
+  const queryRef=useRef('')
+  const searchLock=useRef(false)
+  const [searchBusy,setSearchBusy]=useState(false)
+  const [searched,setSearched]=useState(false)
+  function setFind(value:string){queryRef.current=value;setFindValue(value);setSearchHits([]);setSearched(false)}
+  const [replaceWith, setReplaceValue] = useState('')
+  const replaceRef=useRef('')
+  function setReplaceWith(value:string){replaceRef.current=value;setReplaceValue(value)}
   const [searchHits, setSearchHits] = useState<SearchHit[]>([])
   const [consistency, setConsistency] = useState<Consistency | null>(null)
   const [betaLabel, setBetaLabel] = useState('Leitor beta')
@@ -241,29 +251,40 @@ export function WriterExperienceDock({draftId,viewer,beforeStructureChange,onStr
   }
 
   async function restoreVersion(id: string) {
-    if (!window.confirm('Restaurar esta versão? A versão atual será preservada no histórico.')) return
+    if (!window.confirm(tr('Restaurar esta versão? A versão atual será preservada no histórico.','Restore this version? The current version will be preserved in history.'))) return
     const { error } = await rpc('writer_restore_snapshot', { version_id: id })
     setNotice(error ? 'Não foi possível restaurar.' : 'Versão restaurada. Recarregando o editor…')
     if (!error) window.setTimeout(() => window.location.reload(), 700)
   }
 
   async function searchEverywhere() {
-    if (!find) return
-    if(!await beforeStructureChange()){setNotice('Sincronize o texto antes de buscar na obra.');return}
-    const { data, error } = await rpc('writer_search_draft', { target_draft: draftId, search_text: find })
-    if (error) { setNotice(error.message.includes('WRITER_DRAFT_TOO_LARGE')?'Obra muito grande para busca global. Use a busca de cada capítulo.':'Busca global falhou.'); return }
-    setSearchHits(Array.isArray(data) ? data as unknown as SearchHit[] : [])
+    if (!find||searchLock.current) return
+    const query=find;searchLock.current=true;setSearchBusy(true);setSearched(false);setSearchHits([])
+    try{
+      if(!await beforeStructureChange()){setNotice('Sincronize o texto antes de buscar na obra.');return}
+      if(queryRef.current!==query||!isCurrent())return
+      const {data,error}=await rpc('writer_search_draft',{target_draft:draftId,search_text:query})
+      if(queryRef.current!==query||!isCurrent())return
+      if(error){setNotice(error.message.includes('WRITER_DRAFT_TOO_LARGE')?'Obra muito grande para busca global. Use a busca de cada capítulo.':'Busca global falhou.');return}
+      setSearchHits(Array.isArray(data)?data as unknown as SearchHit[]:[]);setSearched(true)
+    }finally{searchLock.current=false;setSearchBusy(false)}
   }
 
   async function replaceEverywhere(apply: boolean) {
-    if (!find) return
-    if(!await beforeStructureChange()){setNotice('Sincronize o texto antes de substituir na obra.');return}
-    if (apply && !window.confirm(`Substituir “${find}” em todos os capítulos encontrados? Uma versão será criada antes da mudança.`)) return
-    const { data, error } = await rpc('writer_replace_draft', { target_draft: draftId, find_text: find, replacement_text: replaceWith, apply_changes: apply })
-    if (error) { setNotice(error.message.includes('WRITER_DRAFT_TOO_LARGE')?'Obra muito grande. Use a substituição por capítulo.':'Não foi possível executar a substituição.'); return }
-    const result = (data || {}) as Record<string, unknown>
-    if(apply){const updated=await load();if(updated)onStructureChanged(updated)}
-    setNotice(`${Number(result.replacements||0)} ocorrência(s) em ${Number(result.chapters||0)} capítulo(s). ${Number(result.skipped||0)?result.skipped+' capítulo(s) não analisado(s); use a busca local.':''}${apply?' Substituição aplicada.':' Prévia.'}`)
+    if (!find||searchLock.current) return
+    const query=find,replacement=replaceWith;searchLock.current=true;setSearchBusy(true)
+    try{
+      if(!await beforeStructureChange()){setNotice('Sincronize o texto antes de substituir na obra.');return}
+      if(!isCurrent())return
+      if(queryRef.current!==query||replaceRef.current!==replacement){setNotice('Os termos mudaram. Tente novamente.');return}
+      if(apply&&!window.confirm(tr(`Substituir “${query}” em todos os capítulos encontrados? Uma versão será criada antes da mudança.`,`Replace “${query}” in every matching chapter? A version will be saved before the change.`)))return
+      const {data,error}=await rpc('writer_replace_draft',{target_draft:draftId,find_text:query,replacement_text:replacement,apply_changes:apply})
+      if(error){setNotice(error.message.includes('WRITER_DRAFT_TOO_LARGE')?'Obra muito grande. Use a substituição por capítulo.':'Não foi possível executar a substituição.');return}
+      const result=(data||{}) as Record<string,unknown>
+      if(apply){setSearchHits([]);setSearched(false);const updated=await load();if(updated)onStructureChanged(updated)}
+      const matches=Number(result.replacements||0),chapters=Number(result.chapters||0),skipped=Number(result.skipped||0)
+      setNotice(tr(`${matches} ocorrência(s) em ${chapters} capítulo(s). ${skipped?skipped+' capítulo(s) não analisado(s); use a busca local.':''}${apply?' Substituição aplicada.':' Prévia.'}`,`${matches.toLocaleString(locale)} ${matches===1?'match':'matches'} in ${chapters.toLocaleString(locale)} ${chapters===1?'chapter':'chapters'}. ${skipped?skipped.toLocaleString(locale)+' chapter(s) not analyzed; use chapter search. ':''}${apply?'Replacement applied.':'Preview.'}`))
+    }finally{searchLock.current=false;setSearchBusy(false)}
   }
 
   async function importAsChapters(file: File) {
@@ -325,5 +346,5 @@ export function WriterExperienceDock({draftId,viewer,beforeStructureChange,onStr
 
   const consistencyCount = consistency ? Object.values(consistency).reduce((sum, value) => sum + (Array.isArray(value) ? value.length : 0), 0) : 0
 
-  return <WriterExperienceView ctx={{ supabase, open, setOpen,suppressLauncher, tab, setTab, draft, setDraft, state, setState, loading, setLoading, notice, setNotice, busy, setBusy, chapterView,setChapterView,openChapter,openHeading,insertSnippet, selectedChapterId, setSelectedChapterId, previewChapter, setPreviewChapter, compareVersion, setCompareVersion, assetKind, setAssetKind, assetTitle, setAssetTitle, assetBody, setAssetBody, editingAsset, setEditingAsset, noteBody, setNoteBody, noteAnchor, setNoteAnchor, find, setFind, replaceWith, setReplaceWith, searchHits, setSearchHits, consistency, setConsistency, betaLabel, setBetaLabel, importing, setImporting, load, selectedChapter, totalWords, today, todayWords, weekWords, streak, saveGoals, saveChapterMeta, patchChapter, reorder, saveAsset, editAsset, deleteAsset, addNote, toggleNote, snapshot, restoreVersion, searchEverywhere, replaceEverywhere, importAsChapters, runConsistency, createBetaInvite, revokeBeta, consistencyCount, ASSET_KINDS, assetLabel, stageLabel, pct, dateTimeLocal, stripWriterHtml, renderWordDiff }} />
+  return <WriterExperienceView ctx={{ supabase, open, setOpen,suppressLauncher, tab, setTab, draft, setDraft, state, setState, loading, setLoading, notice, setNotice, busy, setBusy, chapterView,setChapterView,openChapter,openHeading,insertSnippet, selectedChapterId, setSelectedChapterId, previewChapter, setPreviewChapter, compareVersion, setCompareVersion, assetKind, setAssetKind, assetTitle, setAssetTitle, assetBody, setAssetBody, editingAsset, setEditingAsset, noteBody, setNoteBody, noteAnchor, setNoteAnchor, find, setFind, searchBusy, searched, replaceWith, setReplaceWith, searchHits, setSearchHits, consistency, setConsistency, betaLabel, setBetaLabel, importing, setImporting, load, selectedChapter, totalWords, today, todayWords, weekWords, streak, saveGoals, saveChapterMeta, patchChapter, reorder, saveAsset, editAsset, deleteAsset, addNote, toggleNote, snapshot, restoreVersion, searchEverywhere, replaceEverywhere, importAsChapters, runConsistency, createBetaInvite, revokeBeta, consistencyCount, ASSET_KINDS, assetLabel, stageLabel, pct, dateTimeLocal, stripWriterHtml, renderWordDiff }} />
 }

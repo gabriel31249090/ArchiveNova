@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import {preparePrivateAdImage,PRIVATE_AD_DRAFT_MAX_CHARS} from '@/lib/nova-partner-draft-image'
 import { useNovaConfirm } from '@/components/ui/nova-confirm'
 import {
   blankPartnerDraft, partnerPresentationDraft, partnerDestinationPath, parsePartnerDrafts, partnerDraftKey, partnerDraftError, partnerSchedule,
@@ -9,10 +10,10 @@ import {
 } from '@/lib/nova-partner-drafts'
 
 function Creative({draft}:{draft:PartnerDraft}){
-  const image=PARTNER_ASSETS[draft.image]
+  const image=draft.customImage||PARTNER_ASSETS[draft.image].src
   const destination=draft.cta.trim()?partnerDestinationPath(draft.destination):null
   const creative=<div className="partners-creative">
-    {image.src?<img src={image.src} alt="" width="180" height="180" loading="lazy" decoding="async"/>:<span className="partners-art" aria-hidden="true">✦</span>}
+    {image?<img src={image} alt="" width="180" height="180" loading="lazy" decoding="async"/>:<span className="partners-art" aria-hidden="true">✦</span>}
     <div className="partners-creative-copy"><small>Demonstração · Prévia privada</small><h3>{draft.title.trim()||'Sua mensagem aparece aqui'}</h3><p>{draft.body.trim()||'Escreva uma mensagem curta para a comunidade.'}</p>
       {destination?<span className="partners-cta-example">{draft.cta} ↗</span>:null}
     </div>
@@ -31,6 +32,7 @@ function PartnerEditor({viewerId,verifyAdmin,isCurrent}:{viewerId:string;verifyA
   const [dirty,setDirty]=useState(false)
   const [busy,setBusy]=useState(false)
   const [message,setMessage]=useState('')
+  const [imageBusy,setImageBusy]=useState(false)
   const [selectedViewport,setViewport]=useState<'desktop'|'mobile'>('desktop')
   const [previewOpen,setPreviewOpen]=useState(false)
   const dialogRef=useRef<HTMLDialogElement>(null)
@@ -61,11 +63,16 @@ function PartnerEditor({viewerId,verifyAdmin,isCurrent}:{viewerId:string;verifyA
   function select(draft:PartnerDraft|null){setEditing(draft?{...draft}:null);setDirty(false);setMessage('');setPreviewOpen(false)}
   const closePreview=()=>{setPreviewOpen(false);requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}))}
   function store(next:PartnerDraft[]){
-    try{localStorage.setItem(key,JSON.stringify(next));setDrafts(next);return true}
+    try{const json=JSON.stringify(next);if(json.length>PRIVATE_AD_DRAFT_MAX_CHARS){setMessage('Limite de armazenamento local atingido. Remova uma imagem ou um rascunho.');return false}localStorage.setItem(key,json);setDrafts(next);return true}
     catch{setMessage('Não foi possível salvar neste navegador. Nenhuma campanha foi publicada.');return false}
   }
+  async function uploadImage(file:File){
+    if(!editing||imageBusy||!isCurrent())return
+    const id=editing.id;setImageBusy(true);setMessage('')
+    try{const image=await preparePrivateAdImage(file);if(!isCurrent())return;setEditing(old=>old?.id===id?{...old,customImage:image,status:'DRAFT'}:old);setDirty(true);setMessage('Imagem preparada apenas neste navegador. Salve o rascunho para conservar a prévia.')}catch(error){if(isCurrent())setMessage(error instanceof Error?error.message:'Não foi possível preparar a imagem.')}finally{setImageBusy(false)}
+  }
   async function save(status:PartnerDraft['status']){
-    if(!editing||inFlight.current||!isCurrent())return
+    if(!editing||imageBusy||inFlight.current||!isCurrent())return
     const error=partnerDraftError(editing)
     if(error){setMessage(error);return}
     if(status==='QA_READY'&&!await ask({title:'Preparar prévia privada?',description:'Este conteúdo fica apenas disponível neste editor privado. Nenhum visitante verá a campanha.',confirmLabel:'Preparar prévia'}))return
@@ -103,9 +110,9 @@ function PartnerEditor({viewerId,verifyAdmin,isCurrent}:{viewerId:string;verifyA
     <p className="partners-warning">Rascunhos de demonstração neste navegador, vinculados à sua conta administrativa. Não são enviados ao servidor, não são compartilhados e não ativam anúncios nem métricas. Não inclua informações confidenciais. A publicação real exige revisão separada.</p>
     <div className="partners-workspace">
       <aside className="partners-drafts" aria-label="Rascunhos locais">
-        <div className="partners-list-head"><h3>Rascunhos ({drafts.length}/{MAX_PARTNER_DRAFTS})</h3><button className="secondary-button" type="button" disabled={!ready||dirty||busy||drafts.length>=MAX_PARTNER_DRAFTS} onClick={()=>start()}>+ Novo</button></div>
-        <button className="secondary-button partners-template" type="button" disabled={!ready||dirty||busy||drafts.length>=MAX_PARTNER_DRAFTS} onClick={()=>start(true)}>Usar modelo de apresentação</button>
-        {!drafts.length?<p className="partners-empty">Nenhum rascunho salvo.</p>:<ul>{drafts.map(item=><li key={item.id}><button className="partners-draft-row" type="button" disabled={dirty||busy} aria-pressed={editing?.id===item.id} onClick={()=>select(item)}><strong>{item.title}</strong><small>{item.format==='BANNER'?'Banner':'Pop-up'} · {item.status==='QA_READY'?'Prévia preparada':'Rascunho'}</small><span>{PARTNER_PLACEMENTS[item.placement]}</span></button></li>)}</ul>}
+        <div className="partners-list-head"><h3>Rascunhos ({drafts.length}/{MAX_PARTNER_DRAFTS})</h3><button className="secondary-button" type="button" disabled={!ready||dirty||busy||imageBusy||drafts.length>=MAX_PARTNER_DRAFTS} onClick={()=>start()}>+ Novo</button></div>
+        <button className="secondary-button partners-template" type="button" disabled={!ready||dirty||busy||imageBusy||drafts.length>=MAX_PARTNER_DRAFTS} onClick={()=>start(true)}>Usar modelo de apresentação</button>
+        {!drafts.length?<p className="partners-empty">Nenhum rascunho salvo.</p>:<ul>{drafts.map(item=><li key={item.id}><button className="partners-draft-row" type="button" disabled={dirty||busy||imageBusy} aria-pressed={editing?.id===item.id} onClick={()=>select(item)}><strong>{item.title}</strong><small>{item.format==='BANNER'?'Banner':'Pop-up'} · {item.status==='QA_READY'?'Prévia preparada':'Rascunho'}</small><span>{PARTNER_PLACEMENTS[item.placement]}</span></button></li>)}</ul>}
       </aside>
       <div className="partners-editor">
         {!editing?<div className="partners-empty"><p>Selecione um rascunho ou crie seu primeiro banner para a prévia.</p></div>:<>
@@ -116,15 +123,16 @@ function PartnerEditor({viewerId,verifyAdmin,isCurrent}:{viewerId:string;verifyA
               <label>Posição<select value={editing.placement} onChange={e=>change('placement',e.target.value as PartnerDraft['placement'])}>{Object.entries(PARTNER_PLACEMENTS).filter(([value])=>editing.format==='BANNER'||['LANDING_TOP','HOME'].includes(value)).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
               <label className="partners-wide">Título<input value={editing.title} required maxLength={100} onChange={e=>change('title',e.target.value)} placeholder="Uma novidade do Archive"/></label>
               <label className="partners-wide">Texto<textarea value={editing.body} rows={3} maxLength={320} onChange={e=>change('body',e.target.value)} placeholder="Apresente a novidade em poucas palavras."/></label>
-              <label className="partners-wide">Imagem (acervo local)<select value={editing.image} onChange={e=>change('image',e.target.value as PartnerDraft['image'])}>{Object.entries(PARTNER_ASSETS).map(([value,asset])=><option key={value} value={value}>{asset.label}</option>)}</select></label>
+              <label className="partners-wide">Imagem (acervo local)<select value={editing.image} disabled={imageBusy} onChange={e=>{change('image',e.target.value as PartnerDraft['image']);change('customImage',undefined)}}>{Object.entries(PARTNER_ASSETS).map(([value,asset])=><option key={value} value={value}>{asset.label}</option>)}</select></label>
+              <fieldset className="partners-wide partners-custom-image"><legend>Imagem do dispositivo (prévia privada)</legend><label>Selecionar JPG, PNG ou WebP estático<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy||imageBusy} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void uploadImage(file)}}/></label><p>{imageBusy?'Preparando imagem…':'Até 4 MB. A imagem é redimensionada e salva apenas neste navegador; não é publicada.'}</p>{editing.customImage?<button className="ghost-button" type="button" disabled={busy||imageBusy} onClick={()=>change('customImage',undefined)}>Remover imagem personalizada</button>:null}</fieldset>
               <label>Destino interno<select value={editing.destination} onChange={e=>change('destination',e.target.value as PartnerDraft['destination'])}>{Object.entries(PARTNER_DESTINATIONS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
               <label>Texto do botão<input value={editing.cta} maxLength={36} onChange={e=>change('cta',e.target.value)} placeholder="Conhecer"/></label>
               <label>Início (hora local)<input type="datetime-local" value={editing.starts} onChange={e=>change('starts',e.target.value)}/></label>
               <label>Fim (hora local)<input type="datetime-local" value={editing.ends} onChange={e=>change('ends',e.target.value)}/></label>
             </div>
             {error?<p className="partners-validation">{error}</p>:<p className="partners-schedule">Agenda simulada: {partnerSchedule(editing)}. Não há agendamento real.</p>}
-            <div className="partners-actions"><button className="primary-button" type="submit" disabled={busy||!!error}>Salvar rascunho</button><button className="secondary-button" type="button" disabled={busy||!!error} onClick={()=>void save('QA_READY')}>Preparar prévia privada</button><button type="button" className="ghost-button" disabled={busy} onClick={()=>select(drafts.find(d=>d.id===editing.id)||null)}>{dirty?'Descartar alterações':'Fechar edição'}</button>
-              {existing&&!dirty?<><button type="button" className="ghost-button" disabled={busy||drafts.length>=MAX_PARTNER_DRAFTS} onClick={duplicate}>Duplicar</button><button type="button" className="danger-button" disabled={busy} onClick={()=>void remove()}>Excluir rascunho</button></>:null}
+            <div className="partners-actions"><button className="primary-button" type="submit" disabled={busy||imageBusy||!!error}>Salvar rascunho</button><button className="secondary-button" type="button" disabled={busy||imageBusy||!!error} onClick={()=>void save('QA_READY')}>Preparar prévia privada</button><button type="button" className="ghost-button" disabled={busy||imageBusy} onClick={()=>select(drafts.find(d=>d.id===editing.id)||null)}>{dirty?'Descartar alterações':'Fechar edição'}</button>
+              {existing&&!dirty?<><button type="button" className="ghost-button" disabled={busy||imageBusy||drafts.length>=MAX_PARTNER_DRAFTS} onClick={duplicate}>Duplicar</button><button type="button" className="danger-button" disabled={busy||imageBusy} onClick={()=>void remove()}>Excluir rascunho</button></>:null}
             </div>
           </form>
           <section className="partners-preview" aria-label="Prévia simulada">

@@ -20,10 +20,42 @@ const pngSize=file=>{const b=readFileSync(file);assert.equal(b.slice(0,8).toStri
  try{
   for(let i=0;i<40;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
-  for(const width of [320,390,1366]){
+  const uiMode=process.env.NOVA_QA_COVER_POLISH==='1'
+  for(const [width,locale,theme] of uiMode?[[320,'en','dark'],[390,'pt-BR','light'],[768,'en','light'],[1366,'pt-BR','dark']]:[[320,'pt-BR','light'],[390,'pt-BR','light'],[1366,'pt-BR','light']]){
    const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',acceptDownloads:true,reducedMotion:'reduce'})
    let outside=0;await ctx.route('**/*',r=>{if(new URL(r.request().url()).origin===origin)return r.continue();outside++;return r.abort()})
-   const p=await ctx.newPage();let errors=[];p.on('pageerror',e=>errors.push(e.message))
+   await ctx.addInitScript(({locale,theme})=>{localStorage.setItem('archive-nova:ui-locale:v1',locale);localStorage.setItem('archiveNovaTheme',theme)},{locale,theme});const p=await ctx.newPage();let errors=[];p.on('pageerror',e=>errors.push(e.message))
+   if(uiMode){
+    await p.goto(origin+'/cover-studio');const tr=(pt,en)=>locale==='en'?en:pt,studio=p.locator('.nova-cover-studio')
+    await studio.getByRole('textbox',{name:tr('Título','Title'),exact:true}).fill('The Archive of Stars — QA')
+    for(const [name,target] of [[tr('Editar capa','Edit cover'),'#cover-design-heading'],[tr('Ver prévia','View preview'),'#cover-preview-heading'],[tr('Exportar','Export'),'#cover-export-heading']]){const a=studio.locator('.nova-cover-jump').getByRole('link',{name,exact:true});eq(await a.getAttribute('href'),target);eq((await a.boundingBox()).height>=44,true)}
+    await studio.getByLabel(tr('Imagem da capa','Front cover image'),{exact:true}).setInputFiles(path.join(fixtureDir,'front.png'))
+    await studio.getByRole('status').filter({hasText:tr('Resolução adequada','Resolution is adequate')}).waitFor()
+    await studio.getByLabel(tr('Imagem da contracapa','Back cover image'),{exact:true}).setInputFiles(path.join(fixtureDir,'back.png'))
+    await studio.locator('.nova-cover-art small').nth(1).waitFor()
+    const front=studio.locator('canvas.front'),back=studio.locator('canvas.back'),spine=studio.locator('canvas.spine'),angle=studio.getByRole('slider',{name:new RegExp(tr('Girar livro','Rotate book'))})
+    const pixels=await front.evaluate(c=>c.toDataURL())
+    await studio.getByRole('button',{name:tr('Arte plana','Flat artwork'),exact:true}).click()
+    eq(await studio.getByRole('button',{name:tr('Arte plana','Flat artwork'),exact:true}).getAttribute('aria-pressed'),'true')
+    eq(await angle.isDisabled(),true);eq(await front.isVisible(),true);eq(await back.isVisible(),false)
+    eq(await front.evaluate(c=>getComputedStyle(c).transform),'none');eq(await front.evaluate(c=>c.toDataURL()),pixels)
+    if(process.env.NOVA_QA_SCREENSHOTS)await studio.locator('.nova-cover-stage').screenshot({path:path.join(output,'flat-front-'+width+'-'+theme+'.png')})
+    await studio.getByRole('button',{name:tr('Contracapa','Back cover'),exact:true}).click();eq(await front.isVisible(),false);eq(await back.isVisible(),true);eq(await back.evaluate(c=>getComputedStyle(c).transform),'none')
+    if(process.env.NOVA_QA_SCREENSHOTS)await studio.locator('.nova-cover-stage').screenshot({path:path.join(output,'flat-back-'+width+'-'+theme+'.png')})
+    await studio.getByRole('button',{name:tr('Lombada','Spine'),exact:true}).click();eq(await spine.isVisible(),true);eq(await front.isVisible(),false);eq(await back.isVisible(),false)
+    await studio.getByRole('button',{name:'3D',exact:true}).click();eq(await angle.isEnabled(),true)
+    await studio.getByRole('button',{name:tr('Contracapa','Back cover'),exact:true}).click();eq(await studio.locator('.nova-cover-model').evaluate(e=>e.style.getPropertyValue('--cover-angle')),'180deg')
+    await studio.getByRole('button',{name:tr('Capa','Front cover'),exact:true}).click()
+    await studio.getByRole('combobox',{name:tr('Resolução da capa','Cover resolution'),exact:true}).selectOption('2')
+    eq(await studio.locator('.nova-cover-art small').first().innerText(), '1600 × 2400 px · '+tr('Resolução baixa para esta exportação','Below selected export resolution'))
+    await studio.getByRole('combobox',{name:tr('Resolução da capa','Cover resolution'),exact:true}).selectOption('1')
+    eq(await studio.locator('.nova-cover-art small').first().innerText(), '1600 × 2400 px · '+tr('Resolução adequada para esta exportação','Adequate for selected export resolution'))
+    eq(await studio.getByRole('textbox',{name:tr('Título','Title'),exact:true}).inputValue(),'The Archive of Stars — QA')
+    eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+    await p.addScriptTag({content:axe.source});const report=await p.evaluate(()=>axe.run('.nova-cover-studio',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}}));console.log(JSON.stringify({width,theme,violations:report.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:report.incomplete.length}));eq(report.violations.length,0)
+    if(process.env.NOVA_QA_SCREENSHOTS){await p.evaluate(()=>{document.activeElement?.blur();window.scrollTo(0,0)});await p.screenshot({path:path.join(output,'cover-polish-'+width+'-'+theme+'.png')});await studio.locator('.nova-cover-stage').screenshot({path:path.join(output,'3d-'+width+'-'+theme+'.png')})}
+    eq(errors.length,0);eq(outside,0);await ctx.close();continue
+   }
    await p.goto(origin+'/cover-studio');await p.getByRole('heading',{name:'Crie a capa da sua história.'}).waitFor()
    eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
    await p.getByRole('textbox',{name:'Título',exact:true}).fill('O Arquivo das Estrelas')

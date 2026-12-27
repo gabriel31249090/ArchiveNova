@@ -1,5 +1,9 @@
 'use client'
 
+import { useUiLocale } from '@/components/shared/ui-locale'
+
+import { contentLanguage } from '@/lib/ui-locale'
+
 import { reportClientIssue } from '@/lib/client-diagnostic'
 import {useModalFocus} from '@/lib/use-modal-focus'
 
@@ -11,6 +15,8 @@ import { NovaHeader } from '@/components/shared/nova-header'
 import { NovaIcon } from '@/components/ui/nova-icon'
 import { NovaContextVisitor } from '@/components/shared/nova-context-visitor'
 import { useReaderVisitor } from '@/components/reader/nova-reader-visitor'
+import {ReaderPaperStudio,readerPaperStyle,readerPaperData} from '@/components/reader/reader-paper-studio'
+import {readReaderPaper,writeReaderPaper,normalizeReaderPaper,type ReaderPaperPreferences} from '@/lib/reader-paper-preferences'
 import {ReaderRelatedWorks} from '@/components/reader/reader-related-works'
 import {DISCOVERY_SHELVES_ENABLED} from '@/components/shared/nova-work-view-picker'
 import { sanitizeStoryHtml } from '@/lib/writer-draft'
@@ -27,14 +33,40 @@ function normalizeChapter(row: Record<string, unknown>): Chapter {
   return { id: String(row.id || ''), work_id: String(row.work_id || ''), chapter_number: Number(row.chapter_number || 0), title: row.title == null ? null : String(row.title), content: String(row.content || ''), notes_before: row.notes_before == null ? null : String(row.notes_before), notes_after: row.notes_after == null ? null : String(row.notes_after), word_count: Number(row.word_count || 0), status: String(row.status || 'PUBLISHED') as Chapter['status'], published_at: row.published_at == null ? null : String(row.published_at), created_at: String(row.created_at || ''), updated_at: String(row.updated_at || '') }
 }
 
+// Interface-only guidance. Preserve existing reasons and RPC contract.
+const REPORT_GUIDANCE: Record<string, readonly [string,string]> = {
+  HARASSMENT: ['Identify the behavior and where it occurred; avoid repeating abusive language.','Identifique a conduta e onde ocorreu; evite repetir linguagem abusiva.'],
+  HATE: ['Briefly identify the concern and relevant context without reproducing harmful language.','Identifique brevemente o problema e o contexto relevante sem reproduzir linguagem nociva.'],
+  SPAM: ['Identify the unwanted or repetitive activity and its location.','Identifique a atividade repetitiva ou indesejada e onde ocorreu.'],
+  PLAGIARISM: ['Identify the original work and describe the suspected copying. Do not reproduce full texts.','Identifique a obra original e descreva a possível cópia. Não reproduza textos integrais.'],
+  ILLEGAL: ['Describe the concern and where it appears. Do not send copies or downloads of harmful material.','Descreva o problema e onde aparece. Não envie cópias ou downloads de material prejudicial.'],
+  OTHER: ['Describe the concern in your own words and include only essential context.','Descreva o problema com suas palavras e inclua apenas o contexto essencial.'],
+}
+
 function ratingLabel(rating: WorkCardData['rating']) { return ({ GENERAL: 'Livre', TEEN: 'Teen', MATURE: 'Mature', EXPLICIT: 'Explicit', NOT_RATED: 'Não classificada' } as const)[rating] }
-function fmt(value: number) { return new Intl.NumberFormat('pt-BR', { notation: value >= 10000 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(value || 0) }
+function fmt(value: number, locale: 'en'|'pt-BR') { return new Intl.NumberFormat(locale, { notation: value >= 10000 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(value || 0) }
 type ReaderTheme = 'DARK' | 'LIGHT' | 'SEPIA'
 type ReaderFont = 'SERIF' | 'SANS' | 'MONO'
+const readLocalBasePrefs=(key:string):Record<string,unknown>=>{
+  try{const raw=JSON.parse(offlineStorage()?.getItem(key)||'{}');return raw&&typeof raw==='object'?raw:{}}catch{return {}}
+}
+const bounded=(value:unknown,fallback:number,min:number,max:number)=>{const n=typeof value==='number'?value:typeof value==='string'&&/^\d+(?:\.\d+)?$/.test(value)?Number(value):NaN;return Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback}
+function normalizeBasePrefs(value:Record<string,unknown>){
+  return {
+    theme:(['DARK','LIGHT','SEPIA'].includes(String(value.theme))?value.theme:'DARK') as ReaderTheme,
+    font:(['SERIF','SANS','MONO'].includes(String(value.font))?value.font:'SERIF') as ReaderFont,
+    font_size:bounded(value.font_size,19,14,32),
+    line_height:bounded(value.line_height,1.8,1.3,2.4),
+    width:bounded(value.width,760,560,1050),
+    focus:value.focus===true,
+  }
+}
 type LibraryState = 'TO_READ' | 'READING' | 'COMPLETED' | 'FAVORITE'
 
 const COVER_ENABLED=process.env.NEXT_PUBLIC_NOVA_WORK_COVERS==='true'
 function PublicWorkCover({id,title}:{id:string;title:string}){
+  const { t, translateKnownMessage, locale } = useUiLocale()
+
   const [faces,setFaces]=useState<string[]>([])
   const [face,setFace]=useState<'front'|'back'>('front')
   const [failed,setFailed]=useState(false)
@@ -48,12 +80,14 @@ function PublicWorkCover({id,title}:{id:string;title:string}){
   },[id])
   if(!faces.includes('front'))return null
   return <figure className="nova-public-cover">
-    {!failed?<img key={face} src={'/api/work-covers/'+encodeURIComponent(id)+'/'+face+'?variant=display'} alt={(face==='front'?'Capa de ':'Contracapa de ')+title} width={1600} height={2400} decoding="async" onError={()=>setFailed(true)}/>:<div className="nova-public-cover-fallback"><strong>{title}</strong><span>Arte indisponível.</span></div>}
-    {faces.includes('back')?<div className="nova-public-cover-faces" aria-label="Faces da obra"><button type="button" aria-pressed={face==='front'} onClick={()=>{setFailed(false);setFace('front')}}>Capa</button><button type="button" aria-pressed={face==='back'} onClick={()=>{setFailed(false);setFace('back')}}>Contracapa</button></div>:null}
+    {!failed?<img key={face} src={'/api/work-covers/'+encodeURIComponent(id)+'/'+face+'?variant=display'} alt={(face==='front'?'Capa de ':'Contracapa de ')+title} width={1600} height={2400} decoding="async" onError={()=>setFailed(true)}/>:<div className="nova-public-cover-fallback"><strong>{title}</strong><span>{t("Arte indisponível.")}</span></div>}
+    {faces.includes('back')?<div className="nova-public-cover-faces" aria-label={t("Faces da obra")}><button type="button" aria-pressed={face==='front'} onClick={()=>{setFailed(false);setFace('front')}}>{t("Capa")}</button><button type="button" aria-pressed={face==='back'} onClick={()=>{setFailed(false);setFace('back')}}>{t("Contracapa")}</button></div>:null}
   </figure>
 }
 
 export function PublicWorkPage({ workId }: { workId: string }) {
+  const { t, translateKnownMessage, locale } = useUiLocale()
+
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   const supabase = useMemo(() => configured ? createClient() : null, [configured])
   const [viewer,setViewer]=useState<{user:User|null;epoch:number}|null>(null)
@@ -80,13 +114,23 @@ export function PublicWorkPage({ workId }: { workId: string }) {
   const isCurrent=useCallback(()=>epoch!==undefined&&active.current?.epoch===epoch&&route.current===workId,[epoch,workId])
   const viewerCurrent=useCallback(()=>epoch!==undefined&&generation.current===epoch,[epoch])
   if(!supabase)return <><NovaHeader/><main className="public-reader-page"><div className="profile-not-found"><h1>Supabase não configurado.</h1></div></main></>
-  if(!viewer||!isCurrent())return <><NovaHeader/><main className="public-reader-page"><div className="studio-loading"><span/><h1>Abrindo história…</h1></div></main></>
+  if(!viewer||!isCurrent())return <><NovaHeader/><main className="public-reader-page"><div className="studio-loading"><span/><h1>{t("Abrindo história…")}</h1></div></main></>
   return <PublicWorkSession key={workId+':'+epoch} workId={workId} supabase={supabase} verifiedUser={viewer.user} isCurrent={isCurrent} viewerCurrent={viewerCurrent}/>
 }
 
 function PublicWorkSession({workId,supabase,verifiedUser,isCurrent,viewerCurrent}:{workId:string;supabase:ReturnType<typeof createClient>;verifiedUser:User|null;isCurrent:()=>boolean;viewerCurrent:()=>boolean}){
+  const { t, translateKnownMessage, locale } = useUiLocale()
+
   const [user,setUser]=useState<User|null>(verifiedUser)
   const prefsKey='archive-nova:reader:prefs:v1:'+(verifiedUser?.id||'guest')
+  const paperKey='archive-nova:reader:paper:v1:'+(verifiedUser?.id||'guest')
+  const initialPrefs=useMemo(()=>normalizeBasePrefs(readLocalBasePrefs(prefsKey)),[prefsKey])
+  const [paper,setPaper]=useState<ReaderPaperPreferences>(()=>readReaderPaper(offlineStorage(),paperKey))
+  const [paperStored,setPaperStored]=useState(true)
+  function updatePaper(value:ReaderPaperPreferences){
+    if(!isCurrent())return
+    const next=normalizeReaderPaper(value);setPaper(next);setPaperStored(writeReaderPaper(offlineStorage(),paperKey,next))
+  }
   const commentRequest=useRef<AbortController|null>(null)
   const workRequest=useRef<AbortController|null>(null)
   const chapterRef=useRef<string|null>(null)
@@ -100,12 +144,12 @@ function PublicWorkSession({workId,supabase,verifiedUser,isCurrent,viewerCurrent
   const [detail, setDetail] = useState<WorkDetail | null>(null)
   const [chapterId, setChapterId] = useState('')
   const [comments, setComments] = useState<CommentItem[]>([])
-  const [fontSize, setFontSize] = useState(19)
-  const [readerTheme, setReaderTheme] = useState<ReaderTheme>('DARK')
-  const [readerFont, setReaderFont] = useState<ReaderFont>('SERIF')
-  const [lineHeight, setLineHeight] = useState(1.8)
-  const [readerWidth, setReaderWidth] = useState(760)
-  const [focusMode, setFocusMode] = useState(false)
+  const [fontSize, setFontSize] = useState(initialPrefs.font_size)
+  const [readerTheme, setReaderTheme] = useState<ReaderTheme>(initialPrefs.theme)
+  const [readerFont, setReaderFont] = useState<ReaderFont>(initialPrefs.font)
+  const [lineHeight, setLineHeight] = useState(initialPrefs.line_height)
+  const [readerWidth, setReaderWidth] = useState(initialPrefs.width)
+  const [focusMode, setFocusMode] = useState(initialPrefs.focus)
   const [readerPanelOpen, setReaderPanelOpen] = useState(false)
   const [libraryState, setLibraryStateValue] = useState<LibraryState | ''>('')
   const [loading, setLoading] = useState(true)
@@ -136,6 +180,7 @@ function PublicWorkSession({workId,supabase,verifiedUser,isCurrent,viewerCurrent
   }, [supabase,viewerCurrent])
 
   const currentChapter = detail?.chapters.find((chapter) => chapter.id === chapterId) || detail?.chapters[0] || null
+  const safeChapterHtml=useMemo(()=>sanitizeStoryHtml(currentChapter?.content||''),[currentChapter?.content])
   chapterRef.current=currentChapter?.id||null
   const isOwner = Boolean(user && detail?.work.creator_id === user.id)
 
@@ -201,15 +246,15 @@ function PublicWorkSession({workId,supabase,verifiedUser,isCurrent,viewerCurrent
     ])
     if(!valid())return
     setSupportEnabled(Boolean(supportResponse.data?.enabled))
-    let localPrefs: Record<string, unknown> = {}
-    try { const stored = offlineStorage()?.getItem(prefsKey); localPrefs = stored ? JSON.parse(stored) as Record<string, unknown> : {} } catch {}
-    const prefs = (prefResponse.data || localPrefs || {}) as Record<string, unknown>
-    setReaderTheme(String(prefs.theme || localPrefs.theme || 'DARK') as ReaderTheme)
-    setReaderFont(String(prefs.font || localPrefs.font || 'SERIF') as ReaderFont)
-    setFontSize(Number(prefs.font_size || localPrefs.font_size || 19))
-    setLineHeight(Number(prefs.line_height || localPrefs.line_height || 1.8))
-    setReaderWidth(Number(prefs.width || localPrefs.width || 760))
-    setFocusMode(Boolean(prefs.focus ?? localPrefs.focus ?? false))
+    const localPrefs=readLocalBasePrefs(prefsKey)
+    const remote=Object.fromEntries(Object.entries((prefResponse.data||{}) as Record<string,unknown>).filter(([,value])=>value!==null&&value!==undefined))
+    const prefs=normalizeBasePrefs({...localPrefs,...remote})
+    setReaderTheme(prefs.theme)
+    setReaderFont(prefs.font)
+    setFontSize(prefs.font_size)
+    setLineHeight(prefs.line_height)
+    setReaderWidth(prefs.width)
+    setFocusMode(prefs.focus)
     if (libraryResponse.data?.state) setLibraryStateValue(String(libraryResponse.data.state) as LibraryState)
     const progress = (progressResponse.data || {}) as { chapter_id?: string; scroll_offset?: number }
     const requested = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('chapter') : null
@@ -451,8 +496,8 @@ function PublicWorkSession({workId,supabase,verifiedUser,isCurrent,viewerCurrent
   }
 
   const reportDialogRef=useModalFocus<HTMLFormElement>(Boolean(reportTarget),closeReport,busy)
-  if (loading) return <><NovaHeader /><main className="public-reader-page"><div className="studio-loading"><span /><h1>Abrindo história…</h1></div></main></>
-  if (error || !detail) return <><NovaHeader /><main className="public-reader-page"><div className="profile-not-found"><span>☾</span><h1>{error || 'Obra não encontrada.'}</h1><Link className="primary-button" href="/explore">Explorar outras histórias</Link></div></main></>
+  if (loading) return <><NovaHeader /><main className="public-reader-page"><div className="studio-loading"><span /><h1>{t("Abrindo história…")}</h1></div></main></>
+  if (error || !detail) return <><NovaHeader /><main className="public-reader-page"><div className="profile-not-found"><span>☾</span><h1>{error || 'Obra não encontrada.'}</h1><Link className="primary-button" href="/explore">{t("Explorar outras histórias")}</Link></div></main></>
 
   const work = detail.work
   const topLevel = comments.filter((comment) => !comment.parent_id)
@@ -464,14 +509,15 @@ function PublicWorkSession({workId,supabase,verifiedUser,isCurrent,viewerCurrent
       <main className={`public-reader-page reader-pro reader-theme-${readerTheme.toLowerCase()} reader-font-${readerFont.toLowerCase()} ${focusMode ? 'reader-focus-mode' : ''}`} style={{ '--reader-size': `${fontSize}px`, '--reader-line': String(lineHeight), '--reader-width': `${readerWidth}px` } as CSSProperties}>
         <section className="public-work-hero">
           {COVER_ENABLED&&!offlineReading?<PublicWorkCover key={work.id} id={work.id} title={work.title}/>:null}
-          <div className="public-work-details"><div className="public-work-kicker"><span className="rating-badge">{work.rating === 'GENERAL' ? 'G' : work.rating === 'TEEN' ? 'T' : work.rating === 'MATURE' ? 'M' : work.rating === 'EXPLICIT' ? 'E' : '?'}</span><span>{ratingLabel(work.rating)}</span><i>•</i><span>{work.status === 'COMPLETE' ? 'Concluída' : work.status === 'HIATUS' ? 'Em hiato' : 'Em andamento'}</span></div>
+          <div className="public-work-details"><div className="public-work-kicker"><span className="rating-badge">{work.rating === 'GENERAL' ? 'G' : work.rating === 'TEEN' ? 'T' : work.rating === 'MATURE' ? 'M' : work.rating === 'EXPLICIT' ? 'E' : '?'}</span><span>{translateKnownMessage(ratingLabel(work.rating))}</span><i>•</i><span>{work.status === 'COMPLETE' ? t('Concluída') : work.status === 'HIATUS' ? t('Em hiato') : t('Em andamento')}</span></div>
           <h1>{work.title}</h1>
-          <p className="public-work-author">por <Link href={`/users/${encodeURIComponent(work.author_username)}`}>{work.author_display_name}</Link></p>
-          <p className="public-work-summary">{work.summary || 'Sem resumo.'}</p>
+          <p className="public-work-author">{t("por")}{' '}<Link href={`/users/${encodeURIComponent(work.author_username)}`}>{work.author_display_name}</Link></p>
+          <p className="public-work-summary">{work.summary || t('Sem resumo.')}</p>
           <div className="public-work-taxonomy"><div>{work.fandoms.map((item) => <span className="primary" key={item}>{item}</span>)}</div><div>{work.tags.map((item) => <span key={item}>{item}</span>)}</div></div>
-          <div className="public-work-stats"><span><strong>{fmt(work.word_count)}</strong> palavras</span><span><strong>{work.chapter_count}{work.expected_chapters ? `/${work.expected_chapters}` : ''}</strong> capítulos</span><span><strong>{fmt(work.hits_count)}</strong> leituras</span><span><strong>{fmt(work.kudos_count)}</strong> kudos</span><span><strong>{fmt(work.comments_count)}</strong> comentários</span></div>
-          {work.series?.length ? <div className="public-work-series">{work.series.map((item) => <Link key={item.id} href={`/series/${item.id}`}><span>Parte {item.position}</span><strong>{item.title}</strong></Link>)}</div> : null}
+          <div className="public-work-stats"><span><strong>{fmt(work.word_count, locale)}</strong>{' '}{t("palavras")}</span><span><strong>{work.chapter_count}{work.expected_chapters ? `/${work.expected_chapters}` : ''}</strong>{' '}{t("capítulos")}</span><span><strong>{fmt(work.hits_count, locale)}</strong>{' '}{t("leituras")}</span><span><strong>{fmt(work.kudos_count, locale)}</strong> kudos</span><span><strong>{fmt(work.comments_count, locale)}</strong>{' '}{t("comentários")}</span></div>
+          {work.series?.length ? <div className="public-work-series">{work.series.map((item) => <Link key={item.id} href={`/series/${item.id}`}><span >{t('Parte')} {item.position}</span><strong>{item.title}</strong></Link>)}</div> : null}
           <div className="public-work-actions">
+            {currentChapter ? <a className="reader-primary-reading" href="#nova-reader-chapter">{locale === 'en' ? 'Read chapter' : 'Ler capítulo'}</a> : null}
             <button
               className={`reader-social-button reader-social-primary kudos ${work.kudosed ? 'active' : ''}`}
               disabled={busy}
@@ -479,7 +525,7 @@ function PublicWorkSession({workId,supabase,verifiedUser,isCurrent,viewerCurrent
               onClick={toggleKudos}
             >
               <span className="reader-social-icon"><NovaIcon name="heart" size={23} strokeWidth={2} variant={work.kudosed ? 'solid' : 'outline'} /></span>
-              <span>{work.kudosed ? 'Kudos' : 'Dar kudos'}</span>
+              <span>{work.kudosed ? 'Kudos' : t('Dar kudos')}</span>
             </button>
             <button
               className={`reader-social-button reader-social-primary bookmark ${work.bookmarked ? 'active' : ''}`}
@@ -488,55 +534,66 @@ function PublicWorkSession({workId,supabase,verifiedUser,isCurrent,viewerCurrent
               onClick={toggleBookmark}
             >
               <span className="reader-social-icon"><NovaIcon name="bookmark" size={23} strokeWidth={2} variant={work.bookmarked ? 'solid' : 'outline'} /></span>
-              <span>{work.bookmarked ? 'Salva' : 'Bookmark'}</span>
+              <span>{work.bookmarked ? t('Salva') : 'Bookmark'}</span>
             </button>
-            {!isOwner ? <button className={`reader-social-button ${work.subscribed ? 'active' : ''}`} disabled={busy} aria-pressed={Boolean(work.subscribed)} onClick={toggleSubscription}>{work.subscribed ? <><NovaIcon name="check" size={19} /> Acompanhando</> : <><NovaIcon name="plus" size={19} /> Acompanhar</>}</button> : <Link className="reader-social-button active" href={`/works/${work.id}/manage`}><NovaIcon name="settings" size={19} /> Gerenciar</Link>}
-            {isOwner ? <Link className="reader-social-button" href={`/works/${work.id}/contribute`}><NovaIcon name="branch" size={19} /> Contribuições</Link> : work.allow_contributions ? <Link className="reader-social-button" href={`/works/${work.id}/contribute`}><NovaIcon name="branch" size={19} /> Contribuir</Link> : null}
-            {!isOwner && supportEnabled ? <Link className="reader-social-button support" href={`/support/${encodeURIComponent(work.author_username)}`}><NovaIcon name="heart" size={19} /> Apoiar autor</Link> : null}
-            {!isOwner ? <button className="reader-social-button subtle" onClick={event => {event.currentTarget.focus({preventScroll:true});openReport({ type: 'work', id: work.id, label: work.title })}}><NovaIcon name="flag" size={19} /> Denunciar</button> : null}
-            {offlineCandidate ? <button className={`reader-social-button ${offlineSaved ? 'active' : ''}`} onClick={() => void saveOfflineCopy()}><NovaIcon name="cloud" size={19} /> {offlineSaved ? 'Offline ✓' : 'Salvar offline'}</button> : offlineReading ? <span className="reader-social-button" role="status"><NovaIcon name="cloud" size={19} /> Leitura offline</span> : null}
-            {!isOwner ? <select className="reader-library-select" value={libraryState} onChange={(event) => { if (event.target.value) void setLibraryState(event.target.value as LibraryState) }} aria-label="Adicionar à biblioteca"><option value="">Biblioteca…</option><option value="TO_READ">Quero ler</option><option value="READING">Lendo</option><option value="COMPLETED">Concluída</option><option value="FAVORITE">Favorita</option></select> : null}
+            {!isOwner ? <button className={`reader-social-button ${work.subscribed ? 'active' : ''}`} disabled={busy} aria-pressed={Boolean(work.subscribed)} onClick={toggleSubscription}>{work.subscribed ? <><NovaIcon name="check" size={19} />{' '}{t("Acompanhando")}</> : <><NovaIcon name="plus" size={19} />{' '}{t("Acompanhar")}</>}</button> : <Link className="reader-social-button active" href={`/works/${work.id}/manage`}><NovaIcon name="settings" size={19} />{' '}{t("Gerenciar")}</Link>}
+            {isOwner ? <Link className="reader-social-button" href={`/works/${work.id}/contribute`}><NovaIcon name="branch" size={19} />{' '}{t("Contribuições")}</Link> : work.allow_contributions ? <Link className="reader-social-button" href={`/works/${work.id}/contribute`}><NovaIcon name="branch" size={19} />{' '}{t("Contribuir")}</Link> : null}
+            {!isOwner && supportEnabled ? <Link className="reader-social-button support" href={`/support/${encodeURIComponent(work.author_username)}`}><NovaIcon name="heart" size={19} />{' '}{t("Apoiar autor")}</Link> : null}
+            {!isOwner ? <button className="reader-social-button subtle" onClick={event => {event.currentTarget.focus({preventScroll:true});openReport({ type: 'work', id: work.id, label: work.title })}}><NovaIcon name="flag" size={19} />{' '}{t("Denunciar")}</button> : null}
+            {offlineCandidate ? <button className={`reader-social-button ${offlineSaved ? 'active' : ''}`} onClick={() => void saveOfflineCopy()}><NovaIcon name="cloud" size={19} /> {offlineSaved ? 'Offline ✓' : t('Salvar offline')}</button> : offlineReading ? <span className="reader-social-button" role="status"><NovaIcon name="cloud" size={19} />{' '}{t("Leitura offline")}</span> : null}
+            {!isOwner ? <select className="reader-library-select" value={libraryState} onChange={(event) => { if (event.target.value) void setLibraryState(event.target.value as LibraryState) }} aria-label={t("Adicionar à biblioteca")}><option value="">{t("Biblioteca…")}</option><option value="TO_READ">{t("Quero ler")}</option><option value="READING">{t("Lendo")}</option><option value="COMPLETED">{t("Concluída")}</option><option value="FAVORITE">{t("Favorita")}</option></select> : null}
           </div></div>
         </section>
 
         <div className="public-reader-layout">
           <aside className="public-chapter-sidebar">
-            <div className="public-chapter-sidebar-head"><span>CAPÍTULOS</span><b>{detail.chapters.length}</b></div>
-            <nav>{detail.chapters.map((chapter) => <button key={chapter.id} className={chapter.id === currentChapter?.id ? 'active' : ''} onClick={() => selectChapter(chapter.id)}><strong>{String(chapter.chapter_number).padStart(2, '0')}</strong><span>{chapter.title || `Capítulo ${chapter.chapter_number}`}</span><small>{fmt(chapter.word_count)} palavras</small></button>)}</nav>
+            <div className="public-chapter-sidebar-head"><span>{t("CAPÍTULOS")}</span><b>{detail.chapters.length}</b></div>
+            <nav>{detail.chapters.map((chapter) => <button key={chapter.id} className={chapter.id === currentChapter?.id ? 'active' : ''} aria-current={chapter.id === currentChapter?.id ? 'step' : undefined} onClick={() => selectChapter(chapter.id)}><strong>{String(chapter.chapter_number).padStart(2, '0')}</strong><span>{chapter.title || `${t("Capítulo")} ${chapter.chapter_number}`}</span><small>{fmt(chapter.word_count, locale)} {t('palavras')}</small></button>)}</nav>
           </aside>
 
           <section className="public-reader-main">
-            <div className="nova-reader-chapter-area">
-            <div className="public-reader-controls reader-pro-controls"><div><button type="button" aria-label="Diminuir tamanho do texto" onClick={() => { const next=Math.max(14,fontSize-1);setFontSize(next);void saveReaderPreferences({font_size:next}) }}>A−</button><span aria-live="polite" aria-atomic="true">{fontSize}px</span><button type="button" aria-label="Aumentar tamanho do texto" onClick={() => { const next=Math.min(32,fontSize+1);setFontSize(next);void saveReaderPreferences({font_size:next}) }}>A＋</button><button type="button" aria-label="Preferências de leitura" aria-expanded={readerPanelOpen} aria-controls={readerPanelOpen ? 'nova-reader-preferences' : undefined} className={readerPanelOpen ? 'active' : ''} onClick={() => setReaderPanelOpen(v=>!v)}>Aa</button></div><span>{currentChapter ? `Capítulo ${currentChapter.chapter_number} de ${detail.chapters.length}` : ''}</span></div>
+            <div id="nova-reader-chapter" className="nova-reader-chapter-area">
+            <div className="public-reader-controls reader-pro-controls"><div><button type="button" aria-label={t("Diminuir tamanho do texto")} onClick={() => { const next=Math.max(14,fontSize-1);setFontSize(next);void saveReaderPreferences({font_size:next}) }}>A−</button><span aria-live="polite" aria-atomic="true">{fontSize}px</span><button type="button" aria-label={t("Aumentar tamanho do texto")} onClick={() => { const next=Math.min(32,fontSize+1);setFontSize(next);void saveReaderPreferences({font_size:next}) }}>A＋</button><button type="button" aria-label={t("Preferências de leitura")} aria-expanded={readerPanelOpen} aria-controls={readerPanelOpen ? 'nova-reader-preferences' : undefined} className={readerPanelOpen ? 'active' : ''} onClick={() => setReaderPanelOpen(v=>!v)}>Aa</button></div><span>{currentChapter ? `${t("Capítulo")} ${currentChapter.chapter_number} ${t("de")} ${detail.chapters.length}` : ''}</span></div>
             {readerPanelOpen ? <div id="nova-reader-preferences" className="reader-pro-panel">
-              <label>Tema<select value={readerTheme} onChange={(event) => { const next=event.target.value as ReaderTheme;setReaderTheme(next);void saveReaderPreferences({theme:next}) }}><option value="DARK">Escuro</option><option value="LIGHT">Claro</option><option value="SEPIA">Sépia</option></select></label>
-              <label>Fonte<select value={readerFont} onChange={(event) => { const next=event.target.value as ReaderFont;setReaderFont(next);void saveReaderPreferences({font:next}) }}><option value="SERIF">Serif</option><option value="SANS">Sans</option><option value="MONO">Mono</option></select></label>
-              <label>Espaçamento<input type="range" min="1.3" max="2.4" step="0.1" value={lineHeight} onChange={(event) => { const next=Number(event.target.value);setLineHeight(next);void saveReaderPreferences({line_height:next}) }} /><span>{lineHeight.toFixed(1)}</span></label>
-              <label>Largura<input type="range" min="560" max="1050" step="20" value={readerWidth} onChange={(event) => { const next=Number(event.target.value);setReaderWidth(next);void saveReaderPreferences({width:next}) }} /><span>{readerWidth}px</span></label>
-              <label className="reader-focus-toggle"><input type="checkbox" checked={focusMode} onChange={(event) => { const next=event.target.checked;setFocusMode(next);void saveReaderPreferences({focus:next}) }} /><span>Modo foco</span></label>
-              {readerVisitor.available?<label className="nova-reader-visit-toggle"><input type="checkbox" checked={readerVisitor.enabled} onChange={event=>{if(!readerVisitor.toggle(event.target.checked))notify('Não foi possível salvar a preferência neste navegador.')}}/><span>Visitas do mascote na margem<small>Opcional, neste navegador. Raras e sempre pausadas no modo foco.</small></span></label>:null}
+              <label>{t("Tema")}<select value={readerTheme} onChange={(event) => { const next=event.target.value as ReaderTheme;setReaderTheme(next);void saveReaderPreferences({theme:next}) }}><option value="DARK">{t("Escuro")}</option><option value="LIGHT">{t("Claro")}</option><option value="SEPIA">{t("Sépia")}</option></select></label>
+              <label>{t("Fonte")}<select value={readerFont} onChange={(event) => { const next=event.target.value as ReaderFont;setReaderFont(next);void saveReaderPreferences({font:next}) }}><option value="SERIF">Serif</option><option value="SANS">Sans</option><option value="MONO">Mono</option></select></label>
+              <label>{t("Espaçamento")}<input type="range" min="1.3" max="2.4" step="0.1" value={lineHeight} onChange={(event) => { const next=Number(event.target.value);setLineHeight(next);void saveReaderPreferences({line_height:next}) }} /><span>{lineHeight.toFixed(1)}</span></label>
+              <label>{t("Largura")}<input type="range" min="560" max="1050" step="20" value={readerWidth} onChange={(event) => { const next=Number(event.target.value);setReaderWidth(next);void saveReaderPreferences({width:next}) }} /><span>{readerWidth}px</span></label>
+              <label className="reader-focus-toggle"><input type="checkbox" checked={focusMode} onChange={(event) => { const next=event.target.checked;setFocusMode(next);void saveReaderPreferences({focus:next}) }} /><span>{t("Modo foco")}</span></label>
+              <ReaderPaperStudio value={paper} theme={readerTheme} baseFont={readerFont} onChange={updatePaper} stored={paperStored}/>
+              {readerVisitor.available?<label className="nova-reader-visit-toggle"><input type="checkbox" checked={readerVisitor.enabled} onChange={event=>{if(!readerVisitor.toggle(event.target.checked))notify('Não foi possível salvar a preferência neste navegador.')}}/><span>Visitas do mascote na margem<small>{t("Opcional, neste navegador. Raras e sempre pausadas no modo foco.")}</small></span></label>:null}
             </div> : null}
-            {currentChapter ? <article key={currentChapter.id} data-reader-chapter={currentChapter.id} className={"public-chapter-paper"+(readerVisitor.enabled&&!offlineReading&&!focusMode?" nova-reader-visit-reserved":"")}>
+            {currentChapter ? <article key={currentChapter.id} data-reader-chapter={currentChapter.id} {...readerPaperData(paper,readerTheme)} style={readerPaperStyle(paper,readerTheme)} className={"public-chapter-paper"+(readerVisitor.enabled&&!offlineReading&&!focusMode?" nova-reader-visit-reserved":"")}>
               {readerVisitor.enabled&&!offlineReading?<NovaContextVisitor kind="reader" paused={focusMode||readerPanelOpen||Boolean(reportTarget)}/>:null}
-              <header><p className="eyebrow">Capítulo {String(currentChapter.chapter_number).padStart(2, '0')}</p><h2>{currentChapter.title || `Capítulo ${currentChapter.chapter_number}`}</h2>{currentChapter.notes_before ? <div className="chapter-note before"><strong>Nota do autor</strong><p>{currentChapter.notes_before}</p></div> : null}</header>
-              <div className="reader-rich-text public-reader-rich" dangerouslySetInnerHTML={{ __html: sanitizeStoryHtml(currentChapter.content) }} />
-              {currentChapter.notes_after ? <div className="chapter-note after"><strong>Nota final</strong><p>{currentChapter.notes_after}</p></div> : null}
-              <footer className="public-chapter-footer"><button disabled={!detail.chapters.some((chapter) => chapter.chapter_number < currentChapter.chapter_number)} onClick={() => { const index = detail.chapters.findIndex((chapter) => chapter.id === currentChapter.id); const prev = detail.chapters[index - 1]; if (prev) selectChapter(prev.id) }}>← Anterior</button><span>✦</span><button disabled={!detail.chapters.some((chapter) => chapter.chapter_number > currentChapter.chapter_number)} onClick={() => { const index = detail.chapters.findIndex((chapter) => chapter.id === currentChapter.id); const next = detail.chapters[index + 1]; if (next) selectChapter(next.id) }}>Próximo →</button></footer>
-            </article> : <div className="studio-empty"><p>Esta obra ainda não possui capítulos disponíveis.</p></div>}
+              <header><p className="eyebrow">{t("Capítulo")}{' '}{String(currentChapter.chapter_number).padStart(2, '0')}</p><h2>{currentChapter.title || `${t("Capítulo")} ${currentChapter.chapter_number}`}</h2>{currentChapter.notes_before ? <div className="chapter-note before"><strong>{t("Nota do autor")}</strong><p>{currentChapter.notes_before}</p></div> : null}</header>
+              <div className="reader-rich-text public-reader-rich" lang={contentLanguage(work.language)} dangerouslySetInnerHTML={{ __html: safeChapterHtml }} />
+              {currentChapter.notes_after ? <div className="chapter-note after"><strong>{t("Nota final")}</strong><p>{currentChapter.notes_after}</p></div> : null}
+              <footer className="public-chapter-footer"><button disabled={!detail.chapters.some((chapter) => chapter.chapter_number < currentChapter.chapter_number)} onClick={() => { const index = detail.chapters.findIndex((chapter) => chapter.id === currentChapter.id); const prev = detail.chapters[index - 1]; if (prev) selectChapter(prev.id) }}>{t("← Anterior")}</button><span>✦</span><button disabled={!detail.chapters.some((chapter) => chapter.chapter_number > currentChapter.chapter_number)} onClick={() => { const index = detail.chapters.findIndex((chapter) => chapter.id === currentChapter.id); const next = detail.chapters[index + 1]; if (next) selectChapter(next.id) }}>{t("Próximo →")}</button></footer>
+            </article> : <div className="studio-empty"><p>{t("Esta obra ainda não possui capítulos disponíveis.")}</p></div>}
             </div>
 
             {currentChapter ? <section className="public-comments">
-              <header><div><p className="eyebrow">Conversa</p><h2>Comentários</h2></div><span>{comments.length}</span></header>
-              {work.allow_comments ? <form key={currentChapter.id} className="public-comment-form" onSubmit={submitComment}>{replyTo ? <div className="reply-context"><span>Respondendo a <strong>@{replyTo.profile?.username}</strong></span><button type="button" onClick={() => setReplyTo(null)} aria-label="Cancelar resposta"><NovaIcon name="close" size={15} /></button></div> : null}<textarea name="comment" maxLength={20000} placeholder={user ? 'Deixe um comentário sobre este capítulo…' : 'Entre para comentar…'} disabled={!user || busy} rows={4} /><div><small>Seja gentil com outros leitores e autores.</small>{user ? <button className="primary-button" disabled={busy}>Publicar comentário</button> : <Link className="primary-button" href={`/explore?auth=login&return=${encodeURIComponent(`/works/${work.id}`)}`}>Entrar para comentar</Link>}</div></form> : <div className="comments-closed">Os comentários estão desativados nesta obra.</div>}
-              <div className="public-comment-list">{topLevel.map((comment) => <article className="public-comment-thread" key={comment.id}><div className="public-comment-item"><Link className="studio-avatar" href={`/users/${encodeURIComponent(comment.profile?.username || '')}`}>{(comment.profile?.display_name || comment.profile?.username || 'U').slice(0,1).toUpperCase()}</Link><div><p><Link href={`/users/${encodeURIComponent(comment.profile?.username || '')}`}><strong>{comment.profile?.display_name || comment.profile?.username || 'Usuário'}</strong></Link><small>{new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(comment.created_at))}</small></p><div className="comment-body">{comment.body}</div><footer>{user ? <button onClick={() => setReplyTo(comment)}>Responder</button> : null}{user?.id !== comment.user_id ? <button onClick={event => {event.currentTarget.focus({preventScroll:true});openReport({ type: 'comment', id: comment.id, label: `comentário de @${comment.profile?.username || 'usuário'}` })}}>Denunciar</button> : null}</footer></div></div>{repliesFor(comment.id).map((reply) => <div className="public-comment-item reply" key={reply.id}><Link className="studio-avatar" href={`/users/${encodeURIComponent(reply.profile?.username || '')}`}>{(reply.profile?.display_name || reply.profile?.username || 'U').slice(0,1).toUpperCase()}</Link><div><p><Link href={`/users/${encodeURIComponent(reply.profile?.username || '')}`}><strong>{reply.profile?.display_name || reply.profile?.username || 'Usuário'}</strong></Link><small>{new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' }).format(new Date(reply.created_at))}</small></p><div className="comment-body">{reply.body}</div><footer>{user?.id !== reply.user_id ? <button onClick={event => {event.currentTarget.focus({preventScroll:true});openReport({ type: 'comment', id: reply.id, label: `resposta de @${reply.profile?.username || 'usuário'}` })}}>Denunciar</button> : null}</footer></div></div>)}</article>)}</div>
+              <header><div><p className="eyebrow">{t("Conversa")}</p><h2>{t("Comentários")}</h2></div><span>{comments.length}</span></header>
+              {work.allow_comments ? <form key={currentChapter.id} className="public-comment-form" onSubmit={submitComment}>{replyTo ? <div className="reply-context"><span>{t("Respondendo a")}{' '}<strong>@{replyTo.profile?.username}</strong></span><button type="button" onClick={() => setReplyTo(null)} aria-label={t("Cancelar resposta")}><NovaIcon name="close" size={15} /></button></div> : null}<textarea name="comment" maxLength={20000} placeholder={user ? t('Deixe um comentário sobre este capítulo…') : t('Entre para comentar…')} disabled={!user || busy} rows={4} /><div><small>{t('Seja gentil com outros leitores e autores.')}</small>{user ? <button className="primary-button" disabled={busy}>{t("Publicar comentário")}</button> : <Link className="primary-button" href={`/explore?auth=login&return=${encodeURIComponent(`/works/${work.id}`)}`}>{t("Entrar para comentar")}</Link>}</div></form> : <div className="comments-closed">{t("Os comentários estão desativados nesta obra.")}</div>}
+              <div className="public-comment-list">{topLevel.map((comment) => <article className="public-comment-thread" key={comment.id}><div className="public-comment-item"><Link className="studio-avatar" href={`/users/${encodeURIComponent(comment.profile?.username || '')}`}>{(comment.profile?.display_name || comment.profile?.username || 'U').slice(0,1).toUpperCase()}</Link><div><p><Link href={`/users/${encodeURIComponent(comment.profile?.username || '')}`}><strong>{comment.profile?.display_name || comment.profile?.username || t('Usuário')}</strong></Link><small>{new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(comment.created_at))}</small></p><div className="comment-body">{comment.body}</div><footer>{user ? <button onClick={() => setReplyTo(comment)}>{t('Responder')}</button> : null}{user?.id !== comment.user_id ? <button onClick={event => {event.currentTarget.focus({preventScroll:true});openReport({ type: 'comment', id: comment.id, label: `${locale==='en'?'comment by':'comentário de'} @${comment.profile?.username || (locale==='en'?'user':'usuário')}` })}}>{t("Denunciar")}</button> : null}</footer></div></div>{repliesFor(comment.id).map((reply) => <div className="public-comment-item reply" key={reply.id}><Link className="studio-avatar" href={`/users/${encodeURIComponent(reply.profile?.username || '')}`}>{(reply.profile?.display_name || reply.profile?.username || 'U').slice(0,1).toUpperCase()}</Link><div><p><Link href={`/users/${encodeURIComponent(reply.profile?.username || '')}`}><strong>{reply.profile?.display_name || reply.profile?.username || t('Usuário')}</strong></Link><small>{new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short' }).format(new Date(reply.created_at))}</small></p><div className="comment-body">{reply.body}</div><footer>{user?.id !== reply.user_id ? <button onClick={event => {event.currentTarget.focus({preventScroll:true});openReport({ type: 'comment', id: reply.id, label: `${locale==='en'?'reply by':'resposta de'} @${reply.profile?.username || (locale==='en'?'user':'usuário')}` })}}>{t("Denunciar")}</button> : null}</footer></div></div>)}</article>)}</div>
             </section> : null}
             {DISCOVERY_SHELVES_ENABLED&&!focusMode&&!offlineReading&&['PUBLIC','UNLISTED'].includes(work.visibility)&&work.status!=='DRAFT'?<ReaderRelatedWorks key={work.id} supabase={supabase} workId={work.id} creatorId={work.creator_id} authorUsername={work.author_username} authorName={work.author_display_name} viewerId={user?.id||null} isCurrent={isCurrent}/>:null}
           </section>
         </div>
       </main>
 
-      {reportTarget ? <div className="report-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) closeReport() }}><form ref={reportDialogRef} className="report-dialog" role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" aria-busy={busy} tabIndex={-1} onSubmit={submitReport}><header><div><p className="eyebrow">Segurança da comunidade</p><h2 id="report-dialog-title" tabIndex={-1} data-modal-initial>Denunciar {reportTarget.label}</h2></div><button type="button" onClick={closeReport} disabled={busy} aria-label="Fechar denúncia"><NovaIcon name="close" size={18} /></button></header><label>Motivo<select value={reportReason} onChange={(event) => setReportReason(event.target.value)}><option value="HARASSMENT">Assédio ou ataque pessoal</option><option value="HATE">Discurso de ódio</option><option value="SPAM">Spam</option><option value="PLAGIARISM">Plágio</option><option value="ILLEGAL">Conteúdo ilegal</option><option value="OTHER">Outro</option></select></label><label>Detalhes<textarea value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} rows={5} maxLength={5000} placeholder="Explique o problema para a equipe de moderação." /></label><p>Relate apenas o necessário. Não inclua senhas ou dados pessoais desnecessários.</p>{reportErrorMessage ? <p role="alert">{reportErrorMessage}</p> : null}<footer><button className="ghost-button" type="button" onClick={closeReport} disabled={busy}>Cancelar</button><button className="primary-button" disabled={busy}>{busy ? 'Enviando…' : 'Enviar denúncia'}</button></footer></form></div> : null}
-      {message ? <div className="reader-page-toast" role="status">{message}</div> : null}
+      {reportTarget ? <div className="report-backdrop nova-report-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) closeReport() }}>
+        <form ref={reportDialogRef} className="report-dialog nova-report-dialog" role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" aria-busy={busy} tabIndex={-1} onSubmit={submitReport}>
+          <header><div><p className="eyebrow">{t('Segurança da comunidade')}</p><h2 id="report-dialog-title" tabIndex={-1} data-modal-initial>{t("Denunciar")}{' '}{reportTarget.label}</h2><span className="nova-report-kind">{reportTarget.type==='work'?(locale==='en'?'Work':'Obra'):(locale==='en'?'Comment':'Comentário')}</span></div><button type="button" onClick={closeReport} disabled={busy} aria-label={t("Fechar denúncia")}><NovaIcon name="close" size={18} /></button></header>
+          <p className="nova-report-intro">{locale==='en'?'Choose the reason for moderator review. A report does not automatically remove content.':'Escolha o motivo para revisão da moderação. Uma denúncia não remove conteúdo automaticamente.'}</p>
+          <label>{t("Motivo")}<select aria-describedby="nova-report-guidance" value={reportReason} disabled={busy} onChange={(event) => setReportReason(event.target.value)}><option value="HARASSMENT">{t("Assédio ou ataque pessoal")}</option><option value="HATE">{t("Discurso de ódio")}</option><option value="SPAM">Spam</option><option value="PLAGIARISM">{t("Plágio")}</option><option value="ILLEGAL">{t("Conteúdo ilegal")}</option><option value="OTHER">{t("Outro")}</option></select></label>
+          <div className="nova-report-guidance" id="nova-report-guidance"><NovaIcon name="flag" size={18}/><p>{(REPORT_GUIDANCE[reportReason]||REPORT_GUIDANCE.OTHER)[locale==='en'?0:1]}</p></div>
+          <label>{t("Detalhes")} <span className="nova-report-optional">{locale==='en'?'Optional':'Opcional'}</span><textarea aria-describedby="nova-report-guidance nova-report-privacy" value={reportDetails} disabled={busy} onChange={(event) => setReportDetails(event.target.value)} rows={4} maxLength={5000} placeholder={t("Explique o problema para a equipe de moderação.")} /></label>
+          <div className="nova-report-note"><p id="nova-report-privacy">{t("Relate apenas o necessário. Não inclua senhas ou dados pessoais desnecessários.")}</p><span aria-hidden="true">{reportDetails.length.toLocaleString(locale)} / {(5000).toLocaleString(locale)}</span></div>
+          {reportErrorMessage ? <p role="alert" className="nova-report-error">{translateKnownMessage(reportErrorMessage)}</p> : null}
+          <footer><button className="ghost-button" type="button" onClick={closeReport} disabled={busy}>{t("Cancelar")}</button><button className="primary-button" disabled={busy}>{busy ? t('Enviando…') : t('Enviar denúncia')}</button></footer>
+        </form></div> : null}
+      {message ? <div className="reader-page-toast" role="status">{translateKnownMessage(message)}</div> : null}
     </>
   )
 }

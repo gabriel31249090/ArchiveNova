@@ -1,4 +1,4 @@
-const {chromium}=require('playwright'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),{mkdirSync}=require('node:fs'),root=require('node:path').resolve(__dirname,'../..')
+const engine=require('./browser-engine.cjs'),{spawn}=require('node:child_process'),{createServer}=require('node:http'),assert=require('node:assert/strict'),{mkdirSync}=require('node:fs'),root=require('node:path').resolve(__dirname,'../..')
 const origin='http://127.0.0.1:3109',db='http://127.0.0.1:3119',owner='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',did='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',c1='cccccccc-cccc-4ccc-accc-cccccccccccc',c2='dddddddd-dddd-4ddd-addd-dddddddddddd'
 const user={id:owner,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',app_metadata:{},user_metadata:{},created_at:new Date(0).toISOString()}
 const claims={sub:owner,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000),iss:db+'/auth/v1'}
@@ -26,16 +26,51 @@ const stub=createServer(async(req,res)=>{
 ;(async()=>{
  await new Promise(ok=>stub.listen(3119,'127.0.0.1',ok))
  const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
- let browser
+ let browser,fixture
  try{
   for(let i=0;i<40;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
-  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
+  fixture=await engine.fixture(3109);browser=await engine.launch()
+  if(process.env.NOVA_QA_WORKSPACE_LOCALE==='1'){
+   for(const [width,theme] of [[320,'light'],[390,'dark'],[1366,'light'],[1366,'dark']]){
+    reset();const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
+    await ctx.addInitScript(theme=>{localStorage.setItem('archiveNovaTheme',theme);localStorage.setItem('archive-nova:ui-locale:v1','en')},theme)
+    await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
+    let release
+    await ctx.route('**/rpc/writer_search_draft',async r=>{const body=r.request().postDataJSON();if(body.search_text==='Delayed'){await new Promise(ok=>{release=ok});await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{chapter_id:c1,title:'Old result',position:1,matches:1}])});return}if(body.search_text==='NoMatch'){await r.fulfill({status:200,contentType:'application/json',body:'[]'});return}await engine.routeLocalFixture(r,fixture,db)})
+    const p=await ctx.newPage();await p.goto(fixture.origin+'/write/'+did)
+    const textbox=p.locator('.tiptap[contenteditable=true]');await textbox.getByText('QA QA . Texto',{exact:true}).waitFor()
+    const launcher=p.getByRole('button',{name:'Workspace',exact:true}),dock=p.locator('#writer-workspace-dock');await launcher.click()
+    await dock.getByRole('button',{name:'Chapters',exact:true}).click()
+    const board=dock.getByLabel('Chapter board');await board.waitFor()
+    eq(await board.locator('article').count(),2);eq(await board.getByRole('button',{name:'Move up Primeiro capítulo'}).isDisabled(),true);eq(await board.getByRole('button',{name:'Move down Segundo capítulo'}).isDisabled(),true)
+    eq(await board.getByText('Draft',{exact:true}).count(),2);eq(await board.getByText('Primeiro capítulo',{exact:true}).count(),1)
+    if(process.env.NOVA_QA_SCREENSHOTS)await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/workspace-board-en-'+width+'-'+theme+'.png'})
+    await board.getByRole('button',{name:'Edit Primeiro capítulo'}).click();const synopsis=dock.getByRole('textbox',{name:'Private synopsis'});await synopsis.fill('Fictional private draft QA')
+    await p.evaluate(()=>{localStorage.setItem('archive-nova:ui-locale:v1','pt-BR');window.dispatchEvent(new Event('archive-nova:ui-locale-change'))})
+    await dock.getByRole('button',{name:'Capítulos',exact:true}).waitFor();eq(await dock.getByLabel('Sinopse privada').inputValue(),'Fictional private draft QA')
+    await dock.getByRole('button',{name:'Ferramentas',exact:true}).click();const input=dock.getByLabel('Encontrar'),replace=dock.getByLabel('Substituir por')
+    await input.fill('Delayed');await dock.getByRole('button',{name:'Buscar',exact:true}).click();for(let i=0;i<100&&!release;i++)await p.waitForTimeout(20);assert(release)
+    eq(await dock.getByRole('button',{name:'Buscar',exact:true}).isDisabled(),true);await input.fill('NoMatch');release()
+    await p.waitForFunction(()=>!Array.from(document.querySelectorAll('#writer-workspace-dock button')).find(x=>x.innerText==='Buscar')?.disabled)
+    eq(await dock.getByText('Old result',{exact:false}).count(),0);await dock.getByRole('button',{name:'Buscar',exact:true}).click();await dock.getByText('Nenhum capítulo encontrado.',{exact:true}).waitFor();eq(replaceCalls.length,0)
+    await input.fill('BuscaGlobal');await replace.fill('TextoNovo');await dock.getByRole('button',{name:'Buscar',exact:true}).click();await dock.getByRole('button',{name:/Segundo capítulo.*1 ocorrência/}).waitFor()
+    await p.evaluate(()=>{localStorage.setItem('archive-nova:ui-locale:v1','en');window.dispatchEvent(new Event('archive-nova:ui-locale-change'))})
+    await dock.getByRole('button',{name:'Tools',exact:true}).waitFor();eq(await dock.getByLabel('Find').inputValue(),'BuscaGlobal');eq(await dock.getByLabel('Replace with').inputValue(),'TextoNovo');eq(await dock.getByRole('button',{name:/Segundo capítulo.*1 match/}).count(),1)
+    await dock.getByRole('button',{name:'Preview changes',exact:true}).click();await dock.getByText(/1 match in 1 chapter.*Preview/).waitFor();eq(replaceCalls.length,1);eq(replaceCalls[0].apply_changes,false);eq(chapters[1].content_html.includes('BuscaGlobal'),true)
+    if(process.env.NOVA_QA_SCREENSHOTS)await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/workspace-tools-en-'+width+'-'+theme+'.png'})
+    p.once('dialog',async d=>{eq(d.message().includes('A version will be saved'),true);await d.dismiss()});await dock.getByRole('button',{name:'Replace',exact:true}).click();await p.waitForTimeout(150);eq(replaceCalls.length,1);eq(chapters[1].content_html.includes('BuscaGlobal'),true)
+    eq(await dock.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true)
+    await p.evaluate(require('axe-core').source);const audit=await p.evaluate(async()=>{const a=await window.axe.run(document.querySelector('#writer-workspace-dock'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {violations:a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),incomplete:a.incomplete.length}});console.log({width,theme,audit:JSON.stringify(audit)});eq(audit.violations.length,0)
+    await ctx.close()
+   }
+   console.log('Workspace bilingual board, draft and search checks:',checks);return
+  }
   for(const width of [320,390,1366]){
    reset()
    const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
-   await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:origin,sameSite:'Lax'}])
-   await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
-   const p=await ctx.newPage();await p.goto(origin+'/write/'+did);const textbox=p.getByRole('textbox',{name:'Texto do capítulo'});await textbox.waitFor()
+   await ctx.addInitScript(()=>localStorage.setItem('archive-nova:ui-locale:v1','pt-BR'));await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}])
+   await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
+   const p=await ctx.newPage();await p.goto(fixture.origin+'/write/'+did);const textbox=p.getByRole('textbox',{name:'Texto do capítulo'});await textbox.waitFor()
    await p.keyboard.press('Control+f')
    const find=p.locator('.writer-find-panel'),input=find.getByRole('textbox',{name:'Localizar'}),replace=find.getByRole('textbox',{name:'Substituir por'})
    await input.waitFor();await input.fill('.');eq(await find.locator('.writer-find-row>span').textContent(),'0/1')
@@ -72,5 +107,5 @@ const stub=createServer(async(req,res)=>{
    await ctx.close()
   }
   console.log('Writer visible search UI assertions:',checks)
- }finally{await browser?.close();app.kill();stub.close()}
+ }finally{await browser?.close();await fixture?.close();app.kill();stub.close()}
 })().catch(e=>{console.error(e.stack);process.exitCode=1})

@@ -95,7 +95,7 @@ const WriterHeadingHighlight=Extension.create({
  }
 })
 
-export function createArchiveEditorExtensions(placeholder = 'Comece a escrever sua história…') {
+export function createArchiveEditorExtensions(placeholder: string | (()=>string) = 'Comece a escrever sua história…') {
   return [
     StarterKit.configure({
       heading: { levels: [1, 2, 3] },

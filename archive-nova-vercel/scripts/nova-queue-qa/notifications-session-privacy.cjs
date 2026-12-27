@@ -29,10 +29,31 @@ async function main(){
   app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3109'],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'})
   for(let i=0;i<60;i++){try{if((await fetch(origin)).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
-  async function open(width=390,id=a,theme=null){const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme||'light'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());if(theme)await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme);const p=await ctx.newPage();await p.goto(origin+'/notifications');return {ctx,p}}
+  async function open(width=390,id=a,theme=null){const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',colorScheme:theme||'light'});if(id)await ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort());if(theme)await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme);await ctx.addInitScript(()=>localStorage.setItem('archive-nova:ui-locale:v1','pt-BR'));const p=await ctx.newPage();await p.goto(origin+'/notifications');return {ctx,p}}
   async function change(t,id){await t.ctx.clearCookies();if(id)await t.ctx.addCookies([{name:'sb-127-auth-token',value:cookie(id),url:origin,sameSite:'Lax'}]);await t.p.evaluate(v=>{const c=new BroadcastChannel('sb-127-auth-token');c.postMessage({event:v?'SIGNED_IN':'SIGNED_OUT',session:v});c.close()},id?session(id):null)}
   const row=(t,id)=>t.p.locator('.notification-row').filter({hasText:item(id).work_title})
   if(process.env.NOVA_QA_AUTH_VISUAL==='1'){await require('./authenticated-visual.cjs').runAuthenticatedVisual('notifications-session-privacy',[{name:'notifications',open:(w,t)=>open(w,a,t),ready:t=>row(t,a).waitFor(),extra:[['unread-filter',async t=>{await t.p.getByRole('button',{name:'Somente não lidas'}).click();await row(t,a).waitFor()}]]}],{check:()=>{eq(writes,0)}});return}
+  if(process.env.NOVA_QA_NOTIFICATION_POLISH==='1'){
+    const fs=require('node:fs'),dest=process.env.NOVA_QA_SCREENSHOTS; if(dest)fs.mkdirSync(dest,{recursive:true})
+    for(const w of [320,390,1366])for(const theme of ['light','dark']){
+      readBy={};const t=await open(w,a,theme),p=t.p;await row(t,a).waitFor()
+      eq(await p.getByRole('button',{name:'Somente não lidas'}).getAttribute('aria-pressed'),'false')
+      eq(await p.getByRole('link',{name:'Preferências'}).getAttribute('href'),'/settings/notifications')
+      eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+      eq(await p.locator('.notifications-head-actions button,.notifications-head-actions a,.notifications-category-tabs button').evaluateAll(xs=>xs.every(x=>x.getBoundingClientRect().height>=44)),true)
+      if(dest)await p.screenshot({path:dest+'/notifications-'+w+'-'+theme+'-pt.png'})
+      await p.getByRole('button',{name:'English',exact:true}).click()
+      await p.getByRole('button',{name:'Unread only'}).waitFor()
+      eq(await row(t,a).innerText().then(x=>x.includes(item(a).work_title)),true)
+      eq(await row(t,a).getByText('New chapter published',{exact:true}).count(),1)
+      eq(await p.getByRole('button',{name:'Mark all as read'}).count(),1)
+      await p.getByRole('button',{name:/Updates/}).click();await row(t,a).waitFor()
+      eq(await p.getByRole('button',{name:/Updates/}).getAttribute('aria-pressed'),'true')
+      eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+      if(dest)await p.screenshot({path:dest+'/notifications-'+w+'-'+theme+'-en.png'})
+      await t.ctx.close()
+    }eq(writes,0); console.log('Notification polish visual assertions:',checks);return
+  }
   if(process.env.NOVA_QA_LEGACY==='1'){const t=await open();await row(t,a).waitFor();await change(t,b);await t.p.waitForTimeout(1000);eq(await row(t,a).count(),1);await t.ctx.close();return}
   for(const w of [320,390,1366]){readBy={};const t=await open(w);await row(t,a).waitFor();eq(await row(t,a).count(),1);await change(t,b);await row(t,b).waitFor();eq(await row(t,a).count(),0);await t.p.getByRole('button',{name:'Somente não lidas'}).click();await row(t,b).waitFor();await t.p.getByRole('button',{name:'Marcar todas como lidas'}).click();await t.p.getByRole('heading',{name:'Tudo lido'}).waitFor();eq(await row(t,b).count(),0);await change(t,null);await t.p.getByRole('heading',{name:'Entre para ver sua atividade.'}).waitFor();eq(await t.p.locator('.notification-row').count(),0);eq(await t.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await t.ctx.close()}
   readBy={};oldDelay=true;const start=reads.length,d=await open();for(let i=0;i<50&&!reads.slice(start).includes(a);i++)await new Promise(r=>setTimeout(r,25));eq(reads.slice(start).includes(a),true);await change(d,b);await row(d,b).waitFor();await d.p.waitForTimeout(1400);eq(await row(d,a).count(),0);await d.ctx.close();oldDelay=false

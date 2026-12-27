@@ -7,6 +7,20 @@ import {NovaIcon} from '@/components/ui/nova-icon'
 import {validateStaticCoverImage,assertStaticImageDimensions} from '@/lib/nova-cover-image'
 import {reportClientIssue} from '@/lib/client-diagnostic'
 
+const imageEnglish:Record<string,string>={
+  "Imagem grande demais ou inválida. Use até 6.000 px por lado e 24 megapixels.": "Image too large or invalid. Use up to 6,000 px per side and 24 megapixels.",
+  "Escolha JPEG, PNG ou WebP estático de até 10 MB.": "Choose static JPEG, PNG or WebP up to 10 MB.",
+  "Use uma imagem JPEG, PNG ou WebP estática e válida.": "Use a valid static JPEG, PNG or WebP image.",
+  "Não foi possível abrir a imagem. Verifique o arquivo e tente novamente.": "Could not open the image. Check the file and try again.",
+  "Não foi possível preparar a imagem.": "Could not prepare image.",
+  "Não foi possível compactar a imagem para 1 MB.": "Could not compress image to 1 MB.",
+  "Entre na sua conta para guardar imagens privadas. O texto local continua salvo.": "Sign in to store private images. Your local text is still saved.",
+  "Sua conta mudou. Tente novamente.": "Your account changed. Try again.",
+  "Limite inicial de imagens atingido.": "Image quota reached.",
+  "Não foi possível salvar a imagem.": "Could not save image.",
+  "A imagem ficou na sua conta, mas o editor mudou.": "The image is in your account, but the editor changed.",
+  "Não foi possível inserir a imagem. Tente novamente.": "Could not insert image. Try again."
+}
 const enabled=process.env.NEXT_PUBLIC_NOVA_WRITER_IMAGES==='true'
 class WriterImageInputError extends Error {}
 const maxInputSide=6000,maxInputPixels=24_000_000
@@ -32,7 +46,8 @@ async function compactImage(file:File):Promise<Blob>{
   throw new WriterImageInputError('Não foi possível compactar a imagem para 1 MB.')
  }finally{bitmap.close()}
 }
-export function WriterImageInsert({editor}:{editor:Editor|null}){
+export function WriterImageInsert({editor,language='pt-BR'}:{editor:Editor|null;language?:'en'|'pt-BR'}){
+ const tr=(pt:string,en:string)=>language==='en'?en:pt
  const input=useRef<HTMLInputElement>(null),inFlight=useRef(false)
  const [busy,setBusy]=useState(false),[error,setError]=useState('')
  if(!enabled||!editor)return null
@@ -52,5 +67,5 @@ export function WriterImageInsert({editor}:{editor:Editor|null}){
    }catch(error){if(!(error instanceof WriterImageInputError))reportClientIssue('writer-image-insert');setError(error instanceof WriterImageInputError?error.message:'Não foi possível inserir a imagem. Tente novamente.')}
    finally{inFlight.current=false;setBusy(false);if(input.current)input.current.value=''}
  }
- return <div className="writer-image-insert"><input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file)}}/><button type="button" className="writer-tool-button writer-image-insert-button" disabled={busy} title="Inserir imagem" aria-label="Inserir imagem" onClick={()=>input.current?.click()}><NovaIcon name="image" size={17}/><span>{busy?'Salvando…':'Imagem'}</span></button>{error?<span role="alert" className="writer-image-insert-error">{error}</span>:null}</div>
+ return <div className="writer-image-insert"><input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file)}}/><button type="button" className="writer-tool-button writer-image-insert-button" disabled={busy} title={tr("Inserir imagem","Insert image")} aria-label={tr("Inserir imagem","Insert image")} onClick={()=>input.current?.click()}><NovaIcon name="image" size={17}/><span>{busy?tr('Salvando…','Saving…'):tr('Imagem','Image')}</span></button>{error?<span role="alert" className="writer-image-insert-error">{language==='en'?imageEnglish[error]||error:error}</span>:null}</div>
 }

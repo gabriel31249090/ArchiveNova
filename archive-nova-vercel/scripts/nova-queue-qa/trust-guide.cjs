@@ -1,0 +1,24 @@
+/** Local Trust & Safety reporting/appeal guidance checks. No real reports. */
+const engine=require('./browser-engine.cjs'),{spawn}=require('node:child_process'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+const root=path.resolve(__dirname,'../..'),port=3106,origin='http://127.0.0.1:'+port
+;(async()=>{const app=spawn(process.execPath,[root+'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(port)],{cwd:root,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:'ignore'});let browser,fixture,checks=0;const eq=(a,b)=>{assert.deepEqual(a,b);checks++};const dir=process.env.NOVA_QA_SCREENSHOTS;if(dir)fs.mkdirSync(dir,{recursive:true});try{
+ for(let i=0;i<60;i++){try{if((await fetch(origin+'/trust')).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
+ const response=await fetch(origin+'/trust');eq(response.status,200);eq((await response.text()).includes('Human decisions.'),true);eq((await fetch(origin+'/sac')).status,200);eq((await fetch(origin+'/faq')).status,200)
+ fixture=await engine.fixture(port);browser=await engine.launch()
+ for(const width of [320,390,768,1366])for(const theme of ['light','dark']){
+  const ctx=await browser.newContext({...fixture.context,viewport:{width,height:900},colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block'})
+  await ctx.addInitScript(t=>{localStorage.setItem('archiveNovaTheme',t);if(!localStorage.getItem('archive-nova:ui-locale:v1'))localStorage.setItem('archive-nova:ui-locale:v1','en')},theme)
+  const page=await ctx.newPage(),errors=[],external=[];page.on('pageerror',e=>errors.push(e.message));let writes=[]
+  await ctx.route('**/*',r=>{const req=r.request(),u=new URL(req.url());if(!['GET','HEAD','OPTIONS'].includes(req.method()) && u.pathname!=='/rest/v1/rpc/platform_public_settings')writes.push(req.method()+' '+u.pathname);if(u.origin===fixture.origin)return r.continue();if(u.hostname!=='127.0.0.1')external.push(u.origin);return r.abort()})
+  await page.goto(fixture.origin+'/trust');await page.getByRole('heading',{name:'Report a concern',exact:true}).waitFor();eq(await page.locator('.nova-trust-guide h1').count(),1);eq(await page.locator('.trust-category-grid article').count(),6);eq(await page.locator('.trust-principles article').count(),4);eq(await page.locator('.trust-flow li').count(),4);eq(await page.locator('.nova-trust-nav a').count(),5);eq(await page.locator('.nova-trust-guide a[href="/sac"]').count(),2);eq(await page.locator('.nova-trust-guide a[href="/settings/privacy"]').count(),1);eq(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);eq(await page.locator('#reporting').getByText('Do not share passwords',{exact:false}).count(),1)
+  if(dir)await page.screenshot({path:path.join(dir,'trust-en-'+width+'-'+theme+'.png')})
+  await page.locator('.trust-hero a[href="#reporting"]').click();eq(new URL(page.url()).hash,'#reporting');eq(await page.locator('#reporting a[href="/sac"]').isVisible(),true)
+  if(dir)await page.screenshot({path:path.join(dir,'report-en-'+width+'-'+theme+'.png')})
+  await page.getByRole('button',{name:'Português (Brasil)',exact:true}).click();await page.getByRole('heading',{name:'Fazer uma denúncia',exact:true}).waitFor();eq(await page.getByRole('heading',{name:'Pedir revisão',exact:true}).count(),1);eq(await page.evaluate(()=>document.documentElement.lang),'pt-BR');eq(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);eq(await page.locator('#appeals').getByText('A revisão não garante reversão.',{exact:false}).count(),1)
+  await page.locator('.nova-trust-nav a[href="#appeals"]').click();eq(new URL(page.url()).hash,'#appeals');eq(await page.locator('#appeals a[href="/sac"]').isVisible(),true)
+  if(dir)await page.screenshot({path:path.join(dir,'appeal-pt-'+width+'-'+theme+'.png')})
+  await page.reload();await page.getByRole('heading',{name:'Fazer uma denúncia',exact:true}).waitFor();eq(await page.getByRole('button',{name:'Português (Brasil)',exact:true}).getAttribute('aria-pressed'),'true');eq(await page.locator('.nova-trust-guide canvas').count(),0);eq(await page.locator('#reporting a[href="/sac"]').evaluate(el=>el.getBoundingClientRect().height>=44),true);eq(await page.locator('.trust-orbit .ring').first().evaluate(el=>getComputedStyle(el).animationName),'none');eq(errors,[]);eq(external,[]);eq(writes,[]);if(width===390&&theme==='light'){await page.locator('#reporting a[href="/sac"]').click();await page.waitForURL('**/sac');eq(new URL(page.url()).pathname,'/sac');}await ctx.close();console.log(width,theme,'OK',checks)
+ }
+ console.log('PASS',checks,'Trust & Safety guide assertions')
+ }finally{await browser?.close();await fixture?.close();if(app.exitCode===null){app.kill();await new Promise(r=>app.once('exit',r))}}
+})().catch(e=>{console.error(e);process.exitCode=1})

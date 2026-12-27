@@ -21,6 +21,7 @@ const stub=createServer(async(req,res)=>{
   if(mode==='rate'){res.statusCode=400;res.end(JSON.stringify({message:'RATE_LIMITED',code:'P0001'}));return}
   res.end(JSON.stringify('eeeeeeee-eeee-4eee-aeee-eeeeeeeeeeee'));return
  }
+ if(path==='/rest/v1/comments'){res.end(JSON.stringify([{id:'ffffffff-ffff-4fff-afff-ffffffffffff',chapter_id:chapter,user_id:author,parent_id:null,body:'Fictional QA comment',status:'VISIBLE',created_at:'2026-01-01T00:00:00Z',updated_at:'2026-01-01T00:00:00Z',profile:{username:'qa_author',display_name:'QA Author'}}]));return}
  if(path==='/rest/v1/profiles'){res.end(JSON.stringify({username:'qa',display_name:'QA',role:'USER'}));return}
  res.end('[]')
 })
@@ -35,11 +36,12 @@ const stub=createServer(async(req,res)=>{
    const baseline=process.env.NOVA_QA_EXPECT_LEGACY==='1'
    for(const [width,theme] of baseline?[[390,'dark']]:[[320,'light'],[390,'dark'],[1366,'light'],[1366,'dark']]){
     mode='rate';requests=[];const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
-    await ctx.addInitScript(theme=>localStorage.setItem('archiveNovaTheme',theme),theme)
-    await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}])
+    await ctx.addInitScript(theme=>{localStorage.setItem('archiveNovaTheme',theme);localStorage.setItem('archive-nova:ui-locale:v1','pt-BR')},theme)
+    await ctx.addInitScript(()=>localStorage.setItem('archive-nova:ui-locale:v1','pt-BR'))
+   await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}])
     await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
     const p=await ctx.newPage();await p.goto(fixture.origin+'/works/'+id)
-    const trigger=p.getByRole('button',{name:'Denunciar',exact:true}),dialog=p.getByRole('dialog',{name:'Denunciar QA story'}),close=dialog.getByRole('button',{name:'Fechar denúncia'}),send=dialog.getByRole('button',{name:'Enviar denúncia'})
+    const trigger=p.locator('.public-work-hero').getByRole('button',{name:'Denunciar',exact:true}),dialog=p.getByRole('dialog',{name:'Denunciar QA story'}),close=dialog.getByRole('button',{name:'Fechar denúncia'}),send=dialog.getByRole('button',{name:'Enviar denúncia'})
     const inside=()=>dialog.evaluate(el=>el.contains(document.activeElement))
     const open=async()=>{await trigger.focus();await trigger.press('Enter');await dialog.waitFor()}
     await open();if(baseline){console.log({width,initialFocusInside:await inside()});await p.keyboard.press('Tab');console.log({width,afterTabInside:await inside()});await p.keyboard.press('Escape');console.log({width,escapeClosed:await dialog.count()===0});await ctx.close();continue}
@@ -58,10 +60,11 @@ const stub=createServer(async(req,res)=>{
   for(const width of [390,1280]){
    mode='rate';requests=[]
    const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block'})
+   await ctx.addInitScript(()=>localStorage.setItem('archive-nova:ui-locale:v1','pt-BR'))
    await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}])
    await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
    const page=await ctx.newPage();await page.goto(fixture.origin+'/works/'+id)
-   const report=page.getByRole('button',{name:'Denunciar',exact:true}), dialog=page.getByRole('dialog',{name:'Denunciar QA story'})
+   const report=page.locator('.public-work-hero').getByRole('button',{name:'Denunciar',exact:true}), dialog=page.getByRole('dialog',{name:'Denunciar QA story'})
    await report.click();await dialog.waitFor()
    await dialog.getByLabel('Motivo').selectOption('SPAM');await dialog.getByLabel('Detalhes').fill('QA canceled draft')
    await dialog.getByRole('button',{name:'Cancelar'}).click();await dialog.waitFor({state:'hidden'});eq(requests.length,0)
@@ -70,7 +73,7 @@ const stub=createServer(async(req,res)=>{
    await dialog.getByRole('button',{name:'Enviar denúncia'}).click()
    eq(await dialog.getByRole('button',{name:'Enviando…'}).isDisabled(),true)
    await dialog.getByRole('alert').waitFor();eq(await dialog.getByRole('alert').innerText(),'Limite de denúncias atingido. Tente novamente mais tarde.')
-   eq(await dialog.getByLabel('Detalhes').inputValue(),' Fictional report ')
+   eq(await dialog.getByLabel('Detalhes').inputValue(),' Fictional report ');eq(await dialog.locator('#nova-report-guidance').innerText(),'Identifique a obra original e descreva a possível cópia. Não reproduza textos integrais.');eq(await dialog.locator('#nova-report-privacy').isVisible(),true)
    eq(requests,[{target_work:id,target_comment:null,report_reason:'PLAGIARISM',report_details:'Fictional report'}])
    eq(await dialog.getByText('Relate apenas o necessário.',{exact:false}).isVisible(),true)
    if(process.env.QA_REPORT_SCREENSHOTS)await page.screenshot({path:process.env.QA_REPORT_SCREENSHOTS+'/report-'+width+'.png'})
@@ -78,6 +81,15 @@ const stub=createServer(async(req,res)=>{
    eq(requests.length,2);eq(requests[0],requests[1])
    await report.click();await dialog.waitFor();eq(await dialog.getByLabel('Detalhes').inputValue(),'');eq(await dialog.getByRole('alert').count(),0)
    await ctx.close()
+  }
+  for(const [width,theme] of [[320,'dark'],[1366,'light']]){
+   mode='success';requests=[];const ctx=await browser.newContext({...fixture.context,viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'})
+   await ctx.addInitScript(theme=>{localStorage.setItem('archiveNovaTheme',theme);localStorage.setItem('archive-nova:ui-locale:v1','en')},theme)
+   await ctx.addCookies([{name:'sb-127-auth-token',value:cookie,url:fixture.origin,sameSite:'Lax'}]);await ctx.route('**/*',r=>engine.routeLocalFixture(r,fixture,db));await engine.isolateMockNetwork(ctx)
+   const p=await ctx.newPage();await p.goto(fixture.origin+'/works/'+id);const trigger=p.locator('.public-comment-item').getByRole('button',{name:'Report',exact:true});await trigger.click();const modal=p.getByRole('dialog',{name:'Report comment by @qa_author'});await modal.waitFor()
+   eq(await modal.locator('.nova-report-kind').innerText(),'Comment');eq(await modal.locator('.nova-report-optional').innerText(),'Optional');await modal.getByLabel('Reason').selectOption('SPAM');eq(await modal.locator('#nova-report-guidance').innerText(),'Identify the unwanted or repetitive activity and its location.');eq(await modal.getByLabel('Details').inputValue(),'')
+   eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);eq(await modal.evaluate(el=>el.getBoundingClientRect().height<=innerHeight),true);if(process.env.QA_REPORT_SCREENSHOTS)await p.screenshot({path:process.env.QA_REPORT_SCREENSHOTS+'/report-comment-en-'+width+'-'+theme+'.png'})
+   await modal.getByRole('button',{name:'Cancel'}).click();eq(await modal.count(),0);eq(requests.length,0);await trigger.click();await modal.waitFor();await modal.getByLabel('Reason').selectOption('SPAM');await modal.getByLabel('Details').fill('Synthetic comment report');await modal.getByRole('button',{name:'Submit report',exact:true}).click();await modal.waitFor({state:'hidden'});eq(requests.length,1);eq(requests[0],{target_work:null,target_comment:'ffffffff-ffff-4fff-afff-ffffffffffff',report_reason:'SPAM',report_details:'Synthetic comment report'});await ctx.close()
   }
   console.log('Report UI assertions:',checks)
  }finally{await browser?.close();await fixture?.close();app.kill();stub.close()}

@@ -1,4 +1,6 @@
 'use client'
+
+import { useUiLocale, UiLanguageSwitch } from '@/components/shared/ui-locale'
 import {useEffect,useRef,useState} from 'react'
 import Link from 'next/link'
 import {NovaMascotScenes} from './nova-mascot-scenes'
@@ -40,6 +42,8 @@ function acquireViewer(){
  return el
 }
 export function NovaMascotViewer(){
+  const { t } = useUiLocale()
+
  const stage=useRef<HTMLDivElement>(null),host=useRef<HTMLDivElement>(null),viewer=useRef<Viewer|null>(null)
  const openButton=useRef<HTMLButtonElement>(null),closeButton=useRef<HTMLButtonElement>(null),focusRequest=useRef<'open'|'close'|null>(null)
  const [opened,setOpened]=useState(false),[moduleReady,setModuleReady]=useState(false),[loaded,setLoaded]=useState(false),[error,setError]=useState(false)
@@ -88,25 +92,25 @@ export function NovaMascotViewer(){
  function retry(){if(!prepareExplicitRetry())return;setError(false);setLoaded(false);closeButton.current?.focus({preventScroll:true})}
  function close(){focusRequest.current='open';const el=viewer.current;if(active&&el?.isConnected&&!el.loaded)failedModelSource=modelSource;el?.pause();setOpened(false);setLoaded(false);setPlaying(false);setError(false)}
  return <main className="nova-mascot-page">
-  <div className="nova-mascot-copy"><p className="eyebrow">Archive Nova · Identidade</p><h1>O pequeno guardião de histórias.</h1><p>Com seu livro, capuz e estrela, o mascote representa todos os mundos que encontram lugar no arquivo. O modelo 3D só carrega quando você escolher.</p><Link className="ghost-button" href="/">← Voltar ao Archive Nova</Link></div>
+  <div className="nova-mascot-copy"><UiLanguageSwitch/><p className="eyebrow">{t("Archive Nova · Identidade")}</p><h1>{t("O pequeno guardião de histórias.")}</h1><p>Com seu livro, capuz e estrela, o mascote representa todos os mundos que encontram lugar no arquivo. O modelo 3D só carrega quando você escolher.</p><Link className="ghost-button" href="/">{t("← Voltar ao Archive Nova")}</Link></div>
   <section className="nova-mascot-gallery" aria-label="Prévia do mascote">
    <div id="nova-mascot-model-stage" className="nova-mascot-stage" data-loaded={loaded} ref={stage}>
     <div ref={host} hidden={!active} style={{position:'absolute',inset:0}} aria-hidden={!active}/>
     {!active||!loaded?<img src={POSTER} width={512} height={512} alt="Mascote do Archive Nova em pé, em descanso" decoding="async" style={{pointerEvents:'none'}}/>:null}
    </div>
-   {!opened?<button ref={openButton} type="button" className="primary-button" aria-controls="nova-mascot-model-stage" aria-expanded={false} onClick={open}>Carregar modelo 3D</button>:<div className="nova-mascot-controls"><button ref={closeButton} type="button" className="secondary-button" aria-controls="nova-mascot-model-stage" aria-expanded={true} onClick={close}>Voltar à imagem leve</button>{!loaded&&!error?<span role="status">{visible&&foreground?'Carregando modelo…':'Prévia pausada fora da tela.'}</span>:null}</div>}
-   {opened&&error?<div className="nova-mascot-controls nova-mascot-fallback"><p role="status">O visualizador 3D não está disponível neste dispositivo. A imagem permanece acessível.{failedModelSource===modelSource&&modelRetries>=MAX_MODEL_RETRIES?' Recarregue a página se quiser tentar novamente.':''}</p>{failedModelSource===modelSource&&modelRetries<MAX_MODEL_RETRIES?<button type="button" className="ghost-button" onClick={retry}>Tentar novamente</button>:null}</div>:null}
+   {!opened?<button ref={openButton} type="button" className="primary-button" aria-controls="nova-mascot-model-stage" aria-expanded={false} onClick={open}>{t("Carregar modelo 3D")}</button>:<div className="nova-mascot-controls"><button ref={closeButton} type="button" className="secondary-button" aria-controls="nova-mascot-model-stage" aria-expanded={true} onClick={close}>{t("Voltar à imagem leve")}</button>{!loaded&&!error?<span role="status">{visible&&foreground?'Carregando modelo…':'Prévia pausada fora da tela.'}</span>:null}</div>}
+   {opened&&error?<div className="nova-mascot-controls nova-mascot-fallback"><p role="status">O visualizador 3D não está disponível neste dispositivo. A imagem permanece acessível.{failedModelSource===modelSource&&modelRetries>=MAX_MODEL_RETRIES?' Recarregue a página se quiser tentar novamente.':''}</p>{failedModelSource===modelSource&&modelRetries<MAX_MODEL_RETRIES?<button type="button" className="ghost-button" onClick={retry}>{t("Tentar novamente")}</button>:null}</div>:null}
    {active&&loaded?<div className="nova-mascot-controls nova-mascot-clip-picker" role="group" aria-label="Animações do mascote">
-     <label htmlFor="nova-model-clip">Animação 3D<select id="nova-model-clip" value={chosen} onChange={event=>setChosen(event.target.value)}>
+     <label htmlFor="nova-model-clip">{t("Animação 3D")}<select id="nova-model-clip" value={chosen} onChange={event=>setChosen(event.target.value)}>
       <optgroup label="Movimento">{['idle-free','walk','sit','wave','bow','jump','delight','run-circle'].map(key=><option key={key} value={key}>{CLIPS[key]}</option>)}</optgroup>
       <optgroup label="Livros e objetos">{['read-context','recommend','retrieve','writing-note','paper-note'].map(key=><option key={key} value={key}>{CLIPS[key]}</option>)}</optgroup>
       <optgroup label="Expressões">{['sleepy','lost'].map(key=><option key={key} value={key}>{CLIPS[key]}</option>)}</optgroup>
-     </select></label><button type="button" className="secondary-button" aria-pressed={playing&&clip===chosen} disabled={!allowed} onClick={()=>play(chosen)}>Reproduzir</button><button type="button" className="ghost-button" disabled={!playing} onClick={()=>{viewer.current?.pause();setPlaying(false)}}>Pausar</button>
+     </select></label><button type="button" className="secondary-button" aria-pressed={playing&&clip===chosen} disabled={!allowed} onClick={()=>play(chosen)}>{t("Reproduzir")}</button><button type="button" className="ghost-button" disabled={!playing} onClick={()=>{viewer.current?.pause();setPlaying(false)}}>{t("Pausar")}</button>
     </div>:null}
-   {active&&loaded&&!allowed?<small>Movimento reduzido ou economia de dados estão ativos; você pode girar o modelo manualmente.</small>:null}
-   <small>Imagem estática por padrão. O modelo e seu renderizador só são carregados por sua escolha; não há reprodução automática.</small>
+   {active&&loaded&&!allowed?<small>{t("Movimento reduzido ou economia de dados estão ativos; você pode girar o modelo manualmente.")}</small>:null}
+   <small>{t("Imagem estática por padrão. O modelo e seu renderizador só são carregados por sua escolha; não há reprodução automática.")}</small>
   </section>
   <NovaMascotScenes/>
-  <section className="nova-mascot-future"><h2>🧸 Nova Plushie</h2><p>Uma versão de pelúcia do nosso mascote está planejada para o futuro. Ainda não está disponível para compra.</p></section>
+  <section className="nova-mascot-future"><h2>🧸 Nova Plushie</h2><p>{t("Uma versão de pelúcia do nosso mascote está planejada para o futuro. Ainda não está disponível para compra.")}</p></section>
  </main>
 }

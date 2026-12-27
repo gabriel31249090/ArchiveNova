@@ -42,6 +42,7 @@ const stub=createServer(async(req,res)=>{
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})})
   for(const width of [320,390,430,1366]){
    const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'})
+   await ctx.addInitScript(()=>localStorage.setItem('archive-nova:ui-locale:v1','pt-BR'))
    await ctx.addCookies([{name:'sb-127-auth-token',value:accounts[0].cookie,url:origin,sameSite:'Lax'}])
    await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
    const p=await ctx.newPage();createCalls=0;replyCalls=0;mode='ok'
@@ -61,6 +62,10 @@ const stub=createServer(async(req,res)=>{
    await p.waitForTimeout(600);eq(replyCalls,2);eq(await reply.inputValue(),'')
    await buttons.nth(2).click();await p.getByText('Este chamado foi encerrado.').waitFor();eq(await reply.count(),0)
    await p.getByRole('button',{name:'Novo chamado'}).click();const modal=p.getByRole('dialog',{name:'Novo chamado'});await modal.waitFor();eq(await modal.evaluate(el=>el.matches(':modal')),true)
+   await modal.getByLabel('Categoria').selectOption('MODERATION');eq(await modal.getByText('Denúncias e recursos',{exact:true}).isVisible(),true)
+   await modal.getByLabel('Categoria').selectOption('PRIVACY');eq(await modal.getByText('Privacidade e dados',{exact:true}).isVisible(),true)
+   await modal.getByLabel('Categoria').selectOption('CONTENT');eq(await modal.getByText('Obras e conteúdo',{exact:true}).count(),2)
+   await modal.getByLabel('Categoria').selectOption('MODERATION');eq(await modal.locator('#nova-ticket-privacy').isVisible(),true)
    await modal.getByLabel('Assunto').fill('QA novo chamado');await modal.getByLabel('Explique o que aconteceu').fill('Descrição fictícia para teste.')
    mode='limit';await modal.getByRole('button',{name:'Abrir chamado',exact:true}).click();await modal.getByRole('alert').waitFor()
    eq(await modal.getByLabel('Assunto').inputValue(),'QA novo chamado')
@@ -71,6 +76,19 @@ const stub=createServer(async(req,res)=>{
    await p.getByText('Chamado aberto.',{exact:false}).waitFor();eq(createCalls,2);eq(await modal.count(),0)
    if(process.env.NOVA_QA_SCREENSHOTS){await buttons.nth(0).click();await p.locator('.novacare-thread h2').filter({hasText:'Chamado 1'}).waitFor();await p.locator('.novacare-thread').scrollIntoViewIfNeeded();await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/support-thread-'+width+'.png'})}
    await ctx.close()
+  }
+  for(const width of [320,1366]){
+   const ctx=await browser.newContext({viewport:{width,height:844},colorScheme:'dark',serviceWorkers:'block',reducedMotion:'reduce'})
+   await ctx.addInitScript(()=>{localStorage.setItem('archive-nova:ui-locale:v1','en');localStorage.setItem('archiveNovaTheme','dark')})
+   await ctx.addCookies([{name:'sb-127-auth-token',value:accounts[0].cookie,url:origin,sameSite:'Lax'}])
+   await ctx.route('**/*',r=>[origin,db].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+   const p=await ctx.newPage();createCalls=0;await p.goto(origin+'/sac')
+   await p.getByRole('button',{name:'New ticket'}).click();const modal=p.getByRole('dialog',{name:'New ticket'});await modal.waitFor()
+   await modal.getByLabel('Category').selectOption('MODERATION');eq(await modal.getByText('Reports and appeals',{exact:true}).isVisible(),true)
+   await modal.getByLabel('Category').selectOption('PRIVACY');eq(await modal.getByText('Privacy and data',{exact:true}).isVisible(),true)
+   eq(await modal.locator('#nova-ticket-privacy').isVisible(),true);eq(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+   if(process.env.NOVA_QA_SCREENSHOTS)await p.screenshot({path:process.env.NOVA_QA_SCREENSHOTS+'/support-privacy-en-dark-'+width+'.png'})
+   await modal.getByRole('button',{name:'Cancel'}).click();eq(await modal.count(),0);eq(createCalls,0);await ctx.close()
   }
   console.log('NovaCare Chromium assertions:',checks)
  }finally{await browser?.close();app.kill();stub.close()}

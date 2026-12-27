@@ -1,0 +1,33 @@
+/* Scoped support operations: restrained Archive depth and accessible controls. */
+.novacare-staff-polish .novacare-staff-toolbar{flex-wrap:wrap;align-items:flex-end;gap:12px}
+.novacare-staff-polish .staff-filters{display:flex;flex-wrap:wrap;gap:6px;max-width:100%;min-width:0}
+.novacare-staff-polish button,.novacare-staff-polish select{min-height:44px}
+.novacare-staff-polish .staff-filters button{white-space:normal;padding:8px 12px;max-width:100%}
+.novacare-staff-polish .staff-queue-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.novacare-staff-polish .staff-queue-summary span{min-width:0}
+.novacare-staff-polish .novacare-staff-controls{grid-template-columns:minmax(100px,auto) minmax(0,1fr) minmax(0,1fr);align-items:end}
+.novacare-staff-polish .novacare-staff-controls label{display:grid;gap:5px;min-width:0;font-size:12px;font-weight:700;color:var(--text)}
+.novacare-staff-polish .novacare-staff-controls select{width:100%;color:var(--text);background:var(--surface);min-width:0;text-overflow:ellipsis}
+.novacare-staff-polish .novacare-reply label{color:var(--text);font-weight:700;font-size:13px}
+.novacare-staff-polish .staff-reply-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.novacare-staff-polish .staff-reply-footer small{color:var(--muted)}
+.novacare-staff-polish .novacare-empty button,.novacare-staff-polish .novacare-thread-empty button{margin-top:12px}
+.novacare-staff-polish .novacare-thread>.studio-alert{margin:12px}
+.novacare-staff-polish .novacare-list>button:focus-visible,.novacare-staff-polish .staff-filters button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.novacare-staff-polish .ticket-priority.normal,.novacare-staff-polish .ticket-status.open{color:var(--text);background:var(--accent-soft)}
+@media (max-width:700px){
+ .novacare-staff-polish .novacare-staff-toolbar,.novacare-staff-polish .staff-queue-summary{width:100%}
+ .novacare-staff-polish .staff-filters{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .novacare-staff-polish .staff-queue-summary{justify-content:space-between}
+ .novacare-staff-polish .novacare-staff-controls{grid-template-columns:1fr}
+ .novacare-staff-polish .staff-reply-footer .primary-button{width:100%}
+ .novacare-staff-polish .novacare-thread-empty{padding:32px 16px}
+}
+.novacare-staff-polish .ticket-status.in_progress,.novacare-staff-polish .ticket-priority.high{color:#82510a;background:#fff2d8}
+.novacare-staff-polish .staff-jump{display:none}
+.novacare-staff-polish .novacare-list,.novacare-staff-polish .novacare-thread{scroll-margin-top:76px}
+.novacare-staff-polish .novacare-list:focus-visible,.novacare-staff-polish .novacare-thread:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:900px){
+ .novacare-staff-polish .staff-jump{display:inline-flex;justify-content:center}
+ .novacare-staff-polish .staff-back{align-self:flex-start;margin:12px 12px 0}
+}

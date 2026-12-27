@@ -1,5 +1,9 @@
 'use client'
 
+import { useUiLocale } from '@/components/shared/ui-locale'
+
+import { UiLanguageSwitch } from '@/components/shared/ui-locale'
+
 import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -7,6 +11,8 @@ import { createClient } from '@/lib/supabase/client'
 const enabled = process.env.NEXT_PUBLIC_NOVA_RECOVERY_ENABLED === 'true'
 
 export default function RecoverPage() {
+  const { t } = useUiLocale()
+
   const [busy,setBusy] = useState(false)
   const [message,setMessage] = useState('')
   const [cooldown,setCooldown] = useState(0)
@@ -28,14 +34,14 @@ export default function RecoverPage() {
       window.setTimeout(()=>setCooldown(0),60000)
     }
   }
-  return <main style={{maxWidth:530,margin:'80px auto',padding:24}}>
-    <p className="eyebrow">Archive Nova · Conta</p><h1>Recuperar senha</h1>
-    <p>O cadastro não exige confirmação por e-mail. A recuperação usa um link enviado ao endereço da conta para verificar seu acesso à caixa de entrada.</p>
+  return <main style={{maxWidth:530,margin:'80px auto',padding:24}}><UiLanguageSwitch/>
+    <p className="eyebrow">{t("Archive Nova · Conta")}</p><h1>{t("Recuperar senha")}</h1>
+    <p>{t("O cadastro não exige confirmação por e-mail. A recuperação usa um link enviado ao endereço da conta para verificar seu acesso à caixa de entrada.")}</p>
     {enabled?<form className="auth-form" onSubmit={submit}>
-      <label>E-mail<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
-      <button className="primary-button" disabled={busy||cooldown>0} type="submit">{busy?'Aguarde…':'Enviar link de recuperação'}</button>
-    </form>:<p>O serviço de recuperação está temporariamente indisponível.</p>}
+      <label>{t("E-mail")}<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
+      <button className="primary-button" disabled={busy||cooldown>0} type="submit">{busy?t("Aguarde…"):t("Enviar link de recuperação")}</button>
+    </form>:<p>{t("O serviço de recuperação está temporariamente indisponível.")}</p>}
     <p role="status" aria-live="polite">{message}</p>
-    <Link href="/explore?auth=login" className="secondary-button">Voltar para entrar</Link>
+    <Link href="/explore?auth=login" className="secondary-button">{t("Voltar para entrar")}</Link>
   </main>
 }
