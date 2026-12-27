@@ -120,3 +120,11 @@
 .nova-partner-details-hero {grid-template-columns:minmax(0,1fr);min-height:0}
 .nova-partner-details-cards {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
 @media(max-width:600px){.nova-partner-details-cards{grid-template-columns:1fr}.nova-partner-placement-status .nova-partner-cta{font-size:12px;margin-top:4px}}
+/* Optional artwork stays inside the existing notice, without changing CTA or destination. */
+.nova-landing-notice-art{display:block;max-width:100%;width:min(100%,560px);height:auto;max-height:240px;object-fit:contain;margin:0 auto 12px;border-radius:10px}
+.managed-partner-art{display:grid;gap:12px;min-width:0}
+.managed-partner-art label{display:grid;gap:6px;overflow-wrap:anywhere}
+.managed-partner-art input:not([type=checkbox]){width:100%;min-width:0;min-height:44px}
+.managed-partner-art button{min-height:44px}
+
+.nova-landing-notice-art[hidden]{display:none!important}

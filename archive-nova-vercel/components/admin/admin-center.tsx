@@ -10,6 +10,7 @@ import { NovaHeader } from '@/components/shared/nova-header'
 import { useNovaConfirm } from '@/components/ui/nova-confirm'
 import { handleHorizontalScroll } from '@/components/ui/horizontal-scroll'
 import { NovaQueueAdmin } from './nova-queue-admin'
+import { NovaLandingArtAdmin } from './nova-landing-art-admin'
 import { NovaPartnersAdmin } from './nova-partners-admin'
 import { NovaManagedPartnerNotice } from './nova-managed-partner-notice'
 
@@ -564,6 +565,7 @@ function AdminSession({currentSection,supabase,viewer}:{currentSection:AdminSect
           </section> : null}
 
           {currentSection === 'ads' ? <NovaManagedPartnerNotice rpc={rpc} verifyAdmin={requireAdmin} isCurrent={isCurrent}/> : null}
+          {currentSection === 'ads' ? <NovaLandingArtAdmin key={viewerId} isCurrent={isCurrent} verifyAdmin={requireAdmin}/> : null}
           {currentSection === 'ads' ? <NovaPartnersAdmin viewerId={viewerId} verifyAdmin={requireAdmin} isCurrent={isCurrent}/> : null}
           {currentSection === 'ads' ? <PortalSection title="Publicidade" description="Campanhas e solicitações agora são controladas exclusivamente por administradores." href="/advertise" action="Gerenciar publicidade" stats={[['Solicitações abertas', fmt(dashboard.trust?.open_ad_requests)], ['Campanhas ativas', fmt(dashboard.trust?.active_campaigns)]]} /> : null}
           {currentSection === 'faq' ? <PortalSection title="FAQ" description="Editar, publicar e ocultar perguntas da Central de Ajuda é uma função administrativa." href="/faq" action="Gerenciar FAQ" /> : null}

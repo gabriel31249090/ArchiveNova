@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { readPublicArt } from '@/lib/nova-landing-art-server'
 import { LandingPage } from '@/components/landing/landing-page'
 import { parsePartnerNotice, type PartnerNotice } from '@/lib/partner-notice'
 
@@ -19,5 +20,5 @@ export default async function HomePage() {
       // A missing or unavailable record never falls back to a hard-coded ad.
     }
   }
-  return <LandingPage notice={notice} />
+  return <LandingPage notice={notice} noticeArt={await readPublicArt(notice)} />
 }

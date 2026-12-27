@@ -10,13 +10,13 @@ const enabled = process.env.NEXT_PUBLIC_NOVA_AD_PREVIEW_ENABLED === 'true'
 const mascotGallery = process.env.NEXT_PUBLIC_NOVA_MASCOT_PREVIEW === 'true'
 const DISMISS_KEY = 'archive-nova:qa-plush-dismissed:v1'
 // Public notice reads only the administrator-published snapshot.
-export function NovaPartnerNotice({notice}: {notice:PartnerNotice}) {
+export function NovaPartnerNotice({notice,art=null}: {notice:PartnerNotice;art?:{id:string;alt:string}|null}) {
   if(notice.destination==='external'){
     const url=webLink(notice.external_url)
     if(!url)return null
     return <a href={url} target="_blank" rel="noopener noreferrer" className="nova-partner-placement-preview nova-partner-notice-link" aria-label={'Learn more: '+url+' (opens in a new tab)'} lang="en">
       <span className="nova-partner-placement-label">✦ NOVA PARTNERS</span>
-      <div><h2>{notice.title}</h2><p>{notice.body}</p></div>
+      <div>{art?<img className="nova-landing-notice-art" onError={e=>{e.currentTarget.hidden=true}} src={'/api/nova-landing-art/image?id='+encodeURIComponent(art.id)} alt={art.alt} loading="lazy" decoding="async" />:null}<h2>{notice.title}</h2><p>{notice.body}</p></div>
       <span className="nova-partner-placement-status"><strong className="nova-partner-cta">Learn more →</strong></span>
     </a>
   }
@@ -24,6 +24,7 @@ export function NovaPartnerNotice({notice}: {notice:PartnerNotice}) {
     <Link href={PARTNER_NOTICE_ROUTES[notice.destination]} prefetch={false} className="nova-partner-placement-preview nova-partner-notice-link" aria-label="Learn about the community partnership" lang="en">
       <span className="nova-partner-placement-label">✦ NOVA PARTNERS</span>
       <div>
+        {art?<img className="nova-landing-notice-art" onError={e=>{e.currentTarget.hidden=true}} src={'/api/nova-landing-art/image?id='+encodeURIComponent(art.id)} alt={art.alt} loading="lazy" decoding="async" />:null}
         <h2>{notice.title}</h2>
         <p>{notice.body}</p>
       </div>

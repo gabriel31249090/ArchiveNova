@@ -48,7 +48,7 @@ const FEATURE_CHAPTERS: ReadonlyArray<readonly [UiMessage, UiMessage, readonly n
   ['Confiança e cuidado', 'Ferramentas para participar com clareza e suporte.', [1,3]],
 ]
 
-export function LandingPage({notice=null}: {notice?:PartnerNotice|null} = {}) {
+export function LandingPage({notice=null,noticeArt=null}: {notice?:PartnerNotice|null;noticeArt?:{id:string;alt:string}|null} = {}) {
   const { t } = useUiLocale()
   const configured = Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
@@ -152,7 +152,7 @@ export function LandingPage({notice=null}: {notice?:PartnerNotice|null} = {}) {
         </nav>
       </header>
 
-      {notice && <NovaPartnerNotice notice={notice} />}
+      {notice && <NovaPartnerNotice notice={notice} art={noticeArt} />}
 
       <section className="landing-hero landing-v4-hero" id="arquivo">
         <div className="landing-hero-copy landing-v4-copy">
